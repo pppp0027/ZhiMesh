@@ -72,6 +72,8 @@
 
 **T5 遗留 regenerate 抽查 ✓（2026-10-27 补毕）**：HR 预设建会话→R1 正常问答（answer_len=206、isRefEmbedding=true、引《员工手册》3.2 条三档工龄）→消息异步落库第 2 次轮询命中→POST /chat/process 携 regenerateQuestionUuid 重答（R2 answer_len=173、isRefEmbedding=true、引 1.2/3.2 条）→8/8 断言 PASS。证实重答路径同样按请求读库、五栏提示词与制度库引用在重答轮生效。
 
+**发版上线 ✓（2026-10-28，经用户确认两 push 触发）**：run 1（985465fc）changes/test/build-api 全绿、build-user-web 瞬态失败（服务器同 Dockerfile 复现构建绿、无 OOM，定性环境抖动；deploy 守卫跳过），api 镜像 sha-985465fc 已推 TCR；因 compare 对空提交返回零变更会全跳过，以 README 备注行（324df87e）作真实变更重触发，run 2 build-user-web 绿→deploy 重建 api（=sha-985465fc，含 T2-T4）与 user-web（=sha-324df87e，含 [ARG_SCOPE] 步骤条识别）双容器，admin-web 未动。**线上活体抽验**：hr-data-my-balance STRICT ×2——1 轮零挂起零自报姓名=**T3 身份行生产生效铁证**；工具断言两轮 FAIL 属模型稳定走 search_knowledge 命中角色记忆捷径（历次 eval 攒出的「李四余额=7天」情景记忆，且每次 eval 再写入新记忆自我强化），数据与口径全对（「以人事系统实时数据为准」=T5 纪律在线），非发版缺陷；write-path（full_chain/ArgScope 活体）未对生产跑（涉真实写入，待用户裁决）。前端配套 985465fc（ToolSteps 识别 [ARG_SCOPE] 行+脱敏 locale）与路由图补记同批上线。
+
 **文档与路由图（worker-sync）**：`docs/workerhelper/feature-routes/server-backend.md` ×2——045/系统库条目改「已落库」备注（argConstraints 等新镜像发版才生效的时效口径已写明）+ 新增「角色级 eval（scripts/role-eval）」小节（stdlib 强制直连、12 键断言、imageGated/STRICT 开关、已知抖动指针）；`server/db_migration/README.md` 补 Migration 045 条目（回填+种子+提示词重写一段式描述）。
 
 **all_ddl.sql 漂移复核（修正 T2 记录）**：漂移远大于「缺 019 两列」——相对 verify_schema.sql 缺 **24 张整表**（kb 主表+item+qa 系、workflow 家族×6、adi_mcp+user_mcp、openrouter×2、消息 tool_call+ref×3、bm25 表）+ 唯一约束 ×3（ai_model_platform_name/team_member/openrouter_model_state）+ wf_runtime 索引；全仓 grep 证实无任何部署/CI/docker 文件引用 all_ddl.sql（纯文档物）。对账补全为独立任务留用户裁决，本次不动。
