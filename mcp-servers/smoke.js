@@ -1,8 +1,13 @@
-// smoke —— 验证 zhimesh-hr、zhimesh-helpdesk 与 zhimesh-finance 三个 stdio MCP server
-// 每条断言输出一行 PASS/FAIL，末尾汇总；任何 FAIL 进程退出码 1。
+// smoke —— 验证 zhimesh-hr、zhimesh-helpdesk 与 zhimesh-finance 三个 MCP server
+// 覆盖两种传输：stdio（子进程拉起 index.js）与 Streamable HTTP（子进程拉起 http-host.js
+// 后走 /hr /helpdesk /finance 三端点）。每条断言输出一行 PASS/FAIL，末尾汇总；
+// 任何 FAIL 进程退出码 1。
 const path = require("path");
+const { spawn } = require("child_process");
+const net = require("net");
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StdioClientTransport } = require("@modelcontextprotocol/sdk/client/stdio.js");
+const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
 const results = [];
 function check(desc, ok) {
@@ -196,10 +201,108 @@ async function testFinance() {
   });
 }
 
+// ---- Streamable HTTP 部分：子进程拉起 http-host.js，三端点各做 initialize + tools/list ----
+
+// 找一个空闲端口给 http-host 用（先 listen(0) 占号再释放，避免与常驻实例抢 6310）
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+    probe.on("error", reject);
+  });
+}
+
+// 起服务 → 等端口就绪 → 跑断言 → 无论成败都杀掉子进程
+async function withHttpHost(fn) {
+  const port = await freePort();
+  const child = spawn(process.execPath, [path.join(__dirname, "http-host.js")], {
+    env: { ...process.env, MCP_HTTP_HOST: "127.0.0.1", MCP_HTTP_PORT: String(port) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stderrText = "";
+  child.stderr.on("data", (chunk) => {
+    stderrText += String(chunk);
+  });
+  const startupLine = new Promise((resolve) => {
+    child.stdout.once("data", (chunk) => resolve(String(chunk)));
+  });
+  try {
+    // http-host 就绪后会打一行启动日志；兜底轮询端口，最长等 10 秒
+    await Promise.race([
+      startupLine,
+      (async () => {
+        for (let i = 0; i < 100; i += 1) {
+          await new Promise((r) => setTimeout(r, 100));
+          try {
+            await new Promise((resolve, reject) => {
+              const probe = net.connect(port, "127.0.0.1", () => {
+                probe.destroy();
+                resolve();
+              });
+              probe.on("error", reject);
+            });
+            return;
+          } catch {
+            /* 端口未就绪，继续等 */
+          }
+        }
+        throw new Error(`http-host 端口 ${port} 10 秒内未就绪${stderrText ? `，stderr：${stderrText.trim()}` : ""}`);
+      })(),
+    ]);
+    await fn(port);
+  } finally {
+    // 先 SIGTERM 优雅退出，3 秒未退再 SIGKILL 兜底
+    child.kill("SIGTERM");
+    await new Promise((resolve) => {
+      const timer = setTimeout(() => child.kill("SIGKILL"), 3000);
+      child.on("exit", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
+}
+
+async function withHttpClient(port, endpoint, fn) {
+  const transport = new StreamableHTTPClientTransport(
+    new URL(`http://127.0.0.1:${port}${endpoint}`)
+  );
+  const client = new Client({ name: "smoke-test-http", version: "1.0.0" });
+  await client.connect(transport); // connect 内含 initialize 握手
+  try {
+    await fn(client);
+  } finally {
+    await client.close();
+  }
+}
+
+async function testHttp() {
+  await withHttpHost(async (port) => {
+    const expected = {
+      "/hr": ["search_employee", "get_department_tree", "get_leave_balance", "list_attendance_anomalies", "submit_leave_request"],
+      "/helpdesk": ["search_tickets", "create_ticket", "get_account_status", "get_software_catalog"],
+      "/finance": ["search_expense_reports", "submit_expense_report", "get_budget_balance", "get_reimbursement_summary"],
+    };
+    for (const [endpoint, toolNames] of Object.entries(expected)) {
+      await withHttpClient(port, endpoint, async (c) => {
+        const { tools } = await c.listTools();
+        check(
+          `http ${endpoint} initialize+tools/list 集合一致（${tools.map((t) => t.name).join(",")}）`,
+          JSON.stringify(sorted(tools.map((t) => t.name))) === JSON.stringify(sorted(toolNames))
+        );
+      });
+    }
+  });
+}
+
 (async () => {
   await testHr();
   await testHelpdesk();
   await testFinance();
+  await testHttp();
   const pass = results.filter(Boolean).length;
   const fail = results.length - pass;
   console.log(`\n汇总：共 ${results.length} 条断言，PASS ${pass}，FAIL ${fail}`);

@@ -1,6 +1,6 @@
 # mcp-servers — ZhiMesh 领域 MCP 演示服务与种子数据
 
-本目录包含三个自研 mock MCP server（stdio 传输）与一套演示种子数据，用于在 ZhiMesh 中搭建「领域数字员工」演示：
+本目录包含三个自研 mock MCP server（stdio 与 Streamable HTTP 双传输）与一套演示种子数据，用于在 ZhiMesh 中搭建「领域数字员工」演示：
 
 - **zhimesh-hr**：智聘人事系统（mock）——员工花名册、组织架构、假期余额、考勤记录查询与请假申请提交；
 - **zhimesh-helpdesk**：智聘IT服务台（mock）——工单查询与创建、账号/VPN/邮箱状态查询、可申请软件目录；
@@ -44,11 +44,14 @@ mcp-servers/
 │   ├── 员工手册.md            # 人事领域知识库文档（通过 UI 上传）
 │   ├── IT服务手册.md          # IT 领域知识库文档（通过 UI 上传）
 │   └── 财务报销制度.md        # 财务领域知识库文档（通过 UI 上传）
-├── zhimesh-hr/               # 人事系统 mock MCP server（stdio）
-├── zhimesh-helpdesk/         # IT 服务台 mock MCP server（stdio）
-├── zhimesh-finance/          # 财务系统 mock MCP server（stdio）
-├── smoke.js                  # MCP 冒烟测试脚本
-├── package.json              # 依赖声明（@modelcontextprotocol/sdk、zod）
+├── zhimesh-hr/               # 人事系统 mock MCP server（stdio 入口）
+├── zhimesh-helpdesk/         # IT 服务台 mock MCP server（stdio 入口）
+├── zhimesh-finance/          # 财务系统 mock MCP server（stdio 入口）
+├── lib.js                    # 三域工具注册共享库（stdio 入口与 http-host.js 共用装配）
+├── http-host.js              # Streamable HTTP 常驻服务：单进程三端点 /hr /helpdesk /finance
+├── zhimesh-mcp-http.service  # 生产 systemd unit（见第 8 节部署）
+├── smoke.js                  # MCP 冒烟测试脚本（stdio + HTTP，39 条断言）
+├── package.json              # 依赖声明（@modelcontextprotocol/sdk、zod）与 start:http 脚本
 └── node_modules/
 ```
 
@@ -68,7 +71,7 @@ npm install --registry=https://registry.npmmirror.com
 
 安装完成后 `zhimesh-hr/index.js`、`zhimesh-helpdesk/index.js` 与 `zhimesh-finance/index.js` 才能运行（seed 中 `adi_mcp.stdio_arg` 记录的就是这些文件的绝对路径）。
 
-安装后可运行冒烟测试自检（应输出 36 条 PASS）：
+安装后可运行冒烟测试自检（应输出 39 条 PASS：36 条 stdio + 3 条 Streamable HTTP）：
 
 ```bash
 node smoke.js
@@ -175,3 +178,72 @@ seed 只建了预设角色与 MCP 绑定，知识库（`system_kb_ids` 留空）
 | zhimesh-finance | get_budget_balance | 查询部门预算余额 |
 | zhimesh-finance | get_reimbursement_summary | 查询个人年度报销汇总 |
 | zhimesh-finance | submit_expense_report | 提交报销单（写操作） |
+
+## 8. 生产部署（服务器常驻 Streamable HTTP，agent-latency-round2 T4）
+
+生产容器无法 stdio spawn 子进程（`adi_mcp.stdio_arg` 是开发机 WSL 绝对路径，生产机不存在），因此生产用 **Streamable HTTP 常驻服务**替代：`http-host.js` 单进程暴露三端点 `/hr`、`/helpdesk`、`/finance`，systemd 常驻。`adi_mcp` 三行（id 15/16/17）由迁移 `server/db_migration/048_mcp_http_transport.sql` 切到 `transport_type='streamable_http'`。
+
+### 8.1 上线顺序（硬约束）
+
+> **先部署服务并 curl 验证三端点，再执行 048 迁移。** 顺序颠倒 = 后端按 streamable_http 拉新装配而服务未就绪，三个领域预设的工具全部断供（用户侧即「无法直接查询人事系统」）。
+
+### 8.2 部署服务
+
+```bash
+# 1. 同步代码到服务器（约定路径 /opt/zhimesh/mcp-servers；node_modules 不上传，到服务器上装）
+ssh -i ~/.ssh/6_30.pem root@100.96.188.67 "mkdir -p /opt/zhimesh/mcp-servers"
+scp -i ~/.ssh/6_30.pem -r lib.js http-host.js zhimesh-mcp-http.service \
+  zhimesh-hr zhimesh-helpdesk zhimesh-finance package.json \
+  root@100.96.188.67:/opt/zhimesh/mcp-servers/
+
+# 2. 服务器上装依赖（网络受限用国内镜像）
+ssh -i ~/.ssh/6_30.pem root@100.96.188.67 \
+  "cd /opt/zhimesh/mcp-servers && npm install --registry=https://registry.npmmirror.com"
+
+# 3. 安装并启动 systemd 服务（unit 里已定 MCP_HTTP_HOST=100.96.188.67 / MCP_HTTP_PORT=6310）
+scp -i ~/.ssh/6_30.pem zhimesh-mcp-http.service root@100.96.188.67:/etc/systemd/system/
+ssh -i ~/.ssh/6_30.pem root@100.96.188.67 \
+  "systemctl daemon-reload && systemctl enable --now zhimesh-mcp-http"
+
+# 4. 看日志确认启动行
+ssh -i ~/.ssh/6_30.pem root@100.96.188.67 "journalctl -u zhimesh-mcp-http -n 5 --no-pager"
+```
+
+### 8.3 curl 验证三端点（迁移前必做）
+
+```bash
+# 每个端点 POST 一次 initialize，响应 serverInfo.name 应分别为
+# zhimesh-hr / zhimesh-helpdesk / zhimesh-finance：
+for ep in hr helpdesk finance; do
+  curl -s -X POST "http://100.96.188.67:6310/$ep" \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+  echo
+done
+```
+
+三个都返回 `"serverInfo":{"name":"zhimesh-…"}` 才算服务就绪。
+
+### 8.4 执行 048 迁移（服务验证通过后才做）
+
+对库执行 `server/db_migration/048_mcp_http_transport.sql`（幂等，可重复执行），然后重启 ZhiMesh 后端，管理后台 MCP 目录里 id 15/16/17 应显示 Streamable HTTP 与对应 URL。
+
+### 8.5 回滚
+
+```sql
+-- 1. 库回滚（stdio_command / stdio_arg 一直保留着，切回即恢复开发机 stdio 通路）
+UPDATE adi_mcp SET transport_type='stdio', streamable_http_url=NULL WHERE id IN (15,16,17);
+```
+
+```bash
+# 2. 停服务（也可保留服务只回库，无害）
+ssh -i ~/.ssh/6_30.pem root@100.96.188.67 "systemctl disable --now zhimesh-mcp-http"
+# 3. 重启 ZhiMesh 后端生效
+```
+
+### 8.6 与 stdio 模式的关系
+
+- 两种传输共用 `lib.js` 一份工具装配，工具契约完全一致；本地开发仍走 stdio（`node zhimesh-hr/index.js`），冒烟 `node smoke.js` 覆盖两种传输。
+- 本地起 HTTP 服务自检：`npm run start:http`（默认 `127.0.0.1:6310`，可用 `MCP_HTTP_HOST` / `MCP_HTTP_PORT` 覆盖）。
+- 写操作内存态语义不变：HTTP 常驻模式下「写后立即可查」跨请求成立、进程重启后重置回内置演示数据。
