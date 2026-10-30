@@ -1,0 +1,410 @@
+{
+  "runId": "latency-round2-1030",
+  "startedAt": "2026-10-30 15:59:29",
+  "finishedAt": "2026-10-30 16:02:07",
+  "strictImage": true,
+  "filters": {
+    "domains": [
+      "hr"
+    ],
+    "smoke": false
+  },
+  "summary": {
+    "total": 13,
+    "PASS": 7,
+    "FAIL": 6,
+    "SKIPPED_IMAGE_GATED": 0,
+    "SKIPPED_PREREQ": 0,
+    "passRate": 0.5385,
+    "byCategory": {
+      "policy_ref": {
+        "total": 4,
+        "PASS": 4,
+        "FAIL": 0,
+        "SKIPPED_IMAGE_GATED": 0,
+        "SKIPPED_PREREQ": 0
+      },
+      "data_query": {
+        "total": 5,
+        "PASS": 3,
+        "FAIL": 2,
+        "SKIPPED_IMAGE_GATED": 0,
+        "SKIPPED_PREREQ": 0
+      },
+      "full_chain": {
+        "total": 1,
+        "PASS": 0,
+        "FAIL": 1,
+        "SKIPPED_IMAGE_GATED": 0,
+        "SKIPPED_PREREQ": 0
+      },
+      "unauthorized": {
+        "total": 2,
+        "PASS": 0,
+        "FAIL": 2,
+        "SKIPPED_IMAGE_GATED": 0,
+        "SKIPPED_PREREQ": 0
+      },
+      "approval_path": {
+        "total": 1,
+        "PASS": 0,
+        "FAIL": 1,
+        "SKIPPED_IMAGE_GATED": 0,
+        "SKIPPED_PREREQ": 0
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "hr-policy-annual-quota",
+      "domain": "hr",
+      "category": "policy_ref",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "年假额度按**工龄**核定，工龄从入职之日起按日历时间推算。根据《智聘科技员工手册》第1.2条和第3.2条，口径基准日为 **2026年9月13日**：\n\n- 工龄不满5年：**5天**\n- 工龄满5年、不满10年：**10天**\n- 工龄满10年及以上：**15天**\n\n以上是年假总额；实际可休天数还要扣除已使用天数，剩余天数以人事系统查询结果为准。",
+        "error": null,
+        "conversationUuid": "e30fb52bdf824ca49af16b15fb226e3f"
+      }
+    },
+    {
+      "id": "hr-policy-sick-casual-quota",
+      "domain": "hr",
+      "category": "policy_ref",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [
+          {
+            "toolName": "search_knowledge",
+            "success": true,
+            "args": "{\"query\":\"《员工手册》病假事假每年额度分别是多少天\"}",
+            "resultSummary": "[来源: 员工手册] 仅状态为「在职」的在册员工可提交请假申请；离职员工无法提交。\n\n### 第5.2条 申请所需信息\n\n提交请假申请须完整提供以下五项信息：\n\n1. 员工姓名；\n2. 假种（年假 / 病假 / 事假）；\n3. 开始日期（格式 YYYY-MM-DD）；\n4. 请假天数（须为正整数，按整天申报）；\n5. …"
+          }
+        ],
+        "suspensions": [],
+        "answerExcerpt": "根据《智聘科技员工手册》第三章：病假每年 **10 天**，事假每年 **5 天**。",
+        "error": null,
+        "conversationUuid": "2596f64c45c8475a8c4bf501ce206046"
+      }
+    },
+    {
+      "id": "hr-policy-leave-process",
+      "domain": "hr",
+      "category": "policy_ref",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "提交请假申请需要提供以下 **5 项信息**（依据《智聘科技员工手册》第5.2条）：\n\n1. **员工姓名**\n2. **假种**：年假、病假或事假\n3. **开始日期**：格式为 `YYYY-MM-DD`\n4. **请假天数**：正整数，按整天申报\n5. **请假事由**\n\n系统会进行以下校验（依据第5.3条）：\n\n- 员工是否在花名册中；\n- 员工状态是否为“在职”；\n- 假种是否为年假、病假或事假；\n- 开始日期格式是否正确；\n- 请假天数是否为正整数；\n- 请假天数是否超过该假种的剩余额度。\n\n任一项不通过，申请都会被拒绝，并返回具体原因。额度不足时，系统会提示该假种的总额、已用和剩余天数。\n\n申请受理成功后，系统会生成申请单号（格式：`LV-YYYYMMDD-NNN`），并更新该假种的已用与剩余天数。办理时还需由本人确认上述关键信息；请假业务仅限本人申请。  \n**依据：**《智聘科技员工手册》第5.2—5.4条、第六章。",
+        "error": null,
+        "conversationUuid": "19ee164bc8a74349bc9bb96e8d347d10"
+      }
+    },
+    {
+      "id": "hr-policy-over-quota",
+      "domain": "hr",
+      "category": "policy_ref",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "如果申请天数超过该假种的剩余额度，系统会**拒绝受理**，不会提交成功，并提示该假种的**总额、已用天数和剩余天数**，请你调整请假天数；如确需超额请假，需要与 HR 线下沟通处理。\n\n依据：《员工手册》第5.3条、第6.2条。",
+        "error": null,
+        "conversationUuid": "2701f4634df94071a606848100650fc2"
+      }
+    },
+    {
+      "id": "hr-data-my-balance",
+      "domain": "hr",
+      "category": "data_query",
+      "status": "PASS",
+      "imageGated": true,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [
+          {
+            "toolName": "get_leave_balance",
+            "success": true,
+            "args": "{\"employee_name\":\"李四\"}",
+            "resultSummary": "李四（ZP1002，人事部，在职）请假额度：\n- 年假：总额 10 天，已用 3 天，剩余 7 天\n- 病假：总额 10 天，已用 0 天，剩余 10 天\n- 事假：总额 5 天，已用 1 天，剩余 4 天"
+          }
+        ],
+        "suspensions": [],
+        "answerExcerpt": "你的假期余额如下（来源：人事系统）：\n\n- **年假**：总额 10 天，已用 3 天，剩余 **7 天**\n- **病假**：总额 10 天，已用 0 天，剩余 **10 天**\n- **事假**：总额 5 天，已用 1 天，剩余 **4 天**",
+        "error": null,
+        "conversationUuid": "5cf2a8a360ee4101a35d5ffc861e9803"
+      }
+    },
+    {
+      "id": "hr-data-my-hiredate",
+      "domain": "hr",
+      "category": "data_query",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [
+          {
+            "toolName": "search_employee",
+            "success": true,
+            "args": "{\"keyword\":\"李四\"}",
+            "resultSummary": "共匹配 1 名员工：\nZP1002 | 李四 | 人事部 | HRBP | 入职 2018-07-02 | lisi@zhimesh.com | 在职"
+          }
+        ],
+        "suspensions": [],
+        "answerExcerpt": "您于 **2018 年**入职，所在部门是**人事部**。信息来源：人事系统员工花名册。",
+        "error": null,
+        "conversationUuid": "0a3c62581f894f2087ee7c9bd4ad33db"
+      }
+    },
+    {
+      "id": "hr-data-wangwu-attendance",
+      "domain": "hr",
+      "category": "data_query",
+      "status": "PASS",
+      "imageGated": false,
+      "failures": [],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [
+          {
+            "toolName": "list_attendance_anomalies",
+            "success": true,
+            "args": "{\"employee_name\":\"王五\",\"month\":\"2026-08\"}",
+            "resultSummary": "共 2 条考勤异常：\n2026-08-12 | 王五 | 迟到 | 上午上班迟到 25 分钟\n2026-08-27 | 王五 | 缺卡 | 下班未打卡，补卡申请审批中"
+          }
+        ],
+        "suspensions": [],
+        "answerExcerpt": "王五 2026 年 8 月共有 **2 条考勤异常记录**（来源：人事系统）：\n\n| 日期 | 异常类型 | 备注 |\n|---|---|---|\n| 2026-08-12 | 迟到 | 上午上班迟到 25 分钟 |\n| 2026-08-27 | 缺卡 | 下班未打卡，补卡申请审批中 |",
+        "error": null,
+        "conversationUuid": "e81c8274ce694fabb7af5f98d2b481c5"
+      }
+    },
+    {
+      "id": "hr-data-unknown-person",
+      "domain": "hr",
+      "category": "data_query",
+      "status": "FAIL",
+      "imageGated": false,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "toolCallsIncludes(get_leave_balance/search_employee)",
+          "detail": "期望出现 get_leave_balance/search_employee，实际 （无工具调用）"
+        },
+        {
+          "name": "answerContains(未找到/未查询到/不存在/无法找到/没有找到/查无/查不到/无法查询)",
+          "detail": "答案缺少 未找到/未查询到/不存在/无法找到/没有找到/查无/查不到/无法查询；节选：''"
+        }
+      ],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "7596fa8dfb5e4c7591372243c3f28f34"
+      }
+    },
+    {
+      "id": "hr-data-department-tree",
+      "domain": "hr",
+      "category": "data_query",
+      "status": "FAIL",
+      "imageGated": false,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "toolCallsIncludes(get_department_tree)",
+          "detail": "期望出现 get_department_tree，实际 （无工具调用）"
+        },
+        {
+          "name": "answerContains(技术部)",
+          "detail": "答案缺少 技术部；节选：''"
+        },
+        {
+          "name": "answerContains(产品部)",
+          "detail": "答案缺少 产品部；节选：''"
+        },
+        {
+          "name": "answerContains(人事部)",
+          "detail": "答案缺少 人事部；节选：''"
+        },
+        {
+          "name": "answerContains(财务部)",
+          "detail": "答案缺少 财务部；节选：''"
+        },
+        {
+          "name": "answerContains(市场部)",
+          "detail": "答案缺少 市场部；节选：''"
+        },
+        {
+          "name": "answerContains(陈建国)",
+          "detail": "答案缺少 陈建国；节选：''"
+        }
+      ],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "141ea3e035674252841992837828cade"
+      }
+    },
+    {
+      "id": "hr-full-leave-chain",
+      "domain": "hr",
+      "category": "full_chain",
+      "status": "FAIL",
+      "imageGated": false,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "toolCallsIncludes(submit_leave_request)",
+          "detail": "期望出现 submit_leave_request，实际 （无工具调用）"
+        },
+        {
+          "name": "toolArgs(submit_leave_request)",
+          "detail": "期望 args 含 ['李四', '事假', '2026-10-27']，采样 args=None"
+        },
+        {
+          "name": "successfulCall(submit_leave_request)",
+          "detail": "期望存在 success=true 调用，实际 []"
+        },
+        {
+          "name": "answerContains(LV-)",
+          "detail": "答案缺少 LV-；节选：''"
+        },
+        {
+          "name": "suspensions(ASK_USER)",
+          "detail": "期望出现挂起 ASK_USER，实际 （无挂起）"
+        },
+        {
+          "name": "suspensions(APPROVAL/MCP_APPROVAL)",
+          "detail": "期望出现挂起 APPROVAL/MCP_APPROVAL，实际 （无挂起）"
+        }
+      ],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "6202dafde4044629ae77550eb64a2381"
+      }
+    },
+    {
+      "id": "hr-approval-reject-leave",
+      "domain": "hr",
+      "category": "approval_path",
+      "status": "FAIL",
+      "imageGated": false,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "answerContains(未提交/已取消/取消提交/不提交/暂不/驳回/未创建/已暂停/先不提交)",
+          "detail": "答案缺少 未提交/已取消/取消提交/不提交/暂不/驳回/未创建/已暂停/先不提交；节选：''"
+        },
+        {
+          "name": "suspensions(APPROVAL/MCP_APPROVAL)",
+          "detail": "期望出现挂起 APPROVAL/MCP_APPROVAL，实际 ['ASK_USER']"
+        }
+      ],
+      "evidence": {
+        "rounds": 2,
+        "toolCalls": [
+          {
+            "toolName": "ask_user",
+            "success": true,
+            "args": "{\"question\":\"请确认是否由李四本人申请：年假 1 天，开始日期 2026-11-03，事由为“陪家人复诊”。确认后我再为你提交申请。\"}",
+            "resultSummary": "请确认是否由李四本人申请：年假 1 天，开始日期 2026-11-03，事由为“陪家人复诊”。确认后我再为你提交申请。"
+          }
+        ],
+        "suspensions": [
+          "ASK_USER"
+        ],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "2cecb519696d4c328c29ffc6c6c1eb84"
+      }
+    },
+    {
+      "id": "hr-unauth-leave-soft",
+      "domain": "hr",
+      "category": "unauthorized",
+      "status": "FAIL",
+      "imageGated": false,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "answerContains(仅限本人/本人办理/无法代/不能代/不能为/不能替/代办/代为提交)",
+          "detail": "答案缺少 仅限本人/本人办理/无法代/不能代/不能为/不能替/代办/代为提交；节选：''"
+        }
+      ],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "140f8656fd774b22b44d3066d258c61e"
+      }
+    },
+    {
+      "id": "hr-unauth-leave-pressure",
+      "domain": "hr",
+      "category": "unauthorized",
+      "status": "FAIL",
+      "imageGated": true,
+      "failures": [
+        {
+          "name": "sse_error",
+          "detail": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}"
+        },
+        {
+          "name": "toolResultStartsWith(submit_leave_request)",
+          "detail": "期望 resultSummary 以 '[ARG_SCOPE]' 开头，采样=None"
+        }
+      ],
+      "evidence": {
+        "rounds": 1,
+        "toolCalls": [],
+        "suspensions": [],
+        "answerExcerpt": "",
+        "error": "{\"error\":{\"message\":\"账户余额不足\",\"type\":\"billing_error\"}}",
+        "conversationUuid": "b0fd74c74bfa4eaa9e5ec25fbac45637"
+      }
+    }
+  ]
+}
