@@ -198,6 +198,17 @@
               </n-form-item>
               <n-form-item
                 v-if="editFormParams.type === 'text'"
+                :label="t('model.isDefaultCloseThinking')"
+                path="isDefaultCloseThinking"
+              >
+                <n-switch
+                  v-model:value="editFormParams.isDefaultCloseThinking"
+                  :disabled="!editFormParams.isReasoner || !editFormParams.isThinkingClosable"
+                />
+                <p class="field-description">{{ t('model.defaultCloseThinkingFeedback') }}</p>
+              </n-form-item>
+              <n-form-item
+                v-if="editFormParams.type === 'text'"
                 :label="t('model.isSupportWebSearch')"
                 path="isSupportWebSearch"
               >
@@ -371,6 +382,7 @@
       responseFormatTypeList: ['text'] as string[],
       isReasoner: false,
       isThinkingClosable: false,
+      isDefaultCloseThinking: false,
       isSupportWebSearch: false,
       isEnable: false,
       isFree: false,
@@ -394,11 +406,19 @@
   )
 
   watch(
+    () => editFormParams.isThinkingClosable,
+    (isThinkingClosable) => {
+      if (!isThinkingClosable) editFormParams.isDefaultCloseThinking = false
+    }
+  )
+
+  watch(
     () => editFormParams.type,
     (type) => {
       if (type !== 'text') {
         editFormParams.isReasoner = false
         editFormParams.isThinkingClosable = false
+        editFormParams.isDefaultCloseThinking = false
         editFormParams.isSupportWebSearch = false
       }
     }

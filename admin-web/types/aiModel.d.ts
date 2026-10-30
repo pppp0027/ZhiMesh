@@ -14,6 +14,7 @@ export interface AiModelData {
   responseFormatTypes: string
   isReasoner: boolean
   isThinkingClosable: boolean
+  isDefaultCloseThinking: boolean
   isSupportWebSearch: boolean
   maxInputTokens: number
   properties?: Record<string, any> | string | null

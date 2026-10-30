@@ -198,6 +198,9 @@ export default {
     isThinkingClosable: 'Thinking Process Closable',
     thinkingClosableFeedback:
       'Enable only when the provider allows the thinking process to be turned off',
+    isDefaultCloseThinking: 'Close Thinking by Default',
+    defaultCloseThinkingFeedback:
+      'When enabled, this reasoning model skips the thinking stream by default (requires "Thinking Process Closable"); noticeably reduces first-token latency',
     isSupportWebSearch: 'Web Search Supported',
     webSearchFeedback: 'Enable only when the model API itself supports web search',
     personalSetting: 'Internal configuration notes',

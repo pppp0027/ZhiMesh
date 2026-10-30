@@ -41,6 +41,8 @@ public class AiModelDto {
 
     private Boolean isThinkingClosable;
 
+    private Boolean isDefaultCloseThinking;
+
     private String responseFormatTypes;
 
     private Boolean isSupportWebSearch;

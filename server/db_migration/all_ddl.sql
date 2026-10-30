@@ -172,6 +172,7 @@ CREATE TABLE adi_ai_model
     is_support_web_search boolean       default false             not null,
     is_reasoner           boolean       default false             not null,
     is_thinking_closable  boolean       default false             not null,
+    is_default_close_thinking boolean       default false             not null,
     is_free               boolean       default false             not null,
     is_enable             boolean       default false             not null,
     create_time           timestamp     default CURRENT_TIMESTAMP not null,
@@ -191,6 +192,7 @@ COMMENT ON COLUMN adi_ai_model.response_format_types IS 'Response format: text, 
 COMMENT ON COLUMN adi_ai_model.is_support_web_search IS 'Whether web search is supported';
 COMMENT ON COLUMN adi_ai_model.is_reasoner IS 'Whether the model is a reasoning model';
 COMMENT ON COLUMN adi_ai_model.is_thinking_closable IS 'Whether the thinking process can be toggled off (e.g., Qwen3 yes, DeepSeek-R1 no)';
+COMMENT ON COLUMN adi_ai_model.is_default_close_thinking IS 'Whether to close thinking by default for reasoner models (effective only when is_thinking_closable is true; default false keeps current behavior)';
 COMMENT ON COLUMN adi_ai_model.is_enable IS 'Whether the model is available for use';
 COMMENT ON COLUMN adi_ai_model.is_free IS 'Whether the model is free to use';
 COMMENT ON COLUMN adi_ai_model.create_time IS 'Creation time';
@@ -476,6 +478,7 @@ CREATE TABLE adi_character_message
     is_ref_graph                    boolean       default false             not null,
     is_ref_memory_embedding         boolean       default false             not null,
     is_ref_bm25                     boolean       default false             not null,
+    duration_ms                     bigint,
     is_deleted                      boolean       default false             not null
 );
 
@@ -499,6 +502,7 @@ COMMENT ON COLUMN adi_character_message.is_ref_embedding IS 'Whether knowledge b
 COMMENT ON COLUMN adi_character_message.is_ref_graph IS 'Whether knowledge graph is referenced';
 COMMENT ON COLUMN adi_character_message.is_ref_memory_embedding IS 'Whether memory embeddings are referenced';
 COMMENT ON COLUMN adi_character_message.is_ref_bm25 IS 'Whether BM25 keyword retrieval returned content used by this answer';
+COMMENT ON COLUMN adi_character_message.duration_ms IS 'Total AI answer duration in ms (assistant messages only; NULL for legacy rows and user messages)';
 
 CREATE TRIGGER trigger_character_message_update_time
     BEFORE UPDATE

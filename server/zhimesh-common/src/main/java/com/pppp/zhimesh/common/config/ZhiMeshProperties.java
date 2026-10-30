@@ -519,6 +519,54 @@ public class ZhiMeshProperties {
          */
         private boolean callerIdentityInjectionEnabled = true;
         /**
+         * 实际工具清单注入开关：agentic 生效路径的 system message 是否在末尾追加
+         * 一行「当前实际可用工具：…；未列出的工具不可用，不要尝试调用。」（清单 =
+         * 本请求实际装配的工具名，空装配时显式告知「无」）。角色提示词的【能力清单】
+         * 是静态文案，用户未启用 MCP 时被点名的工具并未装配，模型据此幻觉调用并
+         * 重试（2026-10-30 生产实测同一请求 229.8s）；本行在工具发现之后注入，从
+         * 源头告知真实清单。false 时不追加，system message 与注入前逐字节一致
+         * （独立回退开关）；与 caller-identity-injection-enabled 同款契约，仅控制
+         * 清单行这一处追加。
+         * Whether the actually-assembled tool manifest line is appended to the
+         * end of the agentic system message ("currently available tools: …;
+         * tools not listed are unavailable, do not attempt to call them";
+         * the manifest lists the tools actually wired for this request, and
+         * an empty assembly is stated as "none"). The prompt's capability
+         * list is static copy: when the user has not enabled MCP the named
+         * tools are not wired, and the model hallucinated calls and retried
+         * on them (229.8s measured on one production request, 2026-10-30);
+         * injected after tool discovery, this line tells the truth at the
+         * source. false skips the line and the system message stays
+         * byte-for-byte identical to the pre-injection state (standalone
+         * rollback switch); same contract as caller-identity-injection-enabled,
+         * controlling this one appended line only.
+         */
+        private boolean toolManifestInjectionEnabled = true;
+        /**
+         * data_query 快路径开关（C 项，v1）：命中「查本人假期余额」一类高置信只读
+         * 问答时，跳过模型决策轮，服务端以 @caller 直通执行白名单只读工具
+         * （get_leave_balance）并把结果注入消息链，把 2~3 轮 LLM 压到 1 轮（free 档
+         * 每轮排队+慢吐字，2026-10-30 生产实测同一问题 229.8s）。未命中/工具未装配/
+         * 执行失败/恢复轮一律回退正常循环，行为与改造前逐字节一致；只读白名单硬编码
+         * 在 DataQueryFastPath（写入类永不进入，非配置）。false = 整条快路径关闭
+         * （独立回退开关）；与 tool-manifest-injection-enabled 同组，仅控制这一处分流。
+         * The data_query fast-path switch (item C, v1): when a high-confidence
+         * read-only question of the "check my own leave balance" family hits,
+         * the model's decision round is skipped — the server directly executes
+         * the whitelisted read-only tool (get_leave_balance) as @caller and
+         * injects the result into the message chain, compressing 2-3 LLM
+         * rounds into 1 (every round on the free tier queues and streams
+         * slowly; 229.8s measured for this very question in production,
+         * 2026-10-30). No hit / tool not wired / execution failure / a resumed
+         * round always fall back to the normal loop, byte-for-byte as before
+         * the change; the read-only whitelist is hardcoded in
+         * DataQueryFastPath (write-shaped tools never enter, not a
+         * configuration). false disables the whole fast path (standalone
+         * rollback switch); same group as tool-manifest-injection-enabled,
+         * controlling this one diversion only.
+         */
+        private boolean dataQueryFastpathEnabled = true;
+        /**
          * MCP 工具是否纳入超时/截断护栏。默认 true：MCP fetch 这类外呼工具
          * 不设超时会拖满传输层自身上限，抓回的大网页全文回喂也会撑爆输入
          * token。false = 旧版直连行为（回滚开关）。

@@ -55,6 +55,27 @@ public class ToolRoundExecutor {
     });
 
     /**
+     * 未装配工具（提示词点名但本请求实际未装配，如被工具策略拒绝或未启用的 MCP 工具）
+     * 的回喂指令模板（%s = 工具名）：明确告知该工具不存在/未启用并要求不再调用，
+     * 防止模型把不存在的工具重试到轮数上限（生产实测同一请求重试 3 次，白烧约 2 分钟
+     * LLM 轮次）；同一出现也计入连续失败熔断的 toolFailureCounts。逐字契约：文本变更
+     * 需同步更新锁定它的 ToolRoundExecutorTest
+     * <p>
+     * Fed-back instruction template for an unassembled tool (named in the
+     * prompt but not actually wired for this request, e.g. an MCP tool rejected
+     * by tool policy or left disabled; %s = the tool name): tells the model
+     * plainly that the tool does not exist / is not enabled and must not be
+     * called again, stopping retries of a nonexistent tool up to the iteration
+     * cap (observed 3 retries of the same request in production, burning ~2
+     * minutes of LLM rounds); each occurrence also counts into the
+     * consecutive-failure breaker's toolFailureCounts. Verbatim contract:
+     * changing the text requires updating ToolRoundExecutorTest, which locks it.
+     */
+    public static final String UNKNOWN_TOOL_NOTICE_TEMPLATE =
+            "Tool %s does not exist or is not enabled for this conversation;"
+                    + " do not call it again — answer from the available tools";
+
+    /**
      * 一轮工具执行的产物：parsedRequests 是补全 id/name 后的请求快照（供挂起恢复
      * 重建用），resultMessages 只含已执行工具的结果——被挂起的请求与其余协作请求
      * 的结果由恢复轮统一注入。ToolExecutionRequest 的 builder 对空 id 非幂等
@@ -91,9 +112,20 @@ public class ToolRoundExecutor {
             log.info("Tool execution requested, toolName:{}", req.name());
             ToolExecutor executor = toolExecutorMap.get(req.name());
             if (null == executor) {
-                toolExecutionMessages.add(ToolExecutionResultMessage.from(req,
-                        "No Tool executor found for this tool request"));
-                recordToolCallTrace(toolContext, req, 0L, false, "No Tool executor found for this tool request");
+                // 未装配工具：计入连续失败熔断计数并回喂明确指令——原先的中性文本会让模型
+                // 把不存在的工具一直重试到轮数上限；本分支依旧不发 SSE（见下方 TOOL_STARTED
+                // 注释：没有可点亮的真实执行）
+                // Unassembled tool: counts toward the consecutive-failure breaker
+                // and feeds back an explicit instruction — the old neutral text
+                // let the model retry a nonexistent tool up to the iteration cap;
+                // this branch still sends no SSE (see the TOOL_STARTED comment
+                // below: there is no real execution to light up)
+                String unknownToolNotice = UNKNOWN_TOOL_NOTICE_TEMPLATE.formatted(req.name());
+                if (null != toolContext) {
+                    toolContext.getToolFailureCounts().merge(req.name(), 1, Integer::sum);
+                }
+                toolExecutionMessages.add(ToolExecutionResultMessage.from(req, unknownToolNotice));
+                recordToolCallTrace(toolContext, req, 0L, false, unknownToolNotice);
                 continue;
             }
             if (executor.isCollaborative()) {
@@ -121,10 +153,10 @@ public class ToolRoundExecutor {
                 continue;
             }
             // 执行前先发 TOOL_STARTED：前端实时点亮该工具的 running 步骤（与下方 TOOL_CALL
-            // 完成事件配对）。「No Tool executor found」分支不发——没有可点亮的真实执行
+            // 完成事件配对）。「未装配工具」分支不发——没有可点亮的真实执行
             // Send TOOL_STARTED before execution so the frontend lights up the
             // running step in real time (paired with the TOOL_CALL completion
-            // event below). The "No Tool executor found" branch sends nothing —
+            // event below). The "unassembled tool" branch sends nothing —
             // there is no real execution to light up.
             SseManager.sendToolStarted(sseUuid, req.name(), req.arguments());
             long toolStart = System.currentTimeMillis();

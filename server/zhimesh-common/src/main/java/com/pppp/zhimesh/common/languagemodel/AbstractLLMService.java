@@ -18,6 +18,7 @@ import com.pppp.zhimesh.common.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.languagemodel.tool.ApprovalRequiredDecorator;
 import com.pppp.zhimesh.common.languagemodel.tool.ArgScopeDecorator;
+import com.pppp.zhimesh.common.languagemodel.tool.DataQueryFastPath;
 import com.pppp.zhimesh.common.languagemodel.tool.McpToolExecutor;
 import com.pppp.zhimesh.common.languagemodel.tool.RunWorkflowTool;
 import com.pppp.zhimesh.common.languagemodel.tool.SuspensionSignal;
@@ -158,6 +159,44 @@ public abstract class AbstractLLMService extends CommonModelService {
     public static final String SUSPENSION_UNSUPPORTED_TEXT = "当前会话不支持挂起提问，请基于已有信息直接回答";
 
     /**
+     * 实际工具清单行模板（%s = 本请求装配工具名中段：单类工具为逗号分隔平铺，
+     * 内置与 MCP 并存时按 {@link #toolManifestNames} 分组标注；空装配填
+     * {@link #TOOL_MANIFEST_EMPTY}）：agentic 生效路径在 system message 末尾追加恰
+     * 一行，告知模型真实可用的工具——角色提示词【能力清单】是静态文案，用户未启用
+     * MCP 时被点名的工具并未装配，模型据此幻觉调用并重试到轮数上限（2026-10-30
+     * 生产实测同一请求 229.8s）。逐字契约：文本变更需同步更新锁定它的
+     * AbstractLLMServiceToolManifestTest
+     * <p>
+     * Line template of the actually-assembled tool manifest (%s = this
+     * request's wired tool-name segment: flat comma-separated names with a
+     * single kind present, or the labeled grouping of
+     * {@link #toolManifestNames} when builtin and MCP tools coexist; an
+     * empty assembly fills {@link #TOOL_MANIFEST_EMPTY}): exactly one line
+     * appended to the end of the agentic system message, telling the model
+     * which tools are really available — the prompt's capability list is
+     * static copy, and when the user has not enabled MCP the named tools are
+     * not wired, from which the model hallucinated calls and retried them up
+     * to the iteration cap (229.8s measured on one production request,
+     * 2026-10-30). Verbatim contract: changing the text requires updating
+     * AbstractLLMServiceToolManifestTest, which locks it.
+     */
+    static final String TOOL_MANIFEST_LINE_TEMPLATE =
+            "当前实际可用工具：%s；未列出的工具不可用，不要尝试调用。";
+
+    /**
+     * 清单行空装配占位：agentic 生效但本请求装配 0 个工具时也必须显式注入「无」
+     * 而不是跳过（跳过会让静态【能力清单】继续误导模型），与 229.8s 事故形态直接
+     * 对应
+     * <p>
+     * The manifest line's empty-assembly placeholder: with agentic effective
+     * but zero tools wired for the request, the line must still be injected
+     * reading "none" rather than skipped (skipping would leave the static
+     * capability list misleading the model) — the exact shape of the 229.8s
+     * incident.
+     */
+    static final String TOOL_MANIFEST_EMPTY = "无";
+
+    /**
      * adi_agent_pending_checkpoint.pending_request_id 的列宽上限：落库前截断（044 迁移
      * varchar(128)；正常 provider 的请求 id 远短于此）
      * <p>
@@ -286,7 +325,14 @@ public abstract class AbstractLLMService extends CommonModelService {
         log.info("sseChat,messageId:{}", httpRequestParams.getMemoryId());
 
         Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
-        ChatRequest chatRequest = createChatRequest(httpRequestParams, toolSpecifications(requestTools));
+        // 工具发现之后、请求消费之前注入实际工具清单行（此时清单才真实；开关关/
+        // 非 agentic 装配时原样返回，见 injectToolManifest 的逐字节契约）
+        // Inject the actually-assembled tool manifest line after tool
+        // discovery and before the request is consumed (only now is the
+        // manifest real; switch off / non-agentic assembly returns the
+        // request untouched — see injectToolManifest's byte contract)
+        ChatRequest chatRequest = injectToolManifest(httpRequestParams, requestTools,
+                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
         StreamingChatModel streamingChatModel = buildStreamingChatModel(modelProperties);
         InnerStreamChatParam innerStreamChatParam = InnerStreamChatParam.builder()
                 .uuid(params.getUuid())
@@ -314,6 +360,21 @@ public abstract class AbstractLLMService extends CommonModelService {
                         ? httpRequestParams.getResumedToolCallDepth() : 0)
                 .consumer(consumer)
                 .build();
+        // C data_query 快路径（T3）：分流在工具发现/清单注入之后、工具循环之前——
+        // 命中「查本人假期余额」一类高置信只读问答时跳过模型决策轮，服务端以
+        // @caller 直通执行白名单只读工具并把结果注入消息链，首轮 LLM 调用即作答
+        // 轮（2~3 轮压到 1 轮）；未命中/工具未装配/执行失败/恢复轮/开关关时原样
+        // 进入正常循环，行为与现状逐字节一致
+        // C data_query fast path (T3): the diversion sits after tool discovery
+        // and manifest injection, before the tool loop — a hit on the
+        // high-confidence read-only "check my own leave balance" family skips
+        // the model's decision round: the server directly executes the
+        // whitelisted read-only tool as @caller and injects the result into
+        // the message chain, so the first LLM call is already the answer round
+        // (2-3 rounds compressed to 1); a miss / tool not wired / execution
+        // failure / a resumed round / switch off enters the normal loop
+        // untouched, byte-for-byte as before
+        applyDataQueryFastPath(innerStreamChatParam, httpRequestParams, requestTools);
         try {
 
 //Day
@@ -349,6 +410,209 @@ public abstract class AbstractLLMService extends CommonModelService {
             throw e;
         }
 
+    }
+
+    /**
+     * C data_query 快路径分流（v1）：规则命中（{@link DataQueryFastPath}，金标准
+     * 样本「帮我看看还有几天年假？」）且装配前提全满足时，合成
+     * {@code AiMessage(toolExecutionRequests=[req])} 交 {@link ToolRoundExecutor}
+     * 执行（超时/截断/护栏/轨迹/SSE 步骤条全复用——工具轨迹里恰 1 次白名单工具），
+     * 把「请求消息链 + 合成 AiMessage + 结果消息」设为本次请求消息链——首轮 LLM
+     * 调用看到的已是工具结果，自然成为作答轮；工具规格原样保留，模型若仍发起
+     * 工具请求则由正常循环续跑（快路径只省轮数，不改循环语义）
+     * <p>
+     * 装配前提（任一不满足即原样回退正常循环，行为逐字节现状）：
+     * <ul>
+     *   <li>开关 zhimesh.agent.data-query-fastpath-enabled（默认 true）；</li>
+     *   <li>非挂起恢复轮（resumedMessages 非空或 resumedToolCallDepth&gt;0——恢复
+     *       轮消息链来自检查点快照，直通会破坏配对）；</li>
+     *   <li>规则命中且工具在只读白名单内（写入类永不进入，硬编码非配置）；</li>
+     *   <li>目标工具确实已装配（executor map 含该名；未装配时 T2 清单行已告知
+     *       模型无此工具、T1 兜住幻觉重试）且非协作类（审批门/ask_user 挂起语义
+     *       快路径不支持）；</li>
+     *   <li>@caller 可解析（与 ArgScopeDecorator 同源口径：本请求生效的
+     *       ToolContext.user.name——即参数域装饰器稍后校验时读到的同一对象）。</li>
+     * </ul>
+     * 工具执行失败（异常/熔断）或执行机器抛出意外异常时同样回退：消息链不动、深度
+     * 不加（已发出的 SSE 步骤事件与轨迹行是真实尝试记录，保留；失败计数保留，后续
+     * 循环按既有熔断口径续算）。快路径注入成功时深度 +1（真实消耗一轮迭代预算，
+     * 与循环内每个工具轮同口径）。作答轮 system message 仍是 injectToolManifest
+     * 的产物（含清单行），无追加改写。仅流式入口接线（blocking 路径不动）。
+     * <p>
+     * The C data_query fast-path diversion (v1): when the rule hits
+     * ({@link DataQueryFastPath}, golden sample "帮我看看还有几天年假？") and
+     * every assembly precondition holds, an {@code AiMessage(toolExecution
+     * Requests=[req])} is synthesized and executed via {@link ToolRoundExecutor}
+     * (timeout/truncation/guardrails/traces/SSE step bar all reused — exactly
+     * one whitelisted-tool call in the trace), and "request messages +
+     * synthesized AiMessage + result messages" becomes this request's message
+     * chain — the first LLM call already sees the tool result and naturally
+     * becomes the answer round; tool specifications stay on, and should the
+     * model still issue tool requests the normal loop continues (the fast path
+     * only saves rounds, it never redefines the loop).
+     * <p>
+     * Assembly preconditions (any miss falls straight back to the normal loop,
+     * byte-for-byte the status quo):
+     * <ul>
+     *   <li>the zhimesh.agent.data-query-fastpath-enabled switch (default
+     *       true);</li>
+     *   <li>not a resumed round (resumedMessages non-null or
+     *       resumedToolCallDepth &gt; 0 — a resumed round's chain comes from the
+     *       checkpoint snapshot and direct execution would break pairing);</li>
+     *   <li>the rule hits and the tool is on the read-only whitelist
+     *       (write-shaped tools never enter; hardcoded, not configuration);</li>
+     *   <li>the target tool is actually wired (the executor map contains the
+     *       name; when not wired the T2 manifest line has already told the
+     *       model so and T1 catches hallucinated retries) and non-collaborative
+     *       (approval-gate / ask_user suspension semantics are not supported
+     *       here);</li>
+     *   <li>@caller resolvable (the same convention as ArgScopeDecorator: the
+     *       effective ToolContext.user.name of this request — the very object
+     *       the argument-scope decorator reads when validating later).</li>
+     * </ul>
+     * Tool execution failure (exception / breaker) or an unexpected error of
+     * the machinery itself also falls back: the message chain and depth stay
+     * untouched (SSE step events and trace rows already emitted record a real
+     * attempt and are kept; failure counts are kept so the subsequent loop
+     * continues under the existing breaker convention). On a successful
+     * injection the depth is +1 (one iteration of the budget genuinely
+     * consumed, same convention as every in-loop tool round). The answer
+     * round's system message remains injectToolManifest's product (manifest
+     * line included), with no extra rewrite. Wired on the streaming entry
+     * only (the blocking path is untouched).
+     */
+    private void applyDataQueryFastPath(InnerStreamChatParam innerStreamChatParam,
+                                        ChatModelRequest httpRequestParams,
+                                        Map<String, ToolExecutor> requestTools) {
+        if (!toolRoundExecutor.resolveAgentSettings().isDataQueryFastpathEnabled()
+                || null != httpRequestParams.getResumedMessages()
+                || (null != httpRequestParams.getResumedToolCallDepth()
+                && httpRequestParams.getResumedToolCallDepth() > 0)) {
+            return;
+        }
+        // 匹配原始问句：检索/记忆增强只改写 userMessage，shortTermMemoryUserMessage
+        // 才是用户原话（未设的调用方回退 userMessage）
+        // Match the raw question: retrieval/memory augmentation rewrites only
+        // userMessage, shortTermMemoryUserMessage holds the user's original
+        // words (callers that never set it fall back to userMessage)
+        String rawQuestion = StringUtils.isNotBlank(httpRequestParams.getShortTermMemoryUserMessage())
+                ? httpRequestParams.getShortTermMemoryUserMessage()
+                : httpRequestParams.getUserMessage();
+        DataQueryFastPath.FastPathPlan plan = DataQueryFastPath.match(rawQuestion);
+        if (null == plan || !DataQueryFastPath.isWhitelistedTool(plan.toolName())) {
+            return;
+        }
+        ToolExecutor executor = requestTools.get(plan.toolName());
+        if (null == executor || executor.isCollaborative()) {
+            return;
+        }
+        ToolContext toolContext = innerStreamChatParam.getToolContext();
+        String arguments = DataQueryFastPath.resolveArguments(plan, resolveFastPathCaller(toolContext));
+        if (StringUtils.isBlank(arguments)) {
+            return;
+        }
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .id("fastpath_" + UuidUtil.createShort())
+                .name(plan.toolName())
+                .arguments(arguments)
+                .build();
+        // 轨迹水位：执行后只看本次新增的行，判断快路径这一轮是否真正成功
+        // Trace watermark: judge whether this fast-path round really succeeded
+        // by looking only at the rows appended by this execution
+        List<ToolCallTrace> traces = null != toolContext ? toolContext.getToolTraces() : null;
+        int traceMark = null != traces ? traces.size() : -1;
+        try {
+            ToolRoundExecutor.ToolRoundOutcome toolRound = toolRoundExecutor.executeToolRound(
+                    AiMessage.aiMessage(List.of(request)), requestTools, toolContext,
+                    innerStreamChatParam.getSseUuid());
+            if (null != toolContext && null != toolContext.getSuspensionSignal()) {
+                // 防御：非协作执行器不应产生挂起信号；一旦发生，清掉信号再回退正常
+                // 循环（残留信号会被循环的挂起检查误判成真实挂起；本方法不落检查点）
+                // Defense: a non-collaborative executor should never raise a
+                // suspension signal; should it happen, clear the signal before
+                // falling back to the normal loop (a leftover signal would be
+                // misread as a real suspension by the loop's check; this
+                // method persists no checkpoint)
+                toolContext.setSuspensionSignal(null);
+                log.warn("data_query fast path saw an unexpected suspension signal, falling back to the normal loop, toolName:{}",
+                        plan.toolName());
+                return;
+            }
+            if (!fastPathRoundSucceeded(traces, traceMark, plan.toolName())) {
+                // 工具失败（异常/熔断/装饰器拒绝后未放行）：不注入失败结果，回退正常
+                // 循环；已发出的 SSE 步骤事件与轨迹行是真实尝试记录，保留
+                // Tool failure (exception / breaker / decorator rejection that
+                // never let the real call through): inject nothing and fall
+                // back to the normal loop; SSE step events and trace rows
+                // already emitted record a real attempt and are kept
+                log.warn("data_query fast path tool execution failed, falling back to the normal loop, toolName:{}",
+                        plan.toolName());
+                return;
+            }
+            List<ChatMessage> messages = new ArrayList<>(innerStreamChatParam.getChatRequest().messages());
+            messages.add(AiMessage.aiMessage(toolRound.parsedRequests()));
+            messages.addAll(toolRound.resultMessages());
+            innerStreamChatParam.setChatRequest(ChatRequest.builder()
+                    .messages(messages)
+                    .parameters(innerStreamChatParam.getChatRequest().parameters())
+                    .build());
+            // 快路径这一轮真实消耗了迭代预算：深度+1，与循环内每个工具轮同口径
+            // This fast-path round genuinely consumes one iteration of the
+            // budget: depth +1, the same convention as every in-loop round
+            innerStreamChatParam.setToolCallDepth(innerStreamChatParam.getToolCallDepth() + 1);
+            log.info("data_query fast path applied, toolName:{}, toolCallDepth:{}",
+                    plan.toolName(), innerStreamChatParam.getToolCallDepth());
+        } catch (Exception e) {
+            // 执行机器本身的意外异常：回退正常循环，不向调用方传播
+            // Unexpected error of the machinery itself: fall back to the
+            // normal loop without propagating to the caller
+            log.warn("data_query fast path execution error, falling back to the normal loop, toolName:{}",
+                    plan.toolName(), e);
+        }
+    }
+
+    /**
+     * 快路径工具轮是否真正成功：本次执行新增的轨迹中该工具恰有 success=true 即成功
+     * （参数域装饰器自记的 success=false 拒绝行与执行层 success=true 行并存时按执行
+     * 层口径放行——拒绝文本回喂模型正是正常循环的行为）；无轨迹通道（traces 为
+     * null，理论上流式路径恒有）时无法判定，按成功放行，保持循环内「照常喂回」口径
+     * <p>
+     * Whether the fast-path tool round really succeeded: among the traces
+     * appended by this execution, one success=true row for the tool means
+     * success (when the argument-scope decorator's own success=false rejection
+     * row coexists with the executor-level success=true row, the executor
+     * level wins — feeding the rejection text back to the model is exactly
+     * what the normal loop does); with no trace channel (traces null, which
+     * the streaming path in practice never has) success cannot be judged, so
+     * it is let through, keeping the loop's ordinary feed-back convention.
+     */
+    private static boolean fastPathRoundSucceeded(List<ToolCallTrace> traces, int traceMark, String toolName) {
+        if (null == traces) {
+            return true;
+        }
+        for (int i = traceMark; i < traces.size(); i++) {
+            ToolCallTrace trace = traces.get(i);
+            if (toolName.equals(trace.getToolName()) && trace.isSuccess()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @caller 取值（与 ArgScopeDecorator.resolveCaller 同源口径）：本请求生效的
+     * ToolContext.user.name——即参数域装饰器稍后校验时读到的同一个对象；user
+     * 缺失或姓名空白视为不可解析（快路径回退正常循环）
+     * <p>
+     * The @caller value (the same convention as
+     * ArgScopeDecorator.resolveCaller): the effective ToolContext.user.name of
+     * this request — the very object the argument-scope decorator reads when
+     * validating later; a missing user or blank name counts as unresolvable
+     * (the fast path falls back to the normal loop).
+     */
+    private static String resolveFastPathCaller(ToolContext toolContext) {
+        User user = null != toolContext ? toolContext.getUser() : null;
+        return null != user && StringUtils.isNotBlank(user.getName()) ? user.getName() : null;
     }
 
     /**
@@ -916,8 +1180,14 @@ public abstract class AbstractLLMService extends CommonModelService {
     }
 
     private ChatRequest createChatRequest(ChatModelRequest httpRequestParams) {
-
-        return createChatRequest(httpRequestParams, toolSpecifications(discoverRequestTools(httpRequestParams)));
+        // 阻塞入口与流式入口（streamingChat）同一注入口径：工具发现之后、请求消费
+        // 之前追加实际工具清单行
+        // The blocking entry shares the streaming entry's (streamingChat)
+        // injection convention: the actually-assembled tool manifest line is
+        // appended after tool discovery and before the request is consumed
+        Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
+        return injectToolManifest(httpRequestParams, requestTools,
+                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
     }
 
     /**
@@ -1047,6 +1317,111 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     private List<ToolSpecification> toolSpecifications(Map<String, ToolExecutor> toolExecutorMap) {
         return toolExecutorMap.values().stream().map(ToolExecutor::spec).toList();
+    }
+
+    /**
+     * agentic 装配信号判定：ChatModelRequest 未携带显式 agentic 字段，但
+     * builtinTools / approvalRequiredTools / argConstraints 三者仅由
+     * CharacterChatService 的 agentic 分支（assembleAgenticBranch）在
+     * agenticEffective 条件下写入——任一非空即本请求走的是 agentic 装配路径；
+     * 三者皆空（非 agentic 角色、AgentNode 链路、MCP-only 存量路径、策略拒绝全部
+     * 内置工具且无策略标记的退化角）一律视为非 agentic，system message 逐字节保持
+     * 现状。mcpClients 刻意不作为信号：非 agentic 角色的存量 MCP 直连路径同样携带
+     * mcpClients，以它为信号会破坏非 agentic 路径的字节契约
+     * <p>
+     * Agentic-assembly signal: ChatModelRequest carries no explicit agentic
+     * field, but builtinTools / approvalRequiredTools / argConstraints are
+     * written only by the agentic branch of CharacterChatService
+     * (assembleAgenticBranch) under the agenticEffective guard — any of them
+     * non-empty means this request took the agentic assembly path; all empty
+     * (a non-agentic character, the AgentNode chain, the legacy MCP-only
+     * path, or the degenerate corner of a policy rejecting every builtin tool
+     * while leaving no marks) is treated as non-agentic and the system
+     * message stays byte-for-byte as-is. mcpClients is deliberately not a
+     * signal: the legacy MCP direct path of non-agentic characters carries
+     * mcpClients too, and keying on it would break the byte contract of the
+     * non-agentic paths.
+     */
+    static boolean agenticAssemblyWired(ChatModelRequest httpRequestParams) {
+        return CollectionUtils.isNotEmpty(httpRequestParams.getBuiltinTools())
+                || CollectionUtils.isNotEmpty(httpRequestParams.getApprovalRequiredTools())
+                || null != httpRequestParams.getArgConstraints() && !httpRequestParams.getArgConstraints().isEmpty();
+    }
+
+    /**
+     * 把「实际装配工具清单」行追加进已装配 ChatRequest 的 system message（messages
+     * 首元素，恰一行，{@link #TOOL_MANIFEST_LINE_TEMPLATE}）。生效条件 = 开关
+     * zhimesh.agent.tool-manifest-injection-enabled（默认 true，关闭时逐字节回到
+     * 现状）&& agentic 装配信号成立 && 非挂起恢复轮（恢复轮消息链来自检查点快照，
+     * 其 system message 已含原轮清单行，再追加即重复）。清单在工具发现之后生成才
+     * 真实：空装配不跳过、显式注入 {@link #TOOL_MANIFEST_EMPTY}。注入只改本请求的
+     * 消息副本，不回写 ChatModelRequest.systemMessage——短期记忆与 token 预算仍按
+     * 原始串记账（清单行约 20~40 token，由预算 safetyRatio 吸收），清单行保持
+     * 请求级生命周期；system message 不下发前端，前端无感
+     * <p>
+     * Append the actually-assembled tool manifest line onto the assembled
+     * ChatRequest's system message (the first element of messages, exactly
+     * one line, {@link #TOOL_MANIFEST_LINE_TEMPLATE}). Effective = the
+     * zhimesh.agent.tool-manifest-injection-enabled switch (default true;
+     * off restores the byte-for-byte status quo) AND the agentic assembly
+     * signal AND not a resumed round (a resumed round's message chain comes
+     * from the checkpoint snapshot, whose system message already carries the
+     * original round's manifest line — appending again would duplicate it).
+     * The manifest is generated after tool discovery, when it is real: an
+     * empty assembly is not skipped but stated as {@link #TOOL_MANIFEST_EMPTY}.
+     * The injection mutates only this request's message copy and never
+     * writes back to ChatModelRequest.systemMessage — short-term memory and
+     * the token budget keep accounting on the original string (the line's
+     * ~20-40 tokens are absorbed by the budget's safetyRatio), keeping the
+     * line request-scoped; the system message never reaches the frontend,
+     * which is unaware of it.
+     */
+    ChatRequest injectToolManifest(ChatModelRequest httpRequestParams,
+                                   Map<String, ToolExecutor> requestTools,
+                                   ChatRequest chatRequest) {
+        if (null != httpRequestParams.getResumedMessages()
+                || !toolRoundExecutor.resolveAgentSettings().isToolManifestInjectionEnabled()
+                || !agenticAssemblyWired(httpRequestParams)) {
+            return chatRequest;
+        }
+        List<ChatMessage> messages = chatRequest.messages();
+        if (messages.isEmpty() || !(messages.get(0) instanceof SystemMessage systemMessage)) {
+            return chatRequest;
+        }
+        String manifest = String.format(TOOL_MANIFEST_LINE_TEMPLATE, requestTools.isEmpty()
+                ? TOOL_MANIFEST_EMPTY : toolManifestNames(requestTools));
+        List<ChatMessage> injectedMessages = new ArrayList<>(messages);
+        injectedMessages.set(0, SystemMessage.from(systemMessage.text() + "\n" + manifest));
+        return ChatRequest.builder()
+                .messages(injectedMessages)
+                .parameters(chatRequest.parameters())
+                .build();
+    }
+
+    /**
+     * 清单行中段（工具名部分）的分组拼装：内置与 MCP 两组同时存在时标注组名
+     * （内置工具 …；MCP 工具 …），仅一组时直接平铺（组别自明，基础格式逐字不变）——
+     * 分组依据为执行器既有的 isMcpTool()（装饰器透传内层），不为此新增元数据结构；
+     * 组内顺序与 requestTools 装配序一致
+     * <p>
+     * Assembles the manifest line's middle segment (the tool names): when both
+     * the builtin and MCP groups are present each is labeled ("builtin
+     * tools …; MCP tools …"), and with a single group the names are listed
+     * flat (the kind is self-evident and the base format stays verbatim) —
+     * the grouping keys on the executors' existing isMcpTool() (decorators
+     * pass it through to the inner executor), adding no metadata structure;
+     * within a group the requestTools assembly order is kept.
+     */
+    static String toolManifestNames(Map<String, ToolExecutor> requestTools) {
+        List<String> builtinNames = new ArrayList<>();
+        List<String> mcpNames = new ArrayList<>();
+        requestTools.forEach((name, executor) ->
+                (executor.isMcpTool() ? mcpNames : builtinNames).add(name));
+        if (!builtinNames.isEmpty() && !mcpNames.isEmpty()) {
+            return "内置工具 " + String.join("，", builtinNames)
+                    + "；MCP 工具 " + String.join("，", mcpNames);
+        }
+        return String.join("，", !builtinNames.isEmpty() ? builtinNames : mcpNames);
     }
 
     private ChatRequest createChatRequest(ChatModelRequest httpRequestParams,

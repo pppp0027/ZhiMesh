@@ -408,25 +408,20 @@ public class CharacterChatService {
         // retrieval after the gate decision admits it, not unconditionally)
         List<KbInfoResp> filteredKb = new ArrayList<>();
         filteredKb = characterService.filterEnableKb(user, character);
-        // 8.检索知识库和长期记忆；9.拼装增强后的Prompt（恢复轮跳过：消息链来自
-        // 检查点快照 + 用户答复配对结果，用户答复不进入预检索与增强拼装，避免对
-        // 快照链之外多跑一轮 RAG）
+        // 8.检索知识库和长期记忆；9.拼装增强后的Prompt（恢复轮与零库角色跳过：
+        // 恢复轮消息链来自检查点快照 + 用户答复配对结果，用户答复不进入预检索与
+        // 增强拼装，避免对快照链之外多跑一轮 RAG；零库角色跳过整个检索装配，见
+        // assembleRetrieverWrappers）
         // 8. Pre-retrieve KB and long-term memory; 9. build the augmented
-        // prompt (skipped on a resumed round: the message chain comes from the
-        // checkpoint snapshot plus the user-answer pairing, so the answer
-        // neither enters pre-retrieval nor prompt augmentation — no extra RAG
-        // round outside the snapshot chain)
-        List<RetrieverWrapper> retrieverWrappers = resumed
-                ? new ArrayList<>()
-                : CharacterChatHelper.retrieve(
-                        character.getId(), filteredKb, llmService, embeddingModel, askReq.getPrompt(),
-                        // 上下文恒启用（2026-09-24 产品决策：understandContextEnable 开关已下线，
-                        // 列保留不读），预检索恒携带短期记忆ID（无会话时为 null，语义不变）
-                        // Context is always on (2026-09-24 product decision: the
-                        // understandContextEnable toggle is retired, the column is
-                        // kept but never read), so pre-retrieval always carries the
-                        // short-term memory id (null without a conversation, unchanged)
-                        chatContext.shortTermMemoryId(), false, sseUuid);
+        // prompt (skipped on resumed rounds and for zero-KB roles: a resumed
+        // round's message chain comes from the checkpoint snapshot plus the
+        // user-answer pairing, so the answer neither enters pre-retrieval nor
+        // prompt augmentation — no extra RAG round outside the snapshot chain;
+        // a zero-KB role skips retrieval assembly entirely, see
+        // assembleRetrieverWrappers)
+        List<RetrieverWrapper> retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
+                filteredKb, llmService, embeddingModel, askReq.getPrompt(),
+                chatContext.shortTermMemoryId(), sseUuid);
 
         int answerContentType = getAnswerContentType(character, askReq);
         // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
@@ -1434,6 +1429,13 @@ public class CharacterChatService {
         aiAnswer.setIsRefGraph(answerMeta.getIsRefGraph());
         aiAnswer.setIsRefMemoryEmbedding(answerMeta.getIsRefMemoryEmbedding());
         aiAnswer.setIsRefBm25(answerMeta.getIsRefBm25());
+        // 回答总耗时（毫秒）随助手消息落库，供 p50/p95 等延迟聚合（046 列）；
+        // 与 meta 事件同源同值（SSE 轮与 blockingAsk 轮均在进入本方法前定值）
+        // The total answer duration (ms) is persisted with the assistant message
+        // for latency aggregation (column 046); same value the meta event
+        // carries (both SSE and blockingAsk rounds set it before entering here)
+        aiAnswer.setDurationMs(null == answerMeta.getDuration()
+                ? null : answerMeta.getDuration().longValue());
         int answerContentType = getAnswerContentType(character, askReq);
         aiAnswer.setContentType(answerContentType);
         characterMessageService.save(aiAnswer);
@@ -1535,6 +1537,57 @@ public class CharacterChatService {
                     .sourceMessageTime(aiAnswer.getCreateTime())
                     .build());
         }
+    }
+
+    /**
+     * 预检索装配的唯一入口（S2 检索空转收紧 v1）：恢复轮与生效知识库集合为空的
+     * 角色（无绑定库 + 无系统库授权，即 filteredKb 为空）跳过整个检索装配——此前
+     * 零库角色每条非寒暄消息仍要烧一次查询向量化（RetrievalQueryContext.create）
+     * 与语义/情景两个记忆通道的空返回向量检索（SSE 压测 16 槽 55% 空返回的主要
+     * 来源），只能靠空向量返回兜底。代价：零库角色不再有预检索记忆召回（长期记忆
+     * 的写入与提取不受影响）；有库角色的装配参数与顺序逐字节不变；per-KB 剪枝与
+     * 记忆/图谱路单独门控留 v2。
+     * <p>
+     * Single entry of pre-retrieval assembly (S2 retrieval idle-burn
+     * tightening, v1): a resumed round or a role whose effective KB set is
+     * empty (no bound KB and no system-KB grant, i.e. empty filteredKb) skips
+     * retrieval assembly entirely — such roles used to burn one query
+     * embedding (RetrievalQueryContext.create) plus empty-return vector
+     * searches on the semantic and episodic memory channels for every
+     * non-trivial message (the main source of the 55% empty returns across
+     * the 16 SSE-benchmark slots), with only the empty-vector return as the
+     * fallback. Trade-off: zero-KB roles lose pre-retrieval memory recall
+     * (long-term memory write/extraction is unaffected); roles with KBs keep
+     * a byte-for-byte unchanged assembly (same args, same order); per-KB
+     * pruning and separate memory/graph gating stay for v2.
+     *
+     * @param resumed 恢复轮标记 / Resumed-round flag
+     * @param characterId 角色ID / Character id
+     * @param filteredKb 鉴权后的生效知识库 / Authorization-filtered effective KBs
+     * @param llmService 实际使用的 LLM 服务 / Resolved LLM service
+     * @param embeddingModel 向量化模型 / Embedding model
+     * @param prompt 用户原话 / Raw user prompt
+     * @param shortTermMemoryId 短期记忆ID / Short-term memory id
+     * @param sseUuid SSE 通道 / SSE channel id
+     * @return 检索结果列表 / Retrieval result list
+     */
+    static List<RetrieverWrapper> assembleRetrieverWrappers(boolean resumed, Long characterId,
+                                                            List<KbInfoResp> filteredKb,
+                                                            AbstractLLMService llmService,
+                                                            EmbeddingModel embeddingModel, String prompt,
+                                                            String shortTermMemoryId, String sseUuid) {
+        if (resumed || CollectionUtils.isEmpty(filteredKb)) {
+            return new ArrayList<>();
+        }
+        return CharacterChatHelper.retrieve(
+                characterId, filteredKb, llmService, embeddingModel, prompt,
+                // 上下文恒启用（2026-09-24 产品决策：understandContextEnable 开关已下线，
+                // 列保留不读），预检索恒携带短期记忆ID（无会话时为 null，语义不变）
+                // Context is always on (2026-09-24 product decision: the
+                // understandContextEnable toggle is retired, the column is
+                // kept but never read), so pre-retrieval always carries the
+                // short-term memory id (null without a conversation, unchanged)
+                shortTermMemoryId, false, sseUuid);
     }
 
     private static String appendKnowledgeScopeCatalog(String retrievedKnowledge, List<KbInfoResp> knowledgeBases) {

@@ -92,4 +92,8 @@ public class CharacterMessage extends BaseEntity {
     @TableField(value = "is_ref_bm25")
     private Boolean isRefBm25;
 
+    @Schema(title = "AI 回答总耗时，毫秒（仅助手消息落值） | Total AI answer duration in ms (assistant messages only)")
+    @TableField("duration_ms")
+    private Long durationMs;
+
 }

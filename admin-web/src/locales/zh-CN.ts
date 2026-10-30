@@ -184,6 +184,8 @@ export default {
     reasonerFeedback: '仅供应商提供独立推理过程时开启',
     isThinkingClosable: '推理过程是否可以关闭',
     thinkingClosableFeedback: '仅当供应商允许关闭思考过程时开启',
+    isDefaultCloseThinking: '默认关闭思考',
+    defaultCloseThinkingFeedback: '开启后该推理模型默认不返回思考过程（需先开"推理过程是否可以关闭"），可显著降低首字延迟',
     isSupportWebSearch: '是否支持web搜索',
     webSearchFeedback: '仅当模型接口本身支持联网搜索时开启',
     personalSetting: '内部配置记录',

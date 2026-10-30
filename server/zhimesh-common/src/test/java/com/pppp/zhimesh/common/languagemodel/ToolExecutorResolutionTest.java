@@ -207,7 +207,11 @@ class ToolExecutorResolutionTest {
                 aiMessageWithRequests("ghost"), tools, toolContext);
 
         assertThat(messages).hasSize(1);
-        assertThat(messages.get(0).text()).isEqualTo("No Tool executor found for this tool request");
+        // 未装配工具回喂明确指令（计入连续失败熔断计数，见 ToolRoundExecutorTest）
+        // An unassembled tool feeds back the explicit instruction (and counts
+        // into the consecutive-failure breaker, see ToolRoundExecutorTest)
+        assertThat(messages.get(0).text())
+                .isEqualTo(ToolRoundExecutor.UNKNOWN_TOOL_NOTICE_TEMPLATE.formatted("ghost"));
         assertThat(messages.get(0).toolName()).isEqualTo("ghost");
         assertThat(toolContext.getToolTraces()).hasSize(1);
         assertThat(toolContext.getToolTraces().get(0))

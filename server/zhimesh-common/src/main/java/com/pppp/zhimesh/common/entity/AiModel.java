@@ -73,6 +73,10 @@ public class AiModel extends BaseEntity {
     @TableField("is_thinking_closable")
     private Boolean isThinkingClosable;
 
+    @Schema(title = "是否默认关闭思考(需思考可关闭才生效,默认false维持现状) | Whether to Close Thinking by Default (effective only when thinking is closable; default false keeps current behavior)")
+    @TableField("is_default_close_thinking")
+    private Boolean isDefaultCloseThinking;
+
     @Schema(title = "是否支持web搜索 | Is Web Search Supported")
     @TableField("is_support_web_search")
     private Boolean isSupportWebSearch;

@@ -1,5 +1,5 @@
 -- Read-only schema verification for the current application version.
--- Run after all_ddl.sql or after incremental migrations 001 through 044.
+-- Run after all_ddl.sql or after incremental migrations 001 through 047.
 
 WITH required_tables(table_name) AS (
     VALUES
@@ -106,6 +106,7 @@ JOIN information_schema.columns c
 
 WITH required_columns(table_name, column_name) AS (
     VALUES
+        ('adi_ai_model', 'is_default_close_thinking'),
         ('adi_user', 'avatar'),
         ('adi_knowledge_base_item', 'fulltext_chunk_set_uuid'),
         ('adi_knowledge_base_item', 'fulltext_status'),
@@ -115,6 +116,7 @@ WITH required_columns(table_name, column_name) AS (
         ('adi_character', 'is_agentic'),
         ('adi_character', 'tool_policy'),
         ('adi_character_message', 'is_ref_bm25'),
+        ('adi_character_message', 'duration_ms'),
         ('adi_character_preset', 'tool_policy'),
         ('adi_knowledge_base', 'route_profile_status'),
         ('adi_knowledge_base', 'route_profile_generation'),
