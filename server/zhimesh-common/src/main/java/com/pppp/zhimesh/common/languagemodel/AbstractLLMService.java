@@ -19,11 +19,15 @@ import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.languagemodel.tool.ApprovalRequiredDecorator;
 import com.pppp.zhimesh.common.languagemodel.tool.ArgScopeDecorator;
 import com.pppp.zhimesh.common.languagemodel.tool.DataQueryFastPath;
+import com.pppp.zhimesh.common.languagemodel.tool.ForcedToolFirstPolicy;
+import com.pppp.zhimesh.common.languagemodel.tool.LoopControlState;
+import com.pppp.zhimesh.common.languagemodel.tool.LoopProfileResolver;
 import com.pppp.zhimesh.common.languagemodel.tool.McpToolExecutor;
 import com.pppp.zhimesh.common.languagemodel.tool.RunWorkflowTool;
 import com.pppp.zhimesh.common.languagemodel.tool.SuspensionSignal;
 import com.pppp.zhimesh.common.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.languagemodel.tool.ToolRoundExecutor;
+import com.pppp.zhimesh.common.languagemodel.tool.VerifyGate;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import com.pppp.zhimesh.common.languagemodel.tool.ToolExecutor;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
@@ -63,6 +67,7 @@ import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
 import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
@@ -195,6 +200,24 @@ public abstract class AbstractLLMService extends CommonModelService {
      * incident.
      */
     static final String TOOL_MANIFEST_EMPTY = "无";
+
+    /**
+     * Tier1 判定调用的 max_output_tokens 上限（F3 由 64 调至 512）：max_tokens 是
+     * 上限而非目标——守规矩模型输出「是/否」一个字，零增量成本；思考型判定模型需要
+     * 输出空间，64 会被推理耗尽 → 空输出 → parseVerdict fail-open 恒通过 → Tier1
+     * 系统性退化为 no-op。判定调用仍是独立小调用（design：命中可疑才花 ~1s，每问至多
+     * 1 次），且异常一律 fail-open（见 {@link #runTier1Verdict}）
+     * <p>
+     * The max_output_tokens cap of the Tier1 verdict call (F3: raised from 64
+     * to 512): max_tokens is a ceiling, not a target — a well-behaved model
+     * emits a single 是/否 character at zero incremental cost; a thinking
+     * verdict model needs output room, and 64 would be exhausted by reasoning
+     * → empty output → parseVerdict's fail-open always passes → Tier1
+     * systematically degrades into a no-op. The verdict remains a standalone
+     * small call (design: ~1s paid only on suspicion, at most once per
+     * question), and exceptions fail open anyway (see {@link #runTier1Verdict}).
+     */
+    static final int TIER1_VERDICT_MAX_OUTPUT_TOKENS = 512;
 
     /**
      * adi_agent_pending_checkpoint.pending_request_id 的列宽上限：落库前截断（044 迁移
@@ -359,6 +382,10 @@ public abstract class AbstractLLMService extends CommonModelService {
                         && httpRequestParams.getResumedToolCallDepth() > 0
                         ? httpRequestParams.getResumedToolCallDepth() : 0)
                 .consumer(consumer)
+                // Tier1 判定调用（同步小调用）经 buildChatLLM 用本请求的模型装配参数
+                // The Tier1 verdict call (a small synchronous call) uses this
+                // request's model-builder properties via buildChatLLM
+                .modelProperties(modelProperties)
                 .build();
         // C data_query 快路径（T3）：分流在工具发现/清单注入之后、工具循环之前——
         // 命中「查本人假期余额」一类高置信只读问答时跳过模型决策轮，服务端以
@@ -374,7 +401,23 @@ public abstract class AbstractLLMService extends CommonModelService {
         // (2-3 rounds compressed to 1); a miss / tool not wired / execution
         // failure / a resumed round / switch off enters the normal loop
         // untouched, byte-for-byte as before
+        // 快路径命中哨兵：唯一会在此处增加深度的动作就是快路径注入成功
+        // Fast-path-hit sentinel: the only action that raises the depth here is
+        // a successful fast-path injection
+        int toolCallDepthBeforeFastPath = innerStreamChatParam.getToolCallDepth();
         applyDataQueryFastPath(innerStreamChatParam, httpRequestParams, requestTools);
+        // T4 循环控制接线①（指令注入，快路径之后）：LoopProfile 判档 + TOOL_FIRST 策略行
+        // /DEEP 计划行的请求副本注入；快路径命中（深度被 +1）则整块跳过——快路径本身
+        // 就是工具调用，天然满足 ForcedToolFirst。未生效（总闸关/非 agentic/恢复轮/无
+        // MCP 工具）时什么都不注入、不建状态，路径与改造前逐字节一致
+        // T4 loop-control wiring (directive injection, after the fast path):
+        // LoopProfile resolution + the request-copy injection of the TOOL_FIRST
+        // policy line / DEEP plan line; a fast-path hit (depth +1) skips the
+        // whole block — the fast path is itself a tool call and trivially
+        // satisfies ForcedToolFirst. When not engaged (master off / non-agentic
+        // / a resumed round / no MCP tools) nothing is injected and no state is
+        // built: the path stays byte-for-byte as before the change
+        applyLoopControlDirectives(innerStreamChatParam, httpRequestParams, requestTools, toolCallDepthBeforeFastPath);
         try {
 
 //Day
@@ -663,9 +706,28 @@ public abstract class AbstractLLMService extends CommonModelService {
             return;
         }
         Map<String, ToolExecutor> toolExecutorMap = params.getToolExecutorMap();
+        // F1（正文缓冲）逐轮重判：命中缓冲态的轮先攒正文不直发（判定在发起 chat()
+        // 之前，收敛点裁决 flush/discard）；其余轮显式清缓冲态——递归轮自行决定，
+        // 无缓冲请求全程零改动
+        // F1 (text buffering) re-judged each round: a buffering round accumulates
+        // text without direct sends (decided before chat() is issued; the
+        // convergence points rule flush / discard); every other round explicitly
+        // clears the state — recursive rounds decide for themselves, and requests
+        // without buffering are untouched end to end
+        params.setPartialTextBuffered(shouldBufferPartialText(params));
         params.getStreamingChatModel().chat(params.getChatRequest(), new StreamingChatResponseHandler() {
             @Override
             public void onPartialResponse(String partialResponse) {
+                // F1：缓冲态命中 → 追加进缓冲不直发（打回轮的坏正文不出门）；否则
+                // 逐字节原样直发（与改造前完全一致）。onPartialThinking 不缓冲不动
+                // F1: in buffering state → append to the buffer without a direct
+                // send (the bounced round's bad text never leaves); otherwise
+                // stream byte-for-byte exactly as before. onPartialThinking is
+                // neither buffered nor touched.
+                if (params.isPartialTextBuffered()) {
+                    params.getPartialTextBuffer().append(partialResponse);
+                    return;
+                }
                 SseManager.parseAndSendPartialMsg(params.getSseUuid(), partialResponse);
                 // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
                 // ttsOnPartialMessage(params, partialResponse);
@@ -680,6 +742,15 @@ public abstract class AbstractLLMService extends CommonModelService {
             public void onCompleteResponse(ChatResponse response) {
                 AiMessage responseAiMessage = response.aiMessage();
                 if (responseAiMessage.hasToolExecutionRequests()) {
+                    // F1：工具分支开头先冲刷本轮缓冲正文，保持「文本先于工具事件」的
+                    // 既有顺序；挂起轮在本分支内 suspendToolLoop 之前同样已冲刷。
+                    // 缓冲为空（非缓冲轮/无正文轮）时是无害 no-op
+                    // F1: flush this round's buffered text at the start of the
+                    // tool branch, keeping the existing "text before tool events"
+                    // order; a suspending round is likewise flushed here before
+                    // suspendToolLoop. With an empty buffer (non-buffering
+                    // rounds / no text this round) it is a harmless no-op.
+                    flushPartialTextBuffer(params);
                     if (params.isToollessFinalRound()) {
                         // 收尾轮（请求已无工具规格）仍产生工具请求：提供商级异常，按错误终止，绝不无限循环
                         // The wrap-up round (whose request carries no tool specs)
@@ -733,6 +804,40 @@ public abstract class AbstractLLMService extends CommonModelService {
                     // recursive call now with tool calling results
                     innerStreamingChat(params);
                 } else {
+                    // T4 循环控制接线②（终答收敛）：nudge 打回 / Tier1 判词续环发生时
+                    // 本轮不结算、交递归轮处理；未收敛才走正常完成路径。工具规格全程
+                    // 保留（与 wrap-up 剥离工具不同），挂起/收尾轮内一切控制动作跳过
+                    // T4 loop-control wiring (final-answer convergence): when the
+                    // nudge bounce or the Tier1 verdict rejection loops again,
+                    // this round does not settle — the recursive round takes
+                    // over; otherwise the ordinary completion path runs. Tool
+                    // specifications stay on throughout (unlike wrap-up, which
+                    // strips them), and every control action is skipped inside
+                    // suspension / toolless-wrap-up rounds
+                    if (maybeLoopControlConvergence(params, response)) {
+                        // F1：打回（nudge/Tier1 续环）→ 打回裁决（缓冲丢弃）已在
+                        // recurseWithLoopFeedback 递归前执行（递归在收敛判定内部同步
+                        // 跑完，回到此处时缓冲恒空）；此处兜底再清一次，正常流是无害
+                        // no-op——被打回的坏答案不出门，SSE 与落库正文自此恒等
+                        // F1: bounced (nudge / Tier1 loop) → the bounce ruling
+                        // (buffer discard) already ran inside
+                        // recurseWithLoopFeedback before the recursion (the
+                        // recursion completes synchronously inside the
+                        // convergence check, so on a normal return here the
+                        // buffer is always empty); this is a backstop clear —
+                        // a harmless no-op in the normal flow. The bounced bad
+                        // answer never leaves, and SSE stays identical to the
+                        // persisted answer from here on
+                        discardPartialTextBuffer(params);
+                        return;
+                    }
+                    // F1：接受（含收尾轮跳过控制动作的路径）→ 先冲刷缓冲（文本先于
+                    // DONE/meta）再走正常完成；缓冲为空时是无害 no-op
+                    // F1: accepted (including the wrap-up round's skip path) →
+                    // flush the buffer first (text before DONE / meta), then the
+                    // ordinary completion path; an empty buffer is a harmless
+                    // no-op
+                    flushPartialTextBuffer(params);
                     completeStreamingResponse(params, response);
                 }
             }
@@ -768,6 +873,581 @@ public abstract class AbstractLLMService extends CommonModelService {
         Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
         params.getConsumer().accept(new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath), pair.getLeft(), pair.getRight());
         closeMcpClients(params.getMcpClients());
+    }
+
+    /**
+     * F1 本轮是否缓冲流式正文（innerStreamingChat 发起 chat() 前逐轮重判）：仅
+     * TOOL_FIRST 档 depth==0 且非收尾轮缓冲——该轮可能在终答收敛点被 nudge 打回，
+     * 已直发的正文无法撤回（两段粘连 + 与落库分叉）。FAST/DEEP/depth&gt;0/收尾轮/
+     * 无循环控制请求（状态 null）不缓冲。已知残余（有界）：Tier1 在 depth&gt;0 轮
+     * 打回仍是双答案拼接——罕见（要求工具轮后终答可疑且判定拒绝）且每问至多 1 次，
+     * 本机制只消 nudge 主靶场景，depth&gt;0 轮照旧直发
+     * <p>
+     * Whether this round buffers its streaming text (re-judged before chat()
+     * is issued in innerStreamingChat): only a TOOL_FIRST depth==0 non-wrap-up
+     * round buffers — it may be bounced back by the nudge at the final-answer
+     * convergence point, and text already streamed cannot be recalled (two
+     * glued answers + a fork from the persisted one). FAST / DEEP /
+     * depth&gt;0 / wrap-up rounds / requests without loop control (null state)
+     * never buffer. Known bounded residual: a Tier1 rejection on a depth&gt;0
+     * round still glues two answers — rare (requires a suspicious post-tool
+     * answer AND a rejecting verdict) and capped at once per question; this
+     * mechanism only eliminates the nudge's primary target, and depth&gt;0
+     * rounds keep streaming directly.
+     */
+    private static boolean shouldBufferPartialText(InnerStreamChatParam params) {
+        return null != params.getLoopControlState()
+                && LoopProfileResolver.LoopProfile.TOOL_FIRST == params.getLoopControlState().getProfile()
+                && params.getToolCallDepth() == 0
+                && !params.isToollessFinalRound();
+    }
+
+    /**
+     * F1 冲刷正文缓冲：缓冲内容一次性直发（parseAndSendPartialMsg 单次调用，保持
+     * 「文本先于工具事件/DONE/meta」的既有顺序），随后清空并退出缓冲态（递归轮在
+     * chat() 前重判自行决定）。缓冲为空时是无害 no-op——不直发、不改状态语义，
+     * 无缓冲请求全程零改动
+     * <p>
+     * F1 flush of the text buffer: the buffered content is sent in one
+     * parseAndSendPartialMsg call (keeping the existing "text before tool
+     * events / DONE / meta" order), then cleared with the buffering state
+     * exited (recursive rounds re-judge before their own chat() call). With an
+     * empty buffer it is a harmless no-op — nothing is sent, and requests
+     * without buffering are untouched end to end.
+     */
+    private void flushPartialTextBuffer(InnerStreamChatParam params) {
+        if (params.getPartialTextBuffer().length() > 0) {
+            SseManager.parseAndSendPartialMsg(params.getSseUuid(), params.getPartialTextBuffer().toString());
+            params.getPartialTextBuffer().setLength(0);
+        }
+        params.setPartialTextBuffered(false);
+    }
+
+    /**
+     * F1 丢弃正文缓冲：nudge/Tier1 打回时本轮（被打回）的坏正文一个字节都不出门——
+     * 不打任何 SSE，SSE 流文本只含最终接受的那一份答案，与落库恒等；丢弃后同样退出
+     * 缓冲态（递归轮重判）
+     * <p>
+     * F1 discard of the text buffer: when the nudge / Tier1 bounces the round,
+     * not a single byte of the bounced bad text leaves — no SSE at all, so the
+     * streamed text holds exactly one copy of the finally accepted answer and
+     * stays identical to the persisted one; the buffering state is exited the
+     * same way (recursive rounds re-judge).
+     */
+    private void discardPartialTextBuffer(InnerStreamChatParam params) {
+        params.getPartialTextBuffer().setLength(0);
+        params.setPartialTextBuffered(false);
+    }
+
+    /**
+     * T4 流式入口的循环控制指令注入（装配处接线，快路径之后调用）：快路径命中
+     * （深度被 +1）整块跳过——快路径本身已是工具调用，天然满足 ForcedToolFirst；
+     * 否则 {@link #resolveLoopControlState} 判档，TOOL_FIRST/DEEP 且开关允许时按
+     * {@link #appendLoopControlDirectives} 在请求副本的 system message 末尾追加指令行。
+     * 状态随 InnerStreamChatParam 贯穿整条流式循环，供终答收敛点（nudge/Tier1）与
+     * AGENTIC_LOOP_STATS 使用；状态不建 = 后续一切循环控制动作都不发生
+     * <p>
+     * The streaming entry's loop-control directive injection (assembly-point
+     * wiring, called after the fast path): a fast-path hit (depth +1) skips
+     * the whole block — the fast path is already a tool call and trivially
+     * satisfies ForcedToolFirst; otherwise {@link #resolveLoopControlState}
+     * resolves the profile and, for TOOL_FIRST / DEEP with the switch
+     * allowing, {@link #appendLoopControlDirectives} appends the directive
+     * line to the end of the request-copy's system message. The state rides
+     * InnerStreamChatParam through the whole streaming loop for the
+     * final-answer convergence points (nudge / Tier1) and AGENTIC_LOOP_STATS;
+     * no state built means no loop-control action happens afterwards.
+     */
+    private void applyLoopControlDirectives(InnerStreamChatParam innerStreamChatParam,
+                                            ChatModelRequest httpRequestParams,
+                                            Map<String, ToolExecutor> requestTools,
+                                            int toolCallDepthBeforeFastPath) {
+        if (innerStreamChatParam.getToolCallDepth() > toolCallDepthBeforeFastPath) {
+            return;
+        }
+        LoopControlState loopControlState = resolveLoopControlState(httpRequestParams, requestTools);
+        if (null == loopControlState) {
+            return;
+        }
+        innerStreamChatParam.setChatRequest(
+                appendLoopControlDirectives(innerStreamChatParam.getChatRequest(), loopControlState));
+        innerStreamChatParam.setLoopControlState(loopControlState);
+    }
+
+    /**
+     * 循环控制状态判定（装配处一次，流式/阻塞两入口共用）：守卫链任一不满足即返回
+     * null（本请求循环控制未生效，逐字节现状）——①总闸
+     * loop-control-enabled；②非挂起恢复轮（恢复轮消息链来自检查点快照，注入会破坏
+     * 配对且其 system message 已含原轮指令）；③agentic 装配信号（与 injectToolManifest
+     * 同口径：builtinTools/approvalRequiredTools/argConstraints 任一非空）；④本请求
+     * 装配了 MCP 工具（按执行器既有 isMcpTool() 判定，与清单行的分组口径一致——无
+     * 工具可查时任何注入都是噪声）。通过后以用户原始问句判档（shortTermMemoryUserMessage
+     * 优先、缺省回退 userMessage，与 data_query 快路径同口径）
+     * <p>
+     * Loop-control state resolution (once at assembly, shared by both
+     * entries): any guard miss returns null (loop control not engaged for
+     * this request, byte-for-byte status quo) — (1) the loop-control-enabled
+     * master switch; (2) not a suspension-resumed round (a resumed round's
+     * chain comes from the checkpoint snapshot — injection would break pairing,
+     * and its system message already carries the original round's directives);
+     * (3) the agentic assembly signal (the same caliber as injectToolManifest:
+     * any of builtinTools / approvalRequiredTools / argConstraints non-empty);
+     * (4) MCP tools wired for this request (keyed on the executors' existing
+     * isMcpTool(), the manifest line's grouping caliber — with nothing to
+     * query any injection is noise). On pass, the profile resolves from the
+     * user's raw question (shortTermMemoryUserMessage first, falling back to
+     * userMessage — the data_query fast path's convention).
+     */
+    LoopControlState resolveLoopControlState(ChatModelRequest httpRequestParams,
+                                             Map<String, ToolExecutor> requestTools) {
+        ZhiMeshProperties.Agent agentSettings = toolRoundExecutor.resolveAgentSettings();
+        if (!agentSettings.isLoopControlEnabled()
+                || null != httpRequestParams.getResumedMessages()
+                || (null != httpRequestParams.getResumedToolCallDepth()
+                && httpRequestParams.getResumedToolCallDepth() > 0)
+                || !agenticAssemblyWired(httpRequestParams)
+                || requestTools.values().stream().noneMatch(ToolExecutor::isMcpTool)) {
+            return null;
+        }
+        String rawQuestion = StringUtils.isNotBlank(httpRequestParams.getShortTermMemoryUserMessage())
+                ? httpRequestParams.getShortTermMemoryUserMessage()
+                : httpRequestParams.getUserMessage();
+        LoopProfileResolver.LoopProfile profile =
+                LoopProfileResolver.resolve(rawQuestion, true, agentSettings.isForcedToolFirstEnabled());
+        return new LoopControlState(profile, rawQuestion);
+    }
+
+    /**
+     * 按判档结果在请求副本的 system message 末尾追加恰一行指令（照 injectToolManifest
+     * 的「只改请求副本」模式，不回写 ChatModelRequest.systemMessage）：TOOL_FIRST →
+     * ForcedToolFirstPolicy.SYSTEM_POLICY_LINE（动作 a）；DEEP →
+     * LoopProfileResolver.DEEP_PLAN_DIRECTIVE_LINE（受 plan-directive-enabled 开关，
+     * 关 = 不注入、其余行为不变）；FAST → 什么都不注入。messages 首元素非
+     * SystemMessage 时跳过（与 injectToolManifest 的回退口径一致）
+     * <p>
+     * Appends exactly one directive line to the end of the request-copy's
+     * system message per the resolved profile (the injectToolManifest
+     * "request copy only" pattern — never written back to
+     * ChatModelRequest.systemMessage): TOOL_FIRST → ForcedToolFirstPolicy.
+     * SYSTEM_POLICY_LINE (action a); DEEP → LoopProfileResolver.
+     * DEEP_PLAN_DIRECTIVE_LINE (gated by plan-directive-enabled — off skips
+     * the injection and changes nothing else); FAST → nothing. Skipped when
+     * the first element of messages is not a SystemMessage (the same fallback
+     * caliber as injectToolManifest).
+     */
+    ChatRequest appendLoopControlDirectives(ChatRequest chatRequest, LoopControlState loopControlState) {
+        if (null == loopControlState) {
+            return chatRequest;
+        }
+        String directiveLine = null;
+        switch (loopControlState.getProfile()) {
+            case TOOL_FIRST -> directiveLine = ForcedToolFirstPolicy.SYSTEM_POLICY_LINE;
+            case DEEP -> directiveLine = toolRoundExecutor.resolveAgentSettings().isPlanDirectiveEnabled()
+                    ? LoopProfileResolver.DEEP_PLAN_DIRECTIVE_LINE : null;
+            default -> {
+                // FAST：现状路径，零注入
+                // FAST: the status-quo path, zero injection
+            }
+        }
+        if (null == directiveLine) {
+            return chatRequest;
+        }
+        List<ChatMessage> messages = chatRequest.messages();
+        if (messages.isEmpty() || !(messages.get(0) instanceof SystemMessage systemMessage)) {
+            return chatRequest;
+        }
+        List<ChatMessage> injectedMessages = new ArrayList<>(messages);
+        injectedMessages.set(0, SystemMessage.from(systemMessage.text() + "\n" + directiveLine));
+        return ChatRequest.builder()
+                .messages(injectedMessages)
+                .parameters(chatRequest.parameters())
+                .build();
+    }
+
+    /**
+     * T4 流式终答收敛（onCompleteResponse else 分支的循环控制接线）：nudge 打回
+     * （ForcedToolFirst 动作 b）与 Tier1 判词续环两道动作，任一发生即注入 UserMessage
+     * + 递归并返回 true（工具规格保留，本请求 messages 副本追加，照 wrap-up 的注入
+     * +递归形式但不剥离 tools）。守卫链：
+     * <ul>
+     *   <li>nudge：profile==TOOL_FIRST（等价于装配时 master/agentic/MCP/开关/特征全过）
+     *       && 强制工具优先开关仍在 && 未用过（封顶 1）&& depth==0 && 无挂起信号 &&
+     *       非 toollessFinalRound——不计深度（模型重答轮）；</li>
+     *   <li>Tier1：verify-escalation 开关 && 未用过（封顶 1）&& (depth&gt;0 || nudge
+     *       已用) && depth&lt;max-tool-iterations（续轮真能发生才判定，打满的强制收尾
+     *       轮直接跳过——硬性守卫）&& 可疑信号命中；判定异常 fail-open 按通过处理。</li>
+     * </ul>
+     * 挂起信号在场或收尾轮：一切循环控制动作跳过（既有分支语义零改动），仅留
+     * AGENTIC_LOOP_STATS 观测行；AGENTIC_LOOP_STATS 每问恰一行（真终答接受时打，
+     * nudge/Tier1 续环轮不打），字段 profile/depth/nudge/tier1/forced
+     * <p>
+     * The streaming final-answer convergence (the loop-control wiring of the
+     * onCompleteResponse else branch): two actions — the nudge bounce-back
+     * (ForcedToolFirst action b) and the Tier1 verdict rejection loop. Any
+     * hit injects a UserMessage, recurses, and returns true (tool
+     * specifications kept; appended to this request's message copy, in the
+     * wrap-up inject-and-recurse form but without stripping tools). Guards:
+     * <ul>
+     *   <li>nudge: profile==TOOL_FIRST (equivalent to master / agentic / MCP /
+     *       switch / signature all passing at assembly) && the forced-tool-first
+     *       switch still on && unused (capped at 1) && depth==0 && no suspension
+     *       signal && not the toolless wrap-up round — depth unchanged (a
+     *       model re-answer round);</li>
+     *   <li>Tier1: the verify-escalation switch && unused (capped at 1) &&
+     *       (depth&gt;0 || nudge used) && depth&lt;max-tool-iterations (judge only
+     *       when the continued round can really happen; a cap-forced wrap-up
+     *       round skips outright — a hard guard) && the suspicion signal hits;
+     *       a failed verdict call fails open as a pass.</li>
+     * </ul>
+     * A suspension signal or the wrap-up round skips every loop-control
+     * action (existing branch semantics untouched) and only leaves the
+     * AGENTIC_LOOP_STATS line; the line prints exactly once per question (at
+     * true final-answer acceptance — not on nudge/Tier1 looped rounds) with
+     * the fields profile/depth/nudge/tier1/forced.
+     */
+    private boolean maybeLoopControlConvergence(InnerStreamChatParam params, ChatResponse response) {
+        LoopControlState loopControlState = params.getLoopControlState();
+        if (null == loopControlState) {
+            return false;
+        }
+        ZhiMeshProperties.Agent agentSettings = toolRoundExecutor.resolveAgentSettings();
+        if (!agentSettings.isLoopControlEnabled()) {
+            // 总闸在请求中途被关：控制层整体退场（状态不再驱动任何动作）
+            // The master was switched off mid-request: the layer steps out
+            // entirely (the state drives no further action)
+            return false;
+        }
+        if (params.isToollessFinalRound() || suspensionSignalPresent(params.getToolContext())) {
+            // 收尾轮/挂起轮：一切循环控制动作跳过（既有分支语义零改动），仅留观测行
+            // Wrap-up / suspension rounds: every loop-control action skipped
+            // (existing branch semantics untouched), observability line only
+            logAgenticLoopStats(loopControlState, params.getToolCallDepth());
+            return false;
+        }
+        String finalAnswerText = response.aiMessage().text();
+        // 动作 b（nudge）：tool_calls=0 收敛且个人数据特征命中（TOOL_FIRST 档）——打回一次
+        // Action b (the nudge): converged with tool_calls=0 and the
+        // personal-data signature hit (the TOOL_FIRST profile) — bounce once
+        if (agentSettings.isForcedToolFirstEnabled()
+                && loopControlState.getProfile() == LoopProfileResolver.LoopProfile.TOOL_FIRST
+                && !loopControlState.isNudgeUsed()
+                && params.getToolCallDepth() == 0) {
+            loopControlState.setNudgeUsed(true);
+            log.info("ForcedToolFirst nudge bounced a tool-less answer back into the loop, profile:{}, depth:{}",
+                    loopControlState.getProfile(), params.getToolCallDepth());
+            recurseWithLoopFeedback(params, response, ForcedToolFirstPolicy.NUDGE_MESSAGE, 0);
+            return true;
+        }
+        // Tier1：可疑信号才花判定调用（每问至多 1 次，fail-open）
+        // Tier1: the verdict call is paid only on suspicion (at most once per
+        // question, fail-open)
+        List<ToolCallTrace> traces = tracesOf(params.getToolContext());
+        if (agentSettings.isVerifyEscalationEnabled()
+                && !loopControlState.isTier1Used()
+                && (params.getToolCallDepth() > 0 || loopControlState.isNudgeUsed())
+                && params.getToolCallDepth() < agentSettings.getMaxToolIterations()
+                && VerifyGate.isSuspicious(traces, finalAnswerText)) {
+            boolean rejected = runTier1Verdict(loopControlState, traces, finalAnswerText,
+                    // F2：判定模型经 Supplier 延迟构建，构建异常挪进 try 内 fail-open
+                    // F2: the verdict model is built lazily via the Supplier so a
+                    // build failure lands inside the try and fails open
+                    () -> buildChatLLM(params.getModelProperties()));
+            if (rejected) {
+                recurseWithLoopFeedback(params, response, VerifyGate.VERDICT_REJECT_FEEDBACK,
+                        params.getToolCallDepth() + 1);
+                return true;
+            }
+        }
+        logAgenticLoopStats(loopControlState, params.getToolCallDepth());
+        return false;
+    }
+
+    /**
+     * nudge/Tier1 判词的统一续环机械（流式）：本轮回答的 token 先按中间轮口径入账
+     * （被回喂的轮是普通模型轮，不能漏记——挂起轮的「不入账、由合成收尾恰好入账」
+     * 例外不适用此处），再把反馈文本作为 UserMessage 追加进请求副本并递归——工具
+     * 规格保留（depthDelta 参数化：nudge 不计深度，Tier1 判词计入）。F1 打回裁决
+     * 也在本机械内先行执行：递归在收敛判定内部同步跑完，缓冲丢弃必须发生在递归
+     * 重判之前，否则递归轮会把被打回的正文一起攒进缓冲
+     * <p>
+     * The shared loop-continuation mechanics of the nudge / Tier1 verdict
+     * feedback (streaming): the bounced round's tokens are recorded first
+     * under the intermediate-round convention (a fed-back round is an
+     * ordinary model round and must not be missed — the suspension round's
+     * "skip here, settle exactly once via the synthesized wrap-up" exception
+     * does not apply here), then the feedback text is appended to the request
+     * copy as a UserMessage and the loop recurses — tool specifications kept
+     * (depthDelta parameterized: the nudge counts no depth, the Tier1 verdict
+     * does). The F1 bounce ruling also runs here first: the recursion
+     * completes synchronously inside the convergence check, so the buffer
+     * discard must precede the recursion's re-judgment — otherwise the
+     * recursive round would accumulate the bounced text into its own buffer.
+     */
+    private void recurseWithLoopFeedback(InnerStreamChatParam params, ChatResponse response,
+                                         String feedbackText, int depthDelta) {
+        // F1：打回裁决先行——本轮（被打回）缓冲的坏正文在递归前丢弃，一个字节都不出门；
+        // 递归轮在 chat() 前重判缓冲态、从空缓冲重新攒写（本机械是 nudge 与 Tier1 判词
+        // 共用的唯一打回通道）
+        // F1: the bounce ruling comes first — this (bounced) round's buffered
+        // bad text is discarded before the recursion, not a single byte leaves;
+        // the recursive round re-judges the buffering state before its chat()
+        // call and starts from an empty buffer (this shared mechanics is the
+        // only bounce channel of both the nudge and the Tier1 verdict)
+        discardPartialTextBuffer(params);
+        if (null != response && null != response.metadata() && null != response.metadata().tokenUsage()) {
+            LLMTokenUtil.cacheTokenUsage(getStringRedisTemplate(), params.getUuid(),
+                    response.metadata().tokenUsage());
+        }
+        params.setChatRequest(appendUserMessage(params.getChatRequest(), feedbackText));
+        params.setToolCallDepth(params.getToolCallDepth() + depthDelta);
+        innerStreamingChat(params);
+    }
+
+    /**
+     * Tier1 判定调用（流式/阻塞共用机械）：构造 {@link VerifyGate} 判定 prompt，以
+     * 小 max_tokens 的独立阻塞 ChatModel 调用判「终答是否有工具结果支撑」。判定模型
+     * 经 {@code Supplier} 延迟供给（F2）——流式点为 buildChatLLM 的构建动作、阻塞点
+     * 为已建 chatModel 的直通；构建与调用在同一 try 内，构建异常与调用异常走同一
+     * fail-open（此前实参在 try 外求值，构建异常会逃逸 onCompleteResponse——SSE 无
+     * DONE/ERROR 挂死 + closeMcpClients 不执行）。fail-open 契约（VerifyGate 类
+     * 注释）：catch 全部异常按通过处理——判定模型不可用/超时/输出垃圾都不打断回答
+     * 链路；判定调用是裸 ChatModel 调用，不入 adi_llm_call_record（design 已注明，
+     * 仅日志）。tier1Used 在发起前置位：判定本身无论结论如何都消耗本问唯一一次判定
+     * 机会
+     * <p>
+     * The Tier1 verdict call (shared mechanics for both paths): builds the
+     * {@link VerifyGate} verdict prompt and asks a standalone blocking
+     * ChatModel with a small max_tokens whether the final answer is supported
+     * by the tool results. The verdict model is supplied lazily via a
+     * {@code Supplier} (F2) — the streaming site supplies the buildChatLLM
+     * build action, the blocking site passes its already-built chatModel
+     * through; the build and the call share one try, so a build failure and a
+     * call failure take the same fail-open (the argument used to be evaluated
+     * outside the try, letting a build exception escape onCompleteResponse —
+     * SSE hung with no DONE/ERROR and closeMcpClients never ran). Fail-open
+     * contract (VerifyGate's class javadoc): every exception is caught and
+     * treated as a pass — an unavailable or timing-out verdict model, or
+     * garbage output, never breaks the answer path; the verdict call is a bare
+     * ChatModel call, recorded into no adi_llm_call_record (noted in the
+     * design, log-only). tier1Used is set before issuing: the call consumes
+     * this question's only verdict chance regardless of its outcome.
+     *
+     * @return true = 判定不通过（应回喂判词续环） / true = verdict failed (feed
+     * the reject feedback back for one more round)
+     */
+    private boolean runTier1Verdict(LoopControlState loopControlState, List<ToolCallTrace> traces,
+                                    String finalAnswerText, Supplier<ChatModel> verdictModelSupplier) {
+        loopControlState.setTier1Used(true);
+        String verdictOutput;
+        try {
+            // F2：构建（流式点为 buildChatLLM）与调用同一 try——构建异常同样 fail-open，
+            // 验证层不得成为回答链路的新故障点
+            // F2: the build (buildChatLLM at the streaming site) and the call
+            // share one try — a build failure fails open too; the verification
+            // layer must never become a new failure point of the answer path
+            ChatModel verdictModel = verdictModelSupplier.get();
+            ChatResponse verdictResponse = verdictModel.chat(ChatRequest.builder()
+                    .messages(List.of(UserMessage.from(VerifyGate.buildVerdictPrompt(
+                            loopControlState.getRawQuestion(), traces, finalAnswerText))))
+                    .parameters(ChatRequestParameters.builder()
+                            .maxOutputTokens(TIER1_VERDICT_MAX_OUTPUT_TOKENS)
+                            .build())
+                    .build());
+            verdictOutput = null != verdictResponse && null != verdictResponse.aiMessage()
+                    ? verdictResponse.aiMessage().text() : null;
+        } catch (Exception e) {
+            // fail-open：判定调用的一切异常按通过处理，验证层不得成为回答链路的新故障点
+            // Fail-open: every exception of the verdict call is treated as a
+            // pass; the verification layer must never become a new failure
+            // point of the answer path
+            log.warn("Tier1 verdict call failed, failing open as supported, profile:{}, errorType:{}",
+                    loopControlState.getProfile(), e.getClass().getSimpleName(), e);
+            loopControlState.setTier1Outcome("pass");
+            return false;
+        }
+        boolean supported = VerifyGate.parseVerdict(verdictOutput);
+        loopControlState.setTier1Outcome(supported ? "pass" : "reject");
+        log.info("Tier1 verdict resolved, supported:{}, profile:{}, traces:{}",
+                supported, loopControlState.getProfile(), null != traces ? traces.size() : 0);
+        return !supported;
+    }
+
+    /**
+     * AGENTIC_LOOP_STATS 观测行（单行 INFO，风格照 INTENT_ROUTE_STATS）：每问在真
+     * 终答接受（或收尾轮跳过控制动作）时打恰一行——profile 判档、depth 终态轮数、
+     * nudge/tier1 是否用、forced 即 TOOL_FIRST 命中；状态不存在（非 agentic/总闸关/
+     * 无 MCP 工具/快路径命中）不打，观测噪声与旧行为一致
+     * <p>
+     * The AGENTIC_LOOP_STATS observability line (single-line INFO, the
+     * INTENT_ROUTE_STATS style): exactly one line per question at true final
+     * acceptance (or when the wrap-up round skips the control actions) —
+     * profile, the final depth, whether nudge/tier1 were used, forced being
+     * the TOOL_FIRST hit; no state (non-agentic / master off / no MCP tools /
+     * fast path hit) means no line, keeping observability noise at the old
+     * level.
+     */
+    private static void logAgenticLoopStats(LoopControlState loopControlState, int toolCallDepth) {
+        log.info("AGENTIC_LOOP_STATS profile:{}, depth:{}, nudge:{}, tier1:{}, forced:{}",
+                loopControlState.getProfile(), toolCallDepth, loopControlState.isNudgeUsed(),
+                null != loopControlState.getTier1Outcome() ? loopControlState.getTier1Outcome() : "unused",
+                loopControlState.getProfile() == LoopProfileResolver.LoopProfile.TOOL_FIRST);
+    }
+
+    /**
+     * 挂起信号在场判定（防御性）：终答收敛点原则上不会有活跃挂起信号（挂起走工具分支
+     * 的合成收尾），但恢复轮残留/未来协作形态下宁可跳过控制动作也不误判
+     * <p>
+     * Suspension-signal presence test (defensive): a live signal should never
+     * exist at the final-answer convergence points (suspensions take the tool
+     * branch's synthesized wrap-up), but under a leftover from a resumed round
+     * or a future collaborative shape, skipping the control actions beats
+     * misjudging.
+     */
+    private static boolean suspensionSignalPresent(ToolContext toolContext) {
+        return null != toolContext && null != toolContext.getSuspensionSignal();
+    }
+
+    /**
+     * 轨迹收集器读取（null 安全，isSuspicious/buildVerdictPrompt 对 null 均安全）
+     * <p>
+     * Trace-collector accessor (null-safe; isSuspicious / buildVerdictPrompt
+     * are both null-safe).
+     */
+    private static List<ToolCallTrace> tracesOf(ToolContext toolContext) {
+        return null != toolContext ? toolContext.getToolTraces() : null;
+    }
+
+    /**
+     * 反馈消息注入的请求副本构造（nudge 与 Tier1 判词共用）：messages 尾部追加一条
+     * UserMessage，parameters 原样透传——工具规格保留，模型仍可继续调用工具
+     * <p>
+     * Builds the request copy for feedback injection (shared by the nudge and
+     * the Tier1 verdict): one UserMessage appended to the tail of messages,
+     * parameters passed through unchanged — tool specifications stay on and
+     * the model may still call tools.
+     */
+    private static ChatRequest appendUserMessage(ChatRequest current, String feedbackText) {
+        List<ChatMessage> messages = new ArrayList<>(current.messages());
+        messages.add(UserMessage.from(feedbackText));
+        return ChatRequest.builder()
+                .messages(messages)
+                .parameters(current.parameters())
+                .build();
+    }
+
+    /**
+     * 阻塞入口装配产物：请求 + 循环控制状态（未生效时状态为 null）。装配 =
+     * discoverRequestTools → createChatRequest(双参) → injectToolManifest →
+     * 循环控制指令注入，与流式入口（discover → 双参 createChatRequest →
+     * injectToolManifest → applyLoopControlDirectives）同一注入口径；工具只发现一次
+     * （MCP listTools 不重复调用）
+     * <p>
+     * The blocking entry's assembly product: the request plus the loop-control
+     * state (null when not engaged). Assembly = discoverRequestTools →
+     * createChatRequest(two-arg) → injectToolManifest → loop-control directive
+     * injection, the same injection convention as the streaming entry
+     * (discover → two-arg createChatRequest → injectToolManifest →
+     * applyLoopControlDirectives); tools are discovered exactly once (no
+     * repeated MCP listTools calls).
+     */
+    private record BlockingLoopControlAssembly(ChatRequest chatRequest, LoopControlState loopControlState) {
+    }
+
+    /**
+     * 阻塞入口的请求装配（原单参 createChatRequest 的循环控制扩展版，唯一调用方是
+     * {@link #chat}）：清单注入与循环控制注入共用一次工具发现的结果
+     * <p>
+     * The blocking entry's request assembly (the loop-control extension of the
+     * former single-arg createChatRequest, whose only caller is {@link #chat}):
+     * the manifest injection and the loop-control injection share one tool
+     * discovery result.
+     */
+    private BlockingLoopControlAssembly createBlockingChatRequest(ChatModelRequest httpRequestParams) {
+        Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
+        ChatRequest chatRequest = injectToolManifest(httpRequestParams, requestTools,
+                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
+        LoopControlState loopControlState = resolveLoopControlState(httpRequestParams, requestTools);
+        if (null != loopControlState) {
+            chatRequest = appendLoopControlDirectives(chatRequest, loopControlState);
+        }
+        return new BlockingLoopControlAssembly(chatRequest, loopControlState);
+    }
+
+    /**
+     * T4 阻塞路径的终答收敛（流式 maybeLoopControlConvergence 的镜像，chat 首轮直答
+     * 与 innerChatWithDepth 终答两处调用）：nudge 打回与 Tier1 判词续环发生时，把本
+     * 轮 token 先按每轮恰好一次的口径入账，再以注入反馈后的请求续跑
+     * innerChatWithDepth（工具规格保留；nudge 不计深度、Tier1 判词 +1）并返回其响应；
+     * 未收敛返回 null（调用方照常入账并返回原响应）。挂起信号在场时跳过全部控制动作
+     * （阻塞路径协作工具为内联回答，理论不可达，防御保留）
+     * <p>
+     * The blocking path's final-answer convergence (the mirror of the
+     * streaming maybeLoopControlConvergence, called from chat's first-round
+     * direct answer and innerChatWithDepth's final answer): on a nudge bounce
+     * or a Tier1 verdict rejection, this round's tokens are recorded first
+     * under the exactly-once-per-round convention, then innerChatWithDepth
+     * continues with the feedback-injected request (tool specifications kept;
+     * the nudge counts no depth, the Tier1 verdict +1) and its response is
+     * returned; without convergence null is returned (the caller settles and
+     * returns the original response as usual). A suspension signal skips all
+     * control actions (the blocking path answers collaborative tools inline,
+     * unreachable in theory — kept defensively).
+     */
+    private ChatResponse convergeBlockingFinalAnswer(String uuid, ChatModel chatModel,
+                                                     ChatModelRequest chatModelRequest, ChatRequest chatRequest,
+                                                     ToolContext toolContext, LoopControlState loopControlState,
+                                                     int depth, ChatResponse response) {
+        if (null == loopControlState) {
+            return null;
+        }
+        if (suspensionSignalPresent(toolContext)) {
+            logAgenticLoopStats(loopControlState, depth);
+            return null;
+        }
+        ZhiMeshProperties.Agent agentSettings = toolRoundExecutor.resolveAgentSettings();
+        if (!agentSettings.isLoopControlEnabled()) {
+            return null;
+        }
+        String finalAnswerText = response.aiMessage().text();
+        // 动作 b（nudge）：阻塞路径的 depth==0 终答（chat 首轮直答 / innerChatWithDepth
+        // 首帧）同样可被打回一次
+        // Action b (the nudge): the blocking path's depth==0 final answer
+        // (chat's first-round direct answer / innerChatWithDepth's first
+        // frame) can be bounced back once too
+        if (agentSettings.isForcedToolFirstEnabled()
+                && loopControlState.getProfile() == LoopProfileResolver.LoopProfile.TOOL_FIRST
+                && !loopControlState.isNudgeUsed()
+                && depth == 0) {
+            loopControlState.setNudgeUsed(true);
+            log.info("ForcedToolFirst nudge bounced a tool-less answer back into the loop, profile:{}, depth:{}",
+                    loopControlState.getProfile(), depth);
+            cacheTokenUsage(uuid, response);
+            return innerChatWithDepth(uuid, chatModel, chatModelRequest,
+                    appendUserMessage(chatRequest, ForcedToolFirstPolicy.NUDGE_MESSAGE),
+                    toolContext, depth, loopControlState);
+        }
+        List<ToolCallTrace> traces = tracesOf(toolContext);
+        if (agentSettings.isVerifyEscalationEnabled()
+                && !loopControlState.isTier1Used()
+                && (depth > 0 || loopControlState.isNudgeUsed())
+                && depth < agentSettings.getMaxToolIterations()
+                && VerifyGate.isSuspicious(traces, finalAnswerText)) {
+            boolean rejected = runTier1Verdict(loopControlState, traces, finalAnswerText,
+                    // F2：阻塞路径模型已建好，Supplier 直通——行为不变（构建环节不存在
+                    // 失败面），仅统一机械
+                    // F2: the blocking path's model is already built, so the
+                    // Supplier passes it straight through — behavior unchanged
+                    // (no build-failure surface exists), machinery unified only
+                    () -> chatModel);
+            if (rejected) {
+                cacheTokenUsage(uuid, response);
+                return innerChatWithDepth(uuid, chatModel, chatModelRequest,
+                        appendUserMessage(chatRequest, VerifyGate.VERDICT_REJECT_FEEDBACK),
+                        toolContext, depth + 1, loopControlState);
+            }
+        }
+        logAgenticLoopStats(loopControlState, depth);
+        return null;
     }
 
     /**
@@ -913,15 +1593,35 @@ public abstract class AbstractLLMService extends CommonModelService {
         ChatModelRequest chatModelRequest = params.getHttpRequestParams();
         ChatModelBuilderProperties modelProperties = params.getModelProperties();
         ChatModel chatModel = buildChatLLM(modelProperties);
-        ChatRequest chatRequest = createChatRequest(chatModelRequest);
+        // T4 阻塞入口装配：清单注入 + 循环控制指令注入共用一次工具发现
+        // T4 blocking-entry assembly: the manifest injection and the
+        // loop-control injection share one tool discovery
+        BlockingLoopControlAssembly assembly = createBlockingChatRequest(chatModelRequest);
+        ChatRequest chatRequest = assembly.chatRequest();
 
         try {
             ChatResponse chatResponse = chatModel.chat(chatRequest);
             if (chatResponse.aiMessage().hasToolExecutionRequests()) {
                 ChatResponse finalResponse = innerChat(params.getUuid(), chatModel, chatModelRequest, chatRequest,
-                        createToolContext(params.getUser(), chatModelRequest));
+                        createToolContext(params.getUser(), chatModelRequest), assembly.loopControlState());
                 recordInvocationSuccess();
                 return finalResponse;
+            }
+
+            // T4 阻塞首轮直答收敛（流式 onCompleteResponse else 分支的镜像点之一）：
+            // depth==0 且 nudge 未用时 Tier1 守卫不可达，此处只会发生 nudge 打回
+            // T4 blocking first-round direct-answer convergence (one mirror of
+            // the streaming onCompleteResponse else branch): with depth==0 and
+            // no nudge used yet the Tier1 guard is unreachable — only the
+            // nudge bounce can happen here
+            if (null != assembly.loopControlState()) {
+                ChatResponse converged = convergeBlockingFinalAnswer(params.getUuid(), chatModel,
+                        chatModelRequest, chatRequest, createToolContext(params.getUser(), chatModelRequest),
+                        assembly.loopControlState(), 0, chatResponse);
+                if (null != converged) {
+                    recordInvocationSuccess();
+                    return converged;
+                }
             }
 
             cacheTokenUsage(params.getUuid(), chatResponse);
@@ -942,13 +1642,28 @@ public abstract class AbstractLLMService extends CommonModelService {
      * @param chatModelRequest 聊天模型参数 / Chat model parameters
      * @param chatRequest            聊天请求 / Chat request
      * @param toolContext            请求级工具上下文 / Request-scoped tool context
+     * @param loopControlState       循环控制层请求级状态（未生效为 null）/ Request-scoped
+     *                               loop-control state (null when not engaged)
      * @return ChatResponse 聊天响应 / Chat response
      */
-    private ChatResponse innerChat(String uuid, ChatModel chatModel, ChatModelRequest chatModelRequest, ChatRequest chatRequest, ToolContext toolContext) {
-        return innerChatWithDepth(uuid, chatModel, chatModelRequest, chatRequest, toolContext, 0);
+    private ChatResponse innerChat(String uuid, ChatModel chatModel, ChatModelRequest chatModelRequest, ChatRequest chatRequest, ToolContext toolContext, LoopControlState loopControlState) {
+        return innerChatWithDepth(uuid, chatModel, chatModelRequest, chatRequest, toolContext, 0, loopControlState);
     }
 
+    /**
+     * 六参签名保留（无循环控制状态的等价入口）：存量反射调用方（token 记账、阻塞收尾
+     * 等单测）按六参定位方法，语义 = loopControlState 传 null
+     * <p>
+     * The six-arg signature kept (the equivalent entry without loop-control
+     * state): existing reflection callers (token accounting, blocking wrap-up
+     * and other unit tests) resolve the method by six args; semantics =
+     * loopControlState passed as null.
+     */
     private ChatResponse innerChatWithDepth(String uuid, ChatModel chatModel, ChatModelRequest chatModelRequest, ChatRequest chatRequest, ToolContext toolContext, int depth) {
+        return innerChatWithDepth(uuid, chatModel, chatModelRequest, chatRequest, toolContext, depth, null);
+    }
+
+    private ChatResponse innerChatWithDepth(String uuid, ChatModel chatModel, ChatModelRequest chatModelRequest, ChatRequest chatRequest, ToolContext toolContext, int depth, LoopControlState loopControlState) {
         int maxToolIterations = toolRoundExecutor.resolveAgentSettings().getMaxToolIterations();
         try {
             if (depth >= maxToolIterations) {
@@ -996,6 +1711,12 @@ public abstract class AbstractLLMService extends CommonModelService {
                     log.error("Tool-less wrap-up round still requested tools, terminating execution");
                     throw new BaseException(ErrorEnum.B_TOOL_CALL_LIMIT_EXCEEDED);
                 }
+                // T4 观测：收尾轮跳过一切循环控制动作，仍打 AGENTIC_LOOP_STATS（每问一行）
+                // T4 observability: the wrap-up round skips every loop-control
+                // action yet still prints AGENTIC_LOOP_STATS (one line per question)
+                if (null != loopControlState) {
+                    logAgenticLoopStats(loopControlState, depth);
+                }
                 return wrapUpResponse;
             }
             ChatResponse chatResponse = chatModel.chat(chatRequest);
@@ -1015,7 +1736,20 @@ public abstract class AbstractLLMService extends CommonModelService {
                 return innerChatWithDepth(uuid, chatModel, chatModelRequest, ChatRequest.builder()
                         .messages(messages)
                         .parameters(chatRequest.parameters())
-                        .build(), toolContext, depth + 1);
+                        .build(), toolContext, depth + 1, loopControlState);
+            }
+            // T4 阻塞终答收敛（site 2，流式 else 分支的另一镜像点）：nudge/Tier1 续环
+            // 发生时本响应的 token 已由 convergeBlockingFinalAnswer 恰好入账一次，直接
+            // 返回续环响应；未收敛才走原入账+返回
+            // T4 blocking final-answer convergence (site 2, the other mirror of
+            // the streaming else branch): on a nudge/Tier1 loop this response's
+            // tokens were already recorded exactly once by
+            // convergeBlockingFinalAnswer — return the continued response;
+            // otherwise the original settle-and-return runs
+            ChatResponse converged = convergeBlockingFinalAnswer(uuid, chatModel, chatModelRequest,
+                    chatRequest, toolContext, loopControlState, depth, chatResponse);
+            if (null != converged) {
+                return converged;
             }
             cacheTokenUsage(uuid, chatResponse);
             return chatResponse;
@@ -1177,17 +1911,6 @@ public abstract class AbstractLLMService extends CommonModelService {
         Map<String, ToolExecutor> executors = new LinkedHashMap<>();
         tools.forEach((spec, client) -> executors.put(spec.name(), new McpToolExecutor(spec, client)));
         return executors;
-    }
-
-    private ChatRequest createChatRequest(ChatModelRequest httpRequestParams) {
-        // 阻塞入口与流式入口（streamingChat）同一注入口径：工具发现之后、请求消费
-        // 之前追加实际工具清单行
-        // The blocking entry shares the streaming entry's (streamingChat)
-        // injection convention: the actually-assembled tool manifest line is
-        // appended after tool discovery and before the request is consumed
-        Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
-        return injectToolManifest(httpRequestParams, requestTools,
-                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
     }
 
     /**

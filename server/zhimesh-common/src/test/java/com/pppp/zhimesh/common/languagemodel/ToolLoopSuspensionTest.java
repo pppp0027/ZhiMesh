@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.languagemodel;
 
+import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
@@ -107,6 +108,17 @@ class ToolLoopSuspensionTest {
         // calculateToken resolves StringRedisTemplate via SpringUtil: the
         // billed-exactly-once assertion depends on it
         when(context.getBean(StringRedisTemplate.class)).thenReturn(redisTemplate);
+        // T4/T5 循环控制随总闸默认开启会追加策略行/Tier0 后缀并打回无工具直答；本套件
+        // 契约 = 挂起-恢复内核（另一层），其矩阵契约归 AbstractLLMServiceLoopControlTest，
+        // 这里注册配置 bean 并整体关闸
+        // With T4/T5 loop control default-on, the policy line / Tier0 suffix
+        // would be appended and toolless answers bounced; this suite's
+        // contract is the suspend/resume kernel (a different layer) whose
+        // matrix contract lives in AbstractLLMServiceLoopControlTest — register
+        // the config bean and switch the master off here
+        ZhiMeshProperties loopControlProperties = new ZhiMeshProperties();
+        loopControlProperties.getAgent().setLoopControlEnabled(false);
+        when(context.getBean(ZhiMeshProperties.class)).thenReturn(loopControlProperties);
         llmService.useRedisTemplate(redisTemplate);
 
         previousContext = (ApplicationContext) ReflectionTestUtils.getField(SpringUtil.class, "applicationContext");

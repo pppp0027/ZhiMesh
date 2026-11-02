@@ -130,6 +130,16 @@ class DataQueryFastPathTest {
         // Both switches (fast path / manifest injection) are read via
         // resolveAgentSettings → SpringUtil, defaulting to true
         properties = new ZhiMeshProperties();
+        // 本套件契约 = T3 快路径分流（另一层）：T4/T5 循环控制默认开启会给 fallback
+        // 链追加策略行、给快路径结果消息追加 Tier0 后缀（改变逐字断言），其矩阵契约
+        // 归 AbstractLLMServiceLoopControlTest / ToolRoundExecutorTest，这里整体关闸
+        // This suite's contract is the T3 fast-path diversion (a different
+        // layer): with T4/T5 loop control default-on, the fallback chain gains
+        // the policy line and the fast-path result message gains the Tier0
+        // suffix (changing verbatim assertions) — their matrix contracts live
+        // in AbstractLLMServiceLoopControlTest / ToolRoundExecutorTest, so the
+        // master is switched off here
+        properties.getAgent().setLoopControlEnabled(false);
         when(context.getBean(ZhiMeshProperties.class)).thenReturn(properties);
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);

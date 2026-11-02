@@ -113,6 +113,15 @@ class AbstractLLMServiceToolManifestTest {
         // 清单开关经 resolveAgentSettings → SpringUtil 读取，默认 true
         // The manifest switch is read via resolveAgentSettings → SpringUtil, default true
         properties = new ZhiMeshProperties();
+        // 本套件契约 = T2 清单注入（另一层）：T4 循环控制默认开启会给金标准问句追加
+        // 策略行并打回无工具直答（改变调用次数），其矩阵契约归
+        // AbstractLLMServiceLoopControlTest，这里整体关闸
+        // This suite's contract is the T2 manifest injection (a different
+        // layer): with T4 loop control default-on, the golden question gains
+        // the policy line and a toolless direct answer gets bounced (changing
+        // call counts) — its matrix contract lives in
+        // AbstractLLMServiceLoopControlTest, so the master is switched off here
+        properties.getAgent().setLoopControlEnabled(false);
         when(context.getBean(ZhiMeshProperties.class)).thenReturn(properties);
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);

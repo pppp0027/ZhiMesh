@@ -567,6 +567,103 @@ public class ZhiMeshProperties {
          */
         private boolean dataQueryFastpathEnabled = true;
         /**
+         * Agentic 循环控制层总闸（ForcedToolFirst 强制工具优先 / VerifyGate 两级
+         * 验证续环 / LoopProfile 档案分级）：控制层三块逻辑是否生效由它统一裁决，
+         * 下方三个子开关仅在总闸为 true 时才被读取。false = 循环控制层整体关闭，
+         * 流式/阻塞双路径与控制层落地前逐字节一致（一键回退开关，沿用
+         * default-agentic-enabled 的回退先例）；与 default-agentic-enabled 正交：
+         * 后者回退整个 agentic 路径，本开关只回退循环控制层这一层。
+         * Master switch for the agentic loop-control layer (ForcedToolFirst /
+         * VerifyGate / LoopProfile): it gates the whole layer and the three
+         * sub-switches below are consulted only when it is true. false turns
+         * the layer off entirely and both the streaming and blocking paths
+         * stay byte-for-byte identical to the pre-loop-control state (one-shot
+         * rollback switch, following the default-agentic-enabled precedent);
+         * orthogonal to default-agentic-enabled, which rolls back the whole
+         * agentic path — this one rolls back only the loop-control layer.
+         */
+        private boolean loopControlEnabled = true;
+        /**
+         * 强制工具优先开关（ForcedToolFirst）：问题命中个人数据特征（第一人称
+         * 必要 + 假期/工单/报销等保守词表硬编码，守卫风格同 DataQueryFastPath）
+         * 且本请求装配了 MCP 工具时，system message 追加一行策略指令（涉及当前
+         * 用户个人数据且可用工具可查的，必须先调用工具查询，禁止凭记忆或常识
+         * 作答）；循环以 tool_calls=0 收敛且特征命中且工具在场时打回一次（合成
+         * nudge 消息回喂，至多 1 次）。动机：数据类问题是否调工具此前完全取决于
+         * 模型自觉（实测 deepseek-flash 无工具直出并打太极）。data_query 快路径
+         * 命中优先于此机制（fastpath 本身就是工具调用，天然满足）。false = 该
+         * 策略整体关闭（指令追加与打回都不发生，独立回退开关），仅控制这一处
+         * 策略；受 loop-control-enabled 总闸约束，总闸 false 时本开关不被读取。
+         * The forced-tool-first switch (ForcedToolFirst): when the question
+         * hits the personal-data signature (first-person required plus a
+         * conservative hardcoded domain lexicon — leave/ticket/expense…,
+         * guard style as in DataQueryFastPath) and MCP tools are wired for
+         * the request, one policy line is appended to the system message
+         * (any current-user personal data answerable by an available tool
+         * must be queried first; answering from memory or common knowledge is
+         * forbidden), and a loop that converges with tool_calls=0 while the
+         * signature hits and tools are present is nudged back once (a
+         * synthesized nudge message fed back, at most once). Motivation:
+         * whether data questions call tools at all previously depended on
+         * model discipline (deepseek-flash measured answering toollessly and
+         * deflecting). A data_query fast-path hit takes precedence over this
+         * mechanism (the fast path is itself a tool call and trivially
+         * satisfies it). false disables the whole policy (neither the
+         * appended line nor the nudge happens; standalone rollback switch),
+         * controlling this one policy only; gated by the loop-control-enabled
+         * master switch — when the master is false this switch is not
+         * consulted.
+         */
+        private boolean forcedToolFirstEnabled = true;
+        /**
+         * Tier1 可疑升级验证开关（VerifyGate Tier1）：终答出现可疑信号（任一工具
+         * success=false 或结果空/极短，或终答含缺口措辞——无法确认/以…为准/建议
+         * 咨询……——而可用工具未穷尽）时，发起一次独立小判定调用（小 max_tokens，
+         * v1 用当前角色模型）判「终答是否有工具结果支撑」，无支撑则回喂判词续环
+         * 一轮（计入 depth，受 max-tool-iterations 约束）；每问至多 1 次，判定
+         * 调用异常 fail-open（视为通过）。Tier0 同请求自检指令不走本开关：随
+         * loop-control-enabled 总闸恒启用于 agentic 工具轮。false = Tier1 判定
+         * 调用与判词回喂整体关闭（独立回退开关）；受总闸约束，总闸 false 时本
+         * 开关不被读取。
+         * The Tier1 suspicious-escalation switch (VerifyGate Tier1): when the
+         * final answer shows a suspicious signal (any tool success=false or an
+         * empty/very short result, or gap wording — cannot confirm / subject
+         * to … / please consult … — while usable tools are not exhausted),
+         * one separate small verification call is made (small max_tokens, v1
+         * uses the current character model) to judge whether the final answer
+         * is supported by tool results; if not, the verdict is fed back to
+         * loop one more round (counted in depth, bounded by
+         * max-tool-iterations); at most once per question, and a failed
+         * verification call fails open (treated as passed). The Tier0
+         * same-request self-check instruction is NOT governed by this switch:
+         * it follows the loop-control-enabled master and always applies to
+         * agentic tool rounds. false disables the Tier1 verification call
+         * and verdict feedback entirely (standalone rollback switch); gated
+         * by the master switch — when the master is false this switch is
+         * not consulted.
+         */
+        private boolean verifyEscalationEnabled = true;
+        /**
+         * DEEP 档计划指令注入开关（LoopProfile DEEP）：问题命中多步信号（多分句/
+         * 多动词 + 工具在场，或显式「先…再…」编排）时，system message 追加计划
+         * 指令（先内部列 ≤3 步计划再执行，计划不作为正文输出）。FAST /
+         * TOOL_FIRST 档不受本开关影响；轮次上限沿用 max-tool-iterations 现值，
+         * 不另设。false = 不注入计划指令（独立回退开关），仅控制这一处注入；受
+         * loop-control-enabled 总闸约束，总闸 false 时本开关不被读取。
+         * The DEEP-profile plan-directive switch (LoopProfile DEEP): when the
+         * question hits a multi-step signature (multiple clauses/verbs with
+         * tools present, or an explicit "first … then …" orchestration), a
+         * plan directive is appended to the system message (list an internal
+         * plan of at most 3 steps before executing; the plan is not emitted
+         * as body text). FAST / TOOL_FIRST profiles are unaffected by this
+         * switch; the round ceiling stays at the existing max-tool-iterations
+         * value, no separate cap. false skips the plan-directive injection
+         * (standalone rollback switch), controlling this one injection only;
+         * gated by the loop-control-enabled master switch — when the master
+         * is false this switch is not consulted.
+         */
+        private boolean planDirectiveEnabled = true;
+        /**
          * MCP 工具是否纳入超时/截断护栏。默认 true：MCP fetch 这类外呼工具
          * 不设超时会拖满传输层自身上限，抓回的大网页全文回喂也会撑爆输入
          * token。false = 旧版直连行为（回滚开关）。

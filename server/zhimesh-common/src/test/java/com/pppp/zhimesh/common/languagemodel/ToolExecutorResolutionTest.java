@@ -94,6 +94,16 @@ class ToolExecutorResolutionTest {
         // 空 entries 的 SseManager：sendToolCall/errorAndShutdown 对未注册 uuid 直接短路
         // An empty-entries SseManager makes sendToolCall/errorAndShutdown short-circuit
         when(context.getBean(SseManager.class)).thenReturn(new SseManager());
+        // 本套件契约 = 执行器解析与守护栏杆（另一层）：T5 的 Tier0 回喂后缀随总闸默认
+        // 开启会改变结果消息逐字断言，其矩阵契约归 ToolRoundExecutorTest，这里整体关闸
+        // This suite's contract is executor resolution and guardrails (a
+        // different layer): with T5's Tier0 feedback suffix default-on the
+        // result-message verbatim assertions would change — its matrix
+        // contract lives in ToolRoundExecutorTest, so the master is switched
+        // off here
+        ZhiMeshProperties loopControlProperties = new ZhiMeshProperties();
+        loopControlProperties.getAgent().setLoopControlEnabled(false);
+        when(context.getBean(ZhiMeshProperties.class)).thenReturn(loopControlProperties);
         previousContext = (ApplicationContext) ReflectionTestUtils.getField(SpringUtil.class, "applicationContext");
         ReflectionTestUtils.setField(SpringUtil.class, "applicationContext", context);
     }
@@ -564,6 +574,10 @@ class ToolExecutorResolutionTest {
     private void stubAgentSettings(Consumer<ZhiMeshProperties.Agent> customizer) {
         ZhiMeshProperties properties = new ZhiMeshProperties();
         customizer.accept(properties.getAgent());
+        // 与 setUp 同口径：本套件不看循环控制回喂（Tier0 后缀/策略行），统一关闸
+        // Same convention as setUp: this suite ignores the loop-control
+        // feedback (the Tier0 suffix / policy line) — the master stays off
+        properties.getAgent().setLoopControlEnabled(false);
         when(context.getBean(ZhiMeshProperties.class)).thenReturn(properties);
     }
 

@@ -183,7 +183,44 @@ public class ToolRoundExecutor {
                 recordToolCallTrace(toolContext, req, toolDuration, false, e.getMessage());
             }
         }
+        appendTier0SelfCheck(agentSettings, toolExecutionMessages);
         return new ToolRoundOutcome(parsedRequests, toolExecutionMessages);
+    }
+
+    /**
+     * Tier0 自检指令接线（agent-loop-closure T5，单点覆盖流式+阻塞+快路径三处调用）：
+     * 本轮确有工具结果消息时，在最后一条 ToolExecutionResultMessage 末尾追加
+     * {@link VerifyGate#TIER0_SELF_CHECK_INSTRUCTION}（随 loop-control-enabled 总闸，
+     * 总闸关 = 全部结果消息逐字节原样）。零成本引导模型在收尾前自检「结果是否足以
+     * 作答」。消息不可变则重建副本，不原地改；SSE 步骤事件与执行轨迹保留原始结果
+     * （Tier0 是回喂侧的提示引导，不污染前端步骤条与落库轨迹）。全挂起的轮没有
+     * result messages（挂起请求与其余协作请求的结果由恢复轮统一注入），整块跳过——
+     * 重建逻辑无从作用，也无须作用
+     * <p>
+     * The Tier0 self-check wiring (agent-loop-closure T5, one point covering
+     * the streaming, blocking, and fast-path callers): when this round did
+     * yield tool-result messages, {@link VerifyGate#TIER0_SELF_CHECK_INSTRUCTION}
+     * is appended to the tail of the last ToolExecutionResultMessage (gated
+     * by the loop-control-enabled master switch — off leaves every result
+     * message byte-for-byte untouched). Zero-cost guidance for the model to
+     * self-check "are these results sufficient to answer" before wrapping up.
+     * The message is immutable, so a copy is rebuilt — never mutated in
+     * place; the SSE step events and the execution traces keep the raw result
+     * (Tier0 is a prompt-side nudge and must not pollute the frontend step
+     * bar or the persisted traces). A fully-suspending round has no result
+     * messages at all (the suspended request and its collaborative peers'
+     * results are injected by the resumed round), so the whole step skips —
+     * the rebuild has nothing to act on, and needs none.
+     */
+    private static void appendTier0SelfCheck(ZhiMeshProperties.Agent agentSettings,
+                                             List<ToolExecutionResultMessage> toolExecutionMessages) {
+        if (!agentSettings.isLoopControlEnabled() || toolExecutionMessages.isEmpty()) {
+            return;
+        }
+        int lastIndex = toolExecutionMessages.size() - 1;
+        ToolExecutionResultMessage lastMessage = toolExecutionMessages.get(lastIndex);
+        toolExecutionMessages.set(lastIndex, ToolExecutionResultMessage.from(lastMessage.id(), lastMessage.toolName(),
+                lastMessage.text() + "\n" + VerifyGate.TIER0_SELF_CHECK_INSTRUCTION));
     }
 
     /**
