@@ -295,6 +295,23 @@ async function testHttp() {
         );
       });
     }
+
+    // 写后立即可查·跨请求版：无状态模式下每请求一对新 transport/server 实例，可变状态
+    // 全靠 lib.js 模块级单例——client A 建 ticket 后，全新连接的 client B 必须能查到。
+    // 同时锁定「tools/call 在无状态 HTTP 传输下可正常往返」（此前 HTTP 段只测过 listTools）。
+    let ticketNo = "";
+    await withHttpClient(port, "/helpdesk", async (a) => {
+      const w = await call(a, "create_ticket", { title: "smoke HTTP 跨请求可查验证", category: "VPN", urgency: "普通", description: "smoke http write-then-read", reporter: "张三" });
+      ticketNo = (String(w).match(/TK-\d{8}-\d{3}/) || [])[0] || "";
+      check("http /helpdesk tools/call create_ticket 成功（无状态往返）", ticketNo !== "" && String(w).includes("工单已创建"));
+    });
+    await withHttpClient(port, "/helpdesk", async (b) => {
+      const r = await call(b, "search_tickets", { keyword: ticketNo });
+      check(
+        `http /helpdesk 全新连接跨请求写后立即可查（${ticketNo}）`,
+        String(r).includes(ticketNo) && String(r).includes("待处理") && String(r).includes("smoke HTTP 跨请求可查验证")
+      );
+    });
   });
 }
 

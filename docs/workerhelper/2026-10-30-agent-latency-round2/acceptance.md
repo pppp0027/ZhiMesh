@@ -103,6 +103,27 @@ conv_id=140 记忆**（eval 前已执行第二遍清理）。
 - 生产复问金标准句 vs 229.8s 基线（快路径 + 单轮）。
 - 管理端将 gpt-5.6-terra 置「默认关思考」→ 同问前后首字延迟/总时长对比（latency-agg.sql 每模型视图）。
 
+## 独立代码评审（2026-11-02，本地四笔提交全量）✓
+- 评审代理两阶段（规格符合性→代码质量）扫三笔主线提交：**通过，无阻塞级缺陷**。
+- 逐项核查结论：T3 五守卫齐全/白名单恰一件/@caller 与 ArgScope 逐行同构/七路回退字节级；
+  T1 计数无 NPE 面、文案逐字锁定、真实工具熔断原样；T2 三路返回同一 ChatRequest 对象、
+  与 T7 分属两方法零污染；T7 三条件判定链+DeepSeek 特例位次+admin-web 透传链完整（含
+  edit 后注册表即时刷新）；T8 有库角色同实例透传+8 参逐字节不变；T-M 用户消息恒空、
+  失败路径不落错误数据；046/047/048 幂等、all_ddl/verify_schema 口径自洽。
+- **评审修复（当场）**：smoke.js HTTP 段补「client A 建 ticket → 全新连接 client B 查到」断言，
+  双锁 tools/call 无状态往返 + 模块级单例写后立即可查跨请求——41/41 亲跑通过。
+- 评审遗留（不阻塞，知情/下轮）：
+  - [中] agentic 装配信号退化角：tool_policy 拒全部内置工具且无 approval/argConstraints 的
+    agentic 角色，MCP 工具装配了但清单行不注入（javadoc 已自认）；下轮候选=agenticEffective
+    显式下传通道。现兜底=T1 明确回喂截断幻觉重试链。
+  - [低] fastPathRoundSucceeded 无轨迹通道按成功放行（流式路径恒有轨迹，理论盲区）；
+    THIRD_PERSON_MARKERS 单字「它」误伤「其它/它们」（保守方向）；快路径对非 agentic+MCP
+    直连角色同样生效（行为面比 T3 字面宽，排障须知）；http-host res.on("close") 无进程级
+    兜底（SDK close() 不抛，Restart=always 兜底）。
+- 公开仓库卫生：无凭据/密钥/token；待定夺项=Tailscale IP（048/unit/README/docs 若干处）与
+  ~/.ssh/6_30.pem 路径名（README 7 处、plan.md 1 处），与 zhimesh-repo-public-audit 既往
+  口径一致（内网地址+文件名引用，非密钥本体）。
+
 ## 观察项（非本轮回归，下轮候选）
 - 零库裸角色一轮问答 inputTokenCount=84187（84K）——非 agentic 默认管线上下文装配值得排查
   （与 T8 无关，T8 只减不增）。
