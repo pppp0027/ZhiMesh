@@ -1,6 +1,6 @@
 # zhimesh-mcp-http —— 三个领域 mock MCP 的 Streamable HTTP 常驻服务（生产 100.96.188.67）
 # 安装：scp 到 /etc/systemd/system/ 后 systemctl daemon-reload && systemctl enable --now zhimesh-mcp-http
-# 部署路径约定 /opt/zhimesh/mcp-servers（与 README 第 8 节一致；改路径须同步 WorkingDirectory）
+# 部署路径约定 /opt/zhimesh/mcp-servers（与 docs/guides/mcp-servers.zh-CN.md 第 8 节一致；改路径须同步 WorkingDirectory）
 # 日志：journalctl -u zhimesh-mcp-http -f
 [Unit]
 Description=ZhiMesh mock MCP servers over Streamable HTTP (/hr /helpdesk /finance)

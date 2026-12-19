@@ -10,7 +10,7 @@ MCP 15/16/17 → 逐场景：显式建会话 → 按 turns 剧本驱动聊天与
 越权拒绝）→ 删会话 → 汇总输出 results.json 与 report.md。
 
 断言失败不中断后续场景。imageGated 场景默认 SKIPPED_IMAGE_GATED，
-设 ZHIMESH_EVAL_STRICT_IMAGE=1 才真跑（详见 README.md）。
+设 ZHIMESH_EVAL_STRICT_IMAGE=1 才真跑（详见 docs/guides/role-eval.zh-CN.md）。
 
 凭据全部走环境变量（见 .env.example）；本仓库公开，任何输出文件不得包含
 真实凭据或内网地址。评估账号（李四）必须已存在且可登录，runner 不创建账号。
@@ -934,7 +934,7 @@ def main() -> int:
                     record["evidence"] = {"reason": f"登录失败：{exc}"}
                 raise SystemExit(
                     f"登录失败：{exc}\n前置条件：评估账号（李四）须已存在且可登录，"
-                    "runner 不创建账号（见 README.md）")
+                    "runner 不创建账号（见 docs/guides/role-eval.zh-CN.md）")
             # 逐域幂等实例化角色 + 启用 MCP；失败整域 SKIPPED_PREREQ
             character_uuids = {}
             domain_specs = {}

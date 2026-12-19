@@ -1,6 +1,6 @@
 # mcp-servers — ZhiMesh 领域 MCP 演示服务与种子数据
 
-本目录包含三个自研 mock MCP server（stdio 与 Streamable HTTP 双传输）与一套演示种子数据，用于在 ZhiMesh 中搭建「领域数字员工」演示：
+`mcp-servers/` 目录包含三个自研 mock MCP server（stdio 与 Streamable HTTP 双传输）与一套演示种子数据，用于在 ZhiMesh 中搭建「领域数字员工」演示：
 
 - **zhimesh-hr**：智聘人事系统（mock）——员工花名册、组织架构、假期余额、考勤记录查询与请假申请提交；
 - **zhimesh-helpdesk**：智聘IT服务台（mock）——工单查询与创建、账号/VPN/邮箱状态查询、可申请软件目录；

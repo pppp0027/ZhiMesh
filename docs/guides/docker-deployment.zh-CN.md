@@ -1,13 +1,13 @@
 # Docker 部署
 
-本目录是项目唯一的容器编排入口，负责启动后端、用户端、管理端、Redis 和统一 Nginx 网关。PostgreSQL、pgvector 与 Apache AGE 由外部数据库提供，避免在同一个镜像中混装扩展导致版本不可控。
+`docker/` 目录是本地/单机自建的容器编排入口，负责启动后端、用户端、管理端、Redis 和统一 Nginx 网关。PostgreSQL、pgvector 与 Apache AGE 由外部数据库提供，避免在同一个镜像中混装扩展导致版本不可控。生产环境编排（预构建镜像 + CI/CD 发版）见 [生产部署与发版](production-deployment.zh-CN.md)。
 
 ## 前置条件
 
 - Docker Engine 24+，并支持 Compose V2（`docker compose`）
 - 可访问的 PostgreSQL 16 实例
 - 按需安装 pgvector；使用 Apache AGE 图检索时安装 AGE
-- 数据库已按 [`server/db_migration`](../server/db_migration/README.zh-CN.md) 初始化
+- 数据库已按 `server/db_migration` 的[数据库初始化与迁移](../database/migration.zh-CN.md)初始化
 
 ## 启动
 
@@ -61,5 +61,4 @@ docker compose down
 - API 流式响应由 Nginx 关闭代理缓冲，并将读写超时设为 600 秒。
 - 短期记忆永久使用 Redis；部署前必须确认 Redis 健康、AOF/持久化策略和容量满足要求。旧 MapDB 测试记忆不会读取或迁移。
 
-服务器域名、HTTPS、数据库网络和部署后性能测试的完整清单见[服务器部署与接口性能测试](../docs/guides/server-deployment-and-benchmark.zh-CN.md)。
-短期记忆的运行边界与验收步骤见[短期记忆 Redis 实施报告](../docs/reports/short-term-memory-redis-implementation-report.zh-CN.md)。
+服务器域名、HTTPS、数据库网络和部署后性能测试的完整清单见[服务器部署与接口性能测试](server-deployment-and-benchmark.zh-CN.md)。

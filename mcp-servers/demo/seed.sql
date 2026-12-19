@@ -9,7 +9,7 @@
 --   3) 创建三个领域演示角色（adi_character_preset 系统预设，is_system=true）：
 --      人事助手（小智）、IT 服务台助手、财务报销助手，各自绑定一个 MCP（mcp_ids），
 --      在用户端「添加角色 → 预设角色」中对所有用户可见；system_kb_ids 留空，
---      请随后由管理员建系统知识库并回填（见 README 第 5 节）：
+--      请随后由管理员建系统知识库并回填（见 docs/guides/mcp-servers.zh-CN.md 第 5 节）：
 --      财务报销助手对应上传《财务报销制度.md》并绑定。
 --
 -- 执行方式（在 mcp-servers 目录下执行，连接参数自备；也可用任何 SQL 客户端直接执行本文件）：
@@ -31,7 +31,7 @@
 --     记录了 index.js 的绝对路径）。
 --   - adi_mcp.stdio_arg 中的 __REPO_ROOT__ 占位符：执行前先替换为当前机器上仓库根目录
 --     的绝对路径（例如 /home/you/dev/langchain4j-zhimesh），否则后端拉起 MCP 会因路径
---     不存在而失败。仓库换位置后同样需要改库里的 stdio_arg（见 README 第 7 节）。
+--     不存在而失败。仓库换位置后同样需要改库里的 stdio_arg（见 docs/guides/mcp-servers.zh-CN.md 第 7 节）。
 --
 -- 本文件固定使用以下九个 uuid（32 位小写 hex，重复执行不变化）：
 --   人事系统 MCP          1a6790d46b31224de2e4ab79a6857dec

@@ -54,4 +54,4 @@ pgvector 表由 `PgVectorEmbeddingStoreConfig` 使用 `createTable(true)` 按模
 - 两种方式完成后都运行 `verify_schema.sql`。
 - `vector`、`age` 扩展的安装依赖数据库管理员权限，DDL 中仅保留提示，不擅自启用。
 
-详细步骤见[数据库初始化与迁移](../../server/db_migration/README.zh-CN.md)。
+详细步骤见[数据库初始化与迁移](migration.zh-CN.md)。

@@ -199,8 +199,8 @@ turns 为身份答复轮（typed ASK_USER）+ 三条 `on=ANY` 的通用轮（文
 
 `report.md` 为人读版：总通过率 + 按 category 分组 + imageGated 清单 + 逐场景表。
 **注意**：results.json 不含 baseUrl 与凭据（仓库公开，报告截图/外发同样注意）。
-报告目录 `docs/reports/role-eval/` **有意入库**（设计要求基线通过率入档），未在
-`.gitignore` 排除——提交前检查 evidence 节选是否带出后端错误文本等不宜公开内容。
+报告输出目录默认为 `docs/reports/role-eval/`（可用 `--output-root` 指定），属于本地运行产物；
+对外提交前检查 evidence 节选是否带出后端错误文本等不宜公开内容。
 
 ## imageGated 语义
 
@@ -231,11 +231,11 @@ turns 为身份答复轮（typed ASK_USER）+ 三条 `on=ANY` 的通用轮（文
 
 ## 快照与重算
 
-见 `snapshots/README.md`（mock 数据复制命令 + 预设提示词 md5 重算 SQL）。
+见[快照说明](role-eval-snapshots.zh-CN.md)（mock 数据复制命令 + 预设提示词 md5 重算 SQL）。
 mock 写操作在 MCP 进程内存即时扣减且后端每次聊天重新拉起进程，故剧本只断言
 单号前缀（`LV-` / `TK-` / `EX-`），不断言提交后的余额数字。
 
 ## 安全红线
 
-本仓库**公开**：任何提交文件（剧本/快照/README/env 样例）不得出现内网 IP、
+本仓库**公开**：任何提交文件（剧本/快照/文档/env 样例）不得出现内网 IP、
 真实账号口令；`.env` 已被 `.gitignore` 覆盖，提交前 `git status` 自查。

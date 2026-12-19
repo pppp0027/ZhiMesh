@@ -2,12 +2,12 @@
 
 CI/CD 链路：**push 到 GitHub main 分支 → Actions 自动构建三个镜像（api / user-web / admin-web）→ 推送到腾讯云 TCR 个人版 → SSH 到服务器 `docker compose pull && up -d`**。
 
-本目录包含服务器侧部署文件：
+`deploy/` 目录包含服务器侧部署文件：
 
 | 文件 | 用途 |
 |---|---|
-| `docker-compose.prod.yml` | 生产编排，复制到服务器 `/opt/zhimesh/docker-compose.yml` |
-| `.env.example` | 环境变量模板，复制为服务器 `/opt/zhimesh/.env` 并填真实密码 |
+| `deploy/docker-compose.prod.yml` | 生产编排，复制到服务器 `/opt/zhimesh/docker-compose.yml` |
+| `deploy/.env.example` | 环境变量模板，复制为服务器 `/opt/zhimesh/.env` 并填真实密码 |
 
 ## 架构现状
 

@@ -1,6 +1,6 @@
 # 数据库初始化与迁移
 
-数据库脚本以当前 Java 实体、Mapper、运行时向量表创建逻辑，以及 `001`～`044` 迁移后的目标结构为准。完整结构说明见 [`docs/database/schema.zh-CN.md`](../../docs/database/schema.zh-CN.md)。
+数据库脚本位于 `server/db_migration/`，以当前 Java 实体、Mapper、运行时向量表创建逻辑，以及 `001`～`044` 迁移后的目标结构为准。完整结构说明见 [`docs/database/schema.zh-CN.md`](schema.zh-CN.md)。
 
 ## 依赖
 

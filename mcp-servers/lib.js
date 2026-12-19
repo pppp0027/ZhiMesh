@@ -251,7 +251,7 @@ function registerHelpdeskTools(server) {
       const id = `TK-${helpdeskData.today.replace(/-/g, "")}-${String(ticketCounter).padStart(3, "0")}`;
       // 新工单写回内存列表：同一进程内（同一轮对话）create 后 search 立即可查
       // 注意：stdio 模式下后端每次聊天请求都会重新拉起进程，跨轮不保留；HTTP 常驻模式下
-      // 进程不重启则一直保留（mock 定位，README 已注明）
+      // 进程不重启则一直保留（mock 定位，docs/guides/mcp-servers.zh-CN.md 已注明）
       helpdeskData.tickets.push({
         id,
         title,
@@ -408,7 +408,7 @@ function registerFinanceTools(server) {
       const id = `EX-${financeData.today.replace(/-/g, "")}-${String(expenseCounter).padStart(3, "0")}`;
       // 新报销单写回内存列表：同一进程内（同一轮对话）submit 后 search 立即可查
       // 注意：stdio 模式下后端每次聊天请求都会重新拉起进程，跨轮不保留；HTTP 常驻模式下
-      // 进程不重启则一直保留（mock 定位，README 已注明）
+      // 进程不重启则一直保留（mock 定位，docs/guides/mcp-servers.zh-CN.md 已注明）
       financeData.expenseReports.push({
         id,
         employeeName: emp.name,

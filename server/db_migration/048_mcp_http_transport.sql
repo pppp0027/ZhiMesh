@@ -8,7 +8,7 @@
 -- 回滚只需 UPDATE 回 'stdio'（见文件尾注释），开发机 stdio 通路不受影响。
 --
 -- ★ 上线顺序硬约束：必须先部署 http-host 服务并用 curl 验证三端点可达（步骤见
---   mcp-servers/README.md 第 8 节），再执行本迁移。顺序颠倒 = 后端立即按
+--   docs/guides/mcp-servers.zh-CN.md 第 8 节），再执行本迁移。顺序颠倒 = 后端立即按
 --   streamable_http 拉新装配而服务未就绪，三个领域预设的工具全部断供，
 --   用户侧表现即「无法直接查询人事系统」。
 --
@@ -23,7 +23,7 @@
 -- rollback is a single UPDATE back to 'stdio' (see comment at the end) and the
 -- dev-machine stdio path keeps working.
 -- HARD ORDERING: deploy and curl-verify all three endpoints FIRST (steps in
--- mcp-servers/README.md section 8), THEN run this migration. Reversing the
+-- docs/guides/mcp-servers.zh-CN.md section 8), THEN run this migration. Reversing the
 -- order cuts off tools for all three domain presets immediately.
 -- Idempotent: IS DISTINCT FROM guard, re-run is a no-op.
 

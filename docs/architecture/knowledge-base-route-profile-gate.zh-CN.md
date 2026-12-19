@@ -347,7 +347,7 @@ cosine(query, profile) = dot(normalizedQuery, normalizedProfile)
 - 为 `KbInfoResp` 增加状态、目标 Generation、ActiveGeneration、Set UUID、Model ID 和 Model Identity；
 - 新增 `KnowledgeBaseRouteProfileSet`、`KnowledgeBaseRouteProfile`；
 - 新增 Mapper、Service 和 `FloatArrayTypeHandler`；
-- 更新 `all_ddl.sql`、数据库 README、Schema 文档和 `verify_schema.sql`。
+- 更新 `all_ddl.sql`、数据库迁移文档、Schema 文档和 `verify_schema.sql`。
 
 ### 9.2 构建层
 

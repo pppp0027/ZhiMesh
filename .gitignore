@@ -1,11 +1,10 @@
+# IDE 与 Java 构建产物（server/.gitignore 也有一份同名模板）
 HELP.md
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 *.db
-
-### STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -13,14 +12,11 @@ target/
 .settings
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
 *.ipr
-
-### NetBeans ###
+.vscode/
 /nbproject/private/
 /nbbuild/
 /dist/
@@ -31,10 +27,7 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
-.vscode/
-
-### Environment config ###
+# 环境配置
 application-dev.yml
 .env
 .env.*
@@ -50,6 +43,7 @@ application-dev.yml
 *.local.yaml
 *.local.properties
 
+# 本地 agent 与临时产物
 .claude/
 .codex/
 .agents/
@@ -57,8 +51,6 @@ application-dev.yml
 .impeccable/
 tmp/
 TODO*
-
-# Local agent artifacts, caches, and generated working directories.
 .pnpm-store/
 **/.corepack/
 **/.codex-build/
@@ -112,7 +104,6 @@ ragas-evaluation/**/*.zip
 .tmp-npm-cache/
 server/.m2-repository/
 server/.cache/
-server/${user.home}/
 
 # Runtime data and diagnostics
 server/data/

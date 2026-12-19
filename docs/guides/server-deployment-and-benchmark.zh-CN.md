@@ -39,7 +39,7 @@ SSE 性能脚本会为每个样本创建独立会话，因此 `ZHIMESH_CONVERSAT
 3. 执行 `verify_schema.sql`，确认 `missing_required_table_count=0`。
 4. 不要把数据库的 5432 端口直接暴露到公网。
 
-详见[数据库初始化与迁移](../../server/db_migration/README.zh-CN.md)。
+详见[数据库初始化与迁移](../database/migration.zh-CN.md)。
 
 ### 3. 域名、HTTPS 与防火墙
 
