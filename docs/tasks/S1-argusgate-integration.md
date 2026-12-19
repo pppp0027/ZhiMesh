@@ -2,11 +2,11 @@
 
 状态：待实施
 前置：S0 安全网验收通过（`S0-safety-net.md`）
-后续：S2 单体内端口划界；本任务不拆任何服务
+并行：[S2 单体内划界](S2-module-boundaries.md)。S1 三项与 S5 在 [S6](S6-verification.md) 联合验收。
 
 ## 背景
 
-ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-worker，实际先做到 2+1。拆分第一步不是拆代码，而是把现有单体整体挂到 ArgusGate 后面：验证网关路由、鉴权分档、SSE 透传与 LLM 计量在真实业务上成立，后续拆出的每个服务都沿用这条入口。
+ZhiMesh 近期目标为 core、knowledge 加 indexing-worker。S1 用现有单体验证业务入口和模型代理，后续由 core 继续承接公开路由。两类路由独立切换，分别记录验收和回退结果。
 
 现状要点：
 
@@ -14,20 +14,46 @@ ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-
 - 用户登录是 TokenFilter 查 Redis 中的用户 token；浏览器请求不能带网关 API Key（放前端等于公开）。
 - `/ext/v1/**` 有 ExtApiAuthFilter 校验外部 API Key，与网关鉴权功能重叠，需收敛。
 - SSE 用 SseEmitter，超时约 5 分钟，Redis 维护活跃计数；网关路由超时必须大于 5 分钟且不缓冲。
-- 模型平台配置在数据库（baseUrl、apiKey、OpenAI 兼容标志），ArgusGate 可登记为一个模型平台，OpenAI 兼容调用零代码切换。
+- 模型平台配置在数据库（baseUrl、apiKey、OpenAI 兼容标志），先用本地 stub 验证兼容性与实际请求路径。
 
-## 范围
+## S1-A
+
+**在 ArgusGate 仓库补齐通用 HTTP 转发能力。** 前置为 S0。使用独立测试上游验收，记录 ArgusGate 版本，供 S1-B 固定使用。
+
+1. 复现普通 `HttpUpstreamInvoker` 用 `BodyHandlers.ofByteArray()` 聚合完整响应导致的首段阻塞。复用现有流式响应写出与取消机制，按响应类型处理普通 HTTP SSE，保留业务自定义事件、注释心跳和原始顺序。流开始后禁止重试和追加普通 JSON 错误体。
+2. 测试上游发首段后暂停。断言客户端在放行前能读取首段，慢客户端下缓冲受限，连接中断后上游收到关闭。覆盖首段前错误、流中异常和正常结束，同时回归普通 JSON、文件下载、LLM 流。
+3. 现有 CLIENT_IP 取连接对端。通过可信反代配置识别客户端，Nginx 覆写外部传入的客户端地址，网关只接受配置中的可信代理。验证两个来源独立计数，直连伪造转发头无效。清理 `X-User-Id`、团队、角色和内部网关身份头。
+4. 对齐请求大小。网关默认 1 MB，ZhiMesh 默认单文件 10 MB、整次请求 20 MB。按 multipart 实际请求体设置上限，验证大于 1 MB 的合法上传、单文件超限、请求总量超限和并发内存占用。
+5. 当前控制台聚合窗口缺少路由维度。为固定 routeId 提供 QPS、状态码、延迟查询，记录指标示例。高基数的用户、路径参数、traceId 只用于日志检索。
+
+**验收**
+
+- [ ] 普通 HTTP SSE 的首段、慢读、断开、异常和非流式回归通过，有自动化报告。
+- [ ] 代理地址、身份头、上传大小和路由指标逐项验证。回退演练使用旧网关版本和原配置，业务流量走直连。
+
+## S1-B
+
+**在 ZhiMesh 测试环境接入业务入口。** 前置为 S1-A。使用 S0 的同一套客户端、数据和模型 stub 对比直连与网关。
 
 ### 1. 网关路由接入（先静态，后 SDK）
 
-- 第一阶段静态上游：ArgusGate 配置一条 ZhiMesh 下游（host:port 可配置），全部 `/api/**` 路径路由到单体，路径不改写，前端零改动。
+- 直连沿用现有 `location /api/` 和带末尾斜杠的 `proxy_pass http://api:9999/`。网关模式将完整 `/api/...` 交给 ArgusGate，三条路由共用可配置的单体静态上游，均设 `strip-prefix: 1`。切换时同时选择上游和路径处理规则。
+
+| 匹配路径（具体路径优先） | 鉴权策略 | 下游路径示例 |
+| --- | --- | --- |
+| `/api/ext/v1/**` | 双校验演练使用 `API_KEY` | `/ext/v1/knowledge` |
+| `/api/admin/**` | `NONE`，管理员校验由应用执行 | `/admin/model/search` |
+| `/api/**` | `NONE`，应用处理登录态 | `/chat/process` |
+
+- 从控制器导出实际方法、路径及参数，覆盖匿名接口、管理员接口、带查询参数下载和 multipart 请求。验证敏感路由优先匹配，方法不匹配时拒绝落入宽泛规则。
 - Nginx `/api/` 上游可切换为 ArgusGate：用 Compose override 或环境变量实现，默认仍直连单体，切换与回滚都是一条命令/一个变量，不改镜像。
 - 第二阶段（可选，本任务内评估后决定）：引入 ArgusGate SDK 注册到 Nacos。SDK 坐标与用法以 ArgusGate 仓库 README/文档为准，先核对再引入；核对不到或引入成本高就停在静态上游并记录原因，不猜坐标、不造轮子。
 
 ### 2. 鉴权分档
 
 - 用户路由（聊天、知识库、用户、团队等）：网关透传 Authorization，不校验 API Key；只做 IP/路径维度限流。用户 token 仍由 ZhiMesh TokenFilter 校验。
-- 对外 API（`/ext/v1/**`）：网关校验 API Key 并限流；ZhiMesh 侧 ExtApiAuthFilter 在验证期保留双校验，确认网关拦截生效后再评估下线，二选一收敛，不长期双份数据源。
+- 外部客户端当前携带 `Authorization: ext-…`，ArgusGate 普通 HTTP 路由读取 `X-API-Key`。在隔离环境用两枚测试凭证演练双校验，分别验证缺网关 Key、错误业务 Key、业务资源不匹配、两者合法。记录拒绝发生在哪一层。业务端保留用户、资源类型和资源归属授权。
+- 单独回放仅带旧 Authorization 的客户端。双头方案会拒绝旧请求，标记为兼容性阻塞。正式统一入口前需完成单凭证兼容和撤销同步验证，或保留原外部 API 入口并记录例外。禁止为所有调用者注入固定共享 Key。
 - 管理路由（`/admin/**`）：网关加严（更低限流阈值，来源限制按部署环境决定）。
 - 身份头防伪：外部请求自带的内部身份头（如 X-User-Id 类）在网关层剥离，服务只信任自己校验出的身份。
 
@@ -37,19 +63,21 @@ ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-
 - 验证清单逐项记录结果：
   1. 聊天流式输出逐字到达，无攒批延迟。
   2. 长生成（>60 秒）不被网关掐断。
-  3. 客户端断开后上游生成被取消，Redis 活跃 SSE 计数回落。
+  3. 客户端断开后分别验证网关关闭上游 HTTP、Redis 计数回落、模型 stub 观察到取消。对照 S0 直连结果定位责任层。
   4. 并发 SSE 达到 ZhiMesh 上限时行为与直连一致。
   5. 知识库问答 SSE 同样通过。
 
-### 4. 模型调用走网关（灰度一个）
+## S1-C
+
+**独立验证模型代理。** 前置为 S0。使用已有 ArgusGate LLM 路由，业务入口可保持直连。可与 S1-A、S2 并行。
 
 - 在 ZhiMesh 模型平台中新增 ArgusGate 登记：baseUrl 指向 ArgusGate LLM 路由，apiKey 用网关签发的测试 Key（走环境变量/后台配置，不进仓库）。
 - 先灰度一个 OpenAI 兼容模型：聊天、知识库问答各跑一轮，对比直连与走网关的响应、流式、错误形态。
-- 核对网关侧计量：请求数、token 用量、成本与 ZhiMesh 侧 LLMCallRecord 能对上（允许口径差异，但要写明差异来源）。
+- 核对实际请求落在 `POST /v1/chat/completions`，验证逻辑模型名、流式 usage 和错误响应。以 traceId 关联业务请求，每次模型调用记录独立 callId，重试另记尝试序号。用一轮简单问答和一轮多次模型调用对比网关用量、重试、成本与 ZhiMesh 侧 LLMCallRecord，写明聚合口径和差额。
 - 配额/限流演示：把测试 Key 配额调低，触发 429，确认 ZhiMesh 侧错误提示可理解、不重试风暴。
 - DashScope/Ollama 等原生接入本任务不动，登记为后续收敛项。
 
-### 5. 可观测对齐
+## 联合可观测验证
 
 - traceId：网关生成/透传与 S0 的 ZhiMesh traceId 对齐，同一请求在网关日志、ZhiMesh 日志、成本记录中可串联。
 - 网关控制台能看到 ZhiMesh 路由的 QPS、状态码、延迟；截图或记录留档（不含敏感信息）。
@@ -65,11 +93,13 @@ ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-
 ## 停止点（遇到先停，报告用户）
 
 1. 需要真实收费模型 Key 或把生产模型流量切到网关时。
-2. SDK 坐标/用法在 ArgusGate 仓库核对不到，或引入 SDK 需要改 ZhiMesh 启动结构时。
+2. SDK 坐标/用法在 ArgusGate 仓库核对不到，或引入 SDK 需要改 ZhiMesh 启动结构时，暂停 SDK 子项，静态上游继续验收。
 3. SSE 透传出现缓冲、超时或断开不取消，且网关侧配置调不通时——记录现象与已试配置，不改 ZhiMesh SSE 实现绕过。
 4. 任何要把密钥、真实 Key 写进仓库配置的方案。
 
 ## 提交拆分
+
+S1-A 在 ArgusGate 仓库单独交付。ZhiMesh 侧建议按以下范围拆分。
 
 1. `feat(deploy): Nginx /api 上游可切换 ArgusGate（默认直连）`
 2. `docs: ArgusGate 路由与鉴权分档配置说明`（网关侧配置若不在本仓，写清配置位置与内容摘要，不含密钥）
@@ -80,6 +110,7 @@ ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-
 
 - [ ] 经网关访问用户端与管理端全功能可用，前端零改动；切回直连同样可用。
 - [ ] 鉴权三档逐项验证：用户路由无网关 Key 可用、ext API 无 Key 被网关拒、admin 限流更严，记录结果。
+- [ ] 分别记录双凭证演练与旧客户端兼容性结论，标明实际保留的入口。回放单文件及批量上传、查询参数和身份头用例。
 - [ ] SSE 五项验证清单全过，记录环境与结果。
 - [ ] 灰度模型经网关完成聊天与知识库问答，计量对账结论写明。
 - [ ] 429 配额触发时 ZhiMesh 侧行为可接受，无重试风暴。
@@ -88,4 +119,4 @@ ZhiMesh 目标形态为 platform / chat-agent / knowledge 三服务加 indexing-
 
 ## 回滚
 
-Nginx 上游切回单体即完成回滚，前端与业务无感知；模型平台登记停用 ArgusGate 条目即恢复直连。SDK 若引入，关闭注册开关退回静态上游。
+S1-B 恢复 Nginx 直连模板及原路径处理，复测登录、旧外部 Key、上传和 SSE。S1-C 先恢复原模型绑定并确认各实例调用原上游，再停用测试平台。两项分别计时。SDK 若引入，关闭注册开关退回静态上游。

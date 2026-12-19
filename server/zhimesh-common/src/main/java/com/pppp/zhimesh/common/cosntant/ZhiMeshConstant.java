@@ -34,8 +34,6 @@ public class ZhiMeshConstant {
      */
     public static final int USER_TOKEN_EXPIRE = 8;
 
-    public static final String DEFAULT_PASSWORD = "123456";
-
     public static final int LOGIN_MAX_FAIL_TIMES = 3;
 
     public static final String[] WEB_RESOURCES = {

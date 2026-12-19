@@ -4,8 +4,6 @@ import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.helper.AsrModelContext;
 import com.pppp.zhimesh.common.helper.ImageModelContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
@@ -23,15 +21,16 @@ import org.springframework.stereotype.Service;
 
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.ModelType.*;
 import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SysConfigKey.GOOGLE_SETTING;
-import static com.pppp.zhimesh.common.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j
 @Service
@@ -45,21 +44,34 @@ public class AiModelInitializer {
 
     private InetSocketAddress proxyAddress;
 
-    private List<AiModel> all = new ArrayList<>();
+    private List<AiModel> all = List.of();
+    private Map<String, ModelPlatform> platforms;
+    private final Map<Long, AbstractLLMService> chat = new LinkedHashMap<>();
+    private final List<AbstractImageModelService> images = new ArrayList<>();
+    private final Map<String, AbstractAsrModelService> speech = new HashMap<>();
+    private final Map<String, AbstractTtsModelService> voices = new HashMap<>();
 
     /**
      * 模型及其配置初始化
      *
      * @param allModels
      */
-    public void init(List<AiModel> allModels) {
-        this.all = allModels.stream()
-                .filter(model -> Boolean.TRUE.equals(model.getIsEnable()))
-                .collect(Collectors.toCollection(ArrayList::new));
-        MODEL_ID_TO_OBJ.clear();
-        for (AiModel model : all) {
-            MODEL_ID_TO_OBJ.put(model.getId(), model);
+    public synchronized void init(List<AiModel> allModels) {
+        Map<String, ModelPlatform> nameToPlatform = modelPlatformService.listAll().stream()
+                .collect(Collectors.toMap(ModelPlatform::getName, Function.identity(), (first, other) -> first));
+        List<AiModel> enabled = allModels.stream()
+                .filter(model -> Boolean.TRUE.equals(model.getIsEnable())
+                        && nameToPlatform.containsKey(model.getPlatform()))
+                .toList();
+        if (enabled.equals(all) && nameToPlatform.equals(platforms)) {
+            return;
         }
+        platforms = null;
+        all = enabled;
+        chat.clear();
+        images.clear();
+        speech.clear();
+        voices.clear();
         ZhiMeshProperties.Proxy proxy = adiProperties.getProxy();
         if (proxy != null && proxy.isEnable() && StringUtils.isNotBlank(proxy.getHost()) && proxy.getHttpPort() > 0) {
             proxyAddress = new InetSocketAddress(proxy.getHost(), proxy.getHttpPort());
@@ -71,7 +83,6 @@ public class AiModelInitializer {
             proxyAddress = null;
         }
 
-        Map<String, ModelPlatform> nameToPlatform = modelPlatformService.listAll().stream().collect(Collectors.toMap(ModelPlatform::getName, Function.identity(), (v1, v2) -> v1));
         long enabledPlatformCount = all.stream().map(AiModel::getPlatform).distinct().count();
         log.info("Loaded {} enabled AI models across {} configured platforms", all.size(), enabledPlatformCount);
         initLLMServiceList(nameToPlatform, TEXT);
@@ -79,6 +90,13 @@ public class AiModelInitializer {
         initImageModelServiceList(nameToPlatform);
         initAsrModelServiceList(nameToPlatform);
         initTtsModelServiceList(nameToPlatform);
+        LLMContext.replaceAll(List.copyOf(chat.values()));
+        ImageModelContext.replaceAll(images);
+        AsrModelContext.replaceAll(speech);
+        TtsModelContext.replaceAll(voices);
+        LocalCache.MODEL_ID_TO_OBJ = enabled.stream().collect(Collectors.toMap(
+                AiModel::getId, Function.identity(), (first, other) -> first, ConcurrentHashMap::new));
+        platforms = nameToPlatform;
     }
 
     /**
@@ -87,13 +105,15 @@ public class AiModelInitializer {
      * @param nameToPlatform 模型平台名称与模型平台详情映射
      * @param modelType      模型类型：text | vision
      */
-    private synchronized void initLLMServiceList(Map<String, ModelPlatform> nameToPlatform, String modelType) {
+    private void initLLMServiceList(Map<String, ModelPlatform> nameToPlatform, String modelType) {
 
 // OpenAI API compatible model
         // OpenAi api 兼容模型
-        initOpenAiCompatibleService(nameToPlatform, modelType, (model, modelPlatformName) -> new OpenAiCompatibleLLMService(model, nameToPlatform.get(modelPlatformName))
-                .setCustomHeaders(headerConfigOf(modelPlatformName))
-                .setProxyAddress(proxyAddress));
+        nameToPlatform.values().stream()
+                .filter(platform -> Boolean.TRUE.equals(platform.getIsOpenaiApiCompatible()))
+                .forEach(platform -> initLLMService(platform.getName(), modelType,
+                        model -> new OpenAiCompatibleLLMService(model, platform)
+                                .setCustomHeaders(headerConfigOf(platform.getName())).setProxyAddress(proxyAddress)));
 
         //deepseek
         initLLMService(ZhiMeshConstant.ModelPlatform.DEEPSEEK, modelType, model -> new DeepSeekLLMService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DEEPSEEK)).setProxyAddress(proxyAddress));
@@ -125,7 +145,7 @@ public class AiModelInitializer {
      *
      * @param nameToPlatform 模型平台名称与模型平台详情映射
      */
-    private synchronized void initImageModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
+    private void initImageModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
 
         initImageModelService(ZhiMeshConstant.ModelPlatform.OPENAI, model -> new OpenAiImageService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.OPENAI)).setProxyAddress(proxyAddress));
         initImageModelService(ZhiMeshConstant.ModelPlatform.DASHSCOPE, model -> new DashScopeWanxService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DASHSCOPE)));
@@ -147,7 +167,7 @@ public class AiModelInitializer {
      *
      * @param nameToPlatform 模型平台名称与模型平台详情映射
      */
-    private synchronized void initAsrModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
+    private void initAsrModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
         initAsrModelService(ZhiMeshConstant.ModelPlatform.DASHSCOPE, model -> new DashScopeAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DASHSCOPE)));
         initAsrModelService(ZhiMeshConstant.ModelPlatform.SILICONFLOW, model -> new SiliconflowAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.SILICONFLOW)));
         initAsrModelService(ZhiMeshConstant.ModelPlatform.OPENAI, model -> new OpenAiAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.OPENAI)).setProxyAddress(proxyAddress));
@@ -158,7 +178,7 @@ public class AiModelInitializer {
      *
      * @param nameToPlatform 模型平台名称与模型平台详情映射
      */
-    private synchronized void initTtsModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
+    private void initTtsModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
         initTtsModelService(ZhiMeshConstant.ModelPlatform.DASHSCOPE, model -> new DashScopeTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DASHSCOPE)));
         initTtsModelService(ZhiMeshConstant.ModelPlatform.SILICONFLOW, model -> new SiliconflowTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.SILICONFLOW)));
         initTtsModelService(ZhiMeshConstant.ModelPlatform.OPENAI, model -> new OpenAiTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.OPENAI)).setProxyAddress(proxyAddress));
@@ -166,88 +186,32 @@ public class AiModelInitializer {
 
     private void initLLMService(String platform, String modelType, Function<AiModel, AbstractLLMService> function) {
         List<AiModel> models = all.stream().filter(item -> item.getType().equals(modelType) && item.getPlatform().equals(platform)).toList();
-        List<AbstractLLMService> replacements = new ArrayList<>();
         for (AiModel model : models) {
-            log.info("add llm model,model:{}", model);
-            replacements.add(function.apply(model));
-        }
-        LLMContext.replaceByPlatform(platform, modelType, replacements);
-    }
-
-    private void initOpenAiCompatibleService(Map<String, ModelPlatform> nameToPlatform, String modelType, BiFunction<AiModel, String, AbstractLLMService> function) {
-        log.info("init openai api compatible llm model");
-        // The platform list is data-driven. Only rows that actually exist in the
-        // database and are explicitly marked OpenAI-compatible are considered.
-        List<String> compatiblePlatforms = nameToPlatform.values().stream()
-                .filter(platform -> Boolean.TRUE.equals(platform.getIsOpenaiApiCompatible()))
-                .map(ModelPlatform::getName)
-                .toList();
-        for (String platform : compatiblePlatforms) {
-            List<AiModel> models = all.stream().filter(item -> item.getType().equals(modelType) && item.getPlatform().equals(platform)).toList();
-            List<AbstractLLMService> replacements = new ArrayList<>();
-            for (AiModel model : models) {
-                log.info("add openai api compatible llm model,model:{}", model);
-                replacements.add(function.apply(model, platform));
-            }
-            LLMContext.replaceByPlatform(platform, modelType, replacements);
+            chat.put(model.getId(), function.apply(model));
         }
     }
 
     private void initImageModelService(String platform, Function<AiModel, AbstractImageModelService> function) {
         List<AiModel> models = all.stream().filter(item -> item.getType().equals(IMAGE) && item.getPlatform().equals(platform)).toList();
-        ImageModelContext.clearByPlatform(platform);
         for (AiModel model : models) {
             log.info("add image model,model:{}", model);
-            ImageModelContext.addImageModelService(function.apply(model));
+            images.add(function.apply(model));
         }
-
     }
 
     private void initAsrModelService(String platform, Function<AiModel, AbstractAsrModelService> function) {
         List<AiModel> models = all.stream().filter(item -> item.getType().equals(ZhiMeshConstant.ModelType.ASR) && item.getPlatform().equals(platform)).toList();
-        AsrModelContext.clearByPlatform(platform);
         for (AiModel model : models) {
             log.info("add asr model,model:{}", model);
-            AsrModelContext.addService(function.apply(model));
+            speech.put(model.getName(), function.apply(model));
         }
     }
 
     private void initTtsModelService(String platform, Function<AiModel, AbstractTtsModelService> function) {
         List<AiModel> models = all.stream().filter(item -> item.getType().equals(ZhiMeshConstant.ModelType.TTS) && item.getPlatform().equals(platform)).toList();
-        TtsModelContext.clearByPlatform(platform);
         for (AiModel model : models) {
             log.info("add tts model,model:{}", model);
-            TtsModelContext.addService(function.apply(model));
+            voices.put(model.getName(), function.apply(model));
         }
-    }
-
-
-    public void delete(AiModel aiModel) {
-        LLMContext.remove(aiModel.getPlatform(), aiModel.getName());
-        ImageModelContext.remove(aiModel.getName());
-        MODEL_ID_TO_OBJ.remove(aiModel.getId());
-        all.removeIf(item -> item.getId().equals(aiModel.getId()));
-    }
-
-    public void addOrUpdate(AiModel aiModel) {
-        delete(aiModel);
-        if (!Boolean.TRUE.equals(aiModel.getIsEnable())) {
-            return;
-        }
-        all.add(aiModel);
-        Map<String, ModelPlatform> nameToPlatform = modelPlatformService.listAll().stream().collect(Collectors.toMap(ModelPlatform::getName, Function.identity(), (v1, v2) -> v1));
-        String modelType = aiModel.getType();
-        if (TEXT.equalsIgnoreCase(modelType) || VISION.equalsIgnoreCase(modelType)) {
-            initLLMServiceList(nameToPlatform, aiModel.getType());
-        } else if (IMAGE.equalsIgnoreCase(modelType)) {
-            initImageModelServiceList(nameToPlatform);
-        } else if (ASR.equalsIgnoreCase(modelType)) {
-            initAsrModelServiceList(nameToPlatform);
-        } else if (TTS.equalsIgnoreCase(modelType)) {
-            initTtsModelServiceList(nameToPlatform);
-        } else if (!EMBEDDING.equalsIgnoreCase(modelType) && !RERANK.equalsIgnoreCase(modelType)) {
-            throw new BaseException(ErrorEnum.A_MODEL_NOT_FOUND);
-        }
-        MODEL_ID_TO_OBJ.put(aiModel.getId(), aiModel);
     }
 }

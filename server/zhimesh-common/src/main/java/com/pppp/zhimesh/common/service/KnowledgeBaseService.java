@@ -72,6 +72,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -100,6 +101,9 @@ import static com.pppp.zhimesh.common.util.LocalDateTimeUtil.PATTERN_YYYY_MM_DD;
 public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, KnowledgeBase> {
 
     private static final String NO_KNOWLEDGE_EVIDENCE_ANSWER = "根据当前知识库无法确定。";
+    private static final DefaultRedisScript<Long> RELEASE_QA_PROCESS_LOCK_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+            Long.class);
 
     @Lazy
     @Resource
@@ -997,10 +1001,11 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     "该问题正在处理中，请等待当前回答完成");
             return sseEmitter;
         }
+        sseEmitter.onCompletion(() -> releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid));
         try {
             self.retrieveAndPushToLLM(user, sseUuid, qaRecordUuid);
         } catch (TaskRejectedException exception) {
-            stringRedisTemplate.delete(processLockKey);
+            releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
             log.warn("Knowledge-base chat task rejected, userId:{}, sseUuid:{}", user.getId(), sseUuid);
             sseManager.sendErrorAndComplete(user.getId(), sseUuid, SpringUtil.getMessage("A_SYSTEM_BUSY"));
         }
@@ -1761,12 +1766,12 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                                              .build());
                             sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(), promptMeta, answerMeta, null);
                             } finally {
-                                releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+                                releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
                             }
                             }
                         );
                     } catch (RuntimeException exception) {
-                        releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+                        releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
                         throw exception;
                     }
                 }
@@ -1774,7 +1779,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         } finally {
             TokenEstimatorThreadLocal.clearTokenEstimator();
             if (!processLockReleaseDeferred) {
-                releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+                releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
             }
         }
     }
@@ -1835,7 +1840,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
             log.warn("Unable to acquire knowledge-base short-memory turn lock, memoryId:{}, sseUuid:{}",
                     memoryId, sseAskParam.getSseUuid(), exception);
             sseManager.sendErrorAndComplete(user.getId(), sseAskParam.getSseUuid(), exception.getMessage());
-            releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+            releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());
             return;
         }
 
@@ -1863,7 +1868,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
                             questionMeta, answerMeta, null);
                 } finally {
-                    releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+                    releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());
                 }
             });
         } catch (RuntimeException exception) {
@@ -1872,13 +1877,14 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     memoryId, sseAskParam.getSseUuid(), exception);
             sseManager.sendErrorAndComplete(user.getId(), sseAskParam.getSseUuid(),
                     exception.getMessage());
-            releaseKnowledgeBaseQaProcessLock(qaRecordUuid);
+            releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());
         }
     }
 
-    private void releaseKnowledgeBaseQaProcessLock(String qaRecordUuid) {
+    private void releaseKnowledgeBaseQaProcessLock(String qaRecordUuid, String sseUuid) {
         if (StringUtils.isNotBlank(qaRecordUuid)) {
-            stringRedisTemplate.delete(MessageFormat.format(KB_QA_PROCESS_LOCK, qaRecordUuid));
+            stringRedisTemplate.execute(RELEASE_QA_PROCESS_LOCK_SCRIPT,
+                    List.of(MessageFormat.format(KB_QA_PROCESS_LOCK, qaRecordUuid)), sseUuid);
         }
     }
 
@@ -1924,7 +1930,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
         callRecord.setSourceId(qaRecord.getId());
         callRecord.setUserId(user.getId());
-        callRecord.setModelPlatform(updateQaParam.getSseAskParam().getModelName());
+        callRecord.setModelPlatform(updateQaParam.getSseAskParam().getModelPlatform());
         callRecord.setModelName(updateQaParam.getSseAskParam().getModelName());
         callRecord.setInputTokens(inputOutputTokenCost.getLeft());
         callRecord.setOutputTokens(inputOutputTokenCost.getRight());

@@ -2,15 +2,19 @@
 # 复制本文件为 application-dev.yml，并填入真实的数据库、Redis 等连接信息
 # Note: application-dev.yml is in .gitignore and will not be committed to the repository
 # 注意：application-dev.yml 已在 .gitignore 中，不会被提交到代码仓库
-# Sensitive information is injected via environment variables in the format ${ZHIMESH_XXX:default-value}
-# 敏感信息通过环境变量注入，格式为 ${ZHIMESH_XXX:默认值}
+# Required secrets have no usable defaults and must be injected via environment variables.
+# 必填密钥没有可用默认值，必须通过环境变量注入。
+# Required: ZHIMESH_ENCRYPT_AES_KEY (16 UTF-8 bytes), ZHIMESH_DB_PASSWORD, ZHIMESH_REDIS_PASSWORD.
+# 必填：ZHIMESH_ENCRYPT_AES_KEY（16 字节）、ZHIMESH_DB_PASSWORD、ZHIMESH_REDIS_PASSWORD。
+# Also set ZHIMESH_NEO4J_PASSWORD when Neo4j is selected, and ZHIMESH_MAIL_PASSWORD when mail is configured.
+# 选择 Neo4j 时还需 ZHIMESH_NEO4J_PASSWORD；配置邮件时还需 ZHIMESH_MAIL_PASSWORD。
 
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://${ZHIMESH_DB_HOST:localhost}:${ZHIMESH_DB_PORT:5432}/${ZHIMESH_DB_NAME:postgres}
     username: ${ZHIMESH_DB_USERNAME:your-username}
-    password: ${ZHIMESH_DB_PASSWORD:your-password}
+    password: ${ZHIMESH_DB_PASSWORD:}
     hikari:
       # Connection timeout
       # 连接超时时间
@@ -147,7 +151,7 @@ zhimesh:
       host: ${ZHIMESH_NEO4J_HOST:localhost}
       port: ${ZHIMESH_NEO4J_PORT:7687}
       username: ${ZHIMESH_NEO4J_USERNAME:neo4j}
-      password: ${ZHIMESH_NEO4J_PASSWORD:your-db-password}
+      password: ${ZHIMESH_NEO4J_PASSWORD:}
       # Database name
       # 数据库名称
       database: ${ZHIMESH_NEO4J_DATABASE:neo4j}

@@ -9,7 +9,7 @@ spring:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://${ZHIMESH_DB_HOST:localhost}:${ZHIMESH_DB_PORT:5432}/${ZHIMESH_DB_NAME:zhimesh}
     username: ${ZHIMESH_DB_USERNAME:your-db-account}
-    password: ${ZHIMESH_DB_PASSWORD:your-db-password}
+    password: ${ZHIMESH_DB_PASSWORD:}
   data:
     redis:
       host: ${ZHIMESH_REDIS_HOST:localhost}
@@ -100,5 +100,5 @@ zhimesh:
       host: ${ZHIMESH_NEO4J_HOST:localhost}
       port: ${ZHIMESH_NEO4J_PORT:7687}
       username: ${ZHIMESH_NEO4J_USERNAME:your-db-account}
-      password: ${ZHIMESH_NEO4J_PASSWORD:your-db-password}
+      password: ${ZHIMESH_NEO4J_PASSWORD:}
       database: ${ZHIMESH_NEO4J_DATABASE:your-db-name}

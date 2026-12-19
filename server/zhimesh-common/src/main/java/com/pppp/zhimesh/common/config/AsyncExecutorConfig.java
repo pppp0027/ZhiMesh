@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.config;
 
+import com.pppp.zhimesh.common.util.TraceContext;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -107,6 +109,7 @@ public class AsyncExecutorConfig {
         int maxPoolSize = Math.max(corePoolSize, settings.getMaxPoolSize());
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setThreadNamePrefix(threadNamePrefix);
+        executor.setTaskDecorator(TraceContext::capture);
         executor.setCorePoolSize(corePoolSize);
         executor.setMaxPoolSize(maxPoolSize);
         executor.setQueueCapacity(Math.max(0, settings.getQueueCapacity()));

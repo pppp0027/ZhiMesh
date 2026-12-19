@@ -9,8 +9,6 @@ import com.pppp.zhimesh.common.languagemodel.AbstractAsrModelService;
 import com.pppp.zhimesh.common.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -20,7 +18,7 @@ import java.util.Map;
 public class AsrModelContext {
 
     //ModelName to ASR service mapping
-    private static final Map<String, AbstractAsrModelService> NAME_TO_SERVICE = new HashMap<>();
+    private static volatile Map<String, AbstractAsrModelService> NAME_TO_SERVICE = Map.of();
 
     private final AbstractAsrModelService current;
 
@@ -48,19 +46,7 @@ public class AsrModelContext {
         return this.current.audioToText(urlOrUuid);
     }
 
-    public static void addService(AbstractAsrModelService modelService) {
-        NAME_TO_SERVICE.put(modelService.getAiModel().getName(), modelService);
-    }
-
-    public static void clearByPlatform(String platform) {
-        List<String> needDeleted = NAME_TO_SERVICE.values()
-                .stream()
-                .filter(item -> item.getAiModel().getPlatform().equalsIgnoreCase(platform))
-                .map(item -> item.getAiModel().getName())
-                .toList();
-        for (String key : needDeleted) {
-            log.info("delete asr model service,modelName:{}", key);
-            NAME_TO_SERVICE.remove(key);
-        }
+    public static void replaceAll(Map<String, AbstractAsrModelService> services) {
+        NAME_TO_SERVICE = Map.copyOf(services);
     }
 }

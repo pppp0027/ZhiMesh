@@ -1007,6 +1007,8 @@ create table adi_knowledge_base
     title                  varchar(250)  default ''                not null,
     remark                 text          default ''                not null,
     company_scope          varchar(16)   default 'STAFF'           not null,
+    is_system              boolean       default false             not null,
+    is_enabled             boolean       default true              not null,
     is_strict              boolean       default true              not null,
     ingest_max_overlap     int           default 0                 not null,
     ingest_split_strategy  varchar(20)   default 'recursive'       not null,
@@ -1172,6 +1174,7 @@ create trigger trigger_kb_update_time
 execute procedure update_modified_column();
 
 CREATE INDEX idx_kb_team ON adi_knowledge_base (team_id) WHERE team_id > 0;
+CREATE INDEX idx_adi_knowledge_base_system_enabled ON adi_knowledge_base (is_system, is_enabled);
 CREATE INDEX idx_kb_owner_type ON adi_knowledge_base (owner_type) WHERE owner_type <> 'PERSONAL';
 CREATE INDEX idx_kb_company_exec ON adi_knowledge_base (company_scope) WHERE owner_type = 'COMPANY' AND company_scope = 'EXECUTIVE';
 

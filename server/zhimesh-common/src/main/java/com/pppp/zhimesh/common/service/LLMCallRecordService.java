@@ -25,6 +25,8 @@ public class LLMCallRecordService extends ServiceImpl<LLMCallRecordMapper, LLMCa
      */
     public void saveRecord(LLMCallRecord record) {
         save(record);
+        log.info("LLM cost record={} user={} sourceType={} sourceId={}", record.getId(),
+                record.getUserId(), record.getSourceType(), record.getSourceId());
     }
 
     /**

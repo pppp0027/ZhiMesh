@@ -1,0 +1,36 @@
+name: Backend CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: server/**/pom.xml
+      - run: docker info
+      - run: mvn -B -ntp test
+      - name: Check integration test discovery
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          reports = Path("zhimesh-bootstrap/target/surefire-reports")
+          for suite in ("AuthFlow", "ChatStream", "Workflow", "Cache", "Oss", "Trace"):
+              report = reports / f"TEST-com.pppp.zhimesh.{suite}IntegrationTest.xml"
+              result = ElementTree.parse(report).getroot()
+              if int(result.get("tests")) == 0 or int(result.get("skipped")):
+                  raise SystemExit(f"Missing or skipped tests in {suite}")
+          PY

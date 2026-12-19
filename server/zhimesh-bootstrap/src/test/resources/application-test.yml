@@ -1,0 +1,16 @@
+zhimesh:
+  frontend-url: http://localhost
+  backend-url: http://localhost
+  auth:
+    demo-register-enabled: false
+  openrouter-sync:
+    enabled: false
+  intent-routing:
+    enabled: false
+  knowledge-scope-gate:
+    enabled: false
+  vector-database: pgvector
+  graph-database: mock
+  embedding-model: local:all-minilm-l6-v2
+local:
+  base-data-path: ${user.dir}/target/test-data/${random.uuid}

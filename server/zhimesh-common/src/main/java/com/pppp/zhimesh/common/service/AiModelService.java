@@ -15,6 +15,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,9 +25,20 @@ import java.util.List;
 public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
 
     @Resource
+    private ApplicationEventPublisher events;
+
+    @Resource
     private AiModelInitializer aiModelInitializer;
 
-    public void init() {
+    public void catalogChanged(long id) {
+        events.publishEvent(new CacheChange(CacheChange.Kind.MODEL, id));
+    }
+
+    public void refreshCatalog() {
+        catalogChanged(CacheChange.FULL_REFRESH_ID);
+    }
+
+    public synchronized void init() {
         log.info("Initializing AI model...");
         List<AiModel> aiModels = ChainWrappers.lambdaQueryChain(baseMapper).list();
         aiModelInitializer.init(aiModels);
@@ -109,12 +121,12 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
     }
 
     public void disable(Long id) {
-        AiModel existModel = getByIdOrThrow(id);
+        getByIdOrThrow(id);
         AiModel model = new AiModel();
         model.setId(id);
         model.setIsEnable(false);
         baseMapper.updateById(model);
-        aiModelInitializer.delete(existModel);
+        catalogChanged(id);
     }
 
     public void enable(Long id) {
@@ -123,7 +135,7 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
         model.setId(id);
         model.setIsEnable(true);
         baseMapper.updateById(model);
-        aiModelInitializer.addOrUpdate(getByIdOrThrow(id));
+        catalogChanged(id);
     }
 
     public List<AiModelDto> listEnable() {
@@ -152,7 +164,7 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
         AiModelDto result = new AiModelDto();
         BeanUtils.copyProperties(aiModel, result);
 
-        aiModelInitializer.addOrUpdate(aiModel);
+        catalogChanged(aiModel.getId());
 
         return result;
     }
@@ -167,7 +179,7 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
             aiModelDto.setTitle(aiModelDto.getTitle().strip());
         }
 
-        AiModel oldAiModel = getByIdOrThrow(aiModelDto.getId());
+        getByIdOrThrow(aiModelDto.getId());
 
         AiModel aiModel = new AiModel();
 // Copy properties, null values are also copied
@@ -177,16 +189,12 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
         BeanUtils.copyProperties(aiModelDto, aiModel, "createTime", "updateTime");
         baseMapper.updateById(aiModel);
 
-        AiModel updatedOne = getByIdOrThrow(aiModelDto.getId());
-        aiModelInitializer.delete(oldAiModel);
-        aiModelInitializer.addOrUpdate(updatedOne);
+        catalogChanged(aiModelDto.getId());
     }
 
     public void softDelete(Long id) {
-        AiModel existModel = getByIdOrThrow(id);
-
+        getByIdOrThrow(id);
         baseMapper.deleteById(id);
-
-        aiModelInitializer.delete(existModel);
+        catalogChanged(id);
     }
 }

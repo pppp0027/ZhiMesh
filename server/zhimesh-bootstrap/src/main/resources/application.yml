@@ -31,9 +31,9 @@ spring:
   mail:
     default-encoding: UTF-8
     protocol: smtps
-    host: ${ZHIMESH_MAIL_HOST:your-email-host}
-    username: ${ZHIMESH_MAIL_USERNAME:your-email-username}
-    password: ${ZHIMESH_MAIL_PASSWORD:your-email-password}
+    host: ${ZHIMESH_MAIL_HOST:}
+    username: ${ZHIMESH_MAIL_USERNAME:}
+    password: ${ZHIMESH_MAIL_PASSWORD:}
     port: 465
     properties:
       mail:
@@ -70,6 +70,11 @@ zhimesh:
   auth:
     # Keep email activation on outside a deliberately configured demonstration environment.
     demo-register-enabled: ${ZHIMESH_DEMO_REGISTER_ENABLED:false}
+  cache:
+    # Cross-process cache invalidation via Redis pub/sub; false retains single-process behavior.
+    broadcast-enabled: ${ZHIMESH_CACHE_BROADCAST_ENABLED:true}
+    # Periodic DB reconciliation for missed notifications; also runs on subscribe.
+    reconcile-ms: ${ZHIMESH_CACHE_RECONCILE_MS:60000}
   agent:
     # Agentic 角色对话的工具循环运行时上限（ZhiMeshProperties.Agent）。
     # max-tool-iterations: 单次请求内工具循环轮数上限，达到后强制一次无工具收尾轮
@@ -252,9 +257,7 @@ zhimesh:
   encrypt:
     # Encryption key for sensitive database fields, do not disclose
     # 数据库敏感字段加密的密钥，不要泄露
-    # Using the default key will fail on startup, please replace with your own key (16-char string) or pass via environment variable ZHIMESH_ENCRYPT_AES_KEY
-    # 使用默认密钥启动会失败，请先替换为自己的密钥(长度为16的字符串)，或通过环境变量 ZHIMESH_ENCRYPT_AES_KEY 传入
-    aes-key: ${ZHIMESH_ENCRYPT_AES_KEY:Ap9da0CopbjiKGc1}
+    aes-key: ${ZHIMESH_ENCRYPT_AES_KEY:}
   conversation:
     # Conversations are the mandatory boundary for stateful chat. These legacy
     # rollout flags remain readable for deployment compatibility, but default on.

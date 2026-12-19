@@ -2,10 +2,22 @@
 -- Initial Data: seed data inserts
 -- ============================================================
 
--- 管理员账号：catkeeper@zhimesh.com  密码：123456
+-- Admin bootstrap: no default credentials are embedded. In the same psql session, set:
+--   SET zhimesh.admin_email = 'admin@example.com';
+--   SET zhimesh.admin_password_hash = '$2a$12$...';  -- BCrypt $2a$ cost 10-16
+--   \i server/db_migration/all_dml.sql
+DO $bootstrap$
+BEGIN
+    IF coalesce(current_setting('zhimesh.admin_password_hash', true), '') !~ '^\$2a\$(1[0-6])\$[./A-Za-z0-9]{53}$'
+        OR coalesce(current_setting('zhimesh.admin_email', true), '') !~ '^[^[:space:]@]+@[^[:space:]@]+$' THEN
+        RAISE EXCEPTION 'Set zhimesh.admin_email and zhimesh.admin_password_hash (BCrypt 2a cost 10-16) in this session before all_dml.sql';
+    END IF;
+END
+$bootstrap$;
+
 INSERT INTO adi_user (name, password, uuid, email, avatar, user_status, is_admin)
-VALUES ('catkeeper', '$2a$10$z44gncmQk6xCBCeDx55gMe1Zc8uYtOKcoT4/HE2F92VcF7wP2iquG',
-        replace(gen_random_uuid()::text, '-', ''), 'catkeeper@zhimesh.com',
+VALUES ('Admin', current_setting('zhimesh.admin_password_hash'),
+        replace(gen_random_uuid()::text, '-', ''), current_setting('zhimesh.admin_email'),
         '/avatars/users/avatar-' || lpad(((floor(random() * 13) + 1)::integer)::text, 2, '0') || '.png',
         2, true);
 
@@ -37,7 +49,9 @@ VALUES ('quota_by_qa_ask_daily', '50');
 INSERT INTO adi_sys_config (name, value)
 VALUES ('quota_by_qa_item_monthly', '100');
 
--- 文件存储位置，默认存储到本地
+-- 文件存储位置，本地开发默认存储到本地；生产默认策略应切换为 OSS(2) 并单独配置凭据
+-- Local storage is the development default. Production should use OSS (2) with credentials
+-- configured separately; do not commit real OSS credentials.
 -- store_location: 1表示存储到本地,2表示存储到阿里云oss
 INSERT INTO adi_sys_config (name, value)
 VALUES ('storage_location', '1');

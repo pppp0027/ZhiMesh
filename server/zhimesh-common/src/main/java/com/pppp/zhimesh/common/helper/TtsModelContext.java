@@ -10,8 +10,6 @@ import com.pppp.zhimesh.common.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -19,7 +17,7 @@ import java.util.function.Consumer;
 public class TtsModelContext {
 
     //ModelName to TTS service mapping
-    private static final Map<String, AbstractTtsModelService> NAME_TO_SERVICE = new HashMap<>();
+    private static volatile Map<String, AbstractTtsModelService> NAME_TO_SERVICE = Map.of();
 
     private final AbstractTtsModelService current;
 
@@ -43,20 +41,8 @@ public class TtsModelContext {
         }
     }
 
-    public static void addService(AbstractTtsModelService modelService) {
-        NAME_TO_SERVICE.put(modelService.getAiModel().getName(), modelService);
-    }
-
-    public static void clearByPlatform(String platform) {
-        List<String> needDeleted = NAME_TO_SERVICE.values()
-                .stream()
-                .filter(item -> item.getAiModel().getPlatform().equalsIgnoreCase(platform))
-                .map(item -> item.getAiModel().getName())
-                .toList();
-        for (String key : needDeleted) {
-            log.info("delete tts model service,modelName:{}", key);
-            NAME_TO_SERVICE.remove(key);
-        }
+    public static void replaceAll(Map<String, AbstractTtsModelService> services) {
+        NAME_TO_SERVICE = Map.copyOf(services);
     }
 
     /**
