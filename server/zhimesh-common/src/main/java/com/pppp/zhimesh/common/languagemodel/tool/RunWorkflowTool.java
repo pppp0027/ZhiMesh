@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.workflow.WorkflowStarter;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -363,17 +364,20 @@ public class RunWorkflowTool implements ToolExecutor {
             throws InterruptedException {
         AtomicReference<Map<String, Object>> resultHolder = new AtomicReference<>();
         AtomicReference<Throwable> errorHolder = new AtomicReference<>();
+        String traceId = TraceContext.current();
         Thread workflowThread = new Thread(() -> {
-            // 递归标记传播到工作流线程：其调用栈上的同步工具执行同样会被拒绝
-            // Propagate the recursion flag onto the workflow thread so a
-            // synchronous tool execution on its call stack is rejected too
-            IN_RUN_WORKFLOW.set(Boolean.TRUE);
-            try {
-                resultHolder.set(workflowStarter.blocking(user, option.uuid(), userInputs));
-            } catch (Throwable t) {
-                errorHolder.set(t);
-            } finally {
-                IN_RUN_WORKFLOW.remove();
+            try (var scope = TraceContext.open(traceId)) {
+                // 递归标记传播到工作流线程：其调用栈上的同步工具执行同样会被拒绝
+                // Propagate the recursion flag onto the workflow thread so a
+                // synchronous tool execution on its call stack is rejected too
+                IN_RUN_WORKFLOW.set(Boolean.TRUE);
+                try {
+                    resultHolder.set(workflowStarter.blocking(user, option.uuid(), userInputs));
+                } catch (Throwable t) {
+                    errorHolder.set(t);
+                } finally {
+                    IN_RUN_WORKFLOW.remove();
+                }
             }
         }, "run-workflow-" + option.uuid());
         workflowThread.setDaemon(true);

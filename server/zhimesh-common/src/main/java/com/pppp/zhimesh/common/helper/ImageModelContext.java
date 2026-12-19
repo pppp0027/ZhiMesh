@@ -3,7 +3,6 @@ package com.pppp.zhimesh.common.helper;
 import com.pppp.zhimesh.common.languagemodel.AbstractImageModelService;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -17,27 +16,13 @@ public class ImageModelContext {
      * AI图片模型
      * AI image model services
      */
-    public static final List<AbstractImageModelService> LLM_SERVICES = new ArrayList<>();
+    public static volatile List<AbstractImageModelService> LLM_SERVICES = List.of();
 
     private ImageModelContext() {
     }
 
-    public static void addImageModelService(AbstractImageModelService modelService) {
-        LLM_SERVICES.add(modelService);
-    }
-
-    public static void remove(String modelName) {
-        List<AbstractImageModelService> needDeleted = LLM_SERVICES.stream()
-                .filter(item -> item.getAiModel().getName().equalsIgnoreCase(modelName))
-                .toList();
-        LLM_SERVICES.removeAll(needDeleted);
-    }
-
-    public static void clearByPlatform(String platform) {
-        List<AbstractImageModelService> needDeleted = LLM_SERVICES.stream()
-                .filter(item -> item.getAiModel().getPlatform().equalsIgnoreCase(platform))
-                .toList();
-        LLM_SERVICES.removeAll(needDeleted);
+    public static void replaceAll(List<AbstractImageModelService> services) {
+        LLM_SERVICES = List.copyOf(services);
     }
 
     public static AbstractImageModelService getFirstModelService(String platform) {

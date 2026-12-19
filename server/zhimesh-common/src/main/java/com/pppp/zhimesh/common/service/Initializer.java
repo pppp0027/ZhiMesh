@@ -62,9 +62,6 @@ public class Initializer {
      */
     @PostConstruct
     public void init() {
-        if (adiProperties.getEncrypt().getAesKey().equals("Ap9da0CopbjiKGc1")) {
-            throw new RuntimeException("Cannot use the default AES key. Please set your own key in application.yml => zhimesh.encrypt.aes-key");
-        }
         sysConfigService.loadAndCache();
         initDefaultLocale();
         aiModelService.init();

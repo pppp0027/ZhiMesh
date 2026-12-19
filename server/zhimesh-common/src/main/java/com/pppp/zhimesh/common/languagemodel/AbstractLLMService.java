@@ -53,6 +53,8 @@ import dev.langchain4j.model.chat.request.DefaultChatRequestParameters;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.ChatResponseMetadata;
+import dev.langchain4j.model.chat.response.PartialResponse;
+import dev.langchain4j.model.chat.response.PartialResponseContext;
 import dev.langchain4j.model.chat.response.PartialThinking;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import dev.langchain4j.model.output.TokenUsage;
@@ -715,31 +717,50 @@ public abstract class AbstractLLMService extends CommonModelService {
         // clears the state — recursive rounds decide for themselves, and requests
         // without buffering are untouched end to end
         params.setPartialTextBuffered(shouldBufferPartialText(params));
+        String traceId = TraceContext.current();
         params.getStreamingChatModel().chat(params.getChatRequest(), new StreamingChatResponseHandler() {
             @Override
-            public void onPartialResponse(String partialResponse) {
-                // F1：缓冲态命中 → 追加进缓冲不直发（打回轮的坏正文不出门）；否则
-                // 逐字节原样直发（与改造前完全一致）。onPartialThinking 不缓冲不动
-                // F1: in buffering state → append to the buffer without a direct
-                // send (the bounced round's bad text never leaves); otherwise
-                // stream byte-for-byte exactly as before. onPartialThinking is
-                // neither buffered nor touched.
-                if (params.isPartialTextBuffered()) {
-                    params.getPartialTextBuffer().append(partialResponse);
-                    return;
+            public void onPartialResponse(PartialResponse response, PartialResponseContext context) {
+                try (var scope = TraceContext.open(traceId)) {
+                    SseManager.forwardWhileConnected(params.getSseUuid(), context.streamingHandle(),
+                            () -> onPartialResponse(response.text()), () -> closeMcpClients(params.getMcpClients()));
                 }
-                SseManager.parseAndSendPartialMsg(params.getSseUuid(), partialResponse);
-                // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
-                // ttsOnPartialMessage(params, partialResponse);
+            }
+
+            @Override
+            public void onPartialResponse(String partialResponse) {
+                try (var scope = TraceContext.open(traceId)) {
+                    // F1：缓冲态命中 → 追加进缓冲不直发（打回轮的坏正文不出门）；否则
+                    // 逐字节原样直发（与改造前完全一致）。onPartialThinking 不缓冲不动
+                    // F1: in buffering state → append to the buffer without a direct
+                    // send (the bounced round's bad text never leaves); otherwise
+                    // stream byte-for-byte exactly as before. onPartialThinking is
+                    // neither buffered nor touched.
+                    if (params.isPartialTextBuffered()) {
+                        params.getPartialTextBuffer().append(partialResponse);
+                        return;
+                    }
+                    SseManager.parseAndSendPartialMsg(params.getSseUuid(), partialResponse);
+                    // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
+                    // ttsOnPartialMessage(params, partialResponse);
+                }
             }
 
             @Override
             public void onPartialThinking(PartialThinking partialThinking) {
-                SseManager.sendThinking(params.getSseUuid(), partialThinking.text());
+                try (var scope = TraceContext.open(traceId)) {
+                    SseManager.sendThinking(params.getSseUuid(), partialThinking.text());
+                }
             }
 
             @Override
             public void onCompleteResponse(ChatResponse response) {
+                try (var scope = TraceContext.open(traceId)) {
+                    finishResponse(response);
+                }
+            }
+
+            private void finishResponse(ChatResponse response) {
                 AiMessage responseAiMessage = response.aiMessage();
                 if (responseAiMessage.hasToolExecutionRequests()) {
                     // F1：工具分支开头先冲刷本轮缓冲正文，保持「文本先于工具事件」的
@@ -844,9 +865,11 @@ public abstract class AbstractLLMService extends CommonModelService {
 
             @Override
             public void onError(Throwable error) {
-                recordInvocationFailure(error);
-                SseManager.errorAndShutdown(error, params.getSseUuid());
-                closeMcpClients(params.getMcpClients());
+                try (var scope = TraceContext.open(traceId)) {
+                    recordInvocationFailure(error);
+                    SseManager.errorAndShutdown(error, params.getSseUuid());
+                    closeMcpClients(params.getMcpClients());
+                }
             }
         });
     }

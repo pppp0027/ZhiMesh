@@ -11,7 +11,6 @@ import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.enums.ErrorEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.mapper.ModelPlatformMapper;
 import com.pppp.zhimesh.common.mapper.AiModelMapper;
 import com.pppp.zhimesh.common.util.MPPageUtil;
@@ -19,6 +18,7 @@ import io.micrometer.common.util.StringUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,6 +27,9 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class ModelPlatformService extends ServiceImpl<ModelPlatformMapper, ModelPlatform> {
+    @Resource
+    private ApplicationEventPublisher events;
+
     @Resource
     private AiModelMapper aiModelMapper;
 
@@ -73,6 +76,7 @@ public class ModelPlatformService extends ServiceImpl<ModelPlatformMapper, Model
         newObj.setCreateTime(null);
         newObj.setUpdateTime(null);
         this.save(newObj);
+        events.publishEvent(new CacheChange(CacheChange.Kind.PLATFORM, newObj.getId()));
         return this.getByName(modelPlatform.getName());
     }
 
@@ -93,12 +97,7 @@ public class ModelPlatformService extends ServiceImpl<ModelPlatformMapper, Model
         this.updateById(exist);
         ModelPlatform newPlatform = this.getById(modelPlatform.getId());
 
-        //Update all related LLMService platform info
-        LLMContext.getAllServices().forEach(service -> {
-            if (service.getPlatform().getName().equals(newPlatform.getName())) {
-                service.setPlatform(newPlatform);
-            }
-        });
+        events.publishEvent(new CacheChange(CacheChange.Kind.PLATFORM, newPlatform.getId()));
         return newPlatform;
     }
 
@@ -126,5 +125,6 @@ public class ModelPlatformService extends ServiceImpl<ModelPlatformMapper, Model
             throw new BaseException(ErrorEnum.A_PLATFORM_IN_USE, String.valueOf(modelCount));
         }
         baseMapper.deleteById(id);
+        events.publishEvent(new CacheChange(CacheChange.Kind.PLATFORM, id));
     }
 }

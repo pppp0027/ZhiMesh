@@ -12,6 +12,7 @@ import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.util.*;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.chat.response.StreamingHandle;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -236,6 +237,7 @@ public class SseManager {
             log.info("startSse skipped because the client connection is already closed,sseUuid:{}", sseUuid);
             return;
         }
+        log.info("SSE start stream={} user={}", sseUuid, user.getId());
         register(sseUuid, sseEmitter, user.getId()); // 登记进Map
 
         String requestTimesKey = MessageFormat.format(RedisKeyConstant.USER_REQUEST_TEXT_TIMES, user.getId());
@@ -622,6 +624,21 @@ public class SseManager {
         } catch (Exception e) {
             log.error("{} error", caller, e);
             SpringUtil.getBean(SseManager.class).unregister(uuid);
+        }
+    }
+
+    public static void forwardWhileConnected(String uuid, StreamingHandle upstream, Runnable forward,
+                                             Runnable cleanup) {
+        SseManager manager = SpringUtil.getBean(SseManager.class);
+        try {
+            if (!manager.isCompleted(uuid)) {
+                forward.run();
+            }
+        } finally {
+            if (manager.isCompleted(uuid) && !upstream.isCancelled()) {
+                upstream.cancel();
+                cleanup.run();
+            }
         }
     }
 

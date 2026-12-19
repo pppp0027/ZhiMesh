@@ -22,6 +22,7 @@ import com.pppp.zhimesh.common.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.LLMTokenUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.memory.chat.ChatMemoryProvider;
@@ -284,17 +285,29 @@ public class CompositeRag {
                 tokenStream = assistant.chatSimple(chatModelRequest.getUserMessage(), new ArrayList<>());
             }
         }
+        String traceId = TraceContext.current();
         tokenStream
-                .onPartialResponse(content -> SseManager.parseAndSendPartialMsg(params.getSseUuid(), content))
+                .onPartialResponseWithContext((response, context) -> {
+                    try (var scope = TraceContext.open(traceId)) {
+                        SseManager.forwardWhileConnected(
+                                params.getSseUuid(), context.streamingHandle(),
+                                () -> SseManager.parseAndSendPartialMsg(params.getSseUuid(), response.text()),
+                                () -> {});
+                    }
+                })
                 .onCompleteResponse(response -> {
-                    Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
-                    consumer.accept(response.aiMessage().text(), pair.getLeft(), pair.getRight());
+                    try (var scope = TraceContext.open(traceId)) {
+                        Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
+                        consumer.accept(response.aiMessage().text(), pair.getLeft(), pair.getRight());
+                    }
                 })
                 .onError(error -> {
-                    if (isBreakSearch(error)) {
-                        completeWithoutEvidence(params, consumer);
-                    } else {
-                        SseManager.errorAndShutdown(error, params.getSseUuid());
+                    try (var scope = TraceContext.open(traceId)) {
+                        if (isBreakSearch(error)) {
+                            completeWithoutEvidence(params, consumer);
+                        } else {
+                            SseManager.errorAndShutdown(error, params.getSseUuid());
+                        }
                     }
                 })
                 .start();

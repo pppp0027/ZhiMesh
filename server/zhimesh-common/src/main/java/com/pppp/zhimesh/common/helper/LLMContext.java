@@ -42,6 +42,10 @@ public class LLMContext {
         return healthService;
     }
 
+    public static synchronized void replaceAll(List<AbstractLLMService> services) {
+        LLM_SERVICES = List.copyOf(services);
+    }
+
     public static synchronized void addLLMService(AbstractLLMService llmService) {
         List<AbstractLLMService> updated = new ArrayList<>(LLM_SERVICES);
         updated.add(llmService);

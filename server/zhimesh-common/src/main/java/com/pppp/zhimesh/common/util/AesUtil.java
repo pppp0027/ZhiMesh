@@ -16,7 +16,7 @@ import java.util.Base64;
  */
 public class AesUtil {
 
-    public static String AES_KEY = "";
+    public static volatile String AES_KEY;
 
     public static String encrypt(String data) {
         return encrypt(data, AES_KEY);

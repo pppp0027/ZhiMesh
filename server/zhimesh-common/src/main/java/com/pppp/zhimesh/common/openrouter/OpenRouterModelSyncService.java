@@ -235,7 +235,7 @@ public class OpenRouterModelSyncService {
                 recoveryNeeded = true;
             } else {
                 persistenceService.applyHealthChecks(runUuid, platformName, checks, rateLimited);
-                aiModelService.init();
+                aiModelService.refreshCatalog();
             }
         } catch (Exception error) {
             if (error instanceof OpenRouterClientException clientError
@@ -443,7 +443,7 @@ public class OpenRouterModelSyncService {
             }
             persistenceService.apply(runUuid, plan);
             try {
-                aiModelService.init();
+                aiModelService.refreshCatalog();
             } catch (RuntimeException refreshError) {
                 runService.markTerminal(runUuid, "FAILED", "RUNTIME_REFRESH_FAILED",
                         sanitize(refreshError.getMessage(), platform));

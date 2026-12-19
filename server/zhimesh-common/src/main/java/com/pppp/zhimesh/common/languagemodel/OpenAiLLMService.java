@@ -6,8 +6,9 @@ import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.enums.ErrorEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.languagemodel.data.LLMException;
+import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import dev.langchain4j.http.client.jdk.JdkHttpClient;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
@@ -80,9 +81,7 @@ public class OpenAiLLMService extends AbstractLLMService {
             HttpClient.Builder httpClientBuilder = HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress));
             builder.httpClientBuilder(JdkHttpClient.builder().httpClientBuilder(httpClientBuilder));
         }
-        if (customHeaders != null && !customHeaders.isEmpty()) {
-            builder.customHeaders(customHeaders);
-        }
+        builder.customHeaders(TraceContext.headers(customHeaders));
         return builder.build();
     }
 
@@ -104,9 +103,7 @@ public class OpenAiLLMService extends AbstractLLMService {
             HttpClient.Builder httpClientBuilder = HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress));
             builder.httpClientBuilder(JdkHttpClient.builder().httpClientBuilder(httpClientBuilder));
         }
-        if (customHeaders != null && !customHeaders.isEmpty()) {
-            builder.customHeaders(customHeaders);
-        }
+        builder.customHeaders(TraceContext.headers(customHeaders));
         return builder.build();
     }
 

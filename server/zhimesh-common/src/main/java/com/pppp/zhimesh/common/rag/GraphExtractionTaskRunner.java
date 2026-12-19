@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.rag;
 
+import com.pppp.zhimesh.common.util.TraceContext;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -42,11 +44,12 @@ final class GraphExtractionTaskRunner {
         CompletionService<IndexedResult<R>> completionService =
                 new ExecutorCompletionService<>(executor);
         List<Future<IndexedResult<R>>> futures = new ArrayList<>(tasks.size());
+        String traceId = TraceContext.current();
         try {
             for (int index = 0; index < poolSize; index++) {
                 int taskIndex = index;
                 futures.add(completionService.submit(() ->
-                        new IndexedResult<>(taskIndex, function.apply(tasks.get(taskIndex)))));
+                        new IndexedResult<>(taskIndex, trace(traceId, function, tasks.get(taskIndex)))));
             }
 
             List<R> orderedResults = new ArrayList<>(
@@ -59,7 +62,7 @@ final class GraphExtractionTaskRunner {
                     if (nextTaskIndex < tasks.size()) {
                         int taskIndex = nextTaskIndex++;
                         futures.add(completionService.submit(() ->
-                                new IndexedResult<>(taskIndex, function.apply(tasks.get(taskIndex)))));
+                                new IndexedResult<>(taskIndex, trace(traceId, function, tasks.get(taskIndex)))));
                     }
                 } catch (InterruptedException e) {
                     cancelAll(futures);
@@ -76,6 +79,12 @@ final class GraphExtractionTaskRunner {
             return Collections.unmodifiableList(orderedResults);
         } finally {
             executor.shutdownNow();
+        }
+    }
+
+    private static <T, R> R trace(String traceId, Function<T, R> function, T task) {
+        try (var scope = TraceContext.open(traceId)) {
+            return function.apply(task);
         }
     }
 

@@ -4,6 +4,7 @@ import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.SpringUtil;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -352,16 +353,19 @@ public class ToolRoundExecutor {
             // allowed on the pool thread and the guard would be moot; always
             // clear on exit so a reused pool thread never carries a stale flag
             Boolean inRunWorkflow = RunWorkflowTool.IN_RUN_WORKFLOW.get();
+            String traceId = TraceContext.current();
             Future<String> future = TOOL_EXECUTION_EXECUTOR.submit(() -> {
-                if (Boolean.TRUE.equals(inRunWorkflow)) {
-                    RunWorkflowTool.IN_RUN_WORKFLOW.set(Boolean.TRUE);
-                } else {
-                    RunWorkflowTool.IN_RUN_WORKFLOW.remove();
-                }
-                try {
-                    return executor.execute(req, toolContext);
-                } finally {
-                    RunWorkflowTool.IN_RUN_WORKFLOW.remove();
+                try (var scope = TraceContext.open(traceId)) {
+                    if (Boolean.TRUE.equals(inRunWorkflow)) {
+                        RunWorkflowTool.IN_RUN_WORKFLOW.set(Boolean.TRUE);
+                    } else {
+                        RunWorkflowTool.IN_RUN_WORKFLOW.remove();
+                    }
+                    try {
+                        return executor.execute(req, toolContext);
+                    } finally {
+                        RunWorkflowTool.IN_RUN_WORKFLOW.remove();
+                    }
                 }
             });
             try {

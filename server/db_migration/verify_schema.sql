@@ -124,6 +124,8 @@ WITH required_columns(table_name, column_name) AS (
         ('adi_knowledge_base', 'route_profile_set_uuid'),
         ('adi_knowledge_base', 'route_profile_model_identity'),
         ('adi_knowledge_base', 'owner_type'),
+        ('adi_knowledge_base', 'is_system'),
+        ('adi_knowledge_base', 'is_enabled'),
         ('adi_knowledge_base', 'team_id'),
         ('adi_knowledge_base', 'company_scope')
 ), missing AS (

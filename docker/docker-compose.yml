@@ -4,7 +4,9 @@ services:
   redis:
     image: ${REDIS_IMAGE:-redis:7.4-alpine}
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
+    command: ["sh", "-ec", 'exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"']
     volumes:
       - redis-data:/data
     healthcheck:
@@ -29,14 +31,14 @@ services:
       ZHIMESH_DB_PORT: ${ZHIMESH_DB_PORT:-5432}
       ZHIMESH_DB_NAME: ${ZHIMESH_DB_NAME:-zhimesh}
       ZHIMESH_DB_USERNAME: ${ZHIMESH_DB_USERNAME}
-      ZHIMESH_DB_PASSWORD: ${ZHIMESH_DB_PASSWORD}
+      ZHIMESH_DB_PASSWORD: ${ZHIMESH_DB_PASSWORD:?Set ZHIMESH_DB_PASSWORD}
       ZHIMESH_REDIS_HOST: redis
       ZHIMESH_REDIS_PORT: 6379
-      ZHIMESH_REDIS_PASSWORD: ""
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
       ZHIMESH_MAIL_HOST: ${ZHIMESH_MAIL_HOST:-}
       ZHIMESH_MAIL_USERNAME: ${ZHIMESH_MAIL_USERNAME:-}
       ZHIMESH_MAIL_PASSWORD: ${ZHIMESH_MAIL_PASSWORD:-}
-      ZHIMESH_ENCRYPT_AES_KEY: ${ZHIMESH_ENCRYPT_AES_KEY}
+      ZHIMESH_ENCRYPT_AES_KEY: ${ZHIMESH_ENCRYPT_AES_KEY:?Set ZHIMESH_ENCRYPT_AES_KEY}
       ZHIMESH_LOCAL_BASE_DATA_PATH: /data/zhimesh
       ZHIMESH_HOST: ${ZHIMESH_HOST:-localhost}
       ZHIMESH_FRONTEND_URL: ${ZHIMESH_FRONTEND_URL:-http://localhost}

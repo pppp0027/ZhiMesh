@@ -32,6 +32,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import java.text.MessageFormat;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.*;
@@ -89,10 +90,14 @@ public class UserService extends ServiceImpl<UserMapper, User> {
         User user = getByEmail(email);
         String code = UuidUtil.createShort();
         String key = MessageFormat.format(FIND_MY_PASSWORD, code);
-        stringRedisTemplate.opsForValue().set(key, user.getId().toString(), 8, TimeUnit.HOURS);
+        String temporaryPassword = UUID.randomUUID().toString();
+        String passwordHash = BCrypt.hashpw(temporaryPassword, BCrypt.gensalt());
+        stringRedisTemplate.opsForValue().set(key, user.getId() + ":" + passwordHash,
+                ZhiMeshConstant.AUTH_ACTIVE_CODE_EXPIRE, TimeUnit.HOURS);
         String resetLink = adiProperties.getBackendUrl() + "/auth/password/reset?code=" + code;
         String subject = SpringUtil.getMessage("mail.resetPasswordSubject");
-        String body = MessageFormat.format(SpringUtil.getMessage("mail.resetPasswordBody"), ZhiMeshConstant.DEFAULT_PASSWORD, ZhiMeshConstant.AUTH_ACTIVE_CODE_EXPIRE, resetLink);
+        String body = MessageFormat.format(SpringUtil.getMessage("mail.resetPasswordBody"),
+                temporaryPassword, ZhiMeshConstant.AUTH_ACTIVE_CODE_EXPIRE, resetLink);
         adiMailSender.send(subject, body, email);
     }
 
@@ -183,15 +188,15 @@ public class UserService extends ServiceImpl<UserMapper, User> {
      */
     public void resetPassword(String code) {
         String key = MessageFormat.format(FIND_MY_PASSWORD, code);
-        String userId = stringRedisTemplate.opsForValue().get(key);
-        if (StringUtils.isBlank(userId)) {
+        String reset = stringRedisTemplate.opsForValue().getAndDelete(key);
+        if (StringUtils.isBlank(reset) || !reset.contains(":")) {
             throw new BaseException(A_FIND_PASSWORD_CODE_ERROR);
         }
+        String[] parts = reset.split(":", 2);
         User updateUser = new User();
-        updateUser.setId(Long.parseLong(userId));
-        updateUser.setPassword(BCrypt.hashpw(ZhiMeshConstant.DEFAULT_PASSWORD, BCrypt.gensalt()));
+        updateUser.setId(Long.parseLong(parts[0]));
+        updateUser.setPassword(parts[1]);
         baseMapper.updateById(updateUser);
-        stringRedisTemplate.delete(key);
     }
 
     /**

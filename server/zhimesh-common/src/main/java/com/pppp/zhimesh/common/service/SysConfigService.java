@@ -20,46 +20,35 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
 public class SysConfigService extends ServiceImpl<SysConfigMapper, SysConfig> {
 
     @Resource
+    private ApplicationEventPublisher events;
+
+    @Resource
     private AliyunOssFileHelper aliyunOssFileHelper;
 
-    public void loadAndCache() {
-        List<SysConfig> configsFromDB = this.lambdaQuery().list();
-        if (LocalCache.CONFIGS.isEmpty()) {
-            configsFromDB.forEach(item -> LocalCache.CONFIGS.put(item.getName(), item.getValue()));
-        } else {
-            //remove deleted config
-            List<String> deletedKeys = new ArrayList<>();
-            LocalCache.CONFIGS.forEach((k, v) -> {
-                boolean deleted = configsFromDB.stream().noneMatch(sysConfig -> sysConfig.getName().equals(k));
-                if (deleted) {
-                    deletedKeys.add(k);
-                }
-            });
-            if (!deletedKeys.isEmpty()) {
-                deletedKeys.forEach(LocalCache.CONFIGS::remove);
-            }
-
-            //add or update config
-            for (SysConfig item : configsFromDB) {
-                String key = item.getName();
-                LocalCache.CONFIGS.put(key, item.getValue());
-            }
-        }
-        LocalCache.TEXT_RATE_LIMIT_CONFIG = JsonUtil.fromJson(LocalCache.CONFIGS.get(ZhiMeshConstant.SysConfigKey.REQUEST_TEXT_RATE_LIMIT), RequestRateLimit.class);
-        LocalCache.IMAGE_RATE_LIMIT_CONFIG = JsonUtil.fromJson(LocalCache.CONFIGS.get(ZhiMeshConstant.SysConfigKey.REQUEST_IMAGE_RATE_LIMIT), RequestRateLimit.class);
-        LocalCache.TEXT_RATE_LIMIT_CONFIG.setType(RequestRateLimit.TYPE_TEXT);
-        LocalCache.IMAGE_RATE_LIMIT_CONFIG.setType(RequestRateLimit.TYPE_IMAGE);
-
+    public synchronized void loadAndCache() {
+        Map<String, String> snapshot = new ConcurrentHashMap<>();
+        this.lambdaQuery().list().forEach(item -> snapshot.put(item.getName(), item.getValue()));
+        RequestRateLimit text = JsonUtil.fromJson(
+                snapshot.get(ZhiMeshConstant.SysConfigKey.REQUEST_TEXT_RATE_LIMIT), RequestRateLimit.class);
+        RequestRateLimit image = JsonUtil.fromJson(
+                snapshot.get(ZhiMeshConstant.SysConfigKey.REQUEST_IMAGE_RATE_LIMIT), RequestRateLimit.class);
+        text.setType(RequestRateLimit.TYPE_TEXT);
+        image.setType(RequestRateLimit.TYPE_IMAGE);
+        LocalCache.TEXT_RATE_LIMIT_CONFIG = text;
+        LocalCache.IMAGE_RATE_LIMIT_CONFIG = image;
+        LocalCache.CONFIGS = snapshot;
         aliyunOssFileHelper.reload();
     }
 
@@ -75,15 +64,14 @@ public class SysConfigService extends ServiceImpl<SysConfigMapper, SysConfig> {
         updateOne.setValue(sysConfigDto.getValue());
         int ret = baseMapper.updateById(updateOne);
 
-        loadAndCache();
-
+        events.publishEvent(new CacheChange(CacheChange.Kind.CONFIG, existOne.getId()));
         return ret;
     }
 
     public boolean softDelete(Long id) {
         int ret = baseMapper.deleteById(id);
 
-        loadAndCache();
+        events.publishEvent(new CacheChange(CacheChange.Kind.CONFIG, id));
         return ret > 0;
     }
 
