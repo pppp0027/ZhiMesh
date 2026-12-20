@@ -28,10 +28,14 @@ import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.SseManager;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
@@ -1283,6 +1287,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
      * create a QA record or attach chat memory, and it never receives reference answers.
      */
     public RagEvaluationAskResp evaluateAsk(User user, String kbUuid, RagEvaluationAskReq request) {
+        if (user == null || !Boolean.TRUE.equals(user.getIsAdmin())) {
+            log.warn("Admin retrieval evaluation denied: non-admin caller");
+            throw new BaseException(A_USER_NOT_AUTH);
+        }
         KnowledgeBase knowledgeBase = getOrThrow(kbUuid);
         AiModel answerModel = aiModelService.getByIdOrThrow(request.answerModelId());
         AbstractLLMService answerService = null;
@@ -1304,10 +1312,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
 
         TokenEstimatorThreadLocal.setTokenEstimator(knowledgeBase.getIngestTokenEstimator());
         long totalStartedAt = System.currentTimeMillis();
-        long retrievalMs = 0L;
         long generationMs = 0L;
-        List<Content> selected = List.of();
-        DeduplicatingContentRetriever retriever = null;
         ChatResponse chatResponse = null;
         String answer;
         try {
@@ -1322,107 +1327,52 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                 throw new IllegalArgumentException(
                         "intentRouting cannot be combined with retrievalMode or retrievalRoutes");
             }
-            Set<RetrievalRoute> retrievalRoutes;
-            if (intentRouting) {
-                // 意图模式：路由由下方意图决策块赋值（NO_RAG 合法收敛为空集）
-                retrievalRoutes = Set.of();
-            } else {
-                retrievalRoutes = request.effectiveRetrievalRoutes();
-                if (retrievalRoutes.isEmpty()) {
-                    throw new IllegalArgumentException("At least one retrieval route is required");
-                }
-            }
-            Set<String> kbScope = Set.of(kbUuid);
-            if (!intentRouting && retrievalRoutes.contains(RetrievalRoute.BM25)) {
-                // Evaluation is explicit traffic: an unavailable requested branch is
-                // an error instead of silently changing the experiment definition.
-                bm25ReadinessService.requireReady(kbScope);
-            }
-            // 意图模式恒需查询向量：前置门 probe 与原型识别器都依赖
-            boolean queryEmbeddingRequired = intentRouting
-                    || retrievalRoutes.contains(RetrievalRoute.VECTOR)
-                    || request.effectiveIncludeQueryEmbedding();
-            RetrievalQueryContext queryContext = queryEmbeddingRequired
-                    ? RetrievalQueryContext.create(request.question(), embeddingModel)
-                    : null;
-            Map<String, Object> intentEcho = null;
-            if (intentRouting) {
-                // 与生产 routeKnowledgeQuery 同构的决策序列，内联以捕获 plan。两处受控差异：
-                // 不引入 ContextualQueryRewriter（评测题自包含，改写会改变被测查询并多一次
-                // LLM 调用）；不引入 isDefiniteNoRag 预检（被测变量由路由器自己收敛）。
-                KbInfoResp scopeInfo = new KbInfoResp();
-                BeanUtils.copyProperties(knowledgeBase, scopeInfo);
-                KnowledgeScopeDecision scopeDecision = knowledgeScopePreflightGate
-                        .evaluateDedicatedKnowledgeBase(request.question(),
-                                queryContext.embedding(), List.of(scopeInfo));
-                Set<RetrievalRoute> availableRoutes = scopeDecision.skipKnowledgeBaseRouting()
-                        ? Set.of() : availableKnowledgeRoutes(kbScope);
-                RetrievalPlan routingPlan = availableRoutes.isEmpty() ? null
-                        : intentRoutingService.route(request.question(), queryContext.embedding(),
-                                null, Set.of(KnowledgeSourceType.DOCUMENT_KB), availableRoutes);
-                retrievalRoutes = routingPlan == null ? Set.of()
-                        : intentRoutingService.effectiveRoutes(routingPlan);
-                intentEcho = RagEvaluationResultMapper.intent(routingPlan, scopeDecision,
-                        availableRoutes, adiProperties.getIntentRouting().isEnabled());
-            }
-            boolean useReranker = request.useReranker() == null
-                    ? knowledgeBase.getRerankModelId() != null && knowledgeBase.getRerankModelId() > 0
-                    : request.useReranker();
-            BgeReranker effectiveReranker = useReranker ? requireEvaluationReranker(knowledgeBase) : null;
-            ChatModel graphQueryModel = retrievalRoutes.contains(RetrievalRoute.GRAPH)
-                    ? LLMContext.getServiceById(knowledgeBase.getIngestModelId(), true)
-                            .buildChatLLM(ChatModelBuilderProperties.builder()
-                                    .temperature(knowledgeBase.getQueryLlmTemperature())
-                                    .build())
-                    : null;
-            boolean noEvidence = false;
-            if (!retrievalRoutes.isEmpty()) {
-                RetrieverCreateParam createParam = RetrieverCreateParam.builder()
-                        .retrievalRoutes(retrievalRoutes)
-                        .knowledgeBaseUuids(kbScope)
-                        .queryEmbedding(queryContext == null ? null : queryContext.embedding())
-                        .tokenEstimator(TokenEstimatorFactory.create(knowledgeBase.getIngestTokenEstimator()))
-                        .chatModel(graphQueryModel)
-                        .filter(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_UUID, kbUuid))
-                        .maxResults(maxResults)
-                        .minScore(knowledgeBase.getRetrieveMinScore())
-                        .breakIfSearchMissed(Boolean.TRUE.equals(knowledgeBase.getIsStrict()))
-                        .graphHopDepth(knowledgeBase.getGraphHopDepth() == null ? 1 : knowledgeBase.getGraphHopDepth())
-                        .reranker(effectiveReranker)
-                        .rerankTopN(knowledgeBase.getRerankTopN() == null ? 5 : knowledgeBase.getRerankTopN())
-                        .maxInputTokens(maxInputTokens)
-                        .systemMessage(knowledgeBase.getQuerySystemMessage())
-                        .build();
-                List<RetrieverWrapper> wrappers = new CompositeRag(KNOWLEDGE_BASE).createRetriever(createParam);
-                if (wrappers.size() != 1 || !(wrappers.get(0).getRetriever() instanceof DeduplicatingContentRetriever)) {
-                    throw new IllegalStateException("Evaluation requires the merged RAG retriever");
-                }
-                retriever = (DeduplicatingContentRetriever) wrappers.get(0).getRetriever();
-
-                long retrievalStartedAt = System.currentTimeMillis();
-                try {
-                    selected = retriever.retrieve(Query.from(request.question()));
-                } catch (BaseException exception) {
-                    if (B_BREAK_SEARCH.getCode().equals(exception.getCode())) {
-                        noEvidence = true;
-                    } else {
-                        throw exception;
-                    }
-                }
-                retrievalMs = System.currentTimeMillis() - retrievalStartedAt;
+            Set<KnowledgeRetrievalRoute> requestedRoutes = intentRouting
+                    ? Set.of()
+                    : toPublicRoutes(request.effectiveRetrievalRoutes());
+            if (!intentRouting && requestedRoutes.isEmpty()) {
+                throw new IllegalArgumentException("At least one retrieval route is required");
             }
 
+            KnowledgeEvaluationResult evalResult = knowledgeRetrievalPort.evaluate(
+                    KnowledgeEvaluationRequest.builder()
+                            .principal(KnowledgePrincipal.from(user))
+                            .kbUuid(kbUuid)
+                            .question(request.question())
+                            .routes(requestedRoutes)
+                            .intentRouting(intentRouting)
+                            .useReranker(request.useReranker())
+                            .maxResults(maxResults)
+                            .maxInputTokens(maxInputTokens)
+                            .includeQueryEmbedding(request.effectiveIncludeQueryEmbedding())
+                            .traceId(TraceContext.current())
+                            .build());
+            if (evalResult == null) {
+                throw new IllegalStateException("Knowledge evaluation returned null result");
+            }
+            if (evalResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+                log.warn("Admin retrieval evaluation denied by KnowledgeRetrievalPort");
+                throw new BaseException(A_USER_NOT_AUTH);
+            }
+            if (evalResult.status() == KnowledgeRetrievalStatus.FAILED) {
+                log.error("Admin retrieval evaluation failed, code:{}, reason:{}",
+                        evalResult.failureCode(), evalResult.failureMessage());
+                throw new IllegalStateException("Knowledge evaluation failed [" + evalResult.failureCode() + "]: "
+                        + StringUtils.defaultString(evalResult.failureMessage()));
+            }
+
+            List<KnowledgeFragment> selectedFragments = evalResult.selectedFragments();
+            Set<RetrievalRoute> effectiveInternalRoutes = toInternalRoutes(evalResult.effectiveRoutes());
             if (request.effectiveRetrievalOnly()) {
                 answer = null;
-            } else if (retrievalRoutes.isEmpty()
+            } else if (effectiveInternalRoutes.isEmpty()
                     && Boolean.TRUE.equals(knowledgeBase.getIsStrict())) {
-                // 镜像生产 blockingAsk 的空路由语义：strict 知识库无路由时固定拒答（0 token）
                 answer = NO_KNOWLEDGE_EVIDENCE_ANSWER;
-            } else if (noEvidence) {
+            } else if (evalResult.noEvidence()) {
                 answer = "根据当前知识库无法确定。";
             } else {
-                String knowledgeContext = selected.stream()
-                        .map(content -> content.textSegment().text())
+                String knowledgeContext = selectedFragments.stream()
+                        .map(KnowledgeFragment::text)
                         .collect(java.util.stream.Collectors.joining("\n"));
                 String prompt = PromptUtil.createPrompt(request.question(), "", knowledgeContext, "");
                 SseAskParam askParam = SseAskParam.builder()
@@ -1442,24 +1392,12 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                 answer = chatResponse.aiMessage().text();
             }
 
-            List<Content> candidates = retriever == null
-                    ? List.of() : retriever.getCandidateContents();
-            List<String> allDocumentIds = RagEvaluationResultMapper.documentIds(candidates);
-            Map<String, String> documentNames = getKnowledgeItemNames(allDocumentIds);
-            List<String> retrievedDocumentIds = RagEvaluationResultMapper.documentIds(selected);
-            List<String> retrievedDocumentNames = retrievedDocumentIds.stream()
-                    .map(documentNames::get)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
-            TokenCountEstimator estimator = TokenEstimatorFactory.create(knowledgeBase.getIngestTokenEstimator());
-
             Map<String, Integer> usage = tokenUsage(chatResponse);
             if (usage.get("totalTokens") > 0) {
                 userDayCostService.appendCostToUser(user, usage.get("totalTokens"), Boolean.TRUE.equals(answerModel.getIsFree()));
             }
             Map<String, Long> timing = new LinkedHashMap<>();
-            timing.put("retrieval", retrievalMs);
+            timing.put("retrieval", evalResult.retrievalMs());
             timing.put("generation", generationMs);
             timing.put("total", System.currentTimeMillis() - totalStartedAt);
 
@@ -1469,29 +1407,56 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     .answerModelId(answerModel.getId())
                     .answerModel(answerModel.getName())
                     .answer(answer)
-                    .contexts(selected.stream().map(content -> content.textSegment().text()).toList())
-                    .retrievedDocumentIds(retrievedDocumentIds)
-                    .retrievedDocumentNames(retrievedDocumentNames)
-                    .retrievedSegmentIds(RagEvaluationResultMapper.segmentIds(selected))
-                    .candidates(RagEvaluationResultMapper.candidates(candidates, selected, documentNames, estimator))
-                    .routes(RagEvaluationResultMapper.routes(
-                            retriever == null ? List.of() : retriever.getRouteResults()))
-                    .rerank(RagEvaluationResultMapper.rerank(
-                            retriever == null ? null : retriever.getLastRerankResult()))
-                    .graphTrace(retriever == null ? null : retriever.getGraphTrace())
+                    .contexts(selectedFragments.stream().map(KnowledgeFragment::text).toList())
+                    .retrievedDocumentIds(evalResult.retrievedDocumentIds())
+                    .retrievedDocumentNames(evalResult.retrievedDocumentNames())
+                    .retrievedSegmentIds(evalResult.retrievedSegmentIds())
+                    .candidates(evalResult.candidates())
+                    .routes(evalResult.routes())
+                    .rerank(evalResult.rerank())
+                    .graphTrace(evalResult.graphTrace())
                     .timingMs(timing)
                     .usage(usage)
                     .configSnapshot(evaluationConfig(knowledgeBase, answerModel, request.effectiveTemperature(),
-                            maxResults, request.retrievalMode(), retrievalRoutes, useReranker,
+                            maxResults, request.retrievalMode(), effectiveInternalRoutes, evalResult.rerankerUsed(),
                             request.effectiveRetrievalOnly(),
                             request.effectiveIncludeQueryEmbedding(), intentRouting))
-                    .intent(intentEcho)
-                    .queryEmbedding(request.effectiveIncludeQueryEmbedding() && queryContext != null
-                            ? floats(queryContext.embedding().vector()) : null)
+                    .intent(evalResult.intent())
+                    .queryEmbedding(evalResult.queryEmbedding())
                     .build();
         } finally {
             TokenEstimatorThreadLocal.clearTokenEstimator();
         }
+    }
+
+    private static Set<KnowledgeRetrievalRoute> toPublicRoutes(Set<RetrievalRoute> routes) {
+        if (routes == null || routes.isEmpty()) {
+            return Set.of();
+        }
+        EnumSet<KnowledgeRetrievalRoute> mapped = EnumSet.noneOf(KnowledgeRetrievalRoute.class);
+        for (RetrievalRoute route : routes) {
+            switch (route) {
+                case VECTOR -> mapped.add(KnowledgeRetrievalRoute.VECTOR);
+                case GRAPH -> mapped.add(KnowledgeRetrievalRoute.GRAPH);
+                case BM25 -> mapped.add(KnowledgeRetrievalRoute.BM25);
+            }
+        }
+        return Set.copyOf(mapped);
+    }
+
+    private static Set<RetrievalRoute> toInternalRoutes(Set<KnowledgeRetrievalRoute> routes) {
+        if (routes == null || routes.isEmpty()) {
+            return Set.of();
+        }
+        EnumSet<RetrievalRoute> mapped = EnumSet.noneOf(RetrievalRoute.class);
+        for (KnowledgeRetrievalRoute route : routes) {
+            switch (route) {
+                case VECTOR -> mapped.add(RetrievalRoute.VECTOR);
+                case GRAPH -> mapped.add(RetrievalRoute.GRAPH);
+                case BM25 -> mapped.add(RetrievalRoute.BM25);
+            }
+        }
+        return Set.copyOf(mapped);
     }
 
     private Map<String, String> getKnowledgeItemNames(List<String> itemUuids) {

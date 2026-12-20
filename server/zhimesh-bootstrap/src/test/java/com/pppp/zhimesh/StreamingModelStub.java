@@ -56,7 +56,7 @@ final class StreamingModelStub implements AutoCloseable {
             calls.incrementAndGet();
             if (!JSON.readTree(request).path("stream").asBoolean()) {
                 byte[] response = """
-                        {"model":"local-test","choices":[{"index":0,"message":{"role":"assistant","content":"[]"},"finish_reason":"stop"}]}
+                        {"model":"local-test","choices":[{"index":0,"message":{"role":"assistant","content":"[]"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}
                         """.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, response.length);

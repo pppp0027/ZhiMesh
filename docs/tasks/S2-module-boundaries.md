@@ -31,8 +31,8 @@
 | 知识库问答及外部 knowledge API | 检索结果来自同一接口，问答记录、引用、SSE 和成本由 core 管理 |
 | 管理端检索评估 | 评估策略与命中详情可查询，管理员权限单独验证 |
 
-- [ ] 对比个人、团队、公司库和外部 Key 的授权结果。跨团队、撤权和资源类型错误不能通过其他入口读到知识。
-- [ ] 用本地替身模拟超时、拒绝和无结果，确认调用方的行为与日志可区分。
+- [x] 对比个人、团队、公司库和外部 Key 的授权结果。跨团队、撤权和资源类型错误不能通过其他入口读到知识。
+- [x] 用本地替身模拟超时、拒绝和无结果，确认调用方的行为与日志可区分。
 
 ## S2-04 收拢知识库写入与索引提交
 
@@ -80,3 +80,29 @@
 - **遗留问题与下一步**：
   - 下一步进入 **S2-03 分批迁移调用方**（`SearchKnowledgeTool` 与暂停恢复、`KnowledgeRetrievalNode`、知识库问答及外部 `/ext/v1/knowledge`、管理端检索评估）以及 **S2-04 收拢写入与索引提交（`IndexingTaskPort`）**。
 - **回退方式**：按提交逆序 `git revert` S2-02 提交即可回退至 S2-01（普通角色聊天向量召回走端口、Agentic/混合走旧路径），不涉及表结构或公开接口变更。
+
+## S2-03 实施与验证记录
+
+- **基线版本**：`8f5c1a11`（分支 `feat/s2-module-boundaries`，S2-02 提交）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）、本地模型 stub 与确定性 mock embedding
+- **分批交付与独立提交**：
+  1. **S2-03a（`1552e9fd`）— Agent 知识工具与暂停恢复**：迁移 `ToolRagContext`、`SearchKnowledgeTool`、`CharacterChatService.buildAgenticToolContext` 与 `LocalAgentService` 至 `KnowledgeRetrievalPort`；保留 `kbHint` 非提权收窄（仅允许在已授权库范围内收窄）、恢复轮经端口重新核对权限、多轮工具引用经 `knowledgeRefCollector` 合并去重，并在单测 `SearchKnowledgeToolPortTest`（3 项）中用本地替身验证 `UNAUTHORIZED`、`TIMEOUT`/`FAILED`、`NO_HIT` 的不同返回与日志。
+  2. **S2-03b（`d4f36939`）— Workflow 知识检索节点**：扩展 `KnowledgeRetrievalStrategy`（`rerankEnabled`、`dedicatedSingleKbScope`、`useAllAvailableRoutes`、`systemMessage`）与 `LocalKnowledgeRetrievalPort`（单库 `ingestModelId` 图查询模型与 `graphHopDepth`），将 `KnowledgeRetrievalNode` 切换至 `KnowledgeRetrievalPort`，保留配置映射、指标记录、`default_response` 兜底、`UNAUTHORIZED -> A_DATA_NOT_FOUND` 与超时失败传播；扩充 `KnowledgeRetrievalNodeTest` 至 6 项。
+  3. **S2-03c（`aa5b89b8`）— 知识库问答及外部 knowledge API**：新增 `UpdateQaParam.knowledgeRefs` 与 `CharacterChatHelper.formatRawKnowledgeFragments`，将 `KnowledgeBaseService.blockingAsk` 与 `retrieveAndPushToLLM`（覆盖 `/knowledge-base/qa/**` 与 `/ext/v1/knowledge` 阻塞/流式双模式）切换至 `@Lazy KnowledgeRetrievalPort`；core 继续托管问答记录、引用持久化（`createQaKnowledgeRefs`）、SSE 推流（`SseManager.call`）、并发租约与锁清理及成本记账；新增 `KnowledgeBaseServiceQaPortTest`（1 项）验证授权、超时拒绝与行为区分。
+  4. **S2-03d（本提交）— 管理端检索评估与授权矩阵回归**：在 `KnowledgeRetrievalPort` 新增 `evaluate(KnowledgeEvaluationRequest)` 及值对象 `KnowledgeEvaluationRequest` / `KnowledgeEvaluationResult`，在 `LocalKnowledgeRetrievalPort` 实现管理员专用评估检索（强制 `principal.admin()`、BM25 就绪检查、可选 reranker、`CompositeRag` 与候选/路由/图谱/意图诊断映射）；`KnowledgeBaseService.evaluateAsk` 保留纵深防御的管理员校验、答案生成与用量记账，检索委托给 `KnowledgeRetrievalPort.evaluate`。新增 `KnowledgeBaseServiceEvaluationPortTest`（3 项）与 `KnowledgeRetrievalAuthorizationMatrixIntegrationTest`（1 项端到端矩阵）。
+- **验证命令与结果**：
+  1. S2-03a 定向单测：`mvn -pl zhimesh-common -Dtest='SearchKnowledgeTool*Test,CharacterChatService*Test,LocalAgentService*Test,LocalKnowledgeRetrievalPortTest' test` → **85/85 通过**。
+  2. S2-03b 定向单测：`mvn -pl zhimesh-common -Dtest='KnowledgeRetrievalNodeTest,LocalKnowledgeRetrievalPortTest,CharacterChatServiceKnowledgePortTest' test` → **17/17 通过**。
+  3. S2-03c 定向单测与流式集成：`mvn -pl zhimesh-common -Dtest='KnowledgeBase*Test' test` → **111/111 通过**；`ChatStreamIntegrationTest` → **6/6 通过**。
+  4. S2-03d 定向单测：`mvn -pl zhimesh-common -Dtest='KnowledgeBaseServiceEvaluationPortTest,KnowledgeBaseServiceQaPortTest,LocalKnowledgeRetrievalPortTest,KnowledgeRetrievalNodeTest,SearchKnowledgeToolPortTest' test` → **19/19 通过**。
+  5. S2-03 授权矩阵集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=KnowledgeRetrievalAuthorizationMatrixIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **1/1 通过**（16.56s），实测覆盖：
+     - 个人库：所有者 `HIT`，外部用户 `UNAUTHORIZED`；
+     - 团队库：成员 `HIT`，非成员 `UNAUTHORIZED`，移出团队成员后立即 `UNAUTHORIZED`；
+     - 公司库：`STAFF` 全员 `HIT`，`EXECUTIVE` 管理员 `HIT` / 普通员工 `UNAUTHORIZED`；
+     - 外部 API `/ext/v1/knowledge`：合法知识库 Key 阻塞问答成功并记录 LLM 成本，错误资源类型（workflow Key）返回 `401`（`ExtApiAuthFilter` 拒绝）；
+     - 管理端检索评估 `/admin/rag-evaluation/ask/{kbUuid}`：普通用户返回 `401`（`TokenFilter` 拦截，服务层亦保留 `A_USER_NOT_AUTH` 防护），管理员 `200` 返回命中上下文、路由诊断与 `configSnapshot`。
+  6. 全量回归：`mvn -B -ntp -f server/pom.xml test` → **1007/1007 通过**（0 失败/错误/跳过，57.582s；`zhimesh-common` 975、`zhimesh-chat` 3、`zhimesh-admin` 0、`zhimesh-bootstrap` 29，含全部 S0、S2-01、S2-02、S2-03 集成测试）。
+- **遗留问题与下一步**：
+  - 所有读检索调用方（角色聊天、Agent 工具与暂停恢复、Workflow 节点、知识库问答、外部 knowledge API、管理端检索评估）均已收口至 `KnowledgeRetrievalPort`；
+  - 下一步进入 **S2-04 收拢知识库写入与索引提交**（梳理写入调用点、引入本地 `IndexingTaskPort` 并产出 core 剩余直访知识表清单及 S5 迁移映射）。
+- **回退方式**：S2-03a（`1552e9fd`）、S2-03b（`d4f36939`）、S2-03c（`aa5b89b8`）、S2-03d 均为独立提交，可按逆序 `git revert` 任意单个调用方回退至原本地实现，不涉及表结构、公开接口或前端改动。

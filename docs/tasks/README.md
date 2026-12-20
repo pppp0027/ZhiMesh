@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main，S2-01 与 S2-02 已在 `feat/s2-module-boundaries` 完成（`mvn -B -ntp test` 998 项全绿）**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；S2-01 与 S2-02 的 `KnowledgeRetrievalPort` 契约、混合检索与多轮工具引用迁移、历史引用加固及验证记录见 [S2 单体内划界](S2-module-boundaries.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S2-03 分批迁移调用方** 或 **S2-04 收拢写入与索引提交**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
+当前阶段：**S0 已合入 main，S2-01、S2-02 与 S2-03（a/b/c/d 全部读检索调用方）已在 `feat/s2-module-boundaries` 完成（`mvn -B -ntp test` 1007 项全绿）**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-03 的 `KnowledgeRetrievalPort` 契约、混合检索与历史引用加固、分批调用方迁移及授权矩阵验证记录见 [S2 单体内划界](S2-module-boundaries.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S2-04 收拢知识库写入与索引提交**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
 
 ## 交付顺序
 

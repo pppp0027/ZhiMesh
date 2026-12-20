@@ -12,4 +12,8 @@ package com.pppp.zhimesh.common.knowledge.retrieval;
 public interface KnowledgeRetrievalPort {
 
     KnowledgeRetrievalResult retrieve(KnowledgeRetrievalRequest request);
+
+    default KnowledgeEvaluationResult evaluate(KnowledgeEvaluationRequest request) {
+        throw new UnsupportedOperationException("Retrieval evaluation is not implemented by this port");
+    }
 }
