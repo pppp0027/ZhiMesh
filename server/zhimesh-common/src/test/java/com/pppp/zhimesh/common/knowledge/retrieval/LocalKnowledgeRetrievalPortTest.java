@@ -13,8 +13,15 @@ import com.pppp.zhimesh.common.rag.GraphStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
+import com.pppp.zhimesh.common.rag.intent.IntentDecision;
 import com.pppp.zhimesh.common.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeScopePreflightGate;
+import com.pppp.zhimesh.common.rag.intent.KnowledgeSourceType;
+import com.pppp.zhimesh.common.rag.intent.RetrievalPlan;
+import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.common.rag.intent.RetrievalRouteKey;
+import com.pppp.zhimesh.common.rag.intent.RetrievalSelection;
+import com.pppp.zhimesh.common.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.service.AiModelService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
@@ -283,6 +290,153 @@ class LocalKnowledgeRetrievalPortTest {
         assertThat(failed.status()).isEqualTo(KnowledgeRetrievalStatus.FAILED);
         assertThat(failed.failureCode()).isEqualTo("RETRIEVAL_ERROR");
         assertThat(failed.failureMessage()).contains("vector store unavailable");
+    }
+
+    @Test
+    void hybridDeduplicationFusesSameFragmentAcrossVectorAndBm25AndPreservesGraphProvenance() {
+        KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
+        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
+        when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
+
+        String sharedText = "Observatory archive code ZM-9001 is mirrored across North and South vaults.";
+        Map<String, Object> vectorMeta = new LinkedHashMap<>();
+        vectorMeta.put(ZhiMeshConstant.MetadataKey.KB_UUID, "kb-auth-uuid");
+        vectorMeta.put(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, "item-1");
+        vectorMeta.put(ZhiMeshConstant.MetadataKey.CHUNK_UUID, "chunk-shared-1");
+        vectorMeta.put("embedding_id", "emb-shared-1");
+        vectorMeta.put("vector_score", 0.92D);
+        vectorMeta.put("vector_rank", 1);
+
+        Map<String, Object> bm25Meta = new LinkedHashMap<>();
+        bm25Meta.put(ZhiMeshConstant.MetadataKey.KB_UUID, "kb-auth-uuid");
+        bm25Meta.put(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, "item-1");
+        bm25Meta.put(ZhiMeshConstant.MetadataKey.CHUNK_UUID, "chunk-shared-1");
+        bm25Meta.put("bm25_score", 11.4D);
+        bm25Meta.put("bm25_rank", 1);
+
+        Map<String, Object> graphMeta = new LinkedHashMap<>();
+        graphMeta.put(ZhiMeshConstant.MetadataKey.KB_UUID, "kb-auth-uuid");
+        graphMeta.put("content_type", "graph_relation");
+        graphMeta.put("graph_element_ids", "v-obs,e-mirror");
+
+        ZhiMeshEmbeddingStoreContentRetriever vectorSource = mock(ZhiMeshEmbeddingStoreContentRetriever.class);
+        when(vectorSource.retrieve(any())).thenReturn(List.of(
+                Content.from(TextSegment.from(sharedText, new Metadata(vectorMeta)))));
+        when(vectorSource.getRetrievedEmbeddingToScore()).thenReturn(new LinkedHashMap<>(Map.of("emb-shared-1", 0.92D)));
+
+        Bm25ContentRetriever bm25Source = mock(Bm25ContentRetriever.class);
+        when(bm25Source.retrieve(any())).thenReturn(List.of(
+                Content.from(TextSegment.from(sharedText, new Metadata(bm25Meta)))));
+        when(bm25Source.getRetrievedTerms()).thenReturn(List.of("zm-9001", "observatory"));
+        when(bm25Source.getRetrievedHits()).thenReturn(List.of(
+                new Bm25ContentRetriever.Bm25RetrievedHit(
+                        "chunk-shared-1", "kb-auth-uuid", "item-1", sharedText, 11.4D, 1)));
+
+        GraphStoreContentRetriever graphSource = mock(GraphStoreContentRetriever.class);
+        when(graphSource.retrieve(any())).thenReturn(List.of(
+                Content.from(TextSegment.from("Observatory --[MIRRORS]--> Vault North", new Metadata(graphMeta)))));
+        when(graphSource.getGraphRef()).thenReturn(RefGraphDto.builder()
+                .entitiesFromQuestion(List.of("Observatory"))
+                .vertices(List.of(GraphVertex.builder().id("v-obs").name("Observatory").build()))
+                .edges(List.of(GraphEdge.builder().id("e-mirror").startId("v-obs").endId("v-vault")
+                        .description("MIRRORS").build()))
+                .build());
+
+        DeduplicatingContentRetriever realMerger = new DeduplicatingContentRetriever(
+                List.of(
+                        new RoutedRetriever(new RetrievalRouteKey(KnowledgeSourceType.DOCUMENT_KB, RetrievalRoute.VECTOR, "kb"), vectorSource),
+                        new RoutedRetriever(new RetrievalRouteKey(KnowledgeSourceType.DOCUMENT_KB, RetrievalRoute.BM25, "kb"), bm25Source),
+                        new RoutedRetriever(new RetrievalRouteKey(KnowledgeSourceType.DOCUMENT_KB, RetrievalRoute.GRAPH, "kb"), graphSource)),
+                null, 5, false, null, new ZhiMeshProperties.Retrieval(), 0, null, true);
+
+        LocalKnowledgeRetrievalPort port = new LocalKnowledgeRetrievalPort(
+                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                scopePreflightGate, intentRoutingService, bm25ReadinessService,
+                aiModelService, modelPlatformService, properties) {
+            @Override
+            protected List<RetrieverWrapper> executeRetrieval(RetrieverCreateParam param, String queryText) {
+                RetrieverWrapper wrapper = RetrieverWrapper.builder()
+                        .contentFrom(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE)
+                        .retriever(realMerger)
+                        .response(realMerger.retrieve(dev.langchain4j.rag.query.Query.from(queryText)))
+                        .build();
+                return List.of(wrapper);
+            }
+        };
+
+        KnowledgeRetrievalResult result = port.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(new KnowledgePrincipal(1L, "u-1", false))
+                .candidateKbIds(List.of(10L))
+                .query("ZM-9001 observatory")
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of(KnowledgeRetrievalRoute.VECTOR, KnowledgeRetrievalRoute.BM25, KnowledgeRetrievalRoute.GRAPH))
+                        .scopePreflightEnabled(false)
+                        .intentRoutingEnabled(false)
+                        .relevanceGateEnabled(false)
+                        .build())
+                .build());
+
+        assertThat(result.status()).isEqualTo(KnowledgeRetrievalStatus.HIT);
+        // Same fragment hit by both Vector and BM25 fuses into ONE fragment ranked #1 ahead of single-route graph relation
+        assertThat(result.fragments()).hasSize(2);
+        assertThat(result.fragments().get(0).text()).isEqualTo(sharedText);
+        assertThat(result.fragments().get(0).matchedRoutes()).containsExactlyInAnyOrder("vector", "bm25");
+        assertThat(result.fragments().get(0).scores().vectorScore()).isEqualTo(0.92D);
+        assertThat(result.fragments().get(0).scores().bm25Score()).isEqualTo(11.4D);
+        assertThat(result.fragments().get(1).contentType()).isEqualTo(KnowledgeFragment.CONTENT_TYPE_GRAPH_RELATION);
+        assertThat(result.fragments().get(1).graphElementIds()).containsExactlyInAnyOrder("v-obs", "e-mirror");
+
+        assertThat(result.references().vectorRefs()).hasSize(1);
+        assertThat(result.references().bm25Ref().queryTerms()).containsExactly("zm-9001", "observatory");
+        assertThat(result.references().bm25Ref().hits()).hasSize(1);
+        assertThat(result.references().graphRef().vertices()).hasSize(1);
+        assertThat(result.references().graphRef().edges()).hasSize(1);
+    }
+
+    @Test
+    void intentRoutingNoRagSkipsRetrievalInsideKnowledgeModule() {
+        KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
+        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
+        when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
+        when(bm25ReadinessService.readyKnowledgeBases(Set.of("kb-auth-uuid"))).thenReturn(Set.of("kb-auth-uuid"));
+
+        RetrievalPlan noRagPlan = new RetrievalPlan(
+                IntentDecision.uncertain(Set.of(), "test", "no rag"),
+                new RetrievalSelection(Set.of(), Set.of()),
+                new RetrievalSelection(Set.of(), Set.of()),
+                false, "no rag");
+        when(intentRoutingService.route(anyString(), any(), any(), any(), any())).thenReturn(noRagPlan);
+        when(intentRoutingService.effectiveRoutes(noRagPlan)).thenReturn(Set.of());
+
+        LocalKnowledgeRetrievalPort port = new LocalKnowledgeRetrievalPort(
+                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                scopePreflightGate, intentRoutingService, bm25ReadinessService,
+                aiModelService, modelPlatformService, properties) {
+            @Override
+            protected boolean isRouteConfigured(RetrievalRoute route) {
+                return true;
+            }
+
+            @Override
+            protected List<RetrieverWrapper> executeRetrieval(RetrieverCreateParam param, String queryText) {
+                throw new AssertionError("NO_RAG must not execute retrieval");
+            }
+        };
+
+        KnowledgeRetrievalResult result = port.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(new KnowledgePrincipal(1L, "u-1", false))
+                .candidateKbIds(List.of(10L))
+                .query("tell me a joke")
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of())
+                        .scopePreflightEnabled(false)
+                        .intentRoutingEnabled(true)
+                        .build())
+                .build());
+
+        assertThat(result.status()).isEqualTo(KnowledgeRetrievalStatus.NO_HIT);
+        assertThat(result.retrievalExecuted()).isFalse();
+        assertThat(result.authorizedKnowledgeBases()).hasSize(1);
     }
 
     private LocalKnowledgeRetrievalPort portReturning(List<RetrieverWrapper> wrappers) {

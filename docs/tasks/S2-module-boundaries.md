@@ -17,8 +17,8 @@
 
 依赖 S2-01。迁移图、BM25、混合去重及多轮工具收集的知识引用。将检索来源判断收回知识库模块，角色长期记忆与短期记忆按原策略处理。用旧消息样本核对引用查询和续聊。
 
-- [ ] 同一片段被多路命中时，排序、去重和各类型引用与改造前一致。覆盖空结果、删除文档、撤销团队权限、历史引用缺字段。
-- [ ] 聊天对知识库检索的调用只接收业务结果，具体检索器、LangChain4j 对象、数据库实体和线程上下文都留在实现内部。
+- [x] 同一片段被多路命中时，排序、去重和各类型引用与改造前一致。覆盖空结果、删除文档、撤销团队权限、历史引用缺字段。
+- [x] 聊天对知识库检索的调用只接收业务结果，具体检索器、LangChain4j 对象、数据库实体和线程上下文都留在实现内部。
 
 ## S2-03 分批迁移调用方
 
@@ -63,3 +63,20 @@
   - `SearchKnowledgeTool`、`KnowledgeRetrievalNode`、知识库问答/外部 API 与管理端检索评估归入 **S2-03**；
   - 写入与索引提交收拢（`IndexingTaskPort`）归入 **S2-04**。
 - **回退方式**：撤销 `CharacterChatService` 中普通角色聊天对 `KnowledgeRetrievalPort` 的调用分支即可回到原有 `CharacterService.filterEnableKb` + `CharacterChatHelper.retrieve` 本地路径，不涉及表结构或公开接口变更。
+
+## S2-02 实施与验证记录
+
+- **基线版本**：`c60f062a`（分支 `feat/s2-module-boundaries`，S2-01 提交）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）、本地模型 stub 与确定性 mock embedding
+- **核心改动**：
+  - 检索来源判断（`KnowledgeScopePreflightGate`、`Bm25ReadinessService`、`IntentRoutingService`、已配置路由探测 `isRouteConfigured`）全部收回 `LocalKnowledgeRetrievalPort` 内部，补齐 Vector + Graph + BM25 混合检索与 `DeduplicatingContentRetriever` 融合/去重/溯源同步。
+  - 在 `KnowledgeTypedReferences` 新增纯业务多轮引用合并与去重 `merge(...)`（向量按 `embeddingId`、BM25 按 `chunkUuid` 与词项并集、图谱按实体/节点/边键去重）；`ToolContext` 新增 `knowledgeRefCollector`。
+  - `CharacterChatService` 全量角色聊天（普通 + Agentic + 恢复轮重鉴权）均经 `KnowledgeRetrievalPort` 只接收纯业务 `KnowledgeRetrievalResult`，并由 `mergeToolCollectedKnowledgeRefs` 汇总多轮工具引用；角色长期记忆（`retrieveMemory`）与短期记忆保持原策略留在 core。
+  - 加固历史引用读取服务，修复缺字段/空/损坏 JSON/非 UUID/多行快照问题：`CharacterMessageRefGraphService`（多行合并 + 容错 `"null"` 与损坏 JSON）、`CharacterMessageRefBm25Service`（容错 `null`/空 `queryTerms` 与空快照 + 词项合并）、`CharacterMessageRefEmbeddingService` 与 `pgvector/KnowledgeEmbeddingService`（过滤空白与非法历史 `embedding_id`，底层文档删除后安全返回空集合）。
+- **验证命令与结果**：
+  1. S2 单元测试：`mvn -pl zhimesh-common -Dtest='CharacterChatService*Test,KnowledgeBase*Test,KnowledgeRetrievalNodeTest,LocalKnowledgeRetrievalPortTest,LegacyCharacterMessageRefTest' test` → **178/178 通过**（0 失败/错误/跳过，17.996s），新增多路融合去重、`NO_RAG` 跳过、多轮工具引用合并、撤权禁用检索工具及历史引用缺字段单测。
+  2. S2-02 集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=CharacterChatHybridAndHistoryIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **4/4 通过**（17.23s），覆盖 Vector+BM25 同片段去重与双引用、删除文档后引用查询安全、空库零命中、团队成员移出后同会话续聊撤权无泄漏、历史缺字段引用读取与续聊。
+  3. 全量回归：`mvn -B -ntp test` → **998/998 通过**（0 失败/错误/跳过，1m00s；`common` 967、`chat` 3、`admin` 0、`bootstrap` 28）。
+- **遗留问题与下一步**：
+  - 下一步进入 **S2-03 分批迁移调用方**（`SearchKnowledgeTool` 与暂停恢复、`KnowledgeRetrievalNode`、知识库问答及外部 `/ext/v1/knowledge`、管理端检索评估）以及 **S2-04 收拢写入与索引提交（`IndexingTaskPort`）**。
+- **回退方式**：按提交逆序 `git revert` S2-02 提交即可回退至 S2-01（普通角色聊天向量召回走端口、Agentic/混合走旧路径），不涉及表结构或公开接口变更。

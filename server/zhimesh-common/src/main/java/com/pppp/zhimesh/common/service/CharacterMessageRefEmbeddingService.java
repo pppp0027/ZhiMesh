@@ -10,10 +10,12 @@ import com.pppp.zhimesh.common.util.EmbeddingUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -27,11 +29,19 @@ public class CharacterMessageRefEmbeddingService extends ServiceImpl<CharacterMe
         if (CollectionUtils.isEmpty(recordReferences)) {
             return Collections.emptyList();
         }
-        List<String> embeddingIds = recordReferences.stream().map(CharacterMessageRefEmbedding::getEmbeddingId).toList();
+        List<String> embeddingIds = recordReferences.stream()
+                .filter(Objects::nonNull)
+                .map(CharacterMessageRefEmbedding::getEmbeddingId)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
         if (CollectionUtils.isEmpty(embeddingIds)) {
             return Collections.emptyList();
         }
         List<KbItemEmbeddingDto> embeddings = knowledgeEmbeddingService.listByEmbeddingIds(embeddingIds);
+        if (CollectionUtils.isEmpty(embeddings)) {
+            return Collections.emptyList();
+        }
         return EmbeddingUtil.itemToRefEmbeddingDto(embeddings);
     }
 

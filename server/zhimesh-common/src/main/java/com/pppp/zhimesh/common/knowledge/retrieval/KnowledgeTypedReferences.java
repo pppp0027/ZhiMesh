@@ -4,11 +4,15 @@ import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.vo.GraphEdge;
 import com.pppp.zhimesh.common.vo.GraphVertex;
+import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Typed citation payload aligned with selected knowledge fragments, retaining
@@ -27,6 +31,113 @@ public record KnowledgeTypedReferences(
 
     public static KnowledgeTypedReferences empty() {
         return new KnowledgeTypedReferences(List.of(), GraphReference.empty(), Bm25Reference.empty());
+    }
+
+    /**
+     * Merges pre-retrieval references with multi-turn tool-collected references
+     * using channel-specific stable identifiers:
+     * vector by embeddingId, BM25 by chunkUuid, graph by entity/vertex/edge keys.
+     * Earlier entries win on duplicates while preserving original order.
+     */
+    public static KnowledgeTypedReferences merge(KnowledgeTypedReferences base,
+                                                 List<KnowledgeTypedReferences> additions) {
+        List<KnowledgeTypedReferences> all = new ArrayList<>();
+        if (base != null) {
+            all.add(base);
+        }
+        if (additions != null) {
+            for (KnowledgeTypedReferences addition : additions) {
+                if (addition != null) {
+                    all.add(addition);
+                }
+            }
+        }
+        if (all.isEmpty()) {
+            return empty();
+        }
+        if (all.size() == 1) {
+            return all.get(0);
+        }
+
+        List<VectorReference> mergedVectors = new ArrayList<>();
+        Set<String> seenEmbeddingIds = new LinkedHashSet<>();
+
+        LinkedHashSet<String> mergedGraphEntities = new LinkedHashSet<>();
+        List<GraphVertex> mergedVertices = new ArrayList<>();
+        Set<String> seenVertexIds = new LinkedHashSet<>();
+        List<GraphEdge> mergedEdges = new ArrayList<>();
+        Set<String> seenEdgeKeys = new LinkedHashSet<>();
+
+        LinkedHashSet<String> mergedBm25Terms = new LinkedHashSet<>();
+        List<Bm25HitReference> mergedBm25Hits = new ArrayList<>();
+        Set<String> seenChunkUuids = new LinkedHashSet<>();
+
+        for (KnowledgeTypedReferences current : all) {
+            for (VectorReference ref : current.vectorRefs()) {
+                if (ref != null && StringUtils.isNotBlank(ref.embeddingId())
+                        && seenEmbeddingIds.add(ref.embeddingId())) {
+                    mergedVectors.add(ref);
+                }
+            }
+            GraphReference graph = current.graphRef();
+            if (graph != null) {
+                for (String entity : graph.entitiesFromQuestion()) {
+                    if (StringUtils.isNotBlank(entity)) {
+                        mergedGraphEntities.add(entity);
+                    }
+                }
+                for (GraphVertex vertex : graph.vertices()) {
+                    if (vertex == null) {
+                        continue;
+                    }
+                    String key = StringUtils.trimToNull(vertex.getId());
+                    if (key == null || seenVertexIds.add(key)) {
+                        mergedVertices.add(vertex);
+                    }
+                }
+                for (GraphEdge edge : graph.edges()) {
+                    if (edge == null) {
+                        continue;
+                    }
+                    String key = edgeDedupKey(edge);
+                    if (key == null || seenEdgeKeys.add(key)) {
+                        mergedEdges.add(edge);
+                    }
+                }
+            }
+            Bm25Reference bm25 = current.bm25Ref();
+            if (bm25 != null) {
+                for (String term : bm25.queryTerms()) {
+                    if (StringUtils.isNotBlank(term)) {
+                        mergedBm25Terms.add(term);
+                    }
+                }
+                for (Bm25HitReference hit : bm25.hits()) {
+                    if (hit != null && StringUtils.isNotBlank(hit.chunkUuid())
+                            && seenChunkUuids.add(hit.chunkUuid())) {
+                        mergedBm25Hits.add(hit);
+                    }
+                }
+            }
+        }
+
+        return new KnowledgeTypedReferences(
+                mergedVectors,
+                new GraphReference(new ArrayList<>(mergedGraphEntities), mergedVertices, mergedEdges),
+                new Bm25Reference(new ArrayList<>(mergedBm25Terms), mergedBm25Hits));
+    }
+
+    private static String edgeDedupKey(GraphEdge edge) {
+        if (StringUtils.isNotBlank(edge.getId())) {
+            return "id:" + edge.getId().trim();
+        }
+        String src = StringUtils.defaultString(edge.getStartId());
+        String dst = StringUtils.defaultString(edge.getEndId());
+        String desc = StringUtils.defaultString(edge.getDescription());
+        if (src.isEmpty() && dst.isEmpty() && desc.isEmpty()) {
+            return null;
+        }
+        return src + "|" + dst + "|" + desc;
     }
 
     public boolean hasVectorRefs() {

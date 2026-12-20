@@ -15,17 +15,20 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragmentScores;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeSourceRef;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
+import com.pppp.zhimesh.common.languagemodel.tool.SearchKnowledgeTool;
+import com.pppp.zhimesh.common.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.rag.intent.ContextualQueryRewriter;
 import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.vo.AnswerMeta;
 import com.pppp.zhimesh.common.vo.ChatContext;
+import com.pppp.zhimesh.common.vo.GraphEdge;
+import com.pppp.zhimesh.common.vo.GraphVertex;
 import com.pppp.zhimesh.common.vo.PromptMeta;
 import com.pppp.zhimesh.common.vo.SseAskParam;
 import dev.langchain4j.model.embedding.EmbeddingModel;
@@ -217,7 +220,9 @@ class CharacterChatServiceKnowledgePortTest {
         assertThat(reqCaptor.getValue().principal().userId()).isEqualTo(7L);
         assertThat(reqCaptor.getValue().candidateKbIds()).containsExactly(10L, 20L);
         assertThat(reqCaptor.getValue().allowedSystemKbIds()).containsExactly(30L);
-        assertThat(reqCaptor.getValue().strategy().routes()).containsExactly(KnowledgeRetrievalRoute.VECTOR);
+        assertThat(reqCaptor.getValue().strategy().routes()).isEmpty();
+        assertThat(reqCaptor.getValue().strategy().intentRoutingEnabled()).isTrue();
+        assertThat(reqCaptor.getValue().strategy().scopePreflightEnabled()).isTrue();
 
         String userPrompt = sseParamCaptor.getValue().getHttpRequestParams().getUserMessage();
         assertThat(userPrompt).contains("[Attached knowledge bases]");
@@ -260,6 +265,86 @@ class CharacterChatServiceKnowledgePortTest {
 
         ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, failReq);
         verify(sseManager, org.mockito.Mockito.times(2)).call(eq(llmService), any(), any(), any());
+    }
+
+    @Test
+    void hybridToolCollectedKnowledgeRefsMergeAndDeduplicateAcrossTurns() {
+        KnowledgeTypedReferences preflight = new KnowledgeTypedReferences(
+                List.of(new KnowledgeTypedReferences.VectorReference("emb-1", 0.91D, "kb-10", "item-1", "chunk-1")),
+                new KnowledgeTypedReferences.GraphReference(
+                        List.of("Observatory"),
+                        List.of(GraphVertex.builder().id("v-1").name("Observatory").build()),
+                        List.of(GraphEdge.builder().id("e-1").startId("v-1").endId("v-2").description("USES").build())),
+                new KnowledgeTypedReferences.Bm25Reference(
+                        List.of("observatory"),
+                        List.of(new KnowledgeTypedReferences.Bm25HitReference(
+                                "chunk-1", "kb-10", "item-1", "Alpha", 9.0D, 1))));
+
+        KnowledgeTypedReferences toolTurn1 = new KnowledgeTypedReferences(
+                List.of(
+                        new KnowledgeTypedReferences.VectorReference("emb-1", 0.80D, "kb-10", "item-1", "chunk-1"),
+                        new KnowledgeTypedReferences.VectorReference("emb-2", 0.85D, "kb-10", "item-2", "chunk-2")),
+                new KnowledgeTypedReferences.GraphReference(
+                        List.of("Observatory", "Vault"),
+                        List.of(
+                                GraphVertex.builder().id("v-1").name("Observatory").build(),
+                                GraphVertex.builder().id("v-2").name("Vault").build()),
+                        List.of(GraphEdge.builder().id("e-1").startId("v-1").endId("v-2").description("USES").build())),
+                new KnowledgeTypedReferences.Bm25Reference(
+                        List.of("observatory", "vault"),
+                        List.of(
+                                new KnowledgeTypedReferences.Bm25HitReference(
+                                        "chunk-1", "kb-10", "item-1", "Alpha", 7.0D, 1),
+                                new KnowledgeTypedReferences.Bm25HitReference(
+                                        "chunk-2", "kb-10", "item-2", "Beta", 6.5D, 2))));
+
+        ToolContext toolContext = ToolContext.builder()
+                .knowledgeRefCollector(List.of(toolTurn1))
+                .build();
+
+        KnowledgeTypedReferences merged = chatService.mergeToolCollectedKnowledgeRefs(preflight, toolContext);
+
+        assertThat(merged.vectorRefs())
+                .extracting(KnowledgeTypedReferences.VectorReference::embeddingId)
+                .containsExactly("emb-1", "emb-2");
+        assertThat(merged.toEmbeddingScoreMap()).containsEntry("emb-1", 0.91D).containsEntry("emb-2", 0.85D);
+        assertThat(merged.bm25Ref().queryTerms()).containsExactly("observatory", "vault");
+        assertThat(merged.bm25Ref().hits())
+                .extracting(KnowledgeTypedReferences.Bm25HitReference::chunkUuid)
+                .containsExactly("chunk-1", "chunk-2");
+        assertThat(merged.graphRef().entitiesFromQuestion()).containsExactly("Observatory", "Vault");
+        assertThat(merged.graphRef().vertices()).hasSize(2);
+        assertThat(merged.graphRef().edges()).hasSize(1);
+
+        ReflectionTestUtils.invokeMethod(chatService, "createKnowledgeRefs", merged, user, 101L);
+        verify(characterMessageService).createEmbeddingRefs(user, 101L, merged.toEmbeddingScoreMap());
+        verify(characterMessageService).createGraphRefs(eq(user), eq(101L), any());
+        verify(characterMessageService).createBm25Refs(eq(user), eq(101L),
+                eq(List.of("observatory", "vault")), any());
+    }
+
+    @Test
+    void agenticCharacterUsesPortAndDropsSearchToolWhenPermissionRevoked() {
+        character.setIsAgentic(Boolean.TRUE);
+        ReflectionTestUtils.setField(chatService, "workflowService", mock(WorkflowService.class));
+        ReflectionTestUtils.setField(chatService, "workflowNodeService", mock(WorkflowNodeService.class));
+        when(characterService.resolveCandidateKbBinding(character))
+                .thenReturn(new CharacterService.CandidateKbBinding(List.of(20L), Set.of()));
+        when(knowledgeRetrievalPort.retrieve(any(KnowledgeRetrievalRequest.class)))
+                .thenReturn(KnowledgeRetrievalResult.unauthorized());
+
+        AskReq req = askReq("Search the revoked team KB.");
+        when(chatContextResolver.resolve(user, req))
+                .thenReturn(new ChatContext(user, character, null, "req-5", "mem-5"));
+
+        ArgumentCaptor<SseAskParam> sseParamCaptor = ArgumentCaptor.forClass(SseAskParam.class);
+        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, req);
+
+        verify(sseManager).call(eq(llmService), sseParamCaptor.capture(), any(), any());
+        verify(characterService, never()).filterEnableKb(any(), any(Character.class));
+        assertThat(sseParamCaptor.getValue().getHttpRequestParams().getBuiltinTools())
+                .extracting(tool -> tool.spec().name())
+                .doesNotContain(SearchKnowledgeTool.NAME);
     }
 
     private static AskReq askReq(String prompt) {

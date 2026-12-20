@@ -14,9 +14,12 @@ import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.rag.BgeReranker;
 import com.pppp.zhimesh.common.rag.CompositeRag;
 import com.pppp.zhimesh.common.rag.DeduplicatingContentRetriever;
+import com.pppp.zhimesh.common.rag.EmbeddingRagContext;
+import com.pppp.zhimesh.common.rag.GraphRagContext;
 import com.pppp.zhimesh.common.rag.GraphStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
+import com.pppp.zhimesh.common.rag.bm25.Bm25RagContext;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeScopeDecision;
@@ -339,6 +342,15 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         return knowledgeBaseAccessService.canRead(principalUser, kb);
     }
 
+    protected boolean isRouteConfigured(RetrievalRoute route) {
+        String name = ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE;
+        return switch (route) {
+            case VECTOR -> EmbeddingRagContext.get(name) != null;
+            case GRAPH -> GraphRagContext.get(name) != null;
+            case BM25 -> Bm25RagContext.get(name) != null;
+        };
+    }
+
     private Set<RetrievalRoute> resolveEffectiveRoutes(String query,
                                                        Embedding queryEmbedding,
                                                        Set<String> activeKbUuids,
@@ -351,21 +363,44 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             return Set.copyOf(requested);
         }
 
-        EnumSet<RetrievalRoute> availableRoutes = requested.isEmpty()
-                ? EnumSet.of(RetrievalRoute.VECTOR, RetrievalRoute.GRAPH)
-                : EnumSet.copyOf(requested);
-        if (requested.isEmpty() || requested.contains(RetrievalRoute.BM25)) {
-            try {
-                if (bm25ReadinessService != null
-                        && bm25ReadinessService.readyKnowledgeBases(activeKbUuids).containsAll(activeKbUuids)) {
-                    availableRoutes.add(RetrievalRoute.BM25);
-                } else {
-                    availableRoutes.remove(RetrievalRoute.BM25);
-                }
-            } catch (RuntimeException exception) {
-                availableRoutes.remove(RetrievalRoute.BM25);
-                log.warn("Unable to check BM25 readiness; continuing without BM25: {}", exception.getMessage());
+        EnumSet<RetrievalRoute> availableRoutes = EnumSet.noneOf(RetrievalRoute.class);
+        if (requested.isEmpty()) {
+            if (isRouteConfigured(RetrievalRoute.VECTOR)) {
+                availableRoutes.add(RetrievalRoute.VECTOR);
             }
+            if (isRouteConfigured(RetrievalRoute.GRAPH)) {
+                availableRoutes.add(RetrievalRoute.GRAPH);
+            }
+            if (isRouteConfigured(RetrievalRoute.BM25)) {
+                try {
+                    if (bm25ReadinessService != null
+                            && bm25ReadinessService.readyKnowledgeBases(activeKbUuids).containsAll(activeKbUuids)) {
+                        availableRoutes.add(RetrievalRoute.BM25);
+                    }
+                } catch (RuntimeException exception) {
+                    log.warn("Unable to check BM25 readiness; continuing without BM25: {}", exception.getMessage());
+                }
+            }
+        } else {
+            availableRoutes.addAll(requested);
+            if (availableRoutes.contains(RetrievalRoute.BM25)) {
+                try {
+                    if (!isRouteConfigured(RetrievalRoute.BM25)
+                            || bm25ReadinessService == null
+                            || !bm25ReadinessService.readyKnowledgeBases(activeKbUuids).containsAll(activeKbUuids)) {
+                        availableRoutes.remove(RetrievalRoute.BM25);
+                    }
+                } catch (RuntimeException exception) {
+                    availableRoutes.remove(RetrievalRoute.BM25);
+                    log.warn("Unable to check BM25 readiness; continuing without BM25: {}", exception.getMessage());
+                }
+            }
+            if (availableRoutes.contains(RetrievalRoute.GRAPH) && !isRouteConfigured(RetrievalRoute.GRAPH)) {
+                availableRoutes.remove(RetrievalRoute.GRAPH);
+            }
+        }
+        if (availableRoutes.isEmpty()) {
+            availableRoutes.add(RetrievalRoute.VECTOR);
         }
         if (intentRoutingService == null) {
             return Set.copyOf(availableRoutes);
@@ -490,6 +525,20 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             }
         }
         return List.copyOf(fragments);
+    }
+
+    public static KnowledgeTypedReferences extractReferencesFromKnowledgeWrappers(List<RetrieverWrapper> wrappers) {
+        if (wrappers == null || wrappers.isEmpty()) {
+            return KnowledgeTypedReferences.empty();
+        }
+        List<RetrieverWrapper> kbOnly = wrappers.stream()
+                .filter(w -> w != null && ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE.equals(w.getContentFrom()))
+                .toList();
+        if (kbOnly.isEmpty()) {
+            return KnowledgeTypedReferences.empty();
+        }
+        List<KnowledgeFragment> fragments = extractFragments(kbOnly, Map.of());
+        return extractReferences(kbOnly, fragments);
     }
 
     static KnowledgeTypedReferences extractReferences(List<RetrieverWrapper> wrappers,
