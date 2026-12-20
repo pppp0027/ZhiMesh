@@ -16,6 +16,12 @@ spring:
     name: ZhiMesh
   profiles:
     active: dev
+  datasource:
+    hikari:
+      pool-name: zhimesh-api-hikari
+      maximum-pool-size: ${ZHIMESH_API_DB_POOL_MAX:10}
+      minimum-idle: ${ZHIMESH_API_DB_POOL_MIN_IDLE:2}
+      connection-timeout: ${ZHIMESH_API_DB_CONNECTION_TIMEOUT_MS:10000}
   mvc:
     async:
       request-timeout: 180000
@@ -146,6 +152,7 @@ zhimesh:
       max-attempts: ${ZHIMESH_INDEXING_PERSISTENT_MAX_ATTEMPTS:3}
       retry-base-delay-seconds: ${ZHIMESH_INDEXING_PERSISTENT_RETRY_BASE_DELAY_SECONDS:5}
       lease-expired-retry-delay-seconds: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS:2}
+      shutdown-drain-timeout-ms: ${ZHIMESH_INDEXING_PERSISTENT_SHUTDOWN_DRAIN_TIMEOUT_MS:15000}
       graph-lock-lease-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_LEASE_SECONDS:180}
       graph-lock-wait-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_WAIT_SECONDS:10}
   openrouter-sync:

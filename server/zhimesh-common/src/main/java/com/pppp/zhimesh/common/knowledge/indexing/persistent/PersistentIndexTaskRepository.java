@@ -560,11 +560,11 @@ public class PersistentIndexTaskRepository {
     }
 
     /** Marks a single non-active build row as FAILED without affecting any newer or active build. */
-    public void failIndexBuild(String buildUuid, String errorType, String errorMessage) {
+    public boolean failIndexBuild(String buildUuid, String errorType, String errorMessage) {
         if (StringUtils.isBlank(buildUuid)) {
-            return;
+            return false;
         }
-        jdbcTemplate.update("""
+        return jdbcTemplate.update("""
                 UPDATE adi_knowledge_base_index_build
                 SET status = 'FAILED',
                     is_active = false,
@@ -574,7 +574,39 @@ public class PersistentIndexTaskRepository {
                     update_time = CURRENT_TIMESTAMP
                 WHERE uuid = ?
                   AND is_active = false
-                """, StringUtils.defaultString(errorType), StringUtils.defaultString(errorMessage), buildUuid);
+                  AND status = 'BUILDING'
+                """, StringUtils.defaultString(errorType), StringUtils.defaultString(errorMessage), buildUuid) == 1;
+    }
+
+    /**
+     * S4-02: Lists non-active {@code BUILDING} artifacts whose owning task no longer
+     * holds an unexpired PostgreSQL lease (e.g. after a worker was force-killed mid-build).
+     */
+    public List<OrphanedBuildingBuild> findOrphanedBuildingBuilds(int limit) {
+        return jdbcTemplate.query("""
+                SELECT b.uuid, b.kb_uuid, b.kb_item_uuid, b.index_type
+                FROM adi_knowledge_base_index_build b
+                WHERE b.status = 'BUILDING'
+                  AND b.is_active = false
+                  AND b.is_deleted = false
+                  AND b.index_type IN ('EMBEDDING', 'GRAPH')
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM adi_knowledge_base_index_task t
+                      WHERE t.artifact_build_uuid = b.uuid
+                        AND t.status = 'RUNNING'
+                        AND t.lease_expires_at IS NOT NULL
+                        AND t.lease_expires_at > CURRENT_TIMESTAMP
+                  )
+                ORDER BY b.started_at ASC NULLS FIRST, b.id ASC
+                LIMIT ?
+                """,
+                (rs, rowNum) -> new OrphanedBuildingBuild(
+                        rs.getString("uuid"),
+                        rs.getString("kb_uuid"),
+                        rs.getString("kb_item_uuid"),
+                        IndexTaskType.valueOf(rs.getString("index_type"))),
+                Math.max(1, limit));
     }
 
     /**
@@ -661,6 +693,9 @@ public class PersistentIndexTaskRepository {
     }
 
     public record RouteProfileSignal(String kbUuid, long generation) {
+    }
+
+    public record OrphanedBuildingBuild(String buildUuid, String kbUuid, String kbItemUuid, IndexTaskType indexType) {
     }
 
     private static LocalDateTime toLocalDateTime(Timestamp timestamp) {

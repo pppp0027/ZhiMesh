@@ -66,6 +66,10 @@ public class IndexingRecoveryJob {
                     if (closedBatches > 0) {
                         log.info("Reconciled {} open persistent indexing batch(es)", closedBatches);
                     }
+                    int cleanedArtifacts = persistentIndexTaskDispatcher.cleanupOrphanedBuildingArtifacts(50);
+                    if (cleanedArtifacts > 0) {
+                        log.warn("Cleaned {} orphaned temporary index build(s)", cleanedArtifacts);
+                    }
                     persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
                 }
             } catch (Exception exception) {
@@ -122,6 +126,7 @@ public class IndexingRecoveryJob {
             }
             if (reconcileEnabled) {
                 persistentIndexTaskDispatcher.reconcileOpenBatches();
+                persistentIndexTaskDispatcher.cleanupOrphanedBuildingArtifacts(50);
                 persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
             }
         } catch (Exception exception) {

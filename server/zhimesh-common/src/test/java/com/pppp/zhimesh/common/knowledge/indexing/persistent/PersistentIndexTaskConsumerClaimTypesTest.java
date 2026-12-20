@@ -54,9 +54,37 @@ class PersistentIndexTaskConsumerClaimTypesTest {
 
         verify(dispatcher, never()).recoverExpiredLeases();
         verify(dispatcher, never()).reconcileOpenBatches();
+        verify(dispatcher, never()).cleanupOrphanedBuildingArtifacts(50);
         verify(dispatcher, never()).claimAndExecuteNextTask(anyString());
         verify(dispatcher, org.mockito.Mockito.times(2))
                 .claimAndExecuteNextTask(eq(consumer.workerId()), eq(Set.of(IndexTaskType.FULLTEXT)));
+    }
+
+    @Test
+    void pollCallsOrphanCleanupWhenReconcileEnabledAndSmartLifecycleStopsFirst() {
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        ZhiMeshProperties properties = new ZhiMeshProperties();
+        properties.getIndexing().getPersistent().setConsumerEnabled(true);
+        properties.getIndexing().getPersistent().setClaimTypes(List.of("FULLTEXT", "EMBEDDING"));
+        properties.getIndexing().getPersistent().setRecoveryEnabled(true);
+        properties.getIndexing().getPersistent().setReconcileEnabled(true);
+        properties.getIndexing().getPersistent().setShutdownDrainTimeoutMs(100L);
+        PersistentIndexTaskConsumer consumer = new PersistentIndexTaskConsumer(
+                dispatcher, new TaskExecutorAdapter(new SyncTaskExecutor()), properties);
+
+        assertThat(consumer.getPhase()).isEqualTo(Integer.MAX_VALUE - 100);
+        assertThat(consumer.isAutoStartup()).isTrue();
+        consumer.start();
+        assertThat(consumer.isRunning()).isTrue();
+
+        consumer.poll();
+        verify(dispatcher).recoverExpiredLeases();
+        verify(dispatcher).reconcileOpenBatches();
+        verify(dispatcher).cleanupOrphanedBuildingArtifacts(50);
+
+        consumer.stop();
+        assertThat(consumer.isRunning()).isFalse();
+        assertThat(consumer.drainAvailable()).isZero();
     }
 
     @Test

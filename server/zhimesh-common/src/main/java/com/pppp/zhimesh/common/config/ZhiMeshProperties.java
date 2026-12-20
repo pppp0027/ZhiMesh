@@ -207,6 +207,8 @@ public class ZhiMeshProperties {
             private long retryBaseDelaySeconds = 5L;
             /** Retry delay in seconds when an expired lease is returned to RETRY_WAIT. */
             private long leaseExpiredRetryDelaySeconds = 2L;
+            /** S4-02: bounded wait in milliseconds for an in-flight task to finish after stopping new claims on shutdown. */
+            private long shutdownDrainTimeoutMs = 15_000L;
         }
     }
 

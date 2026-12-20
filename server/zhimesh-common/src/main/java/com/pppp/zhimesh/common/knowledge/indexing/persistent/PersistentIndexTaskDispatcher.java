@@ -743,6 +743,63 @@ public class PersistentIndexTaskDispatcher {
     }
 
     /**
+     * S4-02: Cleans temporary {@code BUILDING} artifacts left behind when a worker
+     * exited or was force-killed before publishing. Only transitions builds whose
+     * owning task no longer holds an active PostgreSQL lease, and never touches
+     * {@code is_active = true} builds.
+     */
+    public int cleanupOrphanedBuildingArtifacts(int limit) {
+        List<PersistentIndexTaskRepository.OrphanedBuildingBuild> orphans =
+                repository.findOrphanedBuildingBuilds(limit);
+        if (orphans.isEmpty()) {
+            return 0;
+        }
+        int cleaned = 0;
+        GraphRag graphRag = GraphRagContext.get(KNOWLEDGE_BASE);
+        boolean graphDisabled = "none".equalsIgnoreCase(properties.getGraphDatabase());
+        for (PersistentIndexTaskRepository.OrphanedBuildingBuild orphan : orphans) {
+            if (orphan.indexType() == IndexTaskType.GRAPH && (graphDisabled || graphRag == null)) {
+                continue;
+            }
+            if (orphan.indexType() == IndexTaskType.GRAPH) {
+                Optional<GraphWriteLockCoordinator.GraphWriteLease> lock = graphWriteLockCoordinator.tryAcquire(
+                        orphan.kbUuid(), "orphan-cleanup", GraphWriteLockCoordinator.MODE_DOC_BUILD, 60L);
+                if (lock.isEmpty()) {
+                    continue;
+                }
+                try {
+                    if (repository.failIndexBuild(orphan.buildUuid(), "ORPHANED_BUILDING",
+                            "Cleaned orphaned graph build after worker lease expiry")) {
+                        graphRag.cleanupDocumentVersion(orphan.kbUuid(), orphan.kbItemUuid(), orphan.buildUuid());
+                        cleaned++;
+                        log.info("Cleaned orphaned GRAPH temporary build, kbUuid:{}, kbItemUuid:{}, buildUuid:{}",
+                                orphan.kbUuid(), orphan.kbItemUuid(), orphan.buildUuid());
+                    }
+                } catch (RuntimeException exception) {
+                    log.warn("Failed to clean orphaned GRAPH build, kbItemUuid:{}, buildUuid:{}",
+                            orphan.kbItemUuid(), orphan.buildUuid(), exception);
+                } finally {
+                    graphWriteLockCoordinator.release(lock.get());
+                }
+            } else if (orphan.indexType() == IndexTaskType.EMBEDDING) {
+                try {
+                    if (repository.failIndexBuild(orphan.buildUuid(), "ORPHANED_BUILDING",
+                            "Cleaned orphaned embedding build after worker lease expiry")) {
+                        embeddingService.deleteByItemUuidAndBuildUuid(orphan.kbItemUuid(), orphan.buildUuid());
+                        cleaned++;
+                        log.info("Cleaned orphaned EMBEDDING temporary build, kbUuid:{}, kbItemUuid:{}, buildUuid:{}",
+                                orphan.kbUuid(), orphan.kbItemUuid(), orphan.buildUuid());
+                    }
+                } catch (RuntimeException exception) {
+                    log.warn("Failed to clean orphaned EMBEDDING build, kbItemUuid:{}, buildUuid:{}",
+                            orphan.kbItemUuid(), orphan.buildUuid(), exception);
+                }
+            }
+        }
+        return cleaned;
+    }
+
+    /**
      * S3-03: Rebuilds Redis {@code USER_INDEXING} owner counters from PostgreSQL
      * durable active tasks so lost Redis keys self-heal.
      */

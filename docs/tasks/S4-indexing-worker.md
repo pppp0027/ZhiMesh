@@ -114,3 +114,50 @@
 
 1. 暂停 worker 领取：`ZHIMESH_WORKER_INDEXING_CONSUMER_ENABLED=false` 或 `ZHIMESH_WORKER_CLAIM_TYPES=""`，等待在途任务结束或租约过期。
 2. 恢复 API 进程内全文领取：`ZHIMESH_API_CLAIM_TYPES=FULLTEXT,EMBEDDING,GRAPH`（无需改动数据库 schema 或代码）。
+
+---
+
+## S4-02 实施与验证记录
+
+- **基线提交**：`6dbc49a0`（`feat/s4-indexing-worker`）
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`
+
+### 改动摘要
+
+1. **孤立临时构建清理（强杀后产物回收）**
+   - `PersistentIndexTaskRepository` 新增 `findOrphanedBuildingBuilds(int limit)`，仅查询 `status = 'BUILDING' AND is_active = false AND is_deleted = false` 且不存在持有未过期租约 `RUNNING` 任务的 `EMBEDDING`/`GRAPH` 构建记录。
+   - `failIndexBuild(...)` 收紧为 `WHERE uuid = ? AND is_active = false AND status = 'BUILDING'` 并返回 `boolean`，保证多 worker 并发清理幂等且绝不触碰已激活或已完成构建。
+   - `PersistentIndexTaskDispatcher` 新增 `cleanupOrphanedBuildingArtifacts(int limit)`：`EMBEDDING` 仅删除对应 `buildUuid` 的向量；`GRAPH` 仅在图存储未禁用且拿到跨进程 `GraphWriteLockCoordinator` 锁后按版本清理。已接入 `PersistentIndexTaskConsumer.poll()` 与 `IndexingRecoveryJob`（均受 `reconcile-enabled` 门控）。
+2. **优雅停机顺序（`SmartLifecycle`）**
+   - `PersistentIndexTaskConsumer` 实现 `SmartLifecycle`（`phase = Integer.MAX_VALUE - 100`），确保停机时先停止领取新任务，并按 `zhimesh.indexing.persistent.shutdown-drain-timeout-ms`（默认 `15000ms`）限时等待在途任务结束，再释放执行器、续租调度器与数据库连接池。
+3. **独立资源预算与 Compose 迁移默认配置**
+   - `server/zhimesh-bootstrap/src/main/resources/application.yml` 显式配置 API 连接池 `zhimesh-api-hikari`（默认 `max=10, min-idle=2`）。
+   - `server/zhimesh-indexing-worker/src/main/resources/application.yml` 保持安全保守默认值（单独启动 jar 时仍默认仅 `FULLTEXT`），新增 `shutdown-drain-timeout-ms`。
+   - `docker/docker-compose.yml` 切换至 S4-02 目标拓扑：`api`（`ZHIMESH_API_CLAIM_TYPES=""`、`recovery/reconcile/legacy-recovery/route-profile-scheduler=false`、`ZHIMESH_API_DB_POOL_MAX=10`）；`indexing-worker`（`ZHIMESH_WORKER_CLAIM_TYPES=FULLTEXT,EMBEDDING,GRAPH`、`recovery/reconcile/route-profile-scheduler=true`、`legacy-recovery=false`、`ZHIMESH_WORKER_DB_POOL_MAX=6`、`ZHIMESH_WORKER_GRAPH_DATABASE=apache-age` 可覆盖为 `none`）。
+   - **连接池预算**：`API (10) + Worker-1 (6) + Worker-2 (6) = 22`（启用 AGE 图连接池时每 worker 最多额外 `2` 连接，峰值 `26`），远低于 PostgreSQL 默认 `max_connections=100`。
+4. **文档与模型配置核对**
+   - 向量与图构建均通过 `CanonicalChunkIndexService` 从 PostgreSQL `adi_knowledge_base_item.remark` 与版本化切片集合读取，不依赖 API 本地文件系统；上传接口仍同步返回 `parsed` 与 `itemUuid`（`WorkerMigrationAndCleanupIntegrationTest` 显式断言）。
+   - `computeConfigVersion` 按类型纳入嵌入模型名或图抽取 `ingestModelId` + `queryLlmTemperature` + 切片参数；运行期通过 `CacheRefresh` 同步模型/平台配置，变更后新任务使用新配置。
+   - 渐进切换顺序：`FULLTEXT` → `FULLTEXT,EMBEDDING` → `FULLTEXT,EMBEDDING,GRAPH` → `recovery/reconcile/route-profile-scheduler=true`。
+5. **异步解析单独评估（暂不迁移）**
+   - 当前批量上传接口同步返回每个文件的 `parsed` 和 `itemUuid`。若未来将文档解析迁至异步 worker，需先明确：旧客户端契约兼容（版本化接口或轮询字段）、解析失败状态展示与重传机制、以及临时上传文件在 OSS/本地的保留与清理周期。
+
+### 验证命令与结果
+
+1. 打包独立 Worker Fat Jar：`mvn -B -ntp -f server/pom.xml -pl zhimesh-indexing-worker -am package -DskipTests` → **`BUILD SUCCESS`**
+2. Compose 语法校验：`ZHIMESH_DB_HOST=127.0.0.1 ZHIMESH_DB_USERNAME=zhimesh ZHIMESH_DB_PASSWORD=dummy ZHIMESH_REDIS_PASSWORD=dummy ZHIMESH_ENCRYPT_AES_KEY=1234567890123456 docker compose -f docker/docker-compose.yml config --quiet` → 退出码 **0**
+3. 全量回归测试：`mvn -B -ntp -f server/pom.xml test` → **`BUILD SUCCESS`（1038 / 1038 通过，失败/错误/跳过均为 0）**
+   - `zhimesh-common`：990（`PersistentIndexTaskConsumerClaimTypesTest` 新增孤立清理门控与 `SmartLifecycle` 停机顺序测试）
+   - `zhimesh-chat`：3
+   - `zhimesh-admin`：0
+   - `zhimesh-indexing-worker`：2
+   - `zhimesh-bootstrap`：43（新增 `WorkerMigrationAndCleanupIntegrationTest` 2 项：验证孤立 `BUILDING` 清理仅删失租约未激活版本且幂等、不影响 `ACTIVE` 与活租约 `BUILDING`；验证 `FULLTEXT` → `EMBEDDING` 分阶段领取与批次收尾、`config_version` 随模型参数变化、同步上传继续返回 `parsed` 与 `itemUuid`）
+
+### 未执行/待验证项
+
+- 真实 Apache AGE / Neo4j 图存储上的 `GRAPH` 孤立产物清理与跨进程锁联调待补测。
+- 停机全量压测、双 worker 强杀接管、对比 S0 性能基线与逐类型回退演练归入 **S4-03**。
+
+### 回退方式
+
+按索引类型逐项从 `ZHIMESH_WORKER_CLAIM_TYPES` 移除并加回 `ZHIMESH_API_CLAIM_TYPES`（如先移回 `GRAPH`，再移回 `EMBEDDING`，最后移回 `FULLTEXT`），后台收尾同理通过 `ZHIMESH_WORKER_RECOVERY_ENABLED`/`RECONCILE_ENABLED`/`ROUTE_PROFILE_SCHEDULER_ENABLED` 与 API 对应变量对调。

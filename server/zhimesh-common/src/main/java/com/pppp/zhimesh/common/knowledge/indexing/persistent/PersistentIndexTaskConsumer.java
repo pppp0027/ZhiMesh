@@ -6,6 +6,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,10 +27,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * PostgreSQL as the sole source of truth across restarts. Claimable task
  * types can be partitioned across API and standalone worker processes via
  * {@code zhimesh.indexing.persistent.claim-types}.
+ *
+ * <p>Implements {@link SmartLifecycle} with a high phase so shutdown stops
+ * claiming new tasks and waits briefly for any in-flight task to finish before
+ * executors, lease renewers, or the datasource close.
  */
 @Slf4j
 @Component
-public class PersistentIndexTaskConsumer {
+public class PersistentIndexTaskConsumer implements SmartLifecycle {
 
     private final PersistentIndexTaskDispatcher dispatcher;
     private final AsyncTaskExecutor indexingExecutor;
@@ -37,6 +42,7 @@ public class PersistentIndexTaskConsumer {
     private final String workerId;
     private final AtomicBoolean draining = new AtomicBoolean(false);
     private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     public PersistentIndexTaskConsumer(
             PersistentIndexTaskDispatcher dispatcher,
@@ -60,11 +66,53 @@ public class PersistentIndexTaskConsumer {
                 properties.getIndexing().getPersistent().isReconcileEnabled());
     }
 
+    @Override
+    public void start() {
+        shuttingDown.set(false);
+        running.set(true);
+    }
+
+    @Override
+    public void stop() {
+        beginShutdown();
+        awaitInFlightDrain();
+        running.set(false);
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    @Override
+    public int getPhase() {
+        // Stop claiming BEFORE executors, schedulers, and DataSource begin shutting down.
+        return Integer.MAX_VALUE - 100;
+    }
+
     /** Stops claiming new tasks immediately while letting any in-flight task drain cleanly. */
     @PreDestroy
     public void beginShutdown() {
-        shuttingDown.set(true);
-        log.info("Stopping new persistent indexing task claims for shutdown, workerId:{}", workerId);
+        if (shuttingDown.compareAndSet(false, true)) {
+            log.info("Stopping new persistent indexing task claims for shutdown, workerId:{}", workerId);
+        }
+    }
+
+    private void awaitInFlightDrain() {
+        long timeoutMs = Math.max(0L, properties.getIndexing().getPersistent().getShutdownDrainTimeoutMs());
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (draining.get() && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(50L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (draining.get()) {
+            log.warn("Shutdown drain window ({}ms) elapsed while task still running; peer will recover expired lease, workerId:{}",
+                    timeoutMs, workerId);
+        }
     }
 
     public String workerId() {
@@ -126,6 +174,11 @@ public class PersistentIndexTaskConsumer {
                 dispatcher.reconcileOpenBatches();
             } catch (RuntimeException exception) {
                 log.warn("Open batch reconciliation failed on poll tick, workerId:{}", workerId, exception);
+            }
+            try {
+                dispatcher.cleanupOrphanedBuildingArtifacts(50);
+            } catch (RuntimeException exception) {
+                log.warn("Orphaned artifact cleanup failed on poll tick, workerId:{}", workerId, exception);
             }
         }
         drainAvailable();
