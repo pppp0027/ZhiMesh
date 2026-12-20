@@ -66,6 +66,11 @@ public class PersistentIndexTaskConsumer {
         if (!isConsumerEnabled()) {
             return;
         }
+        try {
+            dispatcher.recoverExpiredLeases();
+        } catch (RuntimeException exception) {
+            log.warn("Expired lease scan failed on poll tick, workerId:{}", workerId, exception);
+        }
         drainAvailable();
     }
 

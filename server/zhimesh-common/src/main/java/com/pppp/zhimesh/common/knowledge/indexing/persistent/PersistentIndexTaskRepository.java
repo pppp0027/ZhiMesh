@@ -199,7 +199,7 @@ public class PersistentIndexTaskRepository {
             return Optional.empty();
         }
         String[] typeNames = types.stream().map(Enum::name).toArray(String[]::new);
-        long safeLease = Math.max(5L, leaseSeconds);
+        long safeLease = Math.max(1L, leaseSeconds);
         List<PersistentIndexTask> claimed = jdbcTemplate.query(con -> {
             var ps = con.prepareStatement("""
                     WITH candidate AS (
@@ -242,7 +242,8 @@ public class PersistentIndexTaskRepository {
                   AND status = 'RUNNING'
                   AND worker_id = ?
                   AND claim_epoch = ?
-                """, (double) Math.max(5L, leaseSeconds), taskUuid, workerId, claimEpoch);
+                  AND lease_expires_at > CURRENT_TIMESTAMP
+                """, (double) Math.max(1L, leaseSeconds), taskUuid, workerId, claimEpoch);
         return updated == 1;
     }
 
@@ -260,6 +261,7 @@ public class PersistentIndexTaskRepository {
                   AND status = 'RUNNING'
                   AND worker_id = ?
                   AND claim_epoch = ?
+                  AND lease_expires_at > CURRENT_TIMESTAMP
                 """, StringUtils.defaultString(artifactBuildUuid), taskUuid, workerId, claimEpoch);
         return updated == 1;
     }
@@ -278,7 +280,8 @@ public class PersistentIndexTaskRepository {
                   AND status = 'RUNNING'
                   AND worker_id = ?
                   AND claim_epoch = ?
-                """, (double) Math.max(1L, delaySeconds), errorType, errorMessage,
+                  AND lease_expires_at > CURRENT_TIMESTAMP
+                """, (double) Math.max(0L, delaySeconds), errorType, errorMessage,
                 taskUuid, workerId, claimEpoch);
         return updated == 1;
     }
@@ -297,6 +300,7 @@ public class PersistentIndexTaskRepository {
                   AND status = 'RUNNING'
                   AND worker_id = ?
                   AND claim_epoch = ?
+                  AND lease_expires_at > CURRENT_TIMESTAMP
                 """, errorType, errorMessage, taskUuid, workerId, claimEpoch);
         return updated == 1;
     }
@@ -314,8 +318,92 @@ public class PersistentIndexTaskRepository {
                   AND status = 'RUNNING'
                   AND worker_id = ?
                   AND claim_epoch = ?
+                  AND lease_expires_at > CURRENT_TIMESTAMP
                 """, reason, taskUuid, workerId, claimEpoch);
         return updated == 1;
+    }
+
+    /**
+     * Recovers RUNNING tasks whose PostgreSQL lease deadline has expired.
+     * Tasks with remaining attempt budget move to {@code RETRY_WAIT} with backoff;
+     * tasks that exhausted their budget move to terminal {@code FAILED}.
+     */
+    public List<PersistentIndexTask> recoverExpiredLeases(long baseRetryDelaySeconds, int batchLimit) {
+        long safeDelay = Math.max(0L, baseRetryDelaySeconds);
+        int safeLimit = Math.max(1, batchLimit);
+        return jdbcTemplate.query("""
+                WITH expired AS (
+                    SELECT id
+                    FROM adi_knowledge_base_index_task
+                    WHERE status = 'RUNNING'
+                      AND lease_expires_at IS NOT NULL
+                      AND lease_expires_at <= CURRENT_TIMESTAMP
+                    ORDER BY lease_expires_at ASC, id ASC
+                    FOR UPDATE SKIP LOCKED
+                    LIMIT ?
+                )
+                UPDATE adi_knowledge_base_index_task t
+                SET status = CASE WHEN t.attempt < t.max_attempts THEN 'RETRY_WAIT' ELSE 'FAILED' END,
+                    available_at = CASE
+                        WHEN t.attempt < t.max_attempts THEN
+                            CURRENT_TIMESTAMP + make_interval(secs => ? * power(2, LEAST(6, GREATEST(0, t.attempt - 1))))
+                        ELSE t.available_at
+                    END,
+                    lease_expires_at = NULL,
+                    completed_at = CASE WHEN t.attempt >= t.max_attempts THEN CURRENT_TIMESTAMP ELSE t.completed_at END,
+                    error_type = 'LEASE_EXPIRED',
+                    error_message = CASE
+                        WHEN t.attempt < t.max_attempts THEN 'Worker lease expired before completion; scheduled for retry'
+                        ELSE 'Worker lease expired and max attempts exhausted'
+                    END,
+                    update_time = CURRENT_TIMESTAMP
+                FROM expired
+                WHERE t.id = expired.id
+                RETURNING t.*
+                """, TASK_MAPPER, safeLimit, (double) safeDelay);
+    }
+
+    /**
+     * Cancels all non-terminal tasks for a deleted or content-edited item,
+     * preventing any in-flight worker from publishing stale artifacts.
+     */
+    public List<PersistentIndexTask> cancelActiveTasksForItem(String kbItemUuid, String reason) {
+        if (StringUtils.isBlank(kbItemUuid)) {
+            return List.of();
+        }
+        return jdbcTemplate.query("""
+                UPDATE adi_knowledge_base_index_task
+                SET status = 'CANCELLED',
+                    lease_expires_at = NULL,
+                    error_type = 'CANCELLED',
+                    error_message = ?,
+                    completed_at = CURRENT_TIMESTAMP,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE kb_item_uuid = ?
+                  AND status IN ('PENDING', 'RUNNING', 'RETRY_WAIT')
+                RETURNING *
+                """, TASK_MAPPER, StringUtils.defaultString(reason), kbItemUuid);
+    }
+
+    /**
+     * Cancels all non-terminal tasks belonging to a deleted knowledge base.
+     */
+    public List<PersistentIndexTask> cancelActiveTasksForKnowledgeBase(String kbUuid, String reason) {
+        if (StringUtils.isBlank(kbUuid)) {
+            return List.of();
+        }
+        return jdbcTemplate.query("""
+                UPDATE adi_knowledge_base_index_task
+                SET status = 'CANCELLED',
+                    lease_expires_at = NULL,
+                    error_type = 'CANCELLED',
+                    error_message = ?,
+                    completed_at = CURRENT_TIMESTAMP,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE kb_uuid = ?
+                  AND status IN ('PENDING', 'RUNNING', 'RETRY_WAIT')
+                RETURNING *
+                """, TASK_MAPPER, StringUtils.defaultString(reason), kbUuid);
     }
 
     public boolean hasActiveTasksForOwner(long ownerId) {

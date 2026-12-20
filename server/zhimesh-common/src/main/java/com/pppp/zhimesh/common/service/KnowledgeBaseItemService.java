@@ -17,6 +17,7 @@ import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.rag.EmbeddingRagContext;
@@ -121,6 +122,10 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
     @Resource
     private KnowledgeBaseAccessService knowledgeBaseAccessService;
 
+    @Lazy
+    @Resource
+    private PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
+
     @Transactional
     public KnowledgeBaseItem saveOrUpdate(KbItemEditReq itemEditReq) {
         KnowledgeBaseItem previous = null;
@@ -172,6 +177,10 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
             }
             baseMapper.updateById(item);
             if (contentChanged) {
+                if (persistentIndexTaskDispatcher != null) {
+                    persistentIndexTaskDispatcher.cancelActiveTasksForItem(
+                            previous.getUuid(), "Item content updated");
+                }
                 // The old lexical index must stop serving immediately after source content changes.
                 // The next indexing job will publish a new canonical snapshot and FULLTEXT build.
                 bm25IndexService.deleteByItemUuid(previous.getUuid());
@@ -702,6 +711,9 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         // Remove derived FULLTEXT rows before their canonical chunks, then remove
         // the item itself. This keeps all PostgreSQL-backed retrieval state scoped
         // to the same transaction.
+        if (persistentIndexTaskDispatcher != null) {
+            persistentIndexTaskDispatcher.cancelActiveTasksForItem(uuid, "Item deleted");
+        }
         bm25IndexService.deleteByItemUuid(uuid);
         canonicalChunkIndexService.deleteByItemUuid(uuid);
         boolean success = baseMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<KnowledgeBaseItem>()

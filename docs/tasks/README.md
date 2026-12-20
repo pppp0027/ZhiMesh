@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3-01（持久化 BM25 任务表与单文档全文接入）已在 `feat/s3-indexing-jobs` 完成（`mvn -B -ntp test` 1023 项全绿）**。S0-01 至 S0-08 见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 见 [S2 单体内划界](S2-module-boundaries.md)；S3-01 持久化索引任务、迁移 `049` 与验证记录见 [S3 持久化索引任务](S3-indexing-jobs.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S3-02（领取、续租与故障恢复）**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
+当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3-01 与 S3-02（持久化 BM25 任务、租约续租/过期接管、双执行者演练与去除启动全局误判）已在 `feat/s3-indexing-jobs` 完成（`mvn -B -ntp test` 1023 项全绿）**。S0-01 至 S0-08 见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 见 [S2 单体内划界](S2-module-boundaries.md)；S3-01 与 S3-02 演练证据及验证记录见 [S3 持久化索引任务](S3-indexing-jobs.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S3-03（依次迁移向量、图和批次）**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
 
 ## 交付顺序
 

@@ -21,6 +21,7 @@ import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +33,17 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
@@ -63,6 +71,7 @@ public class PersistentIndexTaskDispatcher {
     private final StringRedisTemplate stringRedisTemplate;
     private final TransactionTemplate transactionTemplate;
     private final ZhiMeshProperties properties;
+    private final ScheduledExecutorService lockRenewScheduler;
     private final CopyOnWriteArrayList<Runnable> commitListeners = new CopyOnWriteArrayList<>();
 
     public PersistentIndexTaskDispatcher(
@@ -74,7 +83,8 @@ public class PersistentIndexTaskDispatcher {
             KnowledgeRouteProfileCoordinator routeProfileCoordinator,
             StringRedisTemplate stringRedisTemplate,
             TransactionTemplate transactionTemplate,
-            ZhiMeshProperties properties) {
+            ZhiMeshProperties properties,
+            @Qualifier("lockRenewScheduler") ScheduledExecutorService lockRenewScheduler) {
         this.repository = repository;
         this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.knowledgeBaseItemMapper = knowledgeBaseItemMapper;
@@ -84,6 +94,7 @@ public class PersistentIndexTaskDispatcher {
         this.stringRedisTemplate = stringRedisTemplate;
         this.transactionTemplate = transactionTemplate;
         this.properties = properties;
+        this.lockRenewScheduler = lockRenewScheduler;
     }
 
     public void registerCommitListener(Runnable listener) {
@@ -183,14 +194,11 @@ public class PersistentIndexTaskDispatcher {
     }
 
     /**
-     * Claims at most one due FULLTEXT task in a short transaction, then runs
-     * canonical chunking + BM25 indexing outside the claim transaction and
-     * publishes results under {@code (uuid, worker_id, claim_epoch)} fencing.
-     *
-     * @return {@code true} if a task was claimed and processed.
+     * Claims at most one due FULLTEXT task in a short transaction without
+     * executing it yet.
      */
-    public boolean claimAndExecuteNextFulltextTask(String workerId) {
-        long leaseSeconds = Math.max(5L, properties.getIndexing().getPersistent().getLeaseSeconds());
+    public Optional<PersistentIndexTask> claimNextFulltextTask(String workerId) {
+        long leaseSeconds = Math.max(1L, properties.getIndexing().getPersistent().getLeaseSeconds());
         Optional<PersistentIndexTask> claimed = transactionTemplate.execute(status -> {
             Optional<PersistentIndexTask> taskOpt = repository.claimNextDueTask(
                     workerId, leaseSeconds, Set.of(IndexTaskType.FULLTEXT));
@@ -206,15 +214,33 @@ public class PersistentIndexTaskDispatcher {
             });
             return taskOpt;
         });
-        if (claimed == null || claimed.isEmpty()) {
+        return claimed == null ? Optional.empty() : claimed;
+    }
+
+    /**
+     * Claims at most one due FULLTEXT task in a short transaction, then runs
+     * canonical chunking + BM25 indexing outside the claim transaction with
+     * periodic lease renewal, publishing under {@code (uuid, worker_id, claim_epoch, lease)} fencing.
+     *
+     * @return {@code true} if a task was claimed and processed.
+     */
+    public boolean claimAndExecuteNextFulltextTask(String workerId) {
+        Optional<PersistentIndexTask> claimed = claimNextFulltextTask(workerId);
+        if (claimed.isEmpty()) {
             return false;
         }
         executeClaimedFulltextTask(claimed.get());
         return true;
     }
 
-    void executeClaimedFulltextTask(PersistentIndexTask task) {
+    /**
+     * Executes a previously claimed FULLTEXT task while actively renewing its
+     * PostgreSQL lease. Rejects any late publish if the lease expired or another
+     * worker took over a newer claim epoch.
+     */
+    public void executeClaimedFulltextTask(PersistentIndexTask task) {
         String effectiveTrace = StringUtils.isNotBlank(task.traceId()) ? task.traceId() : TraceContext.current();
+        LeaseHeartbeat heartbeat = startLeaseHeartbeat(task);
         try (TraceContext ignored = TraceContext.open(effectiveTrace)) {
             KnowledgeBase kb = knowledgeBaseMapper.selectOne(new LambdaQueryWrapper<KnowledgeBase>()
                     .eq(KnowledgeBase::getUuid, task.kbUuid()));
@@ -236,6 +262,10 @@ public class PersistentIndexTaskDispatcher {
             if (reloaded == null || !task.targetVersion().equals(computeTargetVersion(reloaded.getRemark()))) {
                 cancelTaskAndReconcile(task, "Item content changed during canonical chunking");
                 return;
+            }
+
+            if (heartbeat.leaseLost()) {
+                throw new StaleClaimEpochException(task.uuid(), task.claimEpoch());
             }
 
             PublishOutcome outcome = transactionTemplate.execute(status -> {
@@ -272,7 +302,132 @@ public class PersistentIndexTaskDispatcher {
                     task.uuid(), task.claimEpoch());
         } catch (Exception exception) {
             handleExecutionFailure(task, exception);
+        } finally {
+            heartbeat.stop();
         }
+    }
+
+    /**
+     * Scans RUNNING tasks whose database lease has expired: transitions tasks
+     * with remaining budget to {@code RETRY_WAIT} and marks exhausted tasks as
+     * terminal {@code FAILED} (updating item status and reconciling batch completion).
+     */
+    public int recoverExpiredLeases() {
+        long retryDelay = Math.max(0L, properties.getIndexing().getPersistent().getLeaseExpiredRetryDelaySeconds());
+        List<TerminalSideEffect> sideEffects = new ArrayList<>();
+        Integer recoveredCount = transactionTemplate.execute(status -> {
+            List<PersistentIndexTask> recovered = repository.recoverExpiredLeases(retryDelay, 50);
+            if (recovered.isEmpty()) {
+                return 0;
+            }
+            Set<String> terminalBatches = new LinkedHashSet<>();
+            for (PersistentIndexTask task : recovered) {
+                if (task.status() == IndexTaskStatus.FAILED) {
+                    markItemFailedForExpiredTask(task);
+                    terminalBatches.add(task.batchUuid());
+                    log.warn("Expired lease exhausted retry budget, taskUuid:{}, workerId:{}, epoch:{}, attempt:{}/{}",
+                            task.uuid(), task.workerId(), task.claimEpoch(), task.attempt(), task.maxAttempts());
+                } else {
+                    log.warn("Recovered expired lease for retry, taskUuid:{}, previousWorker:{}, epoch:{}, attempt:{}/{}",
+                            task.uuid(), task.workerId(), task.claimEpoch(), task.attempt(), task.maxAttempts());
+                }
+            }
+            for (String batchUuid : terminalBatches) {
+                repository.reconcileBatchCompletion(batchUuid).ifPresent(sig ->
+                        sideEffects.add(new TerminalSideEffect(sig.kbUuid(), sig)));
+            }
+            for (PersistentIndexTask task : recovered) {
+                if (task.status() == IndexTaskStatus.FAILED) {
+                    sideEffects.add(new TerminalSideEffect(task.kbUuid(), null));
+                }
+            }
+            return recovered.size();
+        });
+        for (TerminalSideEffect effect : sideEffects) {
+            postTerminalSideEffects(effect.kbUuid(), effect.signal());
+        }
+        return recoveredCount == null ? 0 : recoveredCount;
+    }
+
+    /**
+     * Cancels all non-terminal persistent tasks for an item (e.g. on content edit
+     * or document deletion) and reconciles any affected batches.
+     */
+    public int cancelActiveTasksForItem(String kbItemUuid, String reason) {
+        List<TerminalSideEffect> sideEffects = new ArrayList<>();
+        Integer cancelledCount = transactionTemplate.execute(status -> {
+            List<PersistentIndexTask> cancelled = repository.cancelActiveTasksForItem(
+                    kbItemUuid, sanitizeErrorMessage(reason));
+            Set<String> batches = new LinkedHashSet<>();
+            for (PersistentIndexTask task : cancelled) {
+                batches.add(task.batchUuid());
+            }
+            for (String batchUuid : batches) {
+                repository.reconcileBatchCompletion(batchUuid).ifPresent(sig ->
+                        sideEffects.add(new TerminalSideEffect(sig.kbUuid(), sig)));
+            }
+            return cancelled.size();
+        });
+        for (TerminalSideEffect effect : sideEffects) {
+            postTerminalSideEffects(effect.kbUuid(), effect.signal());
+        }
+        return cancelledCount == null ? 0 : cancelledCount;
+    }
+
+    /**
+     * Cancels all non-terminal persistent tasks for a deleted knowledge base.
+     */
+    public int cancelActiveTasksForKnowledgeBase(String kbUuid, String reason) {
+        Integer cancelledCount = transactionTemplate.execute(status -> {
+            List<PersistentIndexTask> cancelled = repository.cancelActiveTasksForKnowledgeBase(
+                    kbUuid, sanitizeErrorMessage(reason));
+            Set<String> batches = new LinkedHashSet<>();
+            for (PersistentIndexTask task : cancelled) {
+                batches.add(task.batchUuid());
+            }
+            for (String batchUuid : batches) {
+                repository.reconcileBatchCompletion(batchUuid);
+            }
+            return cancelled.size();
+        });
+        return cancelledCount == null ? 0 : cancelledCount;
+    }
+
+    private void markItemFailedForExpiredTask(PersistentIndexTask task) {
+        if (task.indexType() == IndexTaskType.FULLTEXT) {
+            LocalDateTime now = LocalDateTime.now();
+            knowledgeBaseItemMapper.update(null, new LambdaUpdateWrapper<KnowledgeBaseItem>()
+                    .eq(KnowledgeBaseItem::getUuid, task.kbItemUuid())
+                    .set(KnowledgeBaseItem::getFulltextStatus, FulltextStatusEnum.FAIL)
+                    .set(KnowledgeBaseItem::getFulltextStatusChangeTime, now)
+                    .set(KnowledgeBaseItem::getFulltextCompletedAt, now)
+                    .set(KnowledgeBaseItem::getFulltextChunkSetUuid, ""));
+        }
+    }
+
+    private LeaseHeartbeat startLeaseHeartbeat(PersistentIndexTask task) {
+        if (lockRenewScheduler == null) {
+            return LeaseHeartbeat.NOOP;
+        }
+        long leaseSeconds = Math.max(1L, properties.getIndexing().getPersistent().getLeaseSeconds());
+        long configuredIntervalMs = properties.getIndexing().getPersistent().getLeaseRenewIntervalMs();
+        long intervalMs = Math.max(100L, Math.min(configuredIntervalMs, Math.max(200L, leaseSeconds * 1000L / 3L)));
+        AtomicBoolean lost = new AtomicBoolean(false);
+        ScheduledFuture<?> future = lockRenewScheduler.scheduleAtFixedRate(() -> {
+            try {
+                boolean renewed = repository.renewLease(
+                        task.uuid(), task.workerId(), task.claimEpoch(), leaseSeconds);
+                if (!renewed) {
+                    lost.set(true);
+                    log.warn("Lost lease during heartbeat renewal, taskUuid:{}, workerId:{}, epoch:{}",
+                            task.uuid(), task.workerId(), task.claimEpoch());
+                }
+            } catch (RuntimeException exception) {
+                log.warn("Lease heartbeat renewal threw exception, taskUuid:{}, epoch:{}",
+                        task.uuid(), task.claimEpoch(), exception);
+            }
+        }, intervalMs, intervalMs, TimeUnit.MILLISECONDS);
+        return new LeaseHeartbeat(future, lost);
     }
 
     private void handleExecutionFailure(PersistentIndexTask task, Exception exception) {
@@ -423,6 +578,31 @@ public class PersistentIndexTaskDispatcher {
 
     private record PublishOutcome(Bm25IndexBuildResult buildResult,
                                   PersistentIndexTaskRepository.RouteProfileSignal signal) {
+    }
+
+    private record TerminalSideEffect(String kbUuid,
+                                      PersistentIndexTaskRepository.RouteProfileSignal signal) {
+    }
+
+    private static final class LeaseHeartbeat {
+        private static final LeaseHeartbeat NOOP = new LeaseHeartbeat(null, new AtomicBoolean(false));
+        private final ScheduledFuture<?> future;
+        private final AtomicBoolean lost;
+
+        LeaseHeartbeat(ScheduledFuture<?> future, AtomicBoolean lost) {
+            this.future = future;
+            this.lost = lost;
+        }
+
+        boolean leaseLost() {
+            return lost.get();
+        }
+
+        void stop() {
+            if (future != null) {
+                future.cancel(false);
+            }
+        }
     }
 
     static final class StaleClaimEpochException extends RuntimeException {

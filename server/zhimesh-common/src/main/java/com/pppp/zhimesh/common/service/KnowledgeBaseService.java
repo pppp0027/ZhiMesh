@@ -32,6 +32,7 @@ import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.LocalIndexingTaskPort;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
@@ -133,6 +134,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     @Lazy
     @Resource
     private IndexingTaskPort indexingTaskPort;
+
+    @Lazy
+    @Resource
+    private PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
 
     @Resource
     private AsyncTaskExecutor chatExecutor;
@@ -796,6 +801,14 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         boolean deleted = baseMapper.delete(new LambdaQueryWrapper<KnowledgeBase>()
                 .eq(KnowledgeBase::getUuid, uuid)) > 0;
         if (deleted) {
+            if (persistentIndexTaskDispatcher != null) {
+                try {
+                    persistentIndexTaskDispatcher.cancelActiveTasksForKnowledgeBase(uuid, "Knowledge base deleted");
+                } catch (Exception exception) {
+                    log.error("Unable to cancel persistent indexing tasks of deleted knowledge base, kbUuid:{}",
+                            uuid, exception);
+                }
+            }
             routeProfileCoordinator.knowledgeBaseDeleted(uuid,
                     knowledgeBase.getRouteProfileActiveGeneration() == null
                             ? 0L : knowledgeBase.getRouteProfileActiveGeneration());

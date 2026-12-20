@@ -22,8 +22,8 @@
 | 执行中 | 永久错误或耗尽预算 | 失败，保留原因 |
 | 任一未终结状态 | 文档删除、目标版本过期或取消 | 已取消，阻止迟到发布 |
 
-- [ ] A 正在续租时启动 B，B 保留 A 的状态。暂停 A 至租约失效，B 接管并完成，再恢复 A，验证 A 的迟到写入被拒绝。
-- [ ] 替换 `IndexingRecoveryJob` 启动时按全局时间将 DOING 改为 FAIL 的逻辑。旧版无租约任务先停止旧提交、排空并核对遗留状态，再显式补录或重排。滚动启动时验证旧恢复器已退出。S0 已在 `CacheIntegrationTest` 复现该误判（A 写入 `graphical_status=2`，B 启动后改为 `4`）；修复时同步调整该测试的预期。
+- [x] A 正在续租时启动 B，B 保留 A 的状态。暂停 A 至租约失效，B 接管并完成，再恢复 A，验证 A 的迟到写入被拒绝。
+- [x] 替换 `IndexingRecoveryJob` 启动时按全局时间将 DOING 改为 FAIL 的逻辑。旧版无租约任务先停止旧提交、排空并核对遗留状态，再显式补录或重排。滚动启动时验证旧恢复器已退出。S0 已在 `CacheIntegrationTest` 复现该误判（A 写入 `graphical_status=2`，B 启动后改为 `4`）；修复时同步调整该测试的预期。
 
 ## S3-03 依次迁移向量、图和批次
 
@@ -59,3 +59,28 @@
 - **遗留问题与下一步**：
   - 下一步进入 **S3-02（领取、续租与双执行者故障恢复，替换 `IndexingRecoveryJob` 全局超时误判并更新 `CacheIntegrationTest`）**，随后进入 **S3-03（依次迁移向量、图和批次）**。
 - **回退方式**：将 `zhimesh.indexing.persistent.bm25-single-doc-enabled=false` 即可将新提交切回旧调度（保留消费者排空在途持久化任务），或按提交逆序 `git revert`；保留新增表与已发布 BM25 构建供核对。
+
+## S3-02 实施与验证记录
+
+- **基线版本**：`ffec462d`（分支 `feat/s3-indexing-jobs`，S3-01 提交）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）
+- **核心改动**：
+  - **代次 + 租约双围栏**：在 `PersistentIndexTaskRepository` 中对 `renewLease`、`markSucceeded`、`markRetryWait`、`markFailed`、`markCancelled` 全部追加数据库时间条件 `AND lease_expires_at > CURRENT_TIMESTAMP` 与 `AND worker_id = ? AND claim_epoch = ?`；新增 `recoverExpiredLeases`（`FOR UPDATE SKIP LOCKED` 扫描 `RUNNING` 且 `lease_expires_at <= CURRENT_TIMESTAMP` 的任务：仍有预算转 `RETRY_WAIT` 并按指数退避延后 `available_at`，耗尽预算转终态 `FAILED` 并置文档 `FAIL`/对账批次）及非终结取消接口 `cancelActiveTasksForItem` / `cancelActiveTasksForKnowledgeBase`。
+  - **执行期自动续租与编辑/删除取消**：在 `PersistentIndexTaskDispatcher` 接入 `lockRenewScheduler` 执行后台租约心跳（`zhimesh.indexing.persistent.lease-renew-interval-ms`），发布前检查租约是否丢失并在事务内受 `claim_epoch + lease` 围栏保护；`PersistentIndexTaskConsumer.poll()` 在领取前先扫描过期租约；在 `KnowledgeBaseItemService.saveOrUpdate`（正文变更）、`KnowledgeBaseItemService.softDelete` 与 `KnowledgeBaseService.softDelete` 中联动取消所有未终结任务以阻止迟到发布。
+  - **替换 `IndexingRecoveryJob` 启动全局误判并修正 `CacheIntegrationTest`**：移除 `IndexingRecoveryJob` 在 `ApplicationReadyEvent` 时调用 `failGraphIndexingStartedBefore(LocalDateTime.now())` 按全局时间盲目将 `DOING` 置 `FAIL` 的逻辑，改为仅回收已过期的持久化租约任务（`recoverExpiredLeasesOnStartup()`）；同步更新 `IndexingRecoveryJobTest` 与两进程集成测试 `CacheIntegrationTest`（进程 A 写入 `graphical_status=2`，进程 B 启动后保留 `status=2`）。
+- **双执行者故障演练脱敏证据（`PersistentLeaseRecoveryIntegrationTest` + `CacheIntegrationTest`）**：
+  - **任务 ID**：`c43b8b70e49a4d92b7613caf890a6efc`
+  - **时间线与领取代次**：
+    1. `2026-12-20T06:52:47.708Z`：`worker-A` 领取任务，`claim_epoch=1`、`attempt=1`；A 续租期间 `worker-B` 扫描过期租约返回 `0`、尝试领取返回空，A 状态保持 `RUNNING`。
+    2. `2026-12-20T06:52:48.744Z`：A 暂停至 DB 租约到期，`worker-B` 回收过期租约，任务 `RUNNING -> RETRY_WAIT`（`error_type=LEASE_EXPIRED`、`claim_epoch=1`）。
+    3. `2026-12-20T06:52:49.118Z`：`worker-B` 接管领取，`claim_epoch=2`、`attempt=2`，发布最终有效 BM25 构建 `e149c0a6f0b04877be25e98a77fdcd27`，任务 `SUCCEEDED`、`fulltext_status=DONE`。
+    4. 恢复暂停的 `worker-A`：A 的迟到续租（`epoch=1`）、迟到成功写入、迟到失败写入与 `executeClaimedFulltextTask` 均被围栏拒绝并回滚（日志 `Discarded stale persistent FULLTEXT task publish, epoch:1`），最终有效构建保持为 B 的 `e149c0a6f0b04877be25e98a77fdcd27`。
+  - **预算耗尽与编辑取消**：`maxAttempts=1` 任务 `edd52ba3c70a42488c5b0584b5ad498a` 租约过期直接转 `FAILED`（`fulltext_status=FAIL`、批次 `FAILED`）；编辑文档正文立即将 `RUNNING` 任务置 `CANCELLED` 并阻断迟到发布。
+  - **双 JVM 滚动启动不误判（`CacheIntegrationTest`）**：进程 A（PID `1541046`，`06:52:50.480Z`）写入 `item=f3d2810949e3462b809e856af11389c1` `status=2`；进程 B（PID `1541721`，`06:52:59.939Z`）启动就绪后仍保持 `status=2`。
+- **验证命令与结果**：
+  1. S3-02 单元测试：`mvn -pl zhimesh-common -Dtest=IndexingRecoveryJobTest,PersistentIndexTaskRoutingTest test` → **9/9 通过**。
+  2. S3-02 双执行者与双 JVM 集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=PersistentLeaseRecoveryIntegrationTest,CacheIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **4/4 通过**（34.33s）。
+  3. 全量回归：`mvn -B -ntp -f server/pom.xml test` → **1023/1023 通过**（0 失败/错误/跳过，1m05s；`zhimesh-common` 984、`zhimesh-chat` 3、`zhimesh-admin` 0、`zhimesh-bootstrap` 36）。
+- **遗留问题与下一步**：
+  - 下一步进入 **S3-03（依次迁移向量、图和批次：版本化外部产物发布与过期清理、跨进程全库图清理互斥、持久化批次与多成员并发回归）**。
+- **回退方式**：按提交逆序 `git revert` 本提交（若需在滚动升级前排空旧无租约任务，先暂停新提交并等待在途旧任务完成后再切换），保留任务表与已发布构建供核对。

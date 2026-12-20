@@ -168,10 +168,14 @@ public class ZhiMeshProperties {
             private long pollIntervalMs = 500L;
             /** Lease duration in seconds calculated on PostgreSQL DB time. */
             private long leaseSeconds = 60L;
+            /** Periodic lease renewal heartbeat interval in milliseconds while executing a task. */
+            private long leaseRenewIntervalMs = 20_000L;
             /** Maximum execution attempts before terminal FAILED. */
             private int maxAttempts = 3;
             /** Base retry backoff in seconds for transient failures. */
             private long retryBaseDelaySeconds = 5L;
+            /** Retry delay in seconds when an expired lease is returned to RETRY_WAIT. */
+            private long leaseExpiredRetryDelaySeconds = 2L;
         }
     }
 
