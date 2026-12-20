@@ -587,11 +587,11 @@ public class CharacterChatHelper {
 
     /**
      * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
-     * with the exact same labeling and separator format as {@link #buildMemoryAndKnowledge(List)}.
+     * without trailing section padding or "None" placeholder (matches {@link LabeledEvidenceFormatter#format}).
      */
-    public static String formatKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
+    public static String formatRawKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
         if (fragments == null || fragments.isEmpty()) {
-            return "None\n";
+            return "";
         }
         StringBuilder rendered = new StringBuilder();
         if (!labelingEnabled) {
@@ -616,8 +616,19 @@ public class CharacterChatHelper {
                         .append(StringUtils.defaultString(fragment.text()));
             }
         }
-        rendered.append("\n\n");
         return rendered.toString();
+    }
+
+    /**
+     * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
+     * with the exact same labeling and separator format as {@link #buildMemoryAndKnowledge(List)}.
+     */
+    public static String formatKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
+        String raw = formatRawKnowledgeFragments(labelingEnabled, fragments);
+        if (raw.isEmpty()) {
+            return "None\n";
+        }
+        return raw + "\n\n";
     }
 
     /**

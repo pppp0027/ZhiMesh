@@ -28,7 +28,16 @@ import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.SseManager;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.util.CharacterChatHelper;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.mapper.TeamMapper;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
@@ -108,6 +117,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     @Lazy
     @Resource
     private KnowledgeBaseService self;
+
+    @Lazy
+    @Resource
+    private KnowledgeRetrievalPort knowledgeRetrievalPort;
 
     @Resource
     private AsyncTaskExecutor chatExecutor;
@@ -1163,56 +1176,33 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                 return completeBlockingWithoutKnowledgeEvidence(qaRecord);
             }
             if (!definiteNoRag) {
-                ResolvedKnowledgeQuery resolvedQuery = resolveKnowledgeQuery(
-                        qaRecord.getQuestion(), memoryId, llmService);
-                RetrievalQueryContext queryContext = resolvedQuery.queryContext();
-                KnowledgeQueryRoutingResult routingResult = routeKnowledgeQuery(
-                        qaRecord.getQuestion(), resolvedQuery, knowledgeBase);
-                if (routingResult.skipRetrieval() && Boolean.TRUE.equals(knowledgeBase.getIsStrict())) {
+                String retrievalQuery = contextualQueryRewriter
+                        .resolve(qaRecord.getQuestion(), memoryId, llmService)
+                        .retrievalQuery();
+                KnowledgeRetrievalResult retrievalResult = retrieveDedicatedKnowledgeForQa(
+                        user, knowledgeBase, qaRecord.getQuestion(), retrievalQuery,
+                        maxResults, maxInputTokens, aiModel);
+                if (retrievalResult == null) {
+                    log.error("KnowledgeBase blockingAsk received null result from KnowledgeRetrievalPort");
+                    throw new IllegalStateException("Knowledge retrieval returned null result");
+                }
+                if (retrievalResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+                    log.warn("KnowledgeBase blockingAsk denied: caller has no read access");
+                    throw new BaseException(A_DATA_NOT_FOUND);
+                }
+                if (retrievalResult.status() == KnowledgeRetrievalStatus.FAILED) {
+                    log.error("KnowledgeBase blockingAsk retrieval failed, code:{}, reason:{}",
+                            retrievalResult.failureCode(), retrievalResult.failureMessage());
+                    throw new IllegalStateException("Knowledge retrieval failed [" + retrievalResult.failureCode() + "]: "
+                            + StringUtils.defaultString(retrievalResult.failureMessage()));
+                }
+                if (retrievalResult.status() == KnowledgeRetrievalStatus.NO_HIT
+                        && Boolean.TRUE.equals(knowledgeBase.getIsStrict())) {
                     return completeBlockingWithoutKnowledgeEvidence(qaRecord);
                 }
-                Set<String> kbScope = Set.of(qaRecord.getKbUuid());
-                Set<RetrievalRoute> effectiveRoutes = routingResult.effectiveRoutes();
-                if (!effectiveRoutes.isEmpty()) {
-                    GraphRoutePreparation graphRoute = prepareGraphRoute(knowledgeBase, effectiveRoutes);
-                    effectiveRoutes = graphRoute.routes();
-                    ChatModel chatModel = graphRoute.chatModel();
-                    RetrieverCreateParam createParam = RetrieverCreateParam.builder()
-                            .retrievalRoutes(effectiveRoutes)
-                            .knowledgeBaseUuids(kbScope)
-                            .chatModel(chatModel)
-                            .queryEmbedding(effectiveRoutes.contains(RetrievalRoute.VECTOR)
-                                    ? queryContext.embedding() : null)
-                            .tokenEstimator(TokenEstimatorFactory.create(knowledgeBase.getIngestTokenEstimator()))
-                            .filter(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_UUID, qaRecord.getKbUuid()))
-                            .maxResults(maxResults)
-                            .minScore(knowledgeBase.getRetrieveMinScore())
-                            .breakIfSearchMissed(knowledgeBase.getIsStrict())
-                            .graphHopDepth(knowledgeBase.getGraphHopDepth() == null ? 1 : knowledgeBase.getGraphHopDepth())
-                            .reranker(createReranker(knowledgeBase))
-                            .rerankTopN(knowledgeBase.getRerankTopN() == null ? 5 : knowledgeBase.getRerankTopN())
-                            .maxInputTokens(maxInputTokens)
-                            .systemMessage(knowledgeBase.getQuerySystemMessage())
-                            .build();
-                    CompositeRag compositeRag = new CompositeRag(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE);
-                    List<RetrieverWrapper> retrieverWrappers = compositeRag.createRetriever(createParam);
-
-                    StringBuilder sb = new StringBuilder();
-                    boolean evidenceLabeling = adiProperties.getRetrieval()
-                            .isEvidenceLabelingEnabled();
-                    for (RetrieverWrapper wrapper : retrieverWrappers) {
-                        List<Content> contents = wrapper.getRetriever().retrieve(
-                                Query.from(resolvedQuery.retrievalQuery()));
-                        wrapper.setResponse(contents);
-                        if (!contents.isEmpty()) {
-                            if (sb.length() > 0) {
-                                sb.append("\n\n");
-                            }
-                            sb.append(LabeledEvidenceFormatter.format(evidenceLabeling, contents));
-                        }
-                    }
-                    knowledgeContext = sb.toString();
-                }
+                boolean evidenceLabeling = adiProperties.getRetrieval().isEvidenceLabelingEnabled();
+                knowledgeContext = CharacterChatHelper.formatRawKnowledgeFragments(
+                        evidenceLabeling, retrievalResult.fragments());
             }
         }
 
@@ -1716,74 +1706,48 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     streamWithoutRetrieval(answerLlmService, sseAskParam, qaRecord, aiModel, user, qaRecordUuid);
                 }
             } else {
-                log.info("Performing RAG request, maxResults:{}", maxResults);
-                ResolvedKnowledgeQuery resolvedQuery = resolveKnowledgeQuery(
-                        qaRecord.getQuestion(), memoryId, answerLlmService);
-                RetrievalQueryContext queryContext = resolvedQuery.queryContext();
-                sseAskParam.getHttpRequestParams().setRetrievalQuery(resolvedQuery.retrievalQuery());
-                Set<String> kbScope = Set.of(qaRecord.getKbUuid());
-                KnowledgeQueryRoutingResult routingResult = routeKnowledgeQuery(
-                        qaRecord.getQuestion(), resolvedQuery, knowledgeBase);
-                Set<RetrievalRoute> effectiveRoutes = routingResult.effectiveRoutes();
-                if (routingResult.skipRetrieval()) {
+                log.info("Performing RAG request via KnowledgeRetrievalPort, maxResults:{}", maxResults);
+                long retrievalStartedAt = System.currentTimeMillis();
+                String retrievalQuery = contextualQueryRewriter
+                        .resolve(qaRecord.getQuestion(), memoryId, answerLlmService)
+                        .retrievalQuery();
+                sseAskParam.getHttpRequestParams().setRetrievalQuery(retrievalQuery);
+
+                KnowledgeRetrievalResult retrievalResult = retrieveDedicatedKnowledgeForQa(
+                        user, knowledgeBase, qaRecord.getQuestion(), retrievalQuery,
+                        maxResults, maxInputTokens, aiModel);
+                int retrievalDurationMs = NumberUtil.saturatedCastToInt(System.currentTimeMillis() - retrievalStartedAt);
+
+                if (retrievalResult == null) {
+                    log.error("KnowledgeBase sseAsk received null result from KnowledgeRetrievalPort");
+                    sseManager.sendErrorAndComplete(user.getId(), sseUuid, "Knowledge retrieval returned null result");
+                } else if (retrievalResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+                    log.warn("KnowledgeBase sseAsk denied: caller has no read access");
+                    sseManager.sendErrorAndComplete(user.getId(), sseUuid, SpringUtil.getMessage(A_DATA_NOT_FOUND.getInfo()));
+                } else if (retrievalResult.status() == KnowledgeRetrievalStatus.FAILED) {
+                    log.error("KnowledgeBase sseAsk retrieval failed, code:{}, reason:{}",
+                            retrievalResult.failureCode(), retrievalResult.failureMessage());
+                    sseManager.sendErrorAndComplete(user.getId(), sseUuid,
+                            StringUtils.defaultIfBlank(retrievalResult.failureMessage(), "Knowledge retrieval failed"));
+                } else if (retrievalResult.status() == KnowledgeRetrievalStatus.NO_HIT) {
                     if (Boolean.TRUE.equals(knowledgeBase.getIsStrict())) {
-                        completeStreamingWithoutKnowledgeEvidence(user, sseAskParam, qaRecord,
-                                NumberUtil.saturatedCastToInt(routingResult.scopeDecision().durationMs()));
+                        completeStreamingWithoutKnowledgeEvidence(user, sseAskParam, qaRecord, retrievalDurationMs);
                     } else {
                         processLockReleaseDeferred = true;
-                        streamWithoutRetrieval(answerLlmService, sseAskParam, qaRecord, aiModel, user, qaRecordUuid);
+                        streamWithRetrievedReferences(answerLlmService, sseAskParam, qaRecord, aiModel,
+                                user, qaRecordUuid, null);
                     }
                 } else {
-                    GraphRoutePreparation graphRoute = prepareGraphRoute(knowledgeBase, effectiveRoutes);
-                    effectiveRoutes = graphRoute.routes();
-                    ChatModel chatModel = graphRoute.chatModel();
-                    RetrieverCreateParam createParam = RetrieverCreateParam.builder()
-                         .retrievalRoutes(effectiveRoutes)
-                         .knowledgeBaseUuids(kbScope)
-                         .chatModel(chatModel)
-                         .queryEmbedding(effectiveRoutes.contains(RetrievalRoute.VECTOR)
-                                 ? queryContext.embedding() : null)
-                         .tokenEstimator(TokenEstimatorFactory.create(knowledgeBase.getIngestTokenEstimator()))
-                         .filter(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_UUID, qaRecord.getKbUuid()))
-                            .maxResults(maxResults)
-                            .minScore(knowledgeBase.getRetrieveMinScore())
-                            .breakIfSearchMissed(knowledgeBase.getIsStrict())
-                            .graphHopDepth(knowledgeBase.getGraphHopDepth() == null ? 1 : knowledgeBase.getGraphHopDepth())
-                            .reranker(createReranker(knowledgeBase))
-                            .rerankTopN(knowledgeBase.getRerankTopN() == null ? 5 : knowledgeBase.getRerankTopN())
-                            .maxInputTokens(maxInputTokens)
-                            .systemMessage(knowledgeBase.getQuerySystemMessage())
-                            .build();
-                    CompositeRag compositeRag = new CompositeRag(KNOWLEDGE_BASE);
-                    List<RetrieverWrapper> retrieverWrappers = compositeRag.createRetriever(createParam);
-                    List<ContentRetriever> retrievers = retrieverWrappers.stream().map(RetrieverWrapper::getRetriever).toList();
-                    long llmStartTime = System.currentTimeMillis();
+                    boolean evidenceLabeling = adiProperties.getRetrieval().isEvidenceLabelingEnabled();
+                    String knowledgeContext = CharacterChatHelper.formatRawKnowledgeFragments(
+                            evidenceLabeling, retrievalResult.fragments());
+                    String enhancedPrompt = PromptUtil.createPrompt(
+                            qaRecord.getQuestion(), "", knowledgeContext, "");
+                    sseAskParam.getHttpRequestParams().setUserMessage(enhancedPrompt);
+                    sseAskParam.getHttpRequestParams().setShortTermMemoryUserMessage(qaRecord.getQuestion());
                     processLockReleaseDeferred = true;
-                    try {
-                        compositeRag.ragChat(retrievers, sseAskParam, (response, promptMeta, answerMeta) -> {
-                            try {
-                            answerMeta.setDuration(NumberUtil.saturatedCastToInt(System.currentTimeMillis() - llmStartTime));
-                            applyKnowledgeEvidenceFlags(answerMeta, retrievers);
-                            updateQaRecord(
-                                    UpdateQaParam.builder()
-                                            .user(user)
-                                            .qaRecord(qaRecord)
-                                            .retrievers(retrievers)
-                                            .sseAskParam(sseAskParam)
-                                            .response(response)
-                                            .duration(answerMeta.getDuration())
-                                            .isTokenFree(aiModel.getIsFree())
-                                             .build());
-                            sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(), promptMeta, answerMeta, null);
-                            } finally {
-                                releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
-                            }
-                            }
-                        );
-                    } catch (RuntimeException exception) {
-                        releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
-                        throw exception;
-                    }
+                    streamWithRetrievedReferences(answerLlmService, sseAskParam, qaRecord, aiModel,
+                            user, qaRecordUuid, retrievalResult.references());
                 }
             }
         } finally {
@@ -1835,12 +1799,58 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         knowledgeBaseQaRecordService.updateById(updateRecord);
     }
 
+    private KnowledgeRetrievalResult retrieveDedicatedKnowledgeForQa(User user,
+                                                                     KnowledgeBase knowledgeBase,
+                                                                     String rawQuestion,
+                                                                     String retrievalQuery,
+                                                                     int maxResults,
+                                                                     int maxInputTokens,
+                                                                     AiModel aiModel) {
+        return knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(KnowledgePrincipal.from(user))
+                .candidateKbUuids(Set.of(knowledgeBase.getUuid()))
+                .allowedSystemKbIds(Set.of())
+                .rawQuery(rawQuestion)
+                .query(retrievalQuery)
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of())
+                        .maxResults(maxResults)
+                        .minScore(knowledgeBase.getRetrieveMinScore() == null
+                                ? ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT
+                                : knowledgeBase.getRetrieveMinScore())
+                        .rerankTopN(knowledgeBase.getRerankTopN() == null ? 5 : knowledgeBase.getRerankTopN())
+                        .rerankEnabled(knowledgeBase.getRerankModelId() != null && knowledgeBase.getRerankModelId() > 0)
+                        .rerankSingleCandidate(false)
+                        .relevanceGateEnabled(false)
+                        .strict(Boolean.TRUE.equals(knowledgeBase.getIsStrict()))
+                        .scopePreflightEnabled(true)
+                        .dedicatedSingleKbScope(true)
+                        .intentRoutingEnabled(true)
+                        .maxInputTokens(maxInputTokens)
+                        .modelPlatform(aiModel == null ? null : aiModel.getPlatform())
+                        .modelName(aiModel == null ? null : aiModel.getName())
+                        .systemMessage(knowledgeBase.getQuerySystemMessage())
+                        .build())
+                .traceId(TraceContext.current())
+                .build());
+    }
+
     private void streamWithoutRetrieval(AbstractLLMService answerLlmService,
                                         SseAskParam sseAskParam,
                                         KnowledgeBaseQa qaRecord,
                                         AiModel aiModel,
                                         User user,
                                         String qaRecordUuid) {
+        streamWithRetrievedReferences(answerLlmService, sseAskParam, qaRecord, aiModel, user, qaRecordUuid, null);
+    }
+
+    private void streamWithRetrievedReferences(AbstractLLMService answerLlmService,
+                                               SseAskParam sseAskParam,
+                                               KnowledgeBaseQa qaRecord,
+                                               AiModel aiModel,
+                                               User user,
+                                               String qaRecordUuid,
+                                               KnowledgeTypedReferences knowledgeRefs) {
         ChatModelRequest chatRequest = sseAskParam.getHttpRequestParams();
         String memoryId = chatRequest.getMemoryId();
         ShortTermMemoryTurnCoordinator.TurnLease turnLease;
@@ -1866,10 +1876,15 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                                     .build());
                     answerMeta.setDuration(NumberUtil.saturatedCastToInt(
                             System.currentTimeMillis() - llmStartTime));
+                    if (knowledgeRefs != null) {
+                        answerMeta.setIsRefEmbedding(knowledgeRefs.hasVectorRefs());
+                        answerMeta.setIsRefGraph(knowledgeRefs.hasGraphRefs());
+                    }
                     updateQaRecord(UpdateQaParam.builder()
                             .user(user)
                             .qaRecord(qaRecord)
                             .retrievers(null)
+                            .knowledgeRefs(knowledgeRefs)
                             .sseAskParam(sseAskParam)
                             .response(response.getContent())
                             .duration(answerMeta.getDuration())
@@ -1878,6 +1893,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                     sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
                             questionMeta, answerMeta, null);
                 } finally {
+                    turnLease.close();
                     releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());
                 }
             });
@@ -1947,12 +1963,28 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         callRecord.setDuration(updateQaParam.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 
-        createRef(updateQaParam.getRetrievers(), user, qaRecord.getId());
+        if (updateQaParam.getKnowledgeRefs() != null) {
+            createQaKnowledgeRefs(updateQaParam.getKnowledgeRefs(), user, qaRecord.getId());
+        } else {
+            createRef(updateQaParam.getRetrievers(), user, qaRecord.getId());
+        }
         //???????????????????????????token??????????????????RAG??????????????????token????????????????????????????????????LLM??????
         int allToken = inputOutputTokenCost.getLeft() + inputOutputTokenCost.getRight();
         log.info("User {} total token consumption for this request: {}", user.getName(), allToken);
         if (allToken > 0) {
             userDayCostService.appendCostToUser(user, allToken, updateQaParam.isTokenFree());
+        }
+    }
+
+    private void createQaKnowledgeRefs(KnowledgeTypedReferences refs, User user, Long qaId) {
+        if (refs == null) {
+            return;
+        }
+        if (refs.hasVectorRefs()) {
+            knowledgeBaseQaRecordService.createEmbeddingRefs(user, qaId, refs.toEmbeddingScoreMap());
+        }
+        if (refs.hasGraphRefs()) {
+            knowledgeBaseQaRecordService.createGraphRefs(user, qaId, refs.graphRef().toRefGraphDto());
         }
     }
 
