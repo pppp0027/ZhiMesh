@@ -37,6 +37,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
@@ -1726,7 +1727,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
                                                                      int maxResults,
                                                                      int maxInputTokens,
                                                                      AiModel aiModel) {
-        return knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+        return KnowledgeRetrievalPort.call(knowledgeRetrievalPort, KnowledgeRetrievalCaller.QA, KnowledgeRetrievalRequest.builder()
                 .principal(KnowledgePrincipal.from(user))
                 .candidateKbUuids(Set.of(knowledgeBase.getUuid()))
                 .allowedSystemKbIds(Set.of())

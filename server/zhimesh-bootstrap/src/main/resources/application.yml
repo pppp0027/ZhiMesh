@@ -120,6 +120,20 @@ zhimesh:
     mcp-guardrails-enabled: ${ZHIMESH_AGENT_MCP_GUARDRAILS_ENABLED:true}
     pending-ttl-hours: ${ZHIMESH_AGENT_PENDING_TTL_HOURS:24}
     max-suspensions: ${ZHIMESH_AGENT_MAX_SUSPENSIONS:3}
+  knowledge:
+    # S5-01: local (default, instant rollback) or remote (HTTP adapter -> zhimesh-knowledge).
+    mode: ${ZHIMESH_KNOWLEDGE_MODE:local}
+    base-url: ${ZHIMESH_KNOWLEDGE_BASE_URL:}
+    internal-token: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:}
+    connect-timeout-ms: ${ZHIMESH_KNOWLEDGE_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${ZHIMESH_KNOWLEDGE_READ_TIMEOUT_MS:10000}
+    call-budget-ms: ${ZHIMESH_KNOWLEDGE_CALL_BUDGET_MS:10000}
+    retrieval-callers:
+      character-chat: ${ZHIMESH_KNOWLEDGE_CALLER_CHAT:}
+      tool: ${ZHIMESH_KNOWLEDGE_CALLER_TOOL:}
+      workflow: ${ZHIMESH_KNOWLEDGE_CALLER_WORKFLOW:}
+      qa: ${ZHIMESH_KNOWLEDGE_CALLER_QA:}
+      evaluation: ${ZHIMESH_KNOWLEDGE_CALLER_EVALUATION:}
   indexing:
     canonical-chunk-enabled: ${ZHIMESH_CANONICAL_CHUNK_ENABLED:true}
     # The three graph concurrency knobs must move together: effective extraction

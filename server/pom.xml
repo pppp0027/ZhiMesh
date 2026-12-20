@@ -23,6 +23,7 @@
         <module>zhimesh-chat</module>
         <module>zhimesh-admin</module>
         <module>zhimesh-indexing-worker</module>
+        <module>zhimesh-knowledge</module>
         <module>zhimesh-bootstrap</module>
     </modules>
 

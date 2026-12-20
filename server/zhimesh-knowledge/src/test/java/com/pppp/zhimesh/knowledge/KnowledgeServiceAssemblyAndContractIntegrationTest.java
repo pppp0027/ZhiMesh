@@ -1,0 +1,312 @@
+package com.pppp.zhimesh.knowledge;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.base.Jobs;
+import com.pppp.zhimesh.common.base.ResponseWrapper;
+import com.pppp.zhimesh.common.config.GlobalExceptionHandler;
+import com.pppp.zhimesh.common.config.SpringdocConfig;
+import com.pppp.zhimesh.common.config.WebMvcConfig;
+import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.filter.ExtApiAuthFilter;
+import com.pppp.zhimesh.common.filter.TokenFilter;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
+import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncJob;
+import com.pppp.zhimesh.common.rag.IndexingRecoveryJob;
+import com.pppp.zhimesh.common.workflow.WorkflowRuntimeRecoveryJob;
+import dev.langchain4j.data.embedding.Embedding;
+import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.output.Response;
+import org.junit.jupiter.api.Test;
+import org.mindrot.jbcrypt.BCrypt;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.bind.annotation.RestController;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.images.builder.Transferable;
+import org.testcontainers.lifecycle.Startables;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+/**
+ * S5-01 assembly, internal auth/anti-spoofing, and local-vs-remote parity
+ * contract test running against real PostgreSQL (pgvector) + Redis containers.
+ */
+@SpringBootTest(
+        classes = KnowledgeServiceApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "zhimesh.knowledge.internal-token=s501-internal-secret-token",
+                "zhimesh.graph-database=none",
+                "zhimesh.graph-store.pool-enabled=false",
+                "zhimesh.retrieval.bm25.enabled=true",
+                "zhimesh.retrieval.bm25.auto-index=false",
+                "zhimesh.indexing.canonical-chunk-enabled=true"
+        }
+)
+class KnowledgeServiceAssemblyAndContractIntegrationTest {
+
+    private static final String INTERNAL_TOKEN = "s501-internal-secret-token";
+    private static final String ADMIN_PASSWORD_HASH = BCrypt.hashpw(
+            UUID.randomUUID().toString(), BCrypt.gensalt());
+    private static final String ADMIN_SEED_SQL = """
+            SET zhimesh.admin_email = 'kb-admin@example.test';
+            SET zhimesh.admin_password_hash = '%s';
+            \\i /tmp/zhimesh-seed.sql
+            """.formatted(ADMIN_PASSWORD_HASH);
+
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
+            DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
+            .withPassword(UUID.randomUUID().toString())
+            .withCopyFileToContainer(MountableFile.forClasspathResource("vector.sql"),
+                    "/docker-entrypoint-initdb.d/01-vector.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath("../db_migration/all_ddl.sql"),
+                    "/docker-entrypoint-initdb.d/02-schema.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath("../db_migration/all_dml.sql"),
+                    "/tmp/zhimesh-seed.sql")
+            .withCopyToContainer(Transferable.of(ADMIN_SEED_SQL), "/docker-entrypoint-initdb.d/03-seed.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath("../db_migration/all_dml_cn.sql"),
+                    "/docker-entrypoint-initdb.d/04-localized.sql")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("disable-models.sql"),
+                    "/docker-entrypoint-initdb.d/05-disable-models.sql");
+
+    private static final String REDIS_PASSWORD = UUID.randomUUID().toString();
+    private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine")
+            .withCommand("redis-server", "--requirepass", REDIS_PASSWORD)
+            .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void configureInfrastructure(DynamicPropertyRegistry registry) {
+        Startables.deepStart(POSTGRES, REDIS).join();
+        String encryptionKey = UUID.randomUUID().toString().substring(0, 16);
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.data.redis.host", REDIS::getHost);
+        registry.add("spring.data.redis.port", REDIS::getFirstMappedPort);
+        registry.add("spring.data.redis.password", () -> REDIS_PASSWORD);
+        registry.add("zhimesh.encrypt.aes-key", () -> encryptionKey);
+        registry.add("local.base-data-path", () -> System.getProperty("java.io.tmpdir") + "/zhimesh-knowledge-test");
+    }
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    ApplicationContext context;
+
+    @Autowired
+    TestRestTemplate rest;
+
+    @Autowired
+    ObjectMapper objectMapper;
+
+    @Autowired
+    JdbcTemplate database;
+
+    @Autowired
+    LocalKnowledgeRetrievalPort localPort;
+
+    @Autowired
+    PersistentIndexTaskDispatcher dispatcher;
+
+    @Autowired
+    KnowledgeBaseMapper knowledgeBaseMapper;
+
+    @MockitoBean
+    EmbeddingModel embeddingModel;
+
+    @Test
+    void knowledgeContextAssemblyExcludesPublicEntrypointsAndBackgroundJobs() {
+        Map<String, Object> controllers = context.getBeansWithAnnotation(RestController.class);
+        assertThat(controllers.values())
+                .hasSize(1)
+                .allMatch(bean -> bean instanceof InternalKnowledgeRetrievalController);
+
+        assertThat(context.getBeansOfType(TokenFilter.class)).isEmpty();
+        assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
+        assertThat(context.getBeansOfType(WorkflowRuntimeRecoveryJob.class)).isEmpty();
+        assertThat(context.getBeansOfType(OpenRouterModelSyncJob.class)).isEmpty();
+        assertThat(context.getBeansOfType(Jobs.class)).isEmpty();
+        assertThat(context.getBeansOfType(PersistentIndexTaskConsumer.class)).isEmpty();
+        assertThat(context.getBeansOfType(IndexingRecoveryJob.class)).isEmpty();
+        assertThat(context.getBeansOfType(SpringdocConfig.class)).isEmpty();
+        assertThat(context.getBeansOfType(WebMvcConfig.class)).isEmpty();
+        assertThat(context.getBeansOfType(ResponseWrapper.class)).isEmpty();
+        assertThat(context.getBeansOfType(GlobalExceptionHandler.class)).isEmpty();
+
+        assertThat(rest.getForEntity("/actuator/health", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rest.getForEntity("/actuator/health/readiness", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rest.postForEntity("/chat/process", "{}", String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(rest.getForEntity("/knowledge-base/mine/search", String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void internalAuthRejectsMissingWrongTokenBadVersionAndSpoofedIdentity() {
+        String url = HttpKnowledgeRetrievalPort.RETRIEVE_PATH;
+        String body = "{\"candidateKbUuids\":[\"missing\"],\"query\":\"hi\"}";
+
+        HttpHeaders noToken = new HttpHeaders();
+        noToken.setContentType(MediaType.APPLICATION_JSON);
+        assertThat(rest.postForEntity(url, new HttpEntity<>(body, noToken), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        HttpHeaders wrongToken = baseHeaders("wrong-token", "v1");
+        assertThat(rest.postForEntity(url, new HttpEntity<>(body, wrongToken), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        HttpHeaders badVersion = baseHeaders(INTERNAL_TOKEN, "v99");
+        assertThat(rest.postForEntity(url, new HttpEntity<>(body, badVersion), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        HttpHeaders anonAdmin = baseHeaders(INTERNAL_TOKEN, "v1");
+        anonAdmin.set(InternalKnowledgeHeaders.CALLER_ADMIN, "true");
+        assertThat(rest.postForEntity(url, new HttpEntity<>(body, anonAdmin), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        HttpHeaders exhausted = baseHeaders(INTERNAL_TOKEN, "v1");
+        exhausted.set(InternalKnowledgeHeaders.CALLER_USER_ID, "10");
+        exhausted.set(InternalKnowledgeHeaders.REMAINING_BUDGET_MS, "0");
+        ResponseEntity<String> timeoutResp = rest.postForEntity(url, new HttpEntity<>(body, exhausted), String.class);
+        assertThat(timeoutResp.getStatusCode()).isEqualTo(HttpStatus.REQUEST_TIMEOUT);
+        assertThat(timeoutResp.getBody()).contains("KNOWLEDGE_TIMEOUT");
+
+        // Spoofed body principal must be rejected 403.
+        HttpHeaders spoofHeaders = baseHeaders(INTERNAL_TOKEN, "v1");
+        spoofHeaders.set(InternalKnowledgeHeaders.CALLER_USER_ID, "10");
+        spoofHeaders.set(InternalKnowledgeHeaders.CALLER_ADMIN, "false");
+        String spoofBody = "{\"principal\":{\"userId\":999,\"admin\":true},\"candidateKbUuids\":[\"x\"],\"query\":\"q\"}";
+        assertThat(rest.postForEntity(url, new HttpEntity<>(spoofBody, spoofHeaders), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void localAndRemoteHttpRetrievalProduceIdenticalHitsAndDenials() {
+        float[] vec = new float[384];
+        vec[0] = 1.0f;
+        when(embeddingModel.embed(anyString())).thenReturn(Response.from(Embedding.from(vec)));
+
+        String ownerUuid = shortUuid();
+        Long ownerId = database.queryForObject("""
+                insert into adi_user(uuid, email, password, user_status) values (?, ?, ?, 2) returning id
+                """, Long.class, ownerUuid, "kb-owner-" + ownerUuid + "@example.test", ADMIN_PASSWORD_HASH);
+        String outsiderUuid = shortUuid();
+        Long outsiderId = database.queryForObject("""
+                insert into adi_user(uuid, email, password, user_status) values (?, ?, ?, 2) returning id
+                """, Long.class, outsiderUuid, "kb-outsider-" + outsiderUuid + "@example.test", ADMIN_PASSWORD_HASH);
+
+        String kbUuid = shortUuid();
+        Long kbId = database.queryForObject("""
+                insert into adi_knowledge_base(uuid, title, remark, owner_id, owner_uuid, owner_name, is_enabled)
+                values (?, ?, ?, ?, ?, 'owner', true) returning id
+                """, Long.class, kbUuid, "S5-01 Parity KB", "test", ownerId, ownerUuid);
+
+        String itemUuid = shortUuid();
+        String marker = "S5PARITY" + shortUuid().substring(0, 8).toUpperCase();
+        database.update("""
+                insert into adi_knowledge_base_item(uuid, kb_id, kb_uuid, title, remark, embedding_status, graphical_status, fulltext_status)
+                values (?, ?, ?, ?, ?, 1, 1, 1)
+                """, itemUuid, kbId, kbUuid, "parity.txt", "Parity contract evidence token " + marker + ".");
+
+        KnowledgeBase kb = knowledgeBaseMapper.selectById(kbId);
+        KnowledgePrincipal owner = new KnowledgePrincipal(ownerId, ownerUuid, false);
+        KnowledgePrincipal outsider = new KnowledgePrincipal(outsiderId, outsiderUuid, false);
+
+        dispatcher.enqueueManualFulltextTask(owner, kb, itemUuid, "s501-idem-" + shortUuid(), "s501-build");
+        assertThat(dispatcher.claimAndExecuteNextFulltextTask("s501-builder")).isTrue();
+
+        KnowledgeServiceProperties remoteProps = new KnowledgeServiceProperties();
+        remoteProps.setBaseUrl("http://127.0.0.1:" + port);
+        remoteProps.setInternalToken(INTERNAL_TOKEN);
+        remoteProps.setConnectTimeoutMs(2000);
+        remoteProps.setReadTimeoutMs(5000);
+        remoteProps.setCallBudgetMs(5000);
+        HttpKnowledgeRetrievalPort remotePort = new HttpKnowledgeRetrievalPort(remoteProps, objectMapper);
+
+        KnowledgeRetrievalRequest ownerReq = KnowledgeRetrievalRequest.builder()
+                .principal(owner)
+                .candidateKbUuids(Set.of(kbUuid))
+                .rawQuery(marker)
+                .query(marker)
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of(KnowledgeRetrievalRoute.BM25))
+                        .scopePreflightEnabled(false)
+                        .intentRoutingEnabled(false)
+                        .relevanceGateEnabled(false)
+                        .rerankEnabled(false)
+                        .build())
+                .traceId("s501-parity-owner")
+                .build();
+
+        KnowledgeRetrievalResult localHit = localPort.retrieve(ownerReq);
+        KnowledgeRetrievalResult remoteHit = remotePort.retrieve(ownerReq);
+
+        assertThat(localHit.status()).isEqualTo(KnowledgeRetrievalStatus.HIT);
+        assertThat(remoteHit.status()).isEqualTo(localHit.status());
+        assertThat(remoteHit.authorizedKnowledgeBases()).isEqualTo(localHit.authorizedKnowledgeBases());
+        assertThat(remoteHit.fragments()).hasSize(localHit.fragments().size());
+        assertThat(remoteHit.fragments().get(0).text()).isEqualTo(localHit.fragments().get(0).text());
+        assertThat(remoteHit.fragments().get(0).source().kbItemUuid())
+                .isEqualTo(localHit.fragments().get(0).source().kbItemUuid());
+        assertThat(remoteHit.references().bm25Ref().hits())
+                .extracting("chunkUuid", "kbItemUuid")
+                .isEqualTo(localHit.references().bm25Ref().hits().stream()
+                        .map(h -> org.assertj.core.groups.Tuple.tuple(h.chunkUuid(), h.kbItemUuid())).toList());
+
+        KnowledgeRetrievalRequest outsiderReq = KnowledgeRetrievalRequest.builder()
+                .principal(outsider)
+                .candidateKbUuids(Set.of(kbUuid))
+                .rawQuery(marker)
+                .query(marker)
+                .strategy(ownerReq.strategy())
+                .traceId("s501-parity-outsider")
+                .build();
+        assertThat(localPort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+        assertThat(remotePort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+    }
+
+    private static HttpHeaders baseHeaders(String token, String version) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set(InternalKnowledgeHeaders.SERVICE_TOKEN, token);
+        headers.set(InternalKnowledgeHeaders.CONTRACT_VERSION_HEADER, version);
+        return headers;
+    }
+
+    private static String shortUuid() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 32);
+    }
+}

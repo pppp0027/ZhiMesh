@@ -32,6 +32,7 @@ import com.pppp.zhimesh.common.helper.QuotaHelper;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
@@ -1721,7 +1722,7 @@ public class CharacterChatService {
             return new CharacterRetrievalOutcome(null, new ArrayList<>());
         }
         if (resumed) {
-            KnowledgeRetrievalResult authOnly = knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+            KnowledgeRetrievalResult authOnly = KnowledgeRetrievalPort.call(knowledgeRetrievalPort, KnowledgeRetrievalCaller.CHARACTER_CHAT, KnowledgeRetrievalRequest.builder()
                     .principal(KnowledgePrincipal.from(user))
                     .candidateKbIds(candidateBinding.boundKbIds())
                     .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())
@@ -1762,7 +1763,7 @@ public class CharacterChatService {
                 .modelName(modelName)
                 .build();
 
-        KnowledgeRetrievalResult kbResult = knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+        KnowledgeRetrievalResult kbResult = KnowledgeRetrievalPort.call(knowledgeRetrievalPort, KnowledgeRetrievalCaller.CHARACTER_CHAT, KnowledgeRetrievalRequest.builder()
                 .principal(KnowledgePrincipal.from(user))
                 .candidateKbIds(candidateBinding.boundKbIds())
                 .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())

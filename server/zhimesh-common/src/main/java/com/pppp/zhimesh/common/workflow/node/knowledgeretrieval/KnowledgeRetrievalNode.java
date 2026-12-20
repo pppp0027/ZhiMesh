@@ -8,6 +8,7 @@ import com.pppp.zhimesh.common.entity.WorkflowNode;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
@@ -78,7 +79,7 @@ public class KnowledgeRetrievalNode extends AbstractWfNode {
         boolean strict = Boolean.TRUE.equals(nodeConfigObj.getIsStrict());
 
         KnowledgeRetrievalPort retrievalPort = SpringUtil.getBean(KnowledgeRetrievalPort.class);
-        KnowledgeRetrievalResult result = retrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+        KnowledgeRetrievalResult result = KnowledgeRetrievalPort.call(retrievalPort, KnowledgeRetrievalCaller.WORKFLOW, KnowledgeRetrievalRequest.builder()
                 .principal(KnowledgePrincipal.from(wfState.getUser()))
                 .candidateKbUuids(Set.of(kbUuid))
                 .allowedSystemKbIds(Set.of())

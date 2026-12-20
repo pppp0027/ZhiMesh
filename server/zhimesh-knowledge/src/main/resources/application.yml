@@ -1,0 +1,115 @@
+server:
+  port: ${ZHIMESH_KNOWLEDGE_PORT:9997}
+  shutdown: graceful
+  tomcat:
+    uri-encoding: UTF-8
+    threads:
+      max: ${ZHIMESH_KNOWLEDGE_TOMCAT_MAX_THREADS:24}
+      min-spare: ${ZHIMESH_KNOWLEDGE_TOMCAT_MIN_SPARE_THREADS:4}
+    accept-count: ${ZHIMESH_KNOWLEDGE_TOMCAT_ACCEPT_COUNT:32}
+
+spring:
+  application:
+    name: ZhiMesh-Knowledge
+  lifecycle:
+    timeout-per-shutdown-phase: ${ZHIMESH_KNOWLEDGE_SHUTDOWN_TIMEOUT:20s}
+  jackson:
+    date-format: "yyyy-MM-dd HH:mm:ss"
+    time-zone: "GMT+8"
+    serialization:
+      write-dates-as-timestamps: false
+  cache:
+    type: redis
+    redis:
+      key-prefix: 'AUTO_CACHE\:'
+      time-to-live: 1h
+  datasource:
+    hikari:
+      pool-name: zhimesh-knowledge-hikari
+      maximum-pool-size: ${ZHIMESH_KNOWLEDGE_DB_POOL_MAX:8}
+      minimum-idle: ${ZHIMESH_KNOWLEDGE_DB_POOL_MIN_IDLE:2}
+      connection-timeout: ${ZHIMESH_KNOWLEDGE_DB_CONNECTION_TIMEOUT_MS:10000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+    neo4j:
+      enabled: ${ZHIMESH_KNOWLEDGE_NEO4J_HEALTH_ENABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+zhimesh:
+  encrypt:
+    aes-key: ${ZHIMESH_ENCRYPT_AES_KEY:}
+  embedding-model: ${ZHIMESH_EMBEDDING_MODEL:local:bge-small-zh-v1.5}
+  vector-database: ${ZHIMESH_VECTOR_DATABASE:pgvector}
+  graph-database: ${ZHIMESH_GRAPH_DATABASE:apache-age}
+  knowledge:
+    mode: local
+    internal-token: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:}
+  cache:
+    broadcast-enabled: ${ZHIMESH_CACHE_BROADCAST_ENABLED:true}
+    reconcile-ms: ${ZHIMESH_CACHE_RECONCILE_MS:60000}
+  openrouter-sync:
+    enabled: false
+  mcp:
+    idle-sweep-enabled: false
+  knowledge-scope-gate:
+    enabled: ${ZHIMESH_KB_SCOPE_GATE_ENABLED:true}
+    scheduler-enabled: false
+  indexing:
+    canonical-chunk-enabled: ${ZHIMESH_CANONICAL_CHUNK_ENABLED:true}
+    persistent:
+      consumer-enabled: false
+      claim-types: []
+      recovery-enabled: false
+      reconcile-enabled: false
+      legacy-recovery-enabled: false
+  graph-store:
+    pool-enabled: ${ZHIMESH_GRAPH_STORE_POOL_ENABLED:true}
+    pool-max-size: ${ZHIMESH_GRAPH_STORE_POOL_MAX_SIZE:4}
+    pool-min-idle: ${ZHIMESH_GRAPH_STORE_POOL_MIN_IDLE:1}
+    pool-connection-timeout-ms: ${ZHIMESH_GRAPH_STORE_POOL_CONNECTION_TIMEOUT_MS:8000}
+    pool-max-lifetime-ms: ${ZHIMESH_GRAPH_STORE_POOL_MAX_LIFETIME_MS:1800000}
+  retrieval:
+    concurrency: ${ZHIMESH_RAG_RETRIEVAL_CONCURRENCY:4}
+    queue-capacity: ${ZHIMESH_RAG_RETRIEVAL_QUEUE_CAPACITY:8}
+    bm25:
+      enabled: ${ZHIMESH_BM25_ENABLED:true}
+      auto-index: ${ZHIMESH_BM25_AUTO_INDEX:false}
+      timeout-ms: ${ZHIMESH_BM25_TIMEOUT_MS:5000}
+      top-k: ${ZHIMESH_BM25_TOP_K:5}
+      k1: ${ZHIMESH_BM25_K1:1.2}
+      b: ${ZHIMESH_BM25_B:0.75}
+      max-query-terms: ${ZHIMESH_BM25_MAX_QUERY_TERMS:128}
+      max-document-frequency-ratio: ${ZHIMESH_BM25_MAX_DOCUMENT_FREQUENCY_RATIO:0.85}
+      document-frequency-filter-min-documents: ${ZHIMESH_BM25_DF_FILTER_MIN_DOCUMENTS:20}
+      analyzer-version: ${ZHIMESH_BM25_ANALYZER_VERSION:cjk-bigram-trigram-ident-v1}
+
+local:
+  base-data-path: ${ZHIMESH_LOCAL_BASE_DATA_PATH:/data/zhimesh}
+  files: ${local.base-data-path}/files/
+  images: ${local.base-data-path}/images/
+  watermark-images: ${local.base-data-path}/mark-images/
+  thumbnails: ${local.base-data-path}/thumbnails/
+  watermark-thumbnails: ${local.base-data-path}/watermark-thumbnails/
+  tmp-images: ${local.base-data-path}/tmp-images/

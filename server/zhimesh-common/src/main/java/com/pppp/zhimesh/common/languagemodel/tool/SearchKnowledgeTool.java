@@ -6,6 +6,7 @@ import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
@@ -155,7 +156,7 @@ public class SearchKnowledgeTool implements ToolExecutor {
                 ? llmService.getAiModel().getMaxInputTokens() : null;
 
         KnowledgeRetrievalPort port = ragContext.getKnowledgeRetrievalPort();
-        KnowledgeRetrievalResult result = port.retrieve(KnowledgeRetrievalRequest.builder()
+        KnowledgeRetrievalResult result = KnowledgeRetrievalPort.call(port, KnowledgeRetrievalCaller.TOOL, KnowledgeRetrievalRequest.builder()
                 .principal(KnowledgePrincipal.from(context == null ? null : context.getUser()))
                 .candidateKbIds(candidateIds)
                 .allowedSystemKbIds(allowedSystemIds)

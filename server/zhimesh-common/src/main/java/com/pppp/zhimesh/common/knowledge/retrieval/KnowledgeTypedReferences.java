@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.retrieval;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.vo.GraphEdge;
@@ -173,6 +175,7 @@ public record KnowledgeTypedReferences(
             String chunkUuid) {
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record GraphReference(
             List<String> entitiesFromQuestion,
             List<GraphVertex> vertices,
@@ -188,6 +191,7 @@ public record KnowledgeTypedReferences(
             return new GraphReference(List.of(), List.of(), List.of());
         }
 
+        @JsonIgnore
         public boolean isEmpty() {
             return vertices.isEmpty() && edges.isEmpty();
         }
@@ -210,6 +214,7 @@ public record KnowledgeTypedReferences(
             int rank) {
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record Bm25Reference(
             List<String> queryTerms,
             List<Bm25HitReference> hits) {
@@ -223,6 +228,7 @@ public record KnowledgeTypedReferences(
             return new Bm25Reference(List.of(), List.of());
         }
 
+        @JsonIgnore
         public boolean isEmpty() {
             return hits.isEmpty();
         }

@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03 独立 `indexing-worker` 拆分、孤立清理、隔离/强杀/基准/回退验收）已在 `feat/s4-indexing-worker` 全部完成（`mvn -B -ntp test` 1047 项全绿）**。S0-01 至 S0-08 见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 见 [S2 单体内划界](S2-module-boundaries.md)；S3-01 至 S3-03 迁移 `049`/`050`、演练证据与验证记录见 [S3 持久化索引任务](S3-indexing-jobs.md)；S4-01 至 S4-03 独立 worker 装配、后台作业核对、性能对比与演练记录见 [S4 独立 worker](S4-indexing-worker.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过、真实 AGE/Neo4j 图存储联调与容器镜像构建仍是待决策/待实测项；下一步进入 **[S5 独立 knowledge](S5-knowledge-service.md)**。
+当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5-01（独立 `zhimesh-knowledge` 只读检索服务与内部 HTTP 适配器）已在 `feat/s5-knowledge-service` 完成（`mvn -B -ntp test` 1053 项全绿）**。S0-01 至 S0-08 见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 见 [S2 单体内划界](S2-module-boundaries.md)；S3-01 至 S3-03 见 [S3 持久化索引任务](S3-indexing-jobs.md)；S4-01 至 S4-03 见 [S4 独立 worker](S4-indexing-worker.md)；S5-01 装配、内部认证/防伪造与本地/远程一致性验证见 [S5 独立 knowledge](S5-knowledge-service.md)。OSS 生产切换、生产旧密钥核查、真实 AGE/Neo4j 图存储联调与容器镜像构建仍是待决策/待实测项；下一步推进 **S5-02 逐批移交读写职责**。
 
 ## 交付顺序
 

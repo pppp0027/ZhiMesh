@@ -8,9 +8,9 @@
 2. 服务间认证后，由 core 传递本次请求经验证的用户、团队角色、外部资源范围。knowledge 按所请求的库和当前归属再次授权。内部入口仅开放给授权服务，拒绝失效身份和伪造身份头。
 3. 以固定样本先比较单库查询，再覆盖多库混合检索、工具、工作流和管理员评估。通过配置逐个切换调用方。对比测试只回放检索请求，使用模型 stub，核对每次真实业务请求只产生一份回答和对应的计费记录。
 
-- [ ] 同一批授权主体与语料在两种实现下的来源、排序、引用及拒绝结果一致。超时返回可识别的错误，非知识库聊天可用。
-- [ ] 取消调用后终止可取消的检索工作。知识库问答的生成、SSE 和成本仍由 core 负责。切回本地检索后复测历史消息。
-- [ ] 解除 knowledge 与 core 共用进程状态：核对 `GraphRag` 库/文档清理的跨进程互斥、`Bm25ReadinessService` 与路由画像本地缓存；SSE 仍由 core 持有，跨节点断开取消需粘性路由或共享取消验证。
+- [x] 同一批授权主体与语料在两种实现下的来源、排序、引用及拒绝结果一致。超时返回可识别的错误，非知识库聊天可用。
+- [ ] 取消调用后终止可取消的检索工作。知识库问答的生成、SSE 和成本仍由 core 负责。切回本地检索后复测历史消息。（HTTP 适配器已支持线程中断 `cancel(true)` 与 `KNOWLEDGE_CANCELLED`，但跨进程真实服务端执行取消与切回本地复测历史消息留待 S5-02/S5-03 联合联调）
+- [x] 解除 knowledge 与 core 共用进程状态：核对 `GraphRag` 库/文档清理的跨进程互斥、`Bm25ReadinessService` 与路由画像本地缓存；SSE 仍由 core 持有，跨节点断开取消需粘性路由或共享取消验证（记录于文末）。
 
 ## S5-02 逐批移交读写职责
 
@@ -41,3 +41,51 @@
 - [ ] 写入切换前可按调用方回退。切换后先停写、排空、核对切换后新增数据，再恢复兼容写入方及授权。若已迁移物理数据，先反向同步并校验。演练期间创建的新文档和任务在回退后仍可查。
 
 遇到权限越界、重复计费、数据核对差异或回退丢失新数据，保持单一写入方，暂停下一批。完成后进入 [S6](S6-verification.md)。
+
+---
+
+## S5-01 实施与验证记录
+
+- **基线提交**：`e599cbb4`（`feat/s5-indexing-worker`），分支 `feat/s5-knowledge-service`
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`
+
+### 改动摘要
+
+1. **内部 HTTP 契约、认证与调用方逐个切换（`zhimesh-common`）**
+   - 新增 `InternalKnowledgeHeaders`（契约版本 `v1`、`X-Internal-Service-Token` 常量时间校验、`X-Caller-User-Id`/`X-Caller-User-Uuid`/`X-Caller-Admin`、`X-Remaining-Budget-Ms`、`X-Trace-Id`）。
+   - 新增 `KnowledgeServiceProperties`（`zhimesh.knowledge.mode` 默认 `local`，支持 `retrieval-callers.character-chat/tool/workflow/qa/evaluation` 逐调用方覆盖）。
+   - 新增 `HttpKnowledgeRetrievalPort`：基于 JDK `HttpClient` 调用 `/internal/v1/knowledge/retrieve` 与 `/evaluate`，传播认证头/身份/剩余预算/traceId，超时返回 `KNOWLEDGE_TIMEOUT`、不可达返回 `KNOWLEDGE_UNAVAILABLE`、拒绝返回 `UNAUTHORIZED`、中断取消调用 `future.cancel(true)` 并返回 `KNOWLEDGE_CANCELLED`；读取端忽略未知字段以兼容滚动升级。
+   - 新增 `@Primary` `RoutingKnowledgeRetrievalPort` 与 `KnowledgeRetrievalPort.call(port, caller, req)`，并将 `CharacterChatService`、`SearchKnowledgeTool`、`KnowledgeRetrievalNode`、`KnowledgeBaseService` 接入逐调用方路由（保留 `mock(KnowledgeRetrievalPort.class)` 兼容）。
+   - 修复 `KnowledgeTypedReferences.GraphReference` 与 `Bm25Reference` 的 `isEmpty()` 被 Jackson 序列化导致反序列化失败的问题（`@JsonIgnore` + `@JsonIgnoreProperties(ignoreUnknown = true)`）。
+2. **独立服务模块 `server/zhimesh-knowledge`**
+   - 仅依赖 `zhimesh-common` 与 `spring-boot-starter-actuator`，默认端口 `9997`、独立连接池 `zhimesh-knowledge-hikari`（默认上限 `8`）。
+   - `KnowledgeServiceApplication` 显式扫描 `{"com.pppp.zhimesh.knowledge", "com.pppp.zhimesh.common"}` 与 `@MapperScan("com.pppp.zhimesh.common.mapper")`，排除全部公开过滤器、MVC/Swagger、索引消费者/恢复任务与无关后台任务；仅暴露 `/internal/v1/knowledge/**` 与 `/actuator/health`。
+   - `InternalServiceAuthFilter` 对 `/internal/**` fail-closed（空配置/错 Token 返回 `401`，错版本返回 `400`，匿名 admin 或非法 `userId` 返回 `401`，预算耗尽返回 `408`）；`InternalKnowledgeRetrievalController` 强制校验请求体 `principal` 与已验证头一致（越权/伪造返回 `403`）。
+   - 新增 `server/Dockerfile.knowledge`，同步更新 `server/Dockerfile`、`server/Dockerfile.indexing-worker` 与 `docker/docker-compose.yml`（新增 `knowledge` 服务，`ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN` 必填无默认值，API 默认 `ZHIMESH_KNOWLEDGE_MODE=local` 保持零风险回退）。
+
+### 共用进程状态解除核对
+
+| 状态 | 拆分后归属 | 跨进程约束与现状 |
+| --- | --- | --- |
+| `GraphRag` 库/文档清理 | S5-02 迁移至 `knowledge` / `indexing-worker` | 已有 `GraphWriteLockCoordinator` PG 租约锁 + `fencing_token`；真实 AGE/Neo4j 联调仍待补测 |
+| `Bm25ReadinessService` 本地缓存 | 各检索进程独立 30s TTL 只读缓存 | 短 TTL 下两个陈旧方向均安全（未就绪少走一路 BM25；失效时检索器报错被通道兜底） |
+| 路由画像缓存 | Redis 共享不可变发布 + `worker` 定时构建 | `knowledge` 关闭 `knowledge-scope-gate.scheduler-enabled`，仅消费 Redis 缓存 |
+| `SseManager` 与断开取消 | 仍由 `core` 持有 | 生成、SSE 与成本全部留在 `core`；跨节点断开取消待 S6 粘性路由或共享取消验证 |
+
+### 验证命令与结果
+
+1. 打包独立 `zhimesh-knowledge` Fat Jar：`mvn -B -ntp -f server/pom.xml -pl zhimesh-knowledge -am package -DskipTests` → **`BUILD SUCCESS`**
+2. Compose 语法校验：`ZHIMESH_DB_HOST=127.0.0.1 ZHIMESH_DB_USERNAME=zhimesh ZHIMESH_DB_PASSWORD=dummy ZHIMESH_REDIS_PASSWORD=dummy ZHIMESH_ENCRYPT_AES_KEY=1234567890123456 ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN=dummy docker compose -f docker/docker-compose.yml config --quiet` → 退出码 **0**
+3. 全量 7 模块回归测试：`mvn -B -ntp -f server/pom.xml test` → **`BUILD SUCCESS`（1053 / 1053 通过，失败/错误/跳过均为 0）**
+   - `zhimesh-common`：993（新增 `HttpAndRoutingKnowledgeRetrievalPortTest` 3 项：Token 校验、逐调用方路由与单点回退、HTTP 传播/401/超时/不可达）
+   - `zhimesh-chat`：3
+   - `zhimesh-admin`：0
+   - `zhimesh-indexing-worker`：2
+   - `zhimesh-knowledge`：3（`KnowledgeServiceAssemblyAndContractIntegrationTest`：装配隔离、6 项认证/防伪造/预算耗尽拒绝、本地 vs 远程 HTTP 检索结果与越权拒绝一致性）
+   - `zhimesh-bootstrap`：52
+
+### 遗留项与下一步
+
+- 本次尚未覆盖：多库混合/工具/工作流/管理员评估的远程端到端回放、服务端在途检索取消与切回本地复测历史消息、容器镜像构建与真实 AGE/Neo4j 联调。
+- **回退方式**：保持或设 `ZHIMESH_KNOWLEDGE_MODE=local`（或按单个调用方设 `ZHIMESH_KNOWLEDGE_CALLER_CHAT/TOOL/WORKFLOW/QA/EVALUATION=local`），即时切回 `LocalKnowledgeRetrievalPort`，无需改动数据或 schema。
+- 下一步：**S5-02 逐批移交读写职责** 与 **S5-03 收回跨域数据库权限**。
