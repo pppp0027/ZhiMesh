@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.Character;
@@ -7,10 +8,18 @@ import com.pppp.zhimesh.common.entity.Conversation;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.util.CharacterChatHelper;
 import com.pppp.zhimesh.common.util.PromptUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
@@ -31,6 +40,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
 import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CONVERSATION_CHARACTER_MISMATCH;
@@ -70,6 +80,9 @@ public class LocalAgentService implements AgentService {
     @Resource
     private EmbeddingModel embeddingModel;
 
+    @Resource
+    private KnowledgeRetrievalPort knowledgeRetrievalPort;
+
     @Override
     public AgentResult invoke(AgentRequest request, User user, String uuid) {
         // 1. Load Character
@@ -88,32 +101,88 @@ public class LocalAgentService implements AgentService {
 
         // 3. RAG retrieval (if enabled)
         List<RetrieverWrapper> retrieverWrappers = new ArrayList<>();
+        KnowledgeRetrievalResult knowledgeResult = null;
+        boolean usedKnowledgePort = false;
         int retrievalCount = 0;
         if (request.isEnableRag()) {
-            // System KBs from a preset intentionally are not persisted in the
-            // user-owned kbIds field. Resolve by Character so every RAG entry
-            // point applies the preset binding with the same authorization.
-            List<KbInfoResp> filteredKb = characterService.filterEnableKb(user, character);
-            // 上下文恒启用（2026-09-24 产品决策：understandContextEnable 开关已下线，
-            // 列保留不读），检索恒携带短期记忆ID（memoryId 为 null 语义不变）
-            // Context is always on (2026-09-24 product decision: the
-            // understandContextEnable toggle is retired, the column is kept but
-            // never read); retrieval always carries the short-term memory id
-            // (a null memoryId keeps its meaning)
-            retrieverWrappers = CharacterChatHelper.retrieve(
-                    character.getId(), filteredKb, llmService, embeddingModel,
-                    request.getInputText(), memoryId);
-            retrievalCount = retrieverWrappers.stream()
-                    .mapToInt(w -> w.getResponse() != null ? w.getResponse().size() : 0).sum();
+            CharacterService.CandidateKbBinding candidateBinding =
+                    knowledgeRetrievalPort != null ? characterService.resolveCandidateKbBinding(character) : null;
+            if (candidateBinding != null) {
+                usedKnowledgePort = true;
+                if (!candidateBinding.isEmpty()) {
+                    MemoryRetrievalPolicy memoryPolicy = SpringUtil.getBean(MemoryRetrievalPolicy.class);
+                    boolean skipExternalSearch = CharacterChatHelper.shouldSkipAllExternalSources(
+                            request.getInputText(), memoryPolicy);
+                    if (!skipExternalSearch) {
+                        String retrievalQuery = CharacterChatHelper.resolveStandaloneOrContextualQuery(
+                                request.getInputText(), memoryId, llmService).retrievalQuery();
+                        knowledgeResult = knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+                                .principal(KnowledgePrincipal.from(user))
+                                .candidateKbIds(candidateBinding.boundKbIds())
+                                .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())
+                                .rawQuery(request.getInputText())
+                                .query(retrievalQuery)
+                                .strategy(KnowledgeRetrievalStrategy.builder()
+                                        .routes(Set.of())
+                                        .maxResults(3)
+                                        .minScore(ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT)
+                                        .rerankSingleCandidate(true)
+                                        .relevanceGateEnabled(true)
+                                        .strict(false)
+                                        .scopePreflightEnabled(true)
+                                        .intentRoutingEnabled(true)
+                                        .maxInputTokens(llmService.getAiModel() == null
+                                                ? null : llmService.getAiModel().getMaxInputTokens())
+                                        .modelPlatform(llmService.getPlatform() == null
+                                                ? null : llmService.getPlatform().getName())
+                                        .modelName(llmService.getAiModel() == null
+                                                ? null : llmService.getAiModel().getName())
+                                        .build())
+                                .traceId(TraceContext.current())
+                                .build());
+                        if (knowledgeResult != null && knowledgeResult.status() == KnowledgeRetrievalStatus.FAILED) {
+                            log.warn("LocalAgentService knowledge retrieval failed, code:{}, reason:{}",
+                                    knowledgeResult.failureCode(), knowledgeResult.failureMessage());
+                        } else if (knowledgeResult != null
+                                && knowledgeResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+                            log.info("LocalAgentService knowledge retrieval denied: unauthorized candidate scope");
+                        }
+                        if (knowledgeResult != null
+                                && knowledgeResult.status() != KnowledgeRetrievalStatus.UNAUTHORIZED
+                                && !knowledgeResult.authorizedKnowledgeBases().isEmpty()) {
+                            retrieverWrappers = CharacterChatHelper.retrieveMemory(
+                                    character.getId(), llmService, embeddingModel,
+                                    request.getInputText(), retrievalQuery);
+                        }
+                        int kbHits = knowledgeResult == null ? 0 : knowledgeResult.fragments().size();
+                        int memHits = retrieverWrappers.stream()
+                                .mapToInt(w -> w.getResponse() != null ? w.getResponse().size() : 0).sum();
+                        retrievalCount = kbHits + memHits;
+                    }
+                }
+            } else {
+                // Fallback for legacy unit tests that do not inject KnowledgeRetrievalPort
+                List<KbInfoResp> filteredKb = characterService.filterEnableKb(user, character);
+                retrieverWrappers = CharacterChatHelper.retrieve(
+                        character.getId(), filteredKb, llmService, embeddingModel,
+                        request.getInputText(), memoryId);
+                retrievalCount = retrieverWrappers.stream()
+                        .mapToInt(w -> w.getResponse() != null ? w.getResponse().size() : 0).sum();
+            }
         }
 
         // 4. Prompt enhancement
         Pair<String, String> memoryAndKnowledge = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
+        String knowledgeText = usedKnowledgePort
+                ? CharacterChatHelper.formatKnowledgeFragments(
+                        SpringUtil.getBean(ZhiMeshProperties.class).getRetrieval().isEvidenceLabelingEnabled(),
+                        knowledgeResult == null ? List.of() : knowledgeResult.fragments())
+                : memoryAndKnowledge.getRight();
         String effectiveLocale = StringUtils.isNotBlank(user.getLocale())
                 ? user.getLocale()
                 : Objects.toString(SysConfigService.getByKey(ZhiMeshConstant.SysConfigKey.DEFAULT_LOCALE), "zh-CN");
         String processedPrompt = PromptUtil.createPrompt(
-                request.getInputText(), memoryAndKnowledge.getLeft(), memoryAndKnowledge.getRight(), "", effectiveLocale);
+                request.getInputText(), memoryAndKnowledge.getLeft(), knowledgeText, "", effectiveLocale);
 
         // 5. Build request params (system message + memory + MCP tools + thinking + web search)
         // 身份行适用标记恒 false：AgentNode 工作流链路零变更（design Out 明确排除

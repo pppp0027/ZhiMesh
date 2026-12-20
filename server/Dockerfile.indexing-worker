@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1.7
+FROM maven:3.9-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+COPY settings.xml /root/.m2/settings.xml
+
+COPY pom.xml ./
+COPY zhimesh-common/pom.xml zhimesh-common/
+COPY zhimesh-chat/pom.xml zhimesh-chat/
+COPY zhimesh-admin/pom.xml zhimesh-admin/
+COPY zhimesh-indexing-worker/pom.xml zhimesh-indexing-worker/
+COPY zhimesh-knowledge/pom.xml zhimesh-knowledge/
+COPY zhimesh-bootstrap/pom.xml zhimesh-bootstrap/
+COPY .mvn/local-repo/ .mvn/local-repo/
+
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mvn -B -ntp -pl zhimesh-indexing-worker -am dependency:go-offline
+
+COPY zhimesh-common/src/ zhimesh-common/src/
+COPY zhimesh-indexing-worker/src/ zhimesh-indexing-worker/src/
+
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mvn -B -ntp -pl zhimesh-indexing-worker -am package -DskipTests
+
+FROM eclipse-temurin:17-jre
+
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Asia/Shanghai \
+    APP_PROFILE=prod \
+    JAVA_OPTS="-Xms256m -Xmx768m -XX:+HeapDumpOnOutOfMemoryError"
+
+WORKDIR /data/app
+RUN mkdir -p /data/zhimesh /data/zhimesh-logs
+
+COPY --from=build /app/zhimesh-indexing-worker/target/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar ./zhimesh-indexing-worker.jar
+
+EXPOSE 9998
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /data/app/zhimesh-indexing-worker.jar --spring.profiles.active=$APP_PROFILE"]

@@ -1,37 +1,84 @@
 package com.pppp.zhimesh.common.rag;
 
+import com.pppp.zhimesh.common.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-
 /**
- * 收敛崩溃或重启进程遗留的 DOING 索引状态（向量、图谱、全文三类），并重试
- * 索引失败后未完成的图谱清理。
- * Converges embedding, graphical and fulltext statuses left in DOING by a
- * crashed or restarted process, and retries graph cleanups that failed right
- * after an indexing error. Without the status recovery, such an item blocks
- * re-indexing forever because the indexing path deliberately skips items that
- * are already DOING; without the cleanup retry, half-written graph data would
- * linger with nobody re-attempting its removal.
+ * 索引故障恢复调度器：
+ * <ul>
+ *   <li>持久化任务（S3）：基于 PostgreSQL 租约截止时间（{@code lease_expires_at <= CURRENT_TIMESTAMP}）
+ *       回收失联执行者的过期任务，不会误杀仍在续租的同集群实例任务；</li>
+ *   <li>旧版无租约任务（待 S3-03 迁完向量与图谱后下线）：仅按长超时窗口收敛遗留 DOING 状态并重试
+ *       未完成的图谱清理，不再在进程启动时按全局时间盲目将 DOING 置为 FAIL。</li>
+ * </ul>
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class IndexingRecoveryJob {
 
     private final KnowledgeBaseItemService knowledgeBaseItemService;
+    private final PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
+    private final ZhiMeshProperties properties;
+
+    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService) {
+        this(knowledgeBaseItemService, null, null);
+    }
+
+    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher) {
+        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, null);
+    }
+
+    @Autowired
+    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
+                               ZhiMeshProperties properties) {
+        this.knowledgeBaseItemService = knowledgeBaseItemService;
+        this.persistentIndexTaskDispatcher = persistentIndexTaskDispatcher;
+        this.properties = properties;
+    }
 
     @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
     public void recoverAbandonedIndexing() {
         // Each recovery runs in its own try/catch: a database outage while
-        // failing one index kind must not skip the other two, and must never
-        // take down the scheduler — the next tick retries.
+        // failing one index kind must not skip the remaining branches, and must
+        // never take down the scheduler — the next tick retries.
+        boolean recoveryEnabled = properties == null || properties.getIndexing().getPersistent().isRecoveryEnabled();
+        boolean reconcileEnabled = properties == null || properties.getIndexing().getPersistent().isReconcileEnabled();
+        boolean legacyEnabled = properties == null || properties.getIndexing().getPersistent().isLegacyRecoveryEnabled();
+        if (persistentIndexTaskDispatcher != null && (recoveryEnabled || reconcileEnabled)) {
+            try {
+                if (recoveryEnabled) {
+                    int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
+                    if (recovered > 0) {
+                        log.warn("Recovered {} persistent indexing task(s) with expired leases", recovered);
+                    }
+                }
+                if (reconcileEnabled) {
+                    int closedBatches = persistentIndexTaskDispatcher.reconcileOpenBatches();
+                    if (closedBatches > 0) {
+                        log.info("Reconciled {} open persistent indexing batch(es)", closedBatches);
+                    }
+                    int cleanedArtifacts = persistentIndexTaskDispatcher.cleanupOrphanedBuildingArtifacts(50);
+                    if (cleanedArtifacts > 0) {
+                        log.warn("Cleaned {} orphaned temporary index build(s)", cleanedArtifacts);
+                    }
+                    persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
+                }
+            } catch (Exception exception) {
+                log.error("Persistent indexing lease recovery failed", exception);
+            }
+        }
+        if (!legacyEnabled) {
+            return;
+        }
         try {
             knowledgeBaseItemService.failTimedOutEmbeddingIndexing();
         } catch (Exception exception) {
@@ -55,21 +102,35 @@ public class IndexingRecoveryJob {
     }
 
     /**
-     * Startup recovery: anything still graph-DOING once the application is
-     * ready was left behind by the previous process, so it flips to FAIL at
-     * startup instead of waiting out the configured DOING timeout (up to 60
-     * minutes of blind window). Rows whose graph status changed after the
-     * boundary belong to this process and stay untouched.
+     * S3-02 startup recovery: only reclaims persistent tasks whose database
+     * lease has already expired. Never flips in-flight DOING rows globally by
+     * wall-clock time, so rolling restarts or peer instances cannot clobber
+     * active work owned by another live process.
      */
     @EventListener(ApplicationReadyEvent.class)
-    public void recoverGraphIndexingLeftByPreviousProcess() {
+    public void recoverExpiredLeasesOnStartup() {
+        if (persistentIndexTaskDispatcher == null) {
+            return;
+        }
+        boolean recoveryEnabled = properties == null || properties.getIndexing().getPersistent().isRecoveryEnabled();
+        boolean reconcileEnabled = properties == null || properties.getIndexing().getPersistent().isReconcileEnabled();
+        if (!recoveryEnabled && !reconcileEnabled) {
+            return;
+        }
         try {
-            int recovered = knowledgeBaseItemService.failGraphIndexingStartedBefore(LocalDateTime.now());
-            if (recovered > 0) {
-                log.warn("Recovered {} item(s) from graph indexing abandoned before startup", recovered);
+            if (recoveryEnabled) {
+                int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
+                if (recovered > 0) {
+                    log.warn("Recovered {} expired-lease persistent indexing task(s) on startup", recovered);
+                }
+            }
+            if (reconcileEnabled) {
+                persistentIndexTaskDispatcher.reconcileOpenBatches();
+                persistentIndexTaskDispatcher.cleanupOrphanedBuildingArtifacts(50);
+                persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
             }
         } catch (Exception exception) {
-            log.error("Startup graph indexing recovery failed", exception);
+            log.error("Startup expired-lease indexing recovery failed", exception);
         }
     }
 }

@@ -92,6 +92,7 @@ public class EmbeddingRag implements IRAGService {
                 .minScore(param.getMinScore() <= 0 ? RAG_MIN_SCORE : param.getMinScore())
                 .filter(param.getFilter())
                 .breakIfSearchMissed(param.isBreakIfSearchMissed())
+                .knowledgeBaseUuids(param.getKnowledgeBaseUuids())
                 .build();
     }
 

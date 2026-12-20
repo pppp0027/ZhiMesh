@@ -150,7 +150,8 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
                 assertThat(redis.opsForList().leftPop(ANSWERS_KEY)).isEqualTo("ready");
                 System.out.printf("RECOVERY item=%s B=%d status=%d time=%s%n",
                         item, peer.pid(), graphStatus(item), Instant.now());
-                assertThat(graphStatus(item)).isEqualTo(4);
+                // S3-02: starting peer B uses lease-based recovery only and must preserve A's live DOING status (2).
+                assertThat(graphStatus(item)).isEqualTo(2);
                 String first = "/1/1/" + original.baseUrl();
                 String second = "/1/1/" + replacement.baseUrl();
                 assertThat(command("call")).isEqualTo(old + first);
@@ -199,6 +200,7 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
                     peer.destroyForcibly();
                 }
                 edit(old);
+                database.update("delete from adi_knowledge_base_item where uuid = ?", item);
             }
         }
     }

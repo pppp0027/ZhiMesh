@@ -17,6 +17,8 @@ import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.GraphWriteLockCoordinator;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.rag.EmbeddingRagContext;
@@ -121,6 +123,14 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
     @Resource
     private KnowledgeBaseAccessService knowledgeBaseAccessService;
 
+    @Lazy
+    @Resource
+    private PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
+
+    @Lazy
+    @Resource
+    private GraphWriteLockCoordinator graphWriteLockCoordinator;
+
     @Transactional
     public KnowledgeBaseItem saveOrUpdate(KbItemEditReq itemEditReq) {
         KnowledgeBaseItem previous = null;
@@ -172,6 +182,10 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
             }
             baseMapper.updateById(item);
             if (contentChanged) {
+                if (persistentIndexTaskDispatcher != null) {
+                    persistentIndexTaskDispatcher.cancelActiveTasksForItem(
+                            previous.getUuid(), "Item content updated");
+                }
                 // The old lexical index must stop serving immediately after source content changes.
                 // The next indexing job will publish a new canonical snapshot and FULLTEXT build.
                 bm25IndexService.deleteByItemUuid(previous.getUuid());
@@ -237,7 +251,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         return true;
     }
 
-    IndexBatchCompletion beginIndexBatch(KnowledgeBase knowledgeBase, List<String> indexTypes) {
+    public IndexBatchCompletion beginIndexBatch(KnowledgeBase knowledgeBase, List<String> indexTypes) {
         long generation = requestsRouteProfileRebuild(indexTypes)
                 ? routeProfileCoordinator.indexingRequested(knowledgeBase.getUuid()) : -1L;
         Runnable completion = generation > 0
@@ -254,11 +268,26 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
      * provenance rows are removed too, because the wipe filters by kb_uuid
      * metadata instead of provenance ids.
      */
-    void cleanupKnowledgeBaseGraph(String kbUuid) {
+    public void cleanupKnowledgeBaseGraph(String kbUuid) {
         graphIngestSemaphore.acquireUninterruptibly(graphIngestPermits);
+        GraphWriteLockCoordinator.GraphWriteLease crossProcessLease = null;
         try {
+            if (graphWriteLockCoordinator != null) {
+                long leaseSeconds = adiProperties == null ? 180L
+                        : Math.max(5L, adiProperties.getIndexing().getPersistent().getGraphLockLeaseSeconds());
+                long waitSeconds = adiProperties == null ? 10L
+                        : Math.max(1L, adiProperties.getIndexing().getPersistent().getGraphLockWaitSeconds());
+                crossProcessLease = graphWriteLockCoordinator.acquire(
+                        kbUuid, "wipe-" + ProcessHandle.current().pid(),
+                        GraphWriteLockCoordinator.MODE_FULL_WIPE, leaseSeconds,
+                        Duration.ofSeconds(waitSeconds))
+                        .orElseThrow(() -> new BaseException(com.pppp.zhimesh.common.enums.ErrorEnum.A_DOC_INDEX_DOING));
+            }
             knowledgeBaseGraphRag().cleanupKnowledgeBase(kbUuid);
         } finally {
+            if (crossProcessLease != null) {
+                graphWriteLockCoordinator.release(crossProcessLease);
+            }
             graphIngestSemaphore.release(graphIngestPermits);
         }
     }
@@ -268,7 +297,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         return GraphRagContext.get(KNOWLEDGE_BASE);
     }
 
-    void submitIndexTask(User user, KnowledgeBase knowledgeBase, KnowledgeBaseItem item,
+    public void submitIndexTask(User user, KnowledgeBase knowledgeBase, KnowledgeBaseItem item,
                          List<String> indexTypes, IndexBatchCompletion batch) {
         // The indexing lock is keyed by the KB creator id (ownerId), not by the
         // acting user: team members contributing to the same KB intentionally
@@ -385,24 +414,24 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         }
     }
 
-    static final class IndexBatchCompletion {
+    public static final class IndexBatchCompletion {
         private final AtomicLong remaining = new AtomicLong(1L);
         private final AtomicBoolean fired = new AtomicBoolean();
         private final Runnable completion;
 
-        IndexBatchCompletion(Runnable completion) {
+        public IndexBatchCompletion(Runnable completion) {
             this.completion = completion;
         }
 
-        void taskScheduled() {
+        public void taskScheduled() {
             remaining.incrementAndGet();
         }
 
-        void taskCompleted() {
+        public void taskCompleted() {
             completeOne();
         }
 
-        void submissionFinished() {
+        public void submissionFinished() {
             completeOne();
         }
 
@@ -702,6 +731,9 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         // Remove derived FULLTEXT rows before their canonical chunks, then remove
         // the item itself. This keeps all PostgreSQL-backed retrieval state scoped
         // to the same transaction.
+        if (persistentIndexTaskDispatcher != null) {
+            persistentIndexTaskDispatcher.cancelActiveTasksForItem(uuid, "Item deleted");
+        }
         bm25IndexService.deleteByItemUuid(uuid);
         canonicalChunkIndexService.deleteByItemUuid(uuid);
         boolean success = baseMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<KnowledgeBaseItem>()

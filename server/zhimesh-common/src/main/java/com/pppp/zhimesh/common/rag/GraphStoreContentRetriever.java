@@ -227,11 +227,19 @@ public class GraphStoreContentRetriever implements ContentRetriever {
             List<KnowledgeBaseGraphSegment> segments = SpringUtil
                     .getBean(KnowledgeBaseGraphSegmentService.class)
                     .listByUuidsPreservingOrder(segmentUuids);
+            Set<String> kbScope = findKbUuids(vertices, edges);
+            Map<String, String> activeGraphBuilds = resolveActiveGraphBuilds(kbScope);
             Map<String, Set<String>> elementIdsBySegment = sourceService.elementIdsBySegmentUuids(
-                    findKbUuids(vertices, edges), segmentUuids);
+                    kbScope, segmentUuids);
             List<Content> evidence = new ArrayList<>();
             for (KnowledgeBaseGraphSegment segment : segments) {
                 if (StringUtils.isBlank(segment.getRemark())) {
+                    continue;
+                }
+                if (activeGraphBuilds != null
+                        && !com.pppp.zhimesh.common.knowledge.indexing.persistent.PublishedIndexBuildLookup
+                        .isArtifactVisible(segment.getKbItemUuid(), segment.getGraphIndexVersionUuid(),
+                                activeGraphBuilds)) {
                     continue;
                 }
                 Map<String, Object> metadata = new HashMap<>();
@@ -603,6 +611,20 @@ public class GraphStoreContentRetriever implements ContentRetriever {
         trace.put("hop", hop);
         trace.put("keywordScore", keywordScore);
         return trace;
+    }
+
+    private static Map<String, String> resolveActiveGraphBuilds(Set<String> kbScope) {
+        if (kbScope == null || kbScope.isEmpty()) {
+            return null;
+        }
+        try {
+            var lookup = SpringUtil.getBean(
+                    com.pppp.zhimesh.common.knowledge.indexing.persistent.PublishedIndexBuildLookup.class);
+            return lookup.findActiveBuildUuids(
+                    kbScope, com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType.GRAPH);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     public static class GraphStoreContentRetrieverBuilder {

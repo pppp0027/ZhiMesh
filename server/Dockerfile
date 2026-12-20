@@ -10,6 +10,8 @@ COPY pom.xml ./
 COPY zhimesh-common/pom.xml zhimesh-common/
 COPY zhimesh-chat/pom.xml zhimesh-chat/
 COPY zhimesh-admin/pom.xml zhimesh-admin/
+COPY zhimesh-indexing-worker/pom.xml zhimesh-indexing-worker/
+COPY zhimesh-knowledge/pom.xml zhimesh-knowledge/
 COPY zhimesh-bootstrap/pom.xml zhimesh-bootstrap/
 COPY .mvn/local-repo/ .mvn/local-repo/
 
@@ -19,6 +21,8 @@ RUN --mount=type=cache,target=/root/.m2/repository \
 COPY zhimesh-common/src/ zhimesh-common/src/
 COPY zhimesh-chat/src/ zhimesh-chat/src/
 COPY zhimesh-admin/src/ zhimesh-admin/src/
+COPY zhimesh-indexing-worker/src/ zhimesh-indexing-worker/src/
+COPY zhimesh-knowledge/src/ zhimesh-knowledge/src/
 COPY zhimesh-bootstrap/src/ zhimesh-bootstrap/src/
 
 RUN --mount=type=cache,target=/root/.m2/repository \

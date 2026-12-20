@@ -1,0 +1,114 @@
+package com.pppp.zhimesh.knowledge;
+
+import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.dto.KbEditReq;
+import com.pppp.zhimesh.common.dto.KbItemEditReq;
+import com.pppp.zhimesh.common.dto.KbTransferReq;
+import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.common.entity.User;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
+import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.common.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.function.Supplier;
+
+/**
+ * S5-02 internal v1 knowledge-base and document lifecycle write endpoints on
+ * {@code zhimesh-knowledge}. Re-loads the verified caller from {@link UserService}
+ * and scopes {@link ThreadContext} strictly to each request.
+ */
+@Slf4j
+@RestController
+public class InternalKnowledgeWriteController {
+
+    private final LocalKnowledgeWritePort localWritePort;
+    private final UserService userService;
+
+    public InternalKnowledgeWriteController(LocalKnowledgeWritePort localWritePort,
+                                            UserService userService) {
+        this.localWritePort = localWritePort;
+        this.userService = userService;
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.SAVE_KB_PATH)
+    public ResponseEntity<KnowledgeBase> saveOrUpdateKnowledgeBase(
+            @RequestBody KbEditReq req,
+            @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
+            HttpServletRequest httpRequest) {
+        return withVerifiedUser(httpRequest, "saveKb",
+                () -> ResponseEntity.ok(localWritePort.saveOrUpdateKnowledgeBase(req, userWorkspaceOnly)));
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.SAVE_ITEM_PATH)
+    public ResponseEntity<KnowledgeBaseItem> saveOrUpdateItem(
+            @RequestBody KbItemEditReq req,
+            @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
+            HttpServletRequest httpRequest) {
+        return withVerifiedUser(httpRequest, "saveItem",
+                () -> ResponseEntity.ok(localWritePort.saveOrUpdateItem(req, userWorkspaceOnly)));
+    }
+
+    @DeleteMapping(HttpKnowledgeWritePort.DELETE_KB_PATH_PREFIX + "{kbUuid}")
+    public ResponseEntity<HttpKnowledgeWritePort.BooleanResult> deleteKnowledgeBase(
+            @PathVariable String kbUuid,
+            @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
+            HttpServletRequest httpRequest) {
+        return withVerifiedUser(httpRequest, "deleteKb",
+                () -> ResponseEntity.ok(new HttpKnowledgeWritePort.BooleanResult(
+                        localWritePort.deleteKnowledgeBase(kbUuid, userWorkspaceOnly))));
+    }
+
+    @DeleteMapping(HttpKnowledgeWritePort.DELETE_ITEM_PATH_PREFIX + "{itemUuid}")
+    public ResponseEntity<HttpKnowledgeWritePort.BooleanResult> deleteItem(
+            @PathVariable String itemUuid,
+            @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
+            HttpServletRequest httpRequest) {
+        return withVerifiedUser(httpRequest, "deleteItem",
+                () -> ResponseEntity.ok(new HttpKnowledgeWritePort.BooleanResult(
+                        localWritePort.deleteItem(itemUuid, userWorkspaceOnly))));
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.TRANSFER_KB_PATH)
+    public ResponseEntity<KnowledgeBase> transferKnowledgeBase(
+            @RequestBody KbTransferReq req,
+            HttpServletRequest httpRequest) {
+        return withVerifiedUser(httpRequest, "transferKb",
+                () -> ResponseEntity.ok(localWritePort.transferKnowledgeBase(req)));
+    }
+
+    private <T> ResponseEntity<T> withVerifiedUser(HttpServletRequest httpRequest,
+                                                   String actionName,
+                                                   Supplier<ResponseEntity<T>> action) {
+        Object attr = httpRequest.getAttribute(InternalKnowledgeHeaders.VERIFIED_PRINCIPAL_ATTR);
+        if (!(attr instanceof KnowledgePrincipal principal) || !principal.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        User user = userService.getById(principal.userId());
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String opId = StringUtils.defaultString(httpRequest.getHeader(InternalKnowledgeHeaders.OPERATION_ID));
+        log.info("Internal knowledge write action={}, userId={}, operationId={}",
+                actionName, user.getId(), opId);
+        try {
+            ThreadContext.setCurrentUser(user);
+            return action.get();
+        } finally {
+            ThreadContext.unload();
+        }
+    }
+}

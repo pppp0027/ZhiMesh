@@ -16,6 +16,12 @@ spring:
     name: ZhiMesh
   profiles:
     active: dev
+  datasource:
+    hikari:
+      pool-name: zhimesh-api-hikari
+      maximum-pool-size: ${ZHIMESH_API_DB_POOL_MAX:10}
+      minimum-idle: ${ZHIMESH_API_DB_POOL_MIN_IDLE:2}
+      connection-timeout: ${ZHIMESH_API_DB_CONNECTION_TIMEOUT_MS:10000}
   mvc:
     async:
       request-timeout: 180000
@@ -114,6 +120,22 @@ zhimesh:
     mcp-guardrails-enabled: ${ZHIMESH_AGENT_MCP_GUARDRAILS_ENABLED:true}
     pending-ttl-hours: ${ZHIMESH_AGENT_PENDING_TTL_HOURS:24}
     max-suspensions: ${ZHIMESH_AGENT_MAX_SUSPENSIONS:3}
+  knowledge:
+    # S5-01/S5-02: local (default, instant rollback) or remote (HTTP adapter -> zhimesh-knowledge).
+    mode: ${ZHIMESH_KNOWLEDGE_MODE:local}
+    indexing-mode: ${ZHIMESH_KNOWLEDGE_INDEXING_MODE:local}
+    write-mode: ${ZHIMESH_KNOWLEDGE_WRITE_MODE:local}
+    base-url: ${ZHIMESH_KNOWLEDGE_BASE_URL:}
+    internal-token: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:}
+    connect-timeout-ms: ${ZHIMESH_KNOWLEDGE_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${ZHIMESH_KNOWLEDGE_READ_TIMEOUT_MS:10000}
+    call-budget-ms: ${ZHIMESH_KNOWLEDGE_CALL_BUDGET_MS:10000}
+    retrieval-callers:
+      character-chat: ${ZHIMESH_KNOWLEDGE_CALLER_CHAT:}
+      tool: ${ZHIMESH_KNOWLEDGE_CALLER_TOOL:}
+      workflow: ${ZHIMESH_KNOWLEDGE_CALLER_WORKFLOW:}
+      qa: ${ZHIMESH_KNOWLEDGE_CALLER_QA:}
+      evaluation: ${ZHIMESH_KNOWLEDGE_CALLER_EVALUATION:}
   indexing:
     canonical-chunk-enabled: ${ZHIMESH_CANONICAL_CHUNK_ENABLED:true}
     # The three graph concurrency knobs must move together: effective extraction
@@ -134,6 +156,21 @@ zhimesh:
     embedding-doing-timeout-minutes: ${ZHIMESH_EMBEDDING_DOING_TIMEOUT_MINUTES:30}
     fulltext-doing-timeout-minutes: ${ZHIMESH_FULLTEXT_DOING_TIMEOUT_MINUTES:30}
     embedding-concurrency: ${ZHIMESH_INDEXING_EMBEDDING_CONCURRENCY:2}
+    persistent:
+      consumer-enabled: ${ZHIMESH_INDEXING_PERSISTENT_CONSUMER_ENABLED:true}
+      claim-types: ${ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES:FULLTEXT,EMBEDDING,GRAPH}
+      recovery-enabled: ${ZHIMESH_INDEXING_PERSISTENT_RECOVERY_ENABLED:true}
+      reconcile-enabled: ${ZHIMESH_INDEXING_PERSISTENT_RECONCILE_ENABLED:true}
+      legacy-recovery-enabled: ${ZHIMESH_INDEXING_PERSISTENT_LEGACY_RECOVERY_ENABLED:true}
+      poll-interval-ms: ${ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS:500}
+      lease-seconds: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS:60}
+      lease-renew-interval-ms: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS:20000}
+      max-attempts: ${ZHIMESH_INDEXING_PERSISTENT_MAX_ATTEMPTS:3}
+      retry-base-delay-seconds: ${ZHIMESH_INDEXING_PERSISTENT_RETRY_BASE_DELAY_SECONDS:5}
+      lease-expired-retry-delay-seconds: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS:2}
+      shutdown-drain-timeout-ms: ${ZHIMESH_INDEXING_PERSISTENT_SHUTDOWN_DRAIN_TIMEOUT_MS:15000}
+      graph-lock-lease-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_LEASE_SECONDS:180}
+      graph-lock-wait-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_WAIT_SECONDS:10}
   openrouter-sync:
     enabled: ${ZHIMESH_OPENROUTER_SYNC_ENABLED:true}
     platform-name: ${ZHIMESH_OPENROUTER_PLATFORM_NAME:OpenRouter}

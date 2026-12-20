@@ -40,6 +40,9 @@ public class PgVectorEmbeddingStoreConfig {
     @Value("${spring.datasource.password}")
     private String dataBasePassword;
 
+    @Value("${zhimesh.vector-store.auto-create-table:true}")
+    private boolean autoCreateTable;
+
     @Resource
     private ZhiMeshProperties adiProperties;
 
@@ -178,7 +181,7 @@ public class PgVectorEmbeddingStoreConfig {
         return PgVectorEmbeddingStore.datasourceBuilder()
                 .datasource(vectorDataSource())
                 .dimension(dimension)
-                .createTable(true)
+                .createTable(autoCreateTable)
                 .dropTableFirst(false)
                 .table(tableName)
                 .build();

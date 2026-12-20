@@ -6,12 +6,17 @@ import com.pppp.zhimesh.common.dto.KeywordRefDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefBm25Mapper;
 import com.pppp.zhimesh.common.util.JsonUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 
+@Slf4j
 @Service
 public class CharacterMessageRefBm25Service
         extends ServiceImpl<CharacterMessageRefBm25Mapper, CharacterMessageRefBm25> {
@@ -21,17 +26,34 @@ public class CharacterMessageRefBm25Service
         if (CollectionUtils.isEmpty(refs)) {
             return KeywordRefDto.builder().terms(Collections.emptyList()).hits(Collections.emptyList()).build();
         }
-        List<String> terms = JsonUtil.toList(refs.get(0).getQueryTerms(), String.class);
-        List<KeywordHitDto> hits = refs.stream().map(ref -> KeywordHitDto.builder()
-                .chunkUuid(ref.getChunkUuid())
-                .kbUuid(ref.getKbUuid())
-                .kbItemUuid(ref.getKbItemUuid())
-                .text(ref.getContentSnapshot())
-                .score(ref.getScore())
-                .rank(ref.getHitRank())
-                .build()).toList();
+        LinkedHashSet<String> terms = new LinkedHashSet<>();
+        List<KeywordHitDto> hits = new ArrayList<>();
+        for (CharacterMessageRefBm25 ref : refs) {
+            if (ref == null) {
+                continue;
+            }
+            if (StringUtils.isNotBlank(ref.getQueryTerms())) {
+                try {
+                    List<String> parsedTerms = JsonUtil.toList(ref.getQueryTerms(), String.class);
+                    if (parsedTerms != null) {
+                        parsedTerms.stream().filter(StringUtils::isNotBlank).forEach(terms::add);
+                    }
+                } catch (RuntimeException exception) {
+                    log.warn("Unable to parse legacy BM25 query_terms payload, ignoring malformed JSON: {}",
+                            exception.getMessage());
+                }
+            }
+            hits.add(KeywordHitDto.builder()
+                    .chunkUuid(ref.getChunkUuid())
+                    .kbUuid(ref.getKbUuid())
+                    .kbItemUuid(ref.getKbItemUuid())
+                    .text(StringUtils.defaultString(ref.getContentSnapshot()))
+                    .score(ref.getScore())
+                    .rank(ref.getHitRank())
+                    .build());
+        }
         return KeywordRefDto.builder()
-                .terms(terms == null ? Collections.emptyList() : terms)
+                .terms(new ArrayList<>(terms))
                 .hits(hits)
                 .build();
     }

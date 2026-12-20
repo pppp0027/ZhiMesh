@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 本地完成，CI 与生产决策待办**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；本地 `mvn -B -ntp test` 977 项通过（54.808 秒，0 失败/错误/跳过）。GitHub Actions workflow 已新增但尚未推送运行；OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项。下一步可并行启动 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 或 [S2 单体内划界](S2-module-boundaries.md)。
+当前阶段：**S0 已合入 main（仅差推送运行 GitHub Actions），S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5（S5-01 至 S5-03 全部验收项）已在 `feat/s5-knowledge-service` 完成（`1064/1064` 绿，含受限 `zhimesh_knowledge_app` 进程下的用户端/管理端/外部 API 全远程实测与团队撤权验证）**。详情见 [S0](S0-safety-net.md)、[S2](S2-module-boundaries.md)、[S3](S3-indexing-jobs.md)、[S4](S4-indexing-worker.md)、[S5](S5-knowledge-service.md)。剩余工作为 [S1 ArgusGate 网关接入](S1-argusgate-integration.md)（依赖 ArgusGate 仓库）以及 [S6 联合验收与 S7 决策](S6-verification.md)。
 
 ## 交付顺序
 

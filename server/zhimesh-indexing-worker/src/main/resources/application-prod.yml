@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${ZHIMESH_DB_HOST:localhost}:${ZHIMESH_DB_PORT:5432}/${ZHIMESH_DB_NAME:zhimesh}
+    username: ${ZHIMESH_DB_USERNAME:}
+    password: ${ZHIMESH_DB_PASSWORD:}
+    hikari:
+      pool-name: zhimesh-worker-hikari
+      maximum-pool-size: ${ZHIMESH_WORKER_DB_POOL_MAX:6}
+      minimum-idle: ${ZHIMESH_WORKER_DB_POOL_MIN_IDLE:1}
+  data:
+    redis:
+      host: ${ZHIMESH_REDIS_HOST:localhost}
+      port: ${ZHIMESH_REDIS_PORT:6379}
+      password: ${ZHIMESH_REDIS_PASSWORD:}
+      database: 0
+      lettuce:
+        pool:
+          max-active: ${ZHIMESH_WORKER_REDIS_POOL_MAX:8}
+          max-wait: -1
+          max-idle: 4
+          min-idle: 1
+
+zhimesh:
+  datasource:
+    neo4j:
+      host: ${ZHIMESH_NEO4J_HOST:localhost}
+      port: ${ZHIMESH_NEO4J_PORT:7687}
+      username: ${ZHIMESH_NEO4J_USERNAME:}
+      password: ${ZHIMESH_NEO4J_PASSWORD:}
+      database: ${ZHIMESH_NEO4J_DATABASE:neo4j}
+  proxy:
+    enable: ${ZHIMESH_PROXY_ENABLE:false}
+    host: ${ZHIMESH_PROXY_HOST:}
+    http-port: ${ZHIMESH_PROXY_HTTP_PORT:0}

@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import org.junit.jupiter.api.Test;
 
@@ -9,100 +10,88 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class IndexingRecoveryJobTest {
 
     @Test
-    void delegatesGraphicalRecoveryToTheItemService() {
+    void delegatesLeaseAndLegacyRecoveriesOnScheduledTick() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
 
         job.recoverAbandonedIndexing();
 
-        verify(itemService).failTimedOutGraphIndexing();
-    }
-
-    @Test
-    void delegatesEmbeddingAndFulltextRecoveryToTheItemService() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
-
-        job.recoverAbandonedIndexing();
-
+        verify(dispatcher).recoverExpiredLeases();
         verify(itemService).failTimedOutEmbeddingIndexing();
+        verify(itemService).failTimedOutGraphIndexing();
         verify(itemService).failTimedOutFulltextIndexing();
-    }
-
-    @Test
-    void alsoRetriesPendingGraphCleanupsOnEveryTick() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
-
-        job.recoverAbandonedIndexing();
-
         verify(itemService).retryPendingGraphCleanups();
     }
 
     @Test
     void cleanupRetryFailureDoesNotAffectTheStatusRecoveries() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
         doThrow(new RuntimeException("redis down")).when(itemService).retryPendingGraphCleanups();
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
 
-        // The cleanup retry failed last, but the tick still ran the three
-        // status recoveries before it instead of aborting the whole run.
+        verify(dispatcher).recoverExpiredLeases();
         verify(itemService).failTimedOutEmbeddingIndexing();
         verify(itemService).failTimedOutGraphIndexing();
         verify(itemService).failTimedOutFulltextIndexing();
     }
 
     @Test
-    void startupListenerFailsGraphIndexingStartedBeforeTheEventMoment() {
+    void startupListenerRecoversOnlyExpiredLeasesAndNeverClobbersLiveDoingRowsGlobally() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
 
-        job.recoverGraphIndexingLeftByPreviousProcess();
+        job.recoverExpiredLeasesOnStartup();
 
-        // Boundary = the moment the ready event is handled: DOING rows from the
-        // previous process flip immediately instead of waiting out the timeout.
-        verify(itemService).failGraphIndexingStartedBefore(any(LocalDateTime.class));
+        verify(dispatcher).recoverExpiredLeases();
+        verify(itemService, never()).failGraphIndexingStartedBefore(any(LocalDateTime.class));
     }
 
     @Test
     void startupListenerFailureDoesNotBreakStartup() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        when(itemService.failGraphIndexingStartedBefore(any(LocalDateTime.class)))
-                .thenThrow(new RuntimeException("db down"));
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        when(dispatcher.recoverExpiredLeases()).thenThrow(new RuntimeException("db down"));
+        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
 
-        assertDoesNotThrow(job::recoverGraphIndexingLeftByPreviousProcess);
+        assertDoesNotThrow(job::recoverExpiredLeasesOnStartup);
     }
 
     @Test
     void swallowsRecoveryFailuresSoTheNextTickRetries() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        when(dispatcher.recoverExpiredLeases()).thenThrow(new RuntimeException("db down"));
         when(itemService.failTimedOutGraphIndexing()).thenThrow(new RuntimeException("db down"));
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
+
+        verify(itemService).failTimedOutEmbeddingIndexing();
+        verify(itemService).failTimedOutFulltextIndexing();
+        verify(itemService).retryPendingGraphCleanups();
     }
 
     @Test
     void oneFailingRecoveryStillRunsTheRemainingKinds() {
         KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        when(itemService.failTimedOutEmbeddingIndexing()).thenThrow(new RuntimeException("db down"));
         IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
+        when(itemService.failTimedOutEmbeddingIndexing()).thenThrow(new RuntimeException("db down"));
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
 
-        // The first kind failed, but the scheduler tick still reaches graphical
-        // and fulltext recovery instead of aborting the whole run.
         verify(itemService).failTimedOutGraphIndexing();
         verify(itemService).failTimedOutFulltextIndexing();
     }
 }
-

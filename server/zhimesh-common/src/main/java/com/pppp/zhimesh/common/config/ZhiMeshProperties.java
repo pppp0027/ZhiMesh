@@ -75,6 +75,15 @@ public class ZhiMeshProperties {
     /** LLM agent tool-calling loop settings. */
     private Agent agent = new Agent();
 
+    /** MCP client pool / background maintenance settings. */
+    private Mcp mcp = new Mcp();
+
+    @Data
+    public static class Mcp {
+        /** Whether periodic eviction of idle cached MCP clients runs in this process. */
+        private boolean idleSweepEnabled = true;
+    }
+
     /**
      * Authentication settings. Demo registration is intentionally opt-in so a
      * production deployment cannot accidentally bypass email verification.
@@ -155,6 +164,52 @@ public class ZhiMeshProperties {
         private long fulltextDoingTimeoutMinutes = 30L;
         /** Concurrent document-level embedding jobs. */
         private int embeddingConcurrency = 2;
+        /** S3 persistent indexing task queue & in-process consumer settings. */
+        private Persistent persistent = new Persistent();
+
+        @Data
+        public static class Persistent {
+            /** S3-01: route manual single-document FULLTEXT indexing through PostgreSQL persistent tasks. */
+            private boolean bm25SingleDocEnabled = true;
+            /** S3-03: route EMBEDDING indexing tasks through PostgreSQL persistent tasks with versioned publish. */
+            private boolean embeddingEnabled = true;
+            /** S3-03: route GRAPH indexing tasks through PostgreSQL persistent tasks with cross-process lock. */
+            private boolean graphEnabled = true;
+            /** S3-03: route multi-item and full-KB indexing batches through PostgreSQL persistent batches. */
+            private boolean batchEnabled = true;
+            /** Lease duration in seconds for cross-process graph write locks. */
+            private long graphLockLeaseSeconds = 180L;
+            /** Wait timeout in seconds when acquiring a cross-process graph write lock. */
+            private long graphLockWaitSeconds = 10L;
+            /** Whether the in-process persistent task consumer polls & claims tasks (set false during drain/rollback or crash tests). */
+            private boolean consumerEnabled = true;
+            /**
+             * S4-01: task types this process is allowed to claim (e.g. {@code FULLTEXT},
+             * {@code EMBEDDING}, {@code GRAPH}). Empty list disables claiming while leaving
+             * optional recovery/reconciliation active.
+             */
+            private List<String> claimTypes = new ArrayList<>(List.of("FULLTEXT", "EMBEDDING", "GRAPH"));
+            /** S4-01/S4-02: whether this process runs expired persistent lease recovery scans. */
+            private boolean recoveryEnabled = true;
+            /** S4-01/S4-02: whether this process runs open persistent batch reconciliation scans. */
+            private boolean reconcileEnabled = true;
+            /** S4-01/S4-02: whether legacy non-leased timeout recovery and graph cleanup retries run in this process. */
+            private boolean legacyRecoveryEnabled = true;
+            /** Poll interval in milliseconds for claiming due tasks. */
+            private long pollIntervalMs = 500L;
+            /** Lease duration in seconds calculated on PostgreSQL DB time. */
+            private long leaseSeconds = 60L;
+            /** Periodic lease renewal heartbeat interval in milliseconds while executing a task. */
+            private long leaseRenewIntervalMs = 20_000L;
+            /** Maximum execution attempts before terminal FAILED. */
+            private int maxAttempts = 3;
+            /** Base retry backoff in seconds for transient failures. */
+            private long retryBaseDelaySeconds = 5L;
+            /** Retry delay in seconds when an expired lease is returned to RETRY_WAIT. */
+            private long leaseExpiredRetryDelaySeconds = 2L;
+            /** S4-02: bounded wait in milliseconds for an in-flight task to finish after stopping new claims on shutdown. */
+            private long shutdownDrainTimeoutMs = 15_000L;
+        }
     }
 
     @Data
@@ -393,6 +448,8 @@ public class ZhiMeshProperties {
     public static class KnowledgeScopeGate {
         /** Master switch; failures always degrade to UNCERTAIN and continue retrieval. */
         private boolean enabled = true;
+        /** S4-01/S4-02: whether this process runs scheduled route-profile rebuild/recovery/warm-up scans. */
+        private boolean schedulerEnabled = true;
         /** Bounded immutable profiles generated for one knowledge base. */
         /** Maximum adaptive profile count; the server hard cap is applied after this setting. */
         private int profileLimit = ZhiMeshConstant.CharacterConstant.MAX_KNOWLEDGE_SCOPE_PROFILE_VECTORS;

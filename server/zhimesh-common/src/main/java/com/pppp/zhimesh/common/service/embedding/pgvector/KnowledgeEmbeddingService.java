@@ -23,8 +23,25 @@ public class KnowledgeEmbeddingService extends ServiceImpl<KnowledgeBaseEmbeddin
 
     @Override
     public List<KbItemEmbeddingDto> listByEmbeddingIds(List<String> embeddingIds) {
+        if (embeddingIds == null || embeddingIds.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> validUuids = new java.util.ArrayList<>();
+        for (String id : embeddingIds) {
+            if (id == null || id.isBlank()) {
+                continue;
+            }
+            try {
+                validUuids.add(UUID.fromString(id.trim()));
+            } catch (IllegalArgumentException ignored) {
+                log.warn("Ignoring malformed legacy embedding_id in reference lookup");
+            }
+        }
+        if (validUuids.isEmpty()) {
+            return List.of();
+        }
         LambdaQueryWrapper<KnowledgeBaseEmbedding> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.in(KnowledgeBaseEmbedding::getEmbeddingId, embeddingIds.stream().map(UUID::fromString).toList());
+        lambdaQueryWrapper.in(KnowledgeBaseEmbedding::getEmbeddingId, validUuids);
         List<KnowledgeBaseEmbedding> embeddingList = baseMapper.selectList(lambdaQueryWrapper);
         return MPPageUtil.convertToList(embeddingList, KbItemEmbeddingDto.class, (s, t) -> {
             t.setEmbedding(s.getEmbedding().toArray());
@@ -52,6 +69,36 @@ public class KnowledgeEmbeddingService extends ServiceImpl<KnowledgeBaseEmbeddin
     @Override
     public boolean deleteByItemUuid(String kbItemUuid) {
         return baseMapper.deleteByItemUuid(kbItemUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        return baseMapper.deleteByItemUuidAndChunkSet(kbItemUuid, chunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptChunkSet(String kbItemUuid, String keepChunkSetUuid) {
+        return baseMapper.deleteByItemUuidExceptChunkSet(kbItemUuid, keepChunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public Integer countByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        return baseMapper.countByItemUuidAndChunkSet(kbItemUuid, chunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        return baseMapper.deleteByItemUuidAndBuildUuid(kbItemUuid, buildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptBuildUuid(String kbItemUuid, String keepBuildUuid) {
+        return baseMapper.deleteByItemUuidExceptBuildUuid(kbItemUuid, keepBuildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public Integer countByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        return baseMapper.countByItemUuidAndBuildUuid(kbItemUuid, buildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
     }
 
     /**

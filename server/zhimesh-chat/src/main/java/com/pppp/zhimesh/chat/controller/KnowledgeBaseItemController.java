@@ -7,6 +7,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.common.service.CanonicalChunkQueryService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
@@ -34,18 +35,12 @@ public class KnowledgeBaseItemController {
     @Resource
     private CanonicalChunkQueryService canonicalChunkQueryService;
 
+    @Resource
+    private KnowledgeWritePort knowledgeWritePort;
+
     @PostMapping("/saveOrUpdate")
     public KnowledgeBaseItem saveOrUpdate(@RequestBody KbItemEditReq itemEditReq) {
-        if (itemEditReq.getId() == null || itemEditReq.getId() < 1) {
-            knowledgeBaseService.checkUserWorkspaceWritePrivilege(itemEditReq.getKbUuid());
-        } else {
-            KnowledgeBaseItem existing = knowledgeBaseItemService.getById(itemEditReq.getId());
-            if (existing == null) {
-                throw new BaseException(A_DATA_NOT_FOUND);
-            }
-            knowledgeBaseService.checkUserWorkspaceWritePrivilege(existing.getKbUuid());
-        }
-        return knowledgeBaseItemService.saveOrUpdate(itemEditReq);
+        return knowledgeWritePort.saveOrUpdateItem(itemEditReq, true);
     }
 
     @GetMapping("/search")
@@ -80,12 +75,7 @@ public class KnowledgeBaseItemController {
 
     @PostMapping("/del/{uuid}")
     public boolean softDelete(@PathVariable String uuid) {
-        KnowledgeBaseItem item = knowledgeBaseItemService.getEnable(uuid);
-        if (item == null) {
-            throw new BaseException(A_DATA_NOT_FOUND);
-        }
-        knowledgeBaseService.checkUserWorkspaceWritePrivilege(item.getKbUuid());
-        return knowledgeBaseItemService.softDelete(uuid);
+        return knowledgeWritePort.deleteItem(uuid, true);
     }
 
     private KnowledgeBaseItem requireReadableItem(String itemUuid) {

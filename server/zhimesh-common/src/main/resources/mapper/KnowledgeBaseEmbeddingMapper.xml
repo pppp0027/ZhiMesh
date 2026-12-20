@@ -29,6 +29,52 @@
         where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
     </delete>
 
+    <delete id="deleteByItemUuidAndChunkSet">
+        delete
+        from
+        <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and metadata ->> 'chunk_set_uuid' = #{chunkSetUuid}
+    </delete>
+
+    <delete id="deleteByItemUuidExceptChunkSet">
+        delete
+        from
+        <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and (metadata ->> 'chunk_set_uuid') is distinct from #{keepChunkSetUuid}
+    </delete>
+
+    <select id="countByItemUuidAndChunkSet" resultType="java.lang.Integer">
+        select count(1)
+        from <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and metadata ->> 'chunk_set_uuid' = #{chunkSetUuid}
+    </select>
+
+    <delete id="deleteByItemUuidAndBuildUuid">
+        delete
+        from
+        <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and metadata ->> 'index_build_uuid' = #{buildUuid}
+    </delete>
+
+    <delete id="deleteByItemUuidExceptBuildUuid">
+        delete
+        from
+        <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and (metadata ->> 'index_build_uuid') is distinct from #{keepBuildUuid}
+    </delete>
+
+    <select id="countByItemUuidAndBuildUuid" resultType="java.lang.Integer">
+        select count(1)
+        from <include refid="getTableName"/>
+        where metadata ->> 'kb_item_uuid' = #{kbItemUuid}
+          and metadata ->> 'index_build_uuid' = #{buildUuid}
+    </select>
+
     <delete id="deleteByKbUuid">
         delete
         from

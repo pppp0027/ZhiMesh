@@ -8,6 +8,7 @@ import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.MemoryType;
 import com.pppp.zhimesh.common.helper.SseManager;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.BgeReranker;
@@ -442,13 +443,201 @@ public class CharacterChatHelper {
         return SpringUtil.getBean(ContextualQueryRewriter.class).resolve(queryText, memoryId, llmService);
     }
 
+    public static ContextualQueryRewriter.Result resolveStandaloneOrContextualQuery(
+            String queryText, String memoryId, AbstractLLMService llmService) {
+        return SpringUtil.getBean(ContextualQueryRewriter.class).resolve(queryText, memoryId, llmService);
+    }
+
+    /**
+     * Core-owned character memory retrieval (semantic + episodic channels),
+     * separated from knowledge-base retrieval so core continues to manage
+     * character memory while KB retrieval runs behind KnowledgeRetrievalPort.
+     */
+    public static List<RetrieverWrapper> retrieveMemory(Long characterId,
+                                                        AbstractLLMService llmService,
+                                                        EmbeddingModel embeddingModel,
+                                                        String rawQuery,
+                                                        String retrievalQuery) {
+        MemoryRetrievalPolicy memoryPolicy = SpringUtil.getBean(MemoryRetrievalPolicy.class);
+        if (shouldSkipAllExternalSources(rawQuery, memoryPolicy)) {
+            return List.of();
+        }
+        MemoryRetrievalMode memoryMode = memoryPolicy.decide(rawQuery, null);
+        if (memoryMode == MemoryRetrievalMode.NONE) {
+            return List.of();
+        }
+        boolean hasSemantic = memoryMode.includesSemantic()
+                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY) != null;
+        boolean hasEpisodic = memoryMode.includesEpisodic()
+                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC) != null;
+        if (!hasSemantic && !hasEpisodic) {
+            return List.of();
+        }
+
+        RetrievalQueryContext queryContext = RetrievalQueryContext.create(retrievalQuery, embeddingModel);
+        TokenCountEstimator tokenEstimator = llmService.resolveTokenCountEstimator();
+        ZhiMeshProperties properties = SpringUtil.getBean(ZhiMeshProperties.class);
+        BgeReranker reranker = resolveReranker(List.of());
+        int memoryCandidateResults = memoryMode.isAuto()
+                ? Math.max(1, properties.getMemory().getAutoProbeCandidateResults())
+                : Math.max(1, properties.getMemory().getExplicitCandidateResults());
+        int memoryMaxResults = memoryMode.isAuto()
+                ? Math.max(1, properties.getMemory().getAutoProbeMaxResults())
+                : Math.max(1, properties.getMemory().getExplicitMaxResults());
+        memoryMaxResults = Math.min(memoryMaxResults, memoryCandidateResults);
+        double memoryMinScore = memoryMode.isAuto()
+                ? clampScore(properties.getMemory().getAutoProbeMinScore())
+                : clampScore(properties.getMemory().getRetrieveMinScore());
+
+        List<RetrieverWrapper> memoryWrappers = new ArrayList<>();
+        if (hasSemantic) {
+            Filter semanticFilter = new And(
+                    new IsEqualTo(CHARACTER_ID, characterId),
+                    new IsNotEqualTo(MEMORY_TYPE, MemoryType.EPISODIC.getDesc()));
+            RetrieverCreateParam memoryRetrieveParam = RetrieverCreateParam.builder()
+                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
+                    .queryEmbedding(queryContext.embedding())
+                    .tokenEstimator(tokenEstimator)
+                    .filter(semanticFilter)
+                    .maxResults(memoryCandidateResults)
+                    .minScore(memoryMinScore)
+                    .breakIfSearchMissed(false)
+                    .reranker(reranker)
+                    .rerankTopN(memoryMaxResults)
+                    .relevanceGateEnabled(true)
+                    .build();
+            memoryWrappers.addAll(new CompositeRag(
+                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY).createRetriever(memoryRetrieveParam));
+        }
+        if (hasEpisodic) {
+            RetrieverCreateParam episodicRetrieveParam = RetrieverCreateParam.builder()
+                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
+                    .queryEmbedding(queryContext.embedding())
+                    .tokenEstimator(tokenEstimator)
+                    .filter(new IsEqualTo(CHARACTER_ID, characterId))
+                    .maxResults(memoryCandidateResults)
+                    .minScore(memoryMinScore)
+                    .breakIfSearchMissed(false)
+                    .reranker(reranker)
+                    .rerankTopN(memoryMaxResults)
+                    .relevanceGateEnabled(true)
+                    .build();
+            memoryWrappers.addAll(new CompositeRag(
+                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC)
+                    .createRetriever(episodicRetrieveParam));
+        }
+
+        executeRetrieverWrappers(memoryWrappers, retrievalQuery, properties);
+        return memoryWrappers;
+    }
+
+    private static void executeRetrieverWrappers(List<RetrieverWrapper> retrieverWrappers,
+                                                 String retrievalQuery,
+                                                 ZhiMeshProperties properties) {
+        if (retrieverWrappers.isEmpty()) {
+            return;
+        }
+        AsyncTaskExecutor channelExecutor = null;
+        try {
+            channelExecutor = SpringUtil.getBean("ragChannelExecutor", AsyncTaskExecutor.class);
+        } catch (Exception ignored) {
+            // No Spring context (unit tests): fall back to sequential execution.
+        }
+        if (null == channelExecutor) {
+            for (RetrieverWrapper retriever : retrieverWrappers) {
+                try {
+                    List<Content> contents = retriever.getRetriever().retrieve(Query.from(retrievalQuery));
+                    retriever.setResponse(contents);
+                } catch (Exception e) {
+                    log.error("Retrieve content error", e);
+                }
+            }
+            return;
+        }
+        long outerBudgetMs = Math.max(properties.getRetrieval().getGraphTimeoutMs(),
+                properties.getRetrieval().getVectorTimeoutMs()) * 2
+                + properties.getRetrieval().getRerankTimeoutMs() + 5000L;
+        List<Future<?>> channelFutures = new ArrayList<>(retrieverWrappers.size());
+        for (RetrieverWrapper retriever : retrieverWrappers) {
+            channelFutures.add(channelExecutor.submit(() -> {
+                try {
+                    retriever.setResponse(retriever.getRetriever().retrieve(Query.from(retrievalQuery)));
+                } catch (Exception e) {
+                    log.error("Retrieve content error", e);
+                }
+            }));
+        }
+        for (int i = 0; i < channelFutures.size(); i++) {
+            try {
+                channelFutures.get(i).get(outerBudgetMs, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException timeout) {
+                channelFutures.get(i).cancel(true);
+                log.error("Retrieve channel exceeded outer budget {}ms, contentFrom:{}",
+                        outerBudgetMs, retrieverWrappers.get(i).getContentFrom());
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                channelFutures.forEach(future -> future.cancel(true));
+                log.error("Retrieve channels interrupted", interrupted);
+                break;
+            } catch (ExecutionException executed) {
+                log.error("Retrieve content error", executed.getCause());
+            }
+        }
+    }
+
+    /**
+     * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
+     * without trailing section padding or "None" placeholder (matches {@link LabeledEvidenceFormatter#format}).
+     */
+    public static String formatRawKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
+        if (fragments == null || fragments.isEmpty()) {
+            return "";
+        }
+        StringBuilder rendered = new StringBuilder();
+        if (!labelingEnabled) {
+            for (int i = 0; i < fragments.size(); i++) {
+                if (i > 0) {
+                    rendered.append('\n');
+                }
+                rendered.append(StringUtils.defaultString(fragments.get(i).text()));
+            }
+        } else {
+            for (int i = 0; i < fragments.size(); i++) {
+                KnowledgeFragment fragment = fragments.get(i);
+                if (i > 0) {
+                    rendered.append("\n\n");
+                }
+                String label = KnowledgeFragment.CONTENT_TYPE_GRAPH_RELATION.equals(fragment.contentType())
+                        ? (fragment.graphProvenanceAmbiguous() ? "【图谱关系·泛化】" : "【图谱关系·推断】")
+                        : "【文档片段】";
+                rendered.append('[').append(i + 1).append(']')
+                        .append(label)
+                        .append('\n')
+                        .append(StringUtils.defaultString(fragment.text()));
+            }
+        }
+        return rendered.toString();
+    }
+
+    /**
+     * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
+     * with the exact same labeling and separator format as {@link #buildMemoryAndKnowledge(List)}.
+     */
+    public static String formatKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
+        String raw = formatRawKnowledgeFragments(labelingEnabled, fragments);
+        if (raw.isEmpty()) {
+            return "None\n";
+        }
+        return raw + "\n\n";
+    }
+
     /**
      * Only inputs that are provably unable to need retrieval may stop before the
      * fail-open KB and memory gates. Context-dependent, low-information turns
      * such as “这个呢” or “继续” must proceed so conversation-aware routing can
      * return UNCERTAIN instead of being mistaken for a trivial greeting.
      */
-    static boolean shouldSkipAllExternalSources(String queryText, MemoryRetrievalPolicy memoryPolicy) {
+    public static boolean shouldSkipAllExternalSources(String queryText, MemoryRetrievalPolicy memoryPolicy) {
         return StringUtils.isBlank(queryText) || memoryPolicy.isTrivialTurn(queryText);
     }
 

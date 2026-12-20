@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.pppp.zhimesh.common.entity.User;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import lombok.AllArgsConstructor;
@@ -70,6 +71,12 @@ public class ToolContext {
      * merged by the caller into adi_character_message_ref_* (citation-popup semantics).
      */
     private List<RetrieverWrapper> refCollector;
+
+    /**
+     * 纯业务类型化知识引用收集器（S2-02）：多轮工具调用经 KnowledgeRetrievalPort
+     * 产出的引用汇聚于此，不暴露 LangChain4j 检索器对象。
+     */
+    private List<KnowledgeTypedReferences> knowledgeRefCollector;
 
     /**
      * 挂起结果槽（请求级，volatile——执行器可能在守护线程池上运行）：协作类工具

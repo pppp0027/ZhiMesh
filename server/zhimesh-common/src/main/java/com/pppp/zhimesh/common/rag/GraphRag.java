@@ -179,6 +179,144 @@ public class GraphRag {
         }
     }
 
+    /**
+     * S3-03: Removes ONLY the temporary graph contribution written by one
+     * specific {@code graphIndexVersionUuid}. Elements still referenced by
+     * another document OR another version of the same document are preserved
+     * and re-aggregated without the removed version.
+     */
+    public void cleanupDocumentVersion(String kbUuid, String kbItemUuid, String graphIndexVersionUuid) {
+        if (StringUtils.isBlank(graphIndexVersionUuid)) {
+            return;
+        }
+        KnowledgeBaseGraphElementSourceService sourceService =
+                getKnowledgeBaseGraphElementSourceService();
+        synchronized (graphStore) {
+            List<String> edgeIds = sourceService.elementIdsByVersion(
+                    kbItemUuid, graphIndexVersionUuid, KnowledgeBaseGraphElementSourceService.EDGE);
+            List<String> vertexIds = sourceService.elementIdsByVersion(
+                    kbItemUuid, graphIndexVersionUuid, KnowledgeBaseGraphElementSourceService.VERTEX);
+
+            Set<String> sharedEdgeIds = sourceService.elementIdsReferencedOutsideVersion(
+                    kbUuid, kbItemUuid, graphIndexVersionUuid, KnowledgeBaseGraphElementSourceService.EDGE, edgeIds);
+            Set<String> sharedVertexIds = sourceService.elementIdsReferencedOutsideVersion(
+                    kbUuid, kbItemUuid, graphIndexVersionUuid, KnowledgeBaseGraphElementSourceService.VERTEX, vertexIds);
+
+            List<String> exclusiveEdgeIds = edgeIds.stream().filter(id -> !sharedEdgeIds.contains(id)).toList();
+            List<String> exclusiveVertexIds = vertexIds.stream().filter(id -> !sharedVertexIds.contains(id)).toList();
+
+            graphStore.deleteEdgesByIds(exclusiveEdgeIds);
+            graphStore.deleteVerticesByIds(exclusiveVertexIds);
+
+            for (String edgeId : sharedEdgeIds) {
+                reapplyEdgeAggregate(edgeId, sourceService.aggregateExcludingVersion(
+                        KnowledgeBaseGraphElementSourceService.EDGE, edgeId, kbItemUuid, graphIndexVersionUuid));
+            }
+            for (String vertexId : sharedVertexIds) {
+                reapplyVertexAggregate(vertexId, sourceService.aggregateExcludingVersion(
+                        KnowledgeBaseGraphElementSourceService.VERTEX, vertexId, kbItemUuid, graphIndexVersionUuid));
+            }
+            sourceService.removeDocumentSourcesByVersion(kbItemUuid, graphIndexVersionUuid);
+            getKnowledgeBaseGraphSegmentService().removeDocumentSegmentsByVersion(
+                    kbUuid, kbItemUuid, graphIndexVersionUuid);
+            log.info("Cleaned stale graph version, kbUuid:{}, kbItemUuid:{}, version:{}, deletedEdges:{}, deletedVertices:{}, sharedEdges:{}, sharedVertices:{}",
+                    kbUuid, kbItemUuid, graphIndexVersionUuid, exclusiveEdgeIds.size(), exclusiveVertexIds.size(),
+                    sharedEdgeIds.size(), sharedVertexIds.size());
+        }
+    }
+
+    /**
+     * S3-03: After a new graph build version is published, removes superseded
+     * provenance/segments of {@code kbItemUuid} that do not belong to
+     * {@code keepVersionUuid} and reclaims any orphaned graph elements.
+     */
+    public void cleanupDocumentExceptVersion(String kbUuid, String kbItemUuid, String keepVersionUuid) {
+        if (StringUtils.isBlank(keepVersionUuid)) {
+            return;
+        }
+        KnowledgeBaseGraphElementSourceService sourceService =
+                getKnowledgeBaseGraphElementSourceService();
+        synchronized (graphStore) {
+            List<String> edgeIds = sourceService.elementIdsNotInVersion(
+                    kbItemUuid, keepVersionUuid, KnowledgeBaseGraphElementSourceService.EDGE);
+            List<String> vertexIds = sourceService.elementIdsNotInVersion(
+                    kbItemUuid, keepVersionUuid, KnowledgeBaseGraphElementSourceService.VERTEX);
+
+            Set<String> retainedEdgeIds = sourceService.elementIdsRetainedByPublishedVersion(
+                    kbUuid, kbItemUuid, keepVersionUuid, KnowledgeBaseGraphElementSourceService.EDGE, edgeIds);
+            Set<String> retainedVertexIds = sourceService.elementIdsRetainedByPublishedVersion(
+                    kbUuid, kbItemUuid, keepVersionUuid, KnowledgeBaseGraphElementSourceService.VERTEX, vertexIds);
+
+            List<String> exclusiveEdgeIds = edgeIds.stream().filter(id -> !retainedEdgeIds.contains(id)).toList();
+            List<String> exclusiveVertexIds = vertexIds.stream().filter(id -> !retainedVertexIds.contains(id)).toList();
+
+            graphStore.deleteEdgesByIds(exclusiveEdgeIds);
+            graphStore.deleteVerticesByIds(exclusiveVertexIds);
+
+            for (String edgeId : retainedEdgeIds) {
+                reapplyEdgeAggregate(edgeId, sourceService.aggregateRetainingPublishedVersion(
+                        KnowledgeBaseGraphElementSourceService.EDGE, edgeId, kbItemUuid, keepVersionUuid));
+            }
+            for (String vertexId : retainedVertexIds) {
+                reapplyVertexAggregate(vertexId, sourceService.aggregateRetainingPublishedVersion(
+                        KnowledgeBaseGraphElementSourceService.VERTEX, vertexId, kbItemUuid, keepVersionUuid));
+            }
+            sourceService.removeDocumentSourcesExceptVersion(kbItemUuid, keepVersionUuid);
+            getKnowledgeBaseGraphSegmentService().removeDocumentSegmentsExceptVersion(
+                    kbUuid, kbItemUuid, keepVersionUuid);
+            log.info("Cleaned superseded graph versions, kbUuid:{}, kbItemUuid:{}, keepVersion:{}, deletedEdges:{}, deletedVertices:{}",
+                    kbUuid, kbItemUuid, keepVersionUuid, exclusiveEdgeIds.size(), exclusiveVertexIds.size());
+        }
+    }
+
+    private void reapplyEdgeAggregate(String edgeId,
+                                      KnowledgeBaseGraphElementSourceService.ContributionAggregate aggregate) {
+        if (aggregate.isEmpty()) {
+            return;
+        }
+        com.pppp.zhimesh.common.vo.GraphEdge existing = graphStore.getEdges(List.of(edgeId))
+                .stream().findFirst().map(Triple::getMiddle).orElse(null);
+        graphStore.updateEdgeById(edgeId, com.pppp.zhimesh.common.vo.GraphEdge.builder()
+                .textSegmentId(aggregate.textSegmentId())
+                .description(aggregate.description())
+                .weight(aggregate.weight())
+                .relationType(StringUtils.defaultIfBlank(aggregate.relationType(),
+                        existing == null ? "" : existing.getRelationType()))
+                .polarity(aggregate.polarity() == null && existing != null
+                        ? existing.getPolarity() : aggregate.polarity())
+                .status(StringUtils.defaultIfBlank(aggregate.status(),
+                        existing == null ? "" : existing.getStatus()))
+                .properties(aggregate.properties().isEmpty() && existing != null
+                        ? existing.getProperties() : aggregate.properties())
+                .evidenceCount(aggregate.sourceCount())
+                .metadata(new HashMap<>(aggregate.metadata()))
+                .build());
+    }
+
+    private void reapplyVertexAggregate(String vertexId,
+                                        KnowledgeBaseGraphElementSourceService.ContributionAggregate aggregate) {
+        if (aggregate.isEmpty()) {
+            return;
+        }
+        com.pppp.zhimesh.common.vo.GraphVertex existing = graphStore.getVertexById(vertexId);
+        String canonicalName = StringUtils.defaultIfBlank(aggregate.canonicalName(),
+                existing == null ? "" : existing.getName());
+        graphStore.updateVertexById(vertexId,
+                com.pppp.zhimesh.common.vo.GraphVertex.builder()
+                        .name(canonicalName)
+                        .canonicalName(canonicalName)
+                        .aliases(aggregate.aliases().isEmpty() && existing != null
+                                ? existing.getAliases() : aggregate.aliases())
+                        .properties(aggregate.properties().isEmpty() && existing != null
+                                ? existing.getProperties() : aggregate.properties())
+                        .salience(aggregate.salience() == null && existing != null
+                                ? existing.getSalience() : aggregate.salience())
+                        .textSegmentId(aggregate.textSegmentId())
+                        .description(aggregate.description())
+                        .metadata(new HashMap<>(aggregate.metadata()))
+                        .build());
+    }
+
     public void ingest(GraphIngestParam graphIngestParam) {
         log.info("GraphRag ingest");
         buildIngestor(graphIngestParam).ingest(graphIngestParam.getDocument());
