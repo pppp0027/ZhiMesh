@@ -3,20 +3,33 @@ package com.pppp.zhimesh.common.languagemodel.tool;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.CharacterChatHelper;
 import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.rag.content.Content;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 内置工具 search_knowledge：让 Agentic 角色在工具循环中自主检索当前角色绑定的知识库
@@ -37,6 +50,7 @@ import java.util.Map;
  * KB); hit wrappers flow back into {@link ToolContext#getRefCollector()} for the
  * caller to merge into the citation popup.
  */
+@Slf4j
 public class SearchKnowledgeTool implements ToolExecutor {
 
     /** 工具名（按名匹配执行的唯一标识）/ Tool name (unique key for by-name resolution) */
@@ -76,6 +90,9 @@ public class SearchKnowledgeTool implements ToolExecutor {
             // Without retrieval wiring (no ToolRagContext built) there is nothing to search
             return EMPTY_RESULT_TEXT;
         }
+        if (null != ragContext.getKnowledgeRetrievalPort()) {
+            return executeViaKnowledgePort(query, kbHint, context, ragContext);
+        }
         List<KbInfoResp> filteredKb = null == ragContext.getFilteredKb()
                 ? List.of() : ragContext.getFilteredKb();
         // kbHint 只缩小鉴权范围、不扩大：过滤结果恒为 filteredKb 的子集
@@ -94,6 +111,165 @@ public class SearchKnowledgeTool implements ToolExecutor {
             return EMPTY_RESULT_TEXT;
         }
         return formatHits(hitWrappers, filteredKb);
+    }
+
+    private String executeViaKnowledgePort(String query, String kbHint,
+                                           ToolContext context, ToolRagContext ragContext) {
+        List<AuthorizedKnowledgeBase> authorizedKbs = resolveAuthorizedScope(ragContext);
+        List<AuthorizedKnowledgeBase> narrowed = filterAuthorizedByKbHint(authorizedKbs, kbHint);
+        if (narrowed.isEmpty()) {
+            return EMPTY_RESULT_TEXT;
+        }
+
+        List<Long> candidateIds = new ArrayList<>();
+        Set<Long> allowedSystemIds = new LinkedHashSet<>();
+        Set<String> candidateUuids = new LinkedHashSet<>();
+        Set<Long> configuredSystemIds = ragContext.getAllowedSystemKbIds() == null
+                ? Set.of() : ragContext.getAllowedSystemKbIds();
+        Map<String, String> titlesByUuid = new LinkedHashMap<>();
+
+        for (AuthorizedKnowledgeBase kb : narrowed) {
+            if (StringUtils.isNotBlank(kb.uuid()) && StringUtils.isNotBlank(kb.title())) {
+                titlesByUuid.put(kb.uuid(), kb.title());
+            }
+            if (kb.system()) {
+                if (kb.id() != null && (configuredSystemIds.isEmpty() || configuredSystemIds.contains(kb.id()))) {
+                    allowedSystemIds.add(kb.id());
+                }
+            } else if (kb.id() != null) {
+                candidateIds.add(kb.id());
+            } else if (StringUtils.isNotBlank(kb.uuid())) {
+                candidateUuids.add(kb.uuid());
+            }
+        }
+        if (candidateIds.isEmpty() && allowedSystemIds.isEmpty() && candidateUuids.isEmpty()) {
+            return EMPTY_RESULT_TEXT;
+        }
+
+        AbstractLLMService llmService = ragContext.getLlmService();
+        String modelPlatform = llmService != null && llmService.getPlatform() != null
+                ? llmService.getPlatform().getName() : null;
+        String modelName = llmService != null && llmService.getAiModel() != null
+                ? llmService.getAiModel().getName() : null;
+        Integer maxInputTokens = llmService != null && llmService.getAiModel() != null
+                ? llmService.getAiModel().getMaxInputTokens() : null;
+
+        KnowledgeRetrievalPort port = ragContext.getKnowledgeRetrievalPort();
+        KnowledgeRetrievalResult result = port.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(KnowledgePrincipal.from(context == null ? null : context.getUser()))
+                .candidateKbIds(candidateIds)
+                .allowedSystemKbIds(allowedSystemIds)
+                .candidateKbUuids(candidateUuids)
+                .rawQuery(query)
+                .query(query)
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of())
+                        .maxResults(3)
+                        .minScore(ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT)
+                        .rerankSingleCandidate(true)
+                        .relevanceGateEnabled(true)
+                        .strict(false)
+                        .scopePreflightEnabled(true)
+                        .intentRoutingEnabled(true)
+                        .maxInputTokens(maxInputTokens)
+                        .modelPlatform(modelPlatform)
+                        .modelName(modelName)
+                        .build())
+                .traceId(TraceContext.current())
+                .build());
+
+        List<String> lines = new ArrayList<>();
+        if (result == null) {
+            log.warn("search_knowledge received null result from KnowledgeRetrievalPort");
+        } else if (result.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+            log.info("search_knowledge denied: caller has no read access to narrowed KB scope");
+        } else if (result.status() == KnowledgeRetrievalStatus.FAILED) {
+            log.warn("search_knowledge retrieval failed, code:{}, reason:{}",
+                    result.failureCode(), result.failureMessage());
+        } else if (result.status() == KnowledgeRetrievalStatus.HIT) {
+            for (AuthorizedKnowledgeBase kb : result.authorizedKnowledgeBases()) {
+                if (StringUtils.isNotBlank(kb.uuid()) && StringUtils.isNotBlank(kb.title())) {
+                    titlesByUuid.put(kb.uuid(), kb.title());
+                }
+            }
+            if (context != null && context.getKnowledgeRefCollector() != null) {
+                context.getKnowledgeRefCollector().add(result.references());
+            }
+            for (KnowledgeFragment fragment : result.fragments()) {
+                String kbTitle = fragment.source() == null ? null : fragment.source().kbTitle();
+                if (StringUtils.isBlank(kbTitle) && fragment.source() != null
+                        && StringUtils.isNotBlank(fragment.source().kbUuid())) {
+                    kbTitle = titlesByUuid.get(fragment.source().kbUuid());
+                }
+                String label = StringUtils.isNotBlank(kbTitle) ? kbTitle : "知识库";
+                lines.add("[来源: " + label + "] " + StringUtils.defaultString(fragment.text()));
+            }
+        } else {
+            log.info("search_knowledge returned zero hits, retrievalExecuted:{}", result.retrievalExecuted());
+        }
+
+        // Core continues to own character-memory retrieval on tool calls when authorized.
+        if (result != null && result.status() != KnowledgeRetrievalStatus.UNAUTHORIZED
+                && context != null && context.getCharacterId() != null
+                && llmService != null && ragContext.getEmbeddingModel() != null) {
+            List<RetrieverWrapper> memoryWrappers = retrieveMemoryForTool(
+                    context.getCharacterId(), llmService, ragContext.getEmbeddingModel(), query);
+            List<RetrieverWrapper> nonEmptyMemory = memoryWrappers == null ? List.of() : memoryWrappers.stream()
+                    .filter(w -> w != null && w.getResponse() != null && !w.getResponse().isEmpty())
+                    .toList();
+            if (!nonEmptyMemory.isEmpty()) {
+                if (context.getRefCollector() != null) {
+                    context.getRefCollector().addAll(nonEmptyMemory);
+                }
+                for (RetrieverWrapper wrapper : nonEmptyMemory) {
+                    String label = ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())
+                            ? "情景记忆" : "角色记忆";
+                    for (Content content : wrapper.getResponse()) {
+                        lines.add("[来源: " + label + "] " + content.textSegment().text());
+                    }
+                }
+            }
+        }
+
+        return lines.isEmpty() ? EMPTY_RESULT_TEXT : String.join("\n", lines);
+    }
+
+    /** Package-overridable hook for core memory retrieval during tool execution. */
+    List<RetrieverWrapper> retrieveMemoryForTool(Long characterId, AbstractLLMService llmService,
+                                                 EmbeddingModel embeddingModel, String query) {
+        try {
+            return CharacterChatHelper.retrieveMemory(characterId, llmService, embeddingModel, query, query);
+        } catch (RuntimeException exception) {
+            log.debug("Tool memory retrieval skipped: {}", exception.getMessage());
+            return List.of();
+        }
+    }
+
+    private static List<AuthorizedKnowledgeBase> resolveAuthorizedScope(ToolRagContext ragContext) {
+        if (ragContext.getAuthorizedKnowledgeBases() != null && !ragContext.getAuthorizedKnowledgeBases().isEmpty()) {
+            return ragContext.getAuthorizedKnowledgeBases();
+        }
+        if (ragContext.getFilteredKb() == null || ragContext.getFilteredKb().isEmpty()) {
+            return List.of();
+        }
+        return ragContext.getFilteredKb().stream()
+                .filter(kb -> kb != null)
+                .map(kb -> new AuthorizedKnowledgeBase(
+                        kb.getId(), kb.getUuid(), kb.getTitle(), kb.getRemark(),
+                        Boolean.TRUE.equals(kb.getIsSystem()), kb.getRerankTopN(),
+                        Boolean.TRUE.equals(kb.getIsStrict()), kb.getItemCount()))
+                .toList();
+    }
+
+    private static List<AuthorizedKnowledgeBase> filterAuthorizedByKbHint(
+            List<AuthorizedKnowledgeBase> authorizedKbs, String kbHint) {
+        if (StringUtils.isBlank(kbHint)) {
+            return authorizedKbs;
+        }
+        String hint = kbHint.toLowerCase();
+        return authorizedKbs.stream()
+                .filter(kb -> kb.title() != null && kb.title().toLowerCase().contains(hint))
+                .toList();
     }
 
     /**

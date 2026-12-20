@@ -425,17 +425,21 @@ public class CharacterChatService {
         List<RetrieverWrapper> retrieverWrappers;
         KnowledgeRetrievalResult knowledgeResult = null;
         boolean usedKnowledgePort = false;
+        List<AuthorizedKnowledgeBase> authorizedKbsForTools = List.of();
+        Set<Long> allowedSystemKbIdsForTools = Set.of();
         if (null != knowledgeRetrievalPort) {
             CharacterService.CandidateKbBinding candidateBinding = characterService.resolveCandidateKbBinding(character);
             if (null != candidateBinding) {
                 usedKnowledgePort = true;
+                allowedSystemKbIdsForTools = candidateBinding.allowedSystemKbIds();
                 CharacterRetrievalOutcome outcome = retrieveCharacterKnowledge(
                         resumed, user, character, candidateBinding, llmService, askReq.getPrompt(),
                         chatContext.shortTermMemoryId(), askReq.getModelPlatform(), askReq.getModelName(), sseUuid);
                 knowledgeResult = outcome.knowledgeResult();
                 retrieverWrappers = outcome.memoryWrappers();
                 if (agenticEffective && knowledgeResult != null) {
-                    filteredKb = toToolKbScope(knowledgeResult.authorizedKnowledgeBases());
+                    authorizedKbsForTools = knowledgeResult.authorizedKnowledgeBases();
+                    filteredKb = toToolKbScope(authorizedKbsForTools);
                 }
             } else {
                 filteredKb = characterService.filterEnableKb(user, character);
@@ -575,6 +579,7 @@ public class CharacterChatService {
         // The completion callback still needs toolContext (tool-evidence
         // merging, traces and the suspension payload on the meta event)
         ToolContext toolContext = assembleAgenticBranch(chatContext, character, user, askReq, filteredKb,
+                authorizedKbsForTools, allowedSystemKbIdsForTools,
                 llmService, resumeCheckpoint, resumed, sseAskParam, chatRequestParams, agenticEffective);
         // 12.设置temperature、是否返回思考等模型参数
         sseAskParam.setHttpRequestParams(chatRequestParams);
@@ -776,6 +781,8 @@ public class CharacterChatService {
      * @return 工具上下文 / Tool context
      */
     private ToolContext buildAgenticToolContext(Character character, User user, List<KbInfoResp> filteredKb,
+                                                List<AuthorizedKnowledgeBase> authorizedKbs,
+                                                Set<Long> allowedSystemKbIds,
                                                 AbstractLLMService llmService, String shortTermMemoryId) {
         boolean hasKnowledgeBases = CollectionUtils.isNotEmpty(filteredKb);
         // 记忆接线口径与预检索保持一致：上下文恒启用（2026-09-24 产品决策：
@@ -797,6 +804,9 @@ public class CharacterChatService {
                     .filteredKb(filteredKb)
                     .llmService(llmService)
                     .embeddingModel(embeddingModel)
+                    .knowledgeRetrievalPort(knowledgeRetrievalPort)
+                    .authorizedKnowledgeBases(authorizedKbs)
+                    .allowedSystemKbIds(allowedSystemKbIds)
                     .build());
         }
         return builder.build();
@@ -944,7 +954,10 @@ public class CharacterChatService {
      * identity-line applicability flag and this branch share one convention.
      */
     private ToolContext assembleAgenticBranch(ChatContext chatContext, Character character, User user, AskReq askReq,
-                                              List<KbInfoResp> filteredKb, AbstractLLMService llmService,
+                                              List<KbInfoResp> filteredKb,
+                                              List<AuthorizedKnowledgeBase> authorizedKbs,
+                                              Set<Long> allowedSystemKbIds,
+                                              AbstractLLMService llmService,
                                               AgentPendingCheckpoint resumeCheckpoint, boolean resumed,
                                               SseAskParam sseAskParam, ChatModelRequest chatRequestParams,
                                               boolean agenticEffective) {
@@ -955,7 +968,8 @@ public class CharacterChatService {
                 ? buildBuiltinTools(filteredKb, runnableWorkflows, toolPolicy)
                 : List.of();
         ToolContext toolContext = CollectionUtils.isNotEmpty(builtinTools)
-                ? buildAgenticToolContext(character, user, filteredKb, llmService, chatContext.shortTermMemoryId())
+                ? buildAgenticToolContext(character, user, filteredKb, authorizedKbs, allowedSystemKbIds,
+                llmService, chatContext.shortTermMemoryId())
                 : null;
         if (null != toolContext) {
             if (resumed && null != resumeCheckpoint.getSuspensionCount()) {
