@@ -200,6 +200,7 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
                     peer.destroyForcibly();
                 }
                 edit(old);
+                database.update("delete from adi_knowledge_base_item where uuid = ?", item);
             }
         }
     }

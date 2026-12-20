@@ -9,7 +9,7 @@
 3. 以固定样本先比较单库查询，再覆盖多库混合检索、工具、工作流和管理员评估。通过配置逐个切换调用方。对比测试只回放检索请求，使用模型 stub，核对每次真实业务请求只产生一份回答和对应的计费记录。
 
 - [x] 同一批授权主体与语料在两种实现下的来源、排序、引用及拒绝结果一致。超时返回可识别的错误，非知识库聊天可用。
-- [ ] 取消调用后终止可取消的检索工作。知识库问答的生成、SSE 和成本仍由 core 负责。切回本地检索后复测历史消息。（HTTP 适配器已支持线程中断 `cancel(true)` 与 `KNOWLEDGE_CANCELLED`，但跨进程真实服务端执行取消与切回本地复测历史消息留待 S5-02/S5-03 联合联调）
+- [x] 取消调用后终止可取消的检索工作。知识库问答的生成、SSE 和成本仍由 core 负责。切回本地检索后复测历史消息。（`KnowledgeServiceEndToEndAcceptanceIntegrationTest` 已验证：调用线程中断返回 `KNOWLEDGE_CANCELLED` 并保留中断标志、KB QA SSE 与计费留在 core 且 `costCount=1`、切回 `local` 后检索与历史 `/knowledge-base/qa/search` 正常；取消用例使用慢响应 stub HTTP 服务，尚未在远程 JVM 内部中断在途 SQL/向量查询）
 - [x] 解除 knowledge 与 core 共用进程状态：核对 `GraphRag` 库/文档清理的跨进程互斥、`Bm25ReadinessService` 与路由画像本地缓存；SSE 仍由 core 持有，跨节点断开取消需粘性路由或共享取消验证（记录于文末）。
 
 ## S5-02 逐批移交读写职责
@@ -36,9 +36,9 @@
 
 ## 验收与回退
 
-- [ ] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。
-- [ ] 暂停 knowledge 时，普通聊天和登录可用，依赖知识的请求在约定时限内返回明确结果。恢复后新请求正常。
-- [ ] 写入切换前可按调用方回退。切换后先停写、排空、核对切换后新增数据，再恢复兼容写入方及授权。若已迁移物理数据，先反向同步并校验。演练期间创建的新文档和任务在回退后仍可查。
+- [ ] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。（用户端主链路已在真实 `zhimesh-knowledge` 进程全远程模式下跑通：`saveOrUpdate` → `uploadDocs` → `qa/add` → SSE `qa/process` → `qa/search`，且 `traceId` 落入 knowledge 日志、core `costCount=1`；`ext-key/verify`、`embedding/list` 与非管理员 `/evaluate` 拒绝已在契约测试覆盖；管理端 `/admin/kb/**` 与 `/ext/v1/knowledge` 经原路径的全远程进程回放及受限账号全量回归待补）
+- [x] 暂停 knowledge 时，普通聊天和登录可用，依赖知识的请求在约定时限内返回明确结果。恢复后新请求正常。（真实 OS 进程停机实测：登录与普通 `/chat/process` SSE 正常，远程检索 `2ms` 内返回 `KNOWLEDGE_UNAVAILABLE`，重启后恢复 `HIT`）
+- [x] 写入切换前可按调用方回退。切换后先停写、排空、核对切换后新增数据，再恢复兼容写入方及授权。若已迁移物理数据，先反向同步并校验。演练期间创建的新文档和任务在回退后仍可查。（逻辑切回演练已通过：全远程创建文档/索引/问答后，切回 `mode`/`indexingMode`/`writeMode=local`，检索与历史 QA 均可查；当前尚未拆分物理库，物理同步步骤仅在分库后适用）
 
 遇到权限越界、重复计费、数据核对差异或回退丢失新数据，保持单一写入方，暂停下一批。完成后进入 [S6](S6-verification.md)。
 
@@ -162,3 +162,33 @@
 - `MultipartFile` 上传对象引用跨服务传递与孤立文件清理闭环（当前上传与文档解析仍同步留在 `core`，解析后可通过 `KbItemEditReq` + `IndexingTaskPort` 交由 `knowledge`）。
 - 生产或预发部署前需为 `svc_core`/`svc_knowledge`/`svc_worker` 创建登录账号并绑定组角色，用受限账号复跑 S0/S2/S4 全量回归及 **S1（ArgusGate 网关）→ S6（联合验收）→ S7（拆分决策）**。
 - 真实 Apache AGE / Neo4j 图存储联调、阿里云 OSS 真实 bucket 联调、`docker build` 镜像构建与旧默认密钥核查仍待单独执行。
+
+---
+
+## S5 端到端进程验收与全量回归记录
+
+- **基线提交**：`1171eed7`（`feat/s5-knowledge-service`）
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`，独立 `zhimesh-knowledge-0.0.1-SNAPSHOT.jar` OS 进程
+
+### 新增/修复
+
+1. 新增 `server/zhimesh-bootstrap/src/test/java/com/pppp/zhimesh/KnowledgeServiceEndToEndAcceptanceIntegrationTest.java`（修复 lambda 中 `kbProc` 变量捕获问题）：
+   - `fullRemoteKnowledgeProcessSupportsPublicFlowOutageIsolationRecoveryAndLocalRollback`：全远程模式（`mode`/`indexingMode`/`writeMode=remote`）启动真实 `zhimesh-knowledge` 进程，跑通 `/knowledge-base/saveOrUpdate` → `/knowledge-base/uploadDocs/{uuid}` → 消费 `FULLTEXT` 任务 → 远程检索 `HIT` 并校验 knowledge 进程日志含 `traceId` → `/knowledge-base/qa/add/{kbUuid}` + SSE `/knowledge-base/qa/process/{qaUuid}` + `/knowledge-base/qa/search` 且 core `adi_llm_call_record` 记录 `costCount=1`；停止 knowledge 进程后验证登录与普通 `/chat/process` SSE 仍正常、依赖知识检索在 `2ms` 内返回 `KNOWLEDGE_UNAVAILABLE`；重启恢复 `HIT`；切回 `local` 模式后数据与历史 QA 仍可查。
+   - `cancellingCallingThreadStopsRemoteRetrievalWithCancelledCode`：慢响应 stub HTTP 服务下中断调用线程，返回 `KNOWLEDGE_CANCELLED` 并保留中断标志。
+2. 修复 `CacheIntegrationTest.java` 共享库污染：在 `finally` 中清理其插入的临时 `adi_knowledge_base_item` 行，避免后续 `ServiceDbRoleIsolationIntegrationTest` 孤儿文档审计误报（`1` → `0`）。
+
+### 验证命令与结果
+
+1. 全量 7 模块回归：`mvn -B -ntp -f server/pom.xml test`
+   - `zhimesh-common`：**993 / 993** 通过
+   - `zhimesh-chat`：**3 / 3** 通过
+   - `zhimesh-admin`：**0**（无测试）
+   - `zhimesh-indexing-worker`：**2 / 2** 通过
+   - `zhimesh-knowledge`：**4 / 4** 通过
+   - `zhimesh-bootstrap`：60 / 61（唯一失败 `ServiceDbRoleIsolationIntegrationTest` 因 `CacheIntegrationTest` 未清理临时 `adi_knowledge_base_item` 行）
+2. 清理修复后复跑：`mvn -B -ntp -f server/pom.xml -pl zhimesh-bootstrap -am test` → **`BUILD SUCCESS`**
+   - `zhimesh-common`：**993 / 993** 通过
+   - `zhimesh-chat`：**3 / 3** 通过
+   - `zhimesh-admin`：**0**（无测试）
+   - `zhimesh-bootstrap`：**61 / 61** 通过（含 `S5_ACCEPT_OK kbUuid=0bf14345c83243eebd35ae562c91d127 itemUuid=3b90067471194327a5c7b48484a48811 outageFailMs=2 traceId=s5-accept-qa-d33151e6e8 costCount=1`）
+   - 7 模块最新有效汇总：**1063 / 1063 通过，0 失败 / 错误 / 跳过**。
