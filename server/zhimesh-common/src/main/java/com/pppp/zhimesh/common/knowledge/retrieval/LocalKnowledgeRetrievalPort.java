@@ -162,8 +162,11 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                     .forEach(activeKbUuids::add);
 
             if (strategy.scopePreflightEnabled() && scopePreflightGate != null) {
-                KnowledgeScopeDecision scopeDecision = scopePreflightGate.evaluate(
-                        rawQuery, effectiveQuery, scopeEmbeddings, authorizedKbs);
+                KnowledgeScopeDecision scopeDecision = strategy.dedicatedSingleKbScope()
+                        ? scopePreflightGate.evaluateDedicatedKnowledgeBase(
+                                rawQuery, effectiveQuery, scopeEmbeddings, authorizedKbs)
+                        : scopePreflightGate.evaluate(
+                                rawQuery, effectiveQuery, scopeEmbeddings, authorizedKbs);
                 if (scopeDecision.skipKnowledgeBaseRouting()) {
                     log.info("Knowledge retrieval skipped by scope preflight, reason:{}", scopeDecision.reason());
                     return KnowledgeRetrievalResult.noHit(authorizedProjection, false);
@@ -183,11 +186,27 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                 return KnowledgeRetrievalResult.noHit(authorizedProjection, false);
             }
 
+            List<KbInfoResp> activeKbs = authorizedKbs.stream()
+                    .filter(kb -> activeKbUuids.contains(kb.getUuid()))
+                    .toList();
             AbstractLLMService llmService = resolveLlmService(strategy);
             TokenCountEstimator tokenEstimator = llmService == null ? null : llmService.resolveTokenCountEstimator();
             ChatModel graphQueryModel = null;
             if (effectiveRoutes.contains(RetrievalRoute.GRAPH)) {
-                if (llmService == null) {
+                try {
+                    graphQueryModel = buildGraphQueryModel(llmService, activeKbs);
+                } catch (RuntimeException exception) {
+                    EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(effectiveRoutes);
+                    fallback.remove(RetrievalRoute.GRAPH);
+                    if (fallback.isEmpty()) {
+                        return KnowledgeRetrievalResult.failed(
+                                authorizedProjection, "GRAPH_MODEL_INIT_ERROR", exception.getMessage());
+                    }
+                    effectiveRoutes = Set.copyOf(fallback);
+                    log.warn("Unable to initialize graph retrieval model; continuing with remaining routes:{}, reason:{}",
+                            effectiveRoutes, exception.getMessage());
+                }
+                if (graphQueryModel == null && effectiveRoutes.contains(RetrievalRoute.GRAPH)) {
                     EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(effectiveRoutes);
                     fallback.remove(RetrievalRoute.GRAPH);
                     if (fallback.isEmpty()) {
@@ -196,29 +215,10 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                                 "Graph retrieval requested without an available chat model");
                     }
                     effectiveRoutes = Set.copyOf(fallback);
-                } else {
-                    try {
-                        graphQueryModel = llmService.buildChatLLM(ChatModelBuilderProperties.builder()
-                                .temperature(ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT)
-                                .build());
-                    } catch (RuntimeException exception) {
-                        EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(effectiveRoutes);
-                        fallback.remove(RetrievalRoute.GRAPH);
-                        if (fallback.isEmpty()) {
-                            return KnowledgeRetrievalResult.failed(
-                                    authorizedProjection, "GRAPH_MODEL_INIT_ERROR", exception.getMessage());
-                        }
-                        effectiveRoutes = Set.copyOf(fallback);
-                        log.warn("Unable to initialize graph retrieval model; continuing with remaining routes:{}, reason:{}",
-                                effectiveRoutes, exception.getMessage());
-                    }
                 }
             }
 
-            List<KbInfoResp> activeKbs = authorizedKbs.stream()
-                    .filter(kb -> activeKbUuids.contains(kb.getUuid()))
-                    .toList();
-            BgeReranker reranker = resolveReranker(authorizedKbs);
+            BgeReranker reranker = strategy.rerankEnabled() ? resolveReranker(authorizedKbs) : null;
             int rerankTopN = strategy.rerankTopN() != null && strategy.rerankTopN() > 0
                     ? strategy.rerankTopN()
                     : activeKbs.stream()
@@ -226,6 +226,11 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                     .filter(value -> value != null && value > 0)
                     .max(Integer::compareTo)
                     .orElse(3);
+            int graphHopDepth = activeKbs.stream()
+                    .map(KbInfoResp::getGraphHopDepth)
+                    .filter(value -> value != null && value > 0)
+                    .max(Integer::compareTo)
+                    .orElse(1);
             int maxInputTokens = strategy.maxInputTokens() != null && strategy.maxInputTokens() > 0
                     ? strategy.maxInputTokens()
                     : (llmService != null && llmService.getAiModel() != null
@@ -242,10 +247,12 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                     .maxResults(strategy.maxResults())
                     .minScore(strategy.minScore())
                     .breakIfSearchMissed(strategy.strict())
+                    .graphHopDepth(graphHopDepth)
                     .reranker(reranker)
                     .rerankTopN(rerankTopN)
                     .rerankSingleCandidate(strategy.rerankSingleCandidate())
                     .maxInputTokens(maxInputTokens)
+                    .systemMessage(strategy.systemMessage())
                     .relevanceGateEnabled(strategy.relevanceGateEnabled())
                     .build();
 
@@ -357,6 +364,9 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                                                        KnowledgeRetrievalStrategy strategy) {
         EnumSet<RetrievalRoute> requested = toInternalRoutes(strategy.routes());
         if (!strategy.intentRoutingEnabled()) {
+            if (strategy.useAllAvailableRoutes()) {
+                return Set.copyOf(discoverAvailableRoutes(activeKbUuids));
+            }
             if (requested.isEmpty()) {
                 return Set.of(RetrievalRoute.VECTOR);
             }
@@ -365,22 +375,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
 
         EnumSet<RetrievalRoute> availableRoutes = EnumSet.noneOf(RetrievalRoute.class);
         if (requested.isEmpty()) {
-            if (isRouteConfigured(RetrievalRoute.VECTOR)) {
-                availableRoutes.add(RetrievalRoute.VECTOR);
-            }
-            if (isRouteConfigured(RetrievalRoute.GRAPH)) {
-                availableRoutes.add(RetrievalRoute.GRAPH);
-            }
-            if (isRouteConfigured(RetrievalRoute.BM25)) {
-                try {
-                    if (bm25ReadinessService != null
-                            && bm25ReadinessService.readyKnowledgeBases(activeKbUuids).containsAll(activeKbUuids)) {
-                        availableRoutes.add(RetrievalRoute.BM25);
-                    }
-                } catch (RuntimeException exception) {
-                    log.warn("Unable to check BM25 readiness; continuing without BM25: {}", exception.getMessage());
-                }
-            }
+            availableRoutes.addAll(discoverAvailableRoutes(activeKbUuids));
         } else {
             availableRoutes.addAll(requested);
             if (availableRoutes.contains(RetrievalRoute.BM25)) {
@@ -436,6 +431,48 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                     exception.getMessage());
             return null;
         }
+    }
+
+    private EnumSet<RetrievalRoute> discoverAvailableRoutes(Set<String> activeKbUuids) {
+        EnumSet<RetrievalRoute> availableRoutes = EnumSet.noneOf(RetrievalRoute.class);
+        if (isRouteConfigured(RetrievalRoute.VECTOR)) {
+            availableRoutes.add(RetrievalRoute.VECTOR);
+        }
+        if (isRouteConfigured(RetrievalRoute.GRAPH)) {
+            availableRoutes.add(RetrievalRoute.GRAPH);
+        }
+        if (isRouteConfigured(RetrievalRoute.BM25)) {
+            try {
+                if (bm25ReadinessService != null
+                        && bm25ReadinessService.readyKnowledgeBases(activeKbUuids).containsAll(activeKbUuids)) {
+                    availableRoutes.add(RetrievalRoute.BM25);
+                }
+            } catch (RuntimeException exception) {
+                log.warn("Unable to check BM25 readiness; continuing without BM25: {}", exception.getMessage());
+            }
+        }
+        if (availableRoutes.isEmpty()) {
+            availableRoutes.add(RetrievalRoute.VECTOR);
+        }
+        return availableRoutes;
+    }
+
+    private ChatModel buildGraphQueryModel(AbstractLLMService llmService, List<KbInfoResp> activeKbs) {
+        if (llmService != null) {
+            return llmService.buildChatLLM(ChatModelBuilderProperties.builder()
+                    .temperature(ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT)
+                    .build());
+        }
+        KbInfoResp primaryKb = activeKbs.isEmpty() ? null : activeKbs.get(0);
+        if (primaryKb != null && primaryKb.getIngestModelId() != null && primaryKb.getIngestModelId() > 0) {
+            return LLMContext.getServiceById(primaryKb.getIngestModelId(), true)
+                    .buildChatLLM(ChatModelBuilderProperties.builder()
+                            .temperature(primaryKb.getQueryLlmTemperature() == null
+                                    ? ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT
+                                    : primaryKb.getQueryLlmTemperature())
+                            .build());
+        }
+        return null;
     }
 
     private AbstractLLMService resolveLlmService(KnowledgeRetrievalStrategy strategy) {

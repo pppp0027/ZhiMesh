@@ -14,14 +14,18 @@ public record KnowledgeRetrievalStrategy(
         int maxResults,
         double minScore,
         Integer rerankTopN,
+        boolean rerankEnabled,
         boolean rerankSingleCandidate,
         boolean relevanceGateEnabled,
         boolean strict,
         boolean scopePreflightEnabled,
+        boolean dedicatedSingleKbScope,
         boolean intentRoutingEnabled,
+        boolean useAllAvailableRoutes,
         Integer maxInputTokens,
         String modelPlatform,
-        String modelName) {
+        String modelName,
+        String systemMessage) {
 
     public KnowledgeRetrievalStrategy {
         routes = routes == null || routes.isEmpty()
@@ -42,14 +46,18 @@ public record KnowledgeRetrievalStrategy(
         private int maxResults = 3;
         private double minScore = ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT;
         private Integer rerankTopN;
+        private boolean rerankEnabled = true;
         private boolean rerankSingleCandidate = true;
         private boolean relevanceGateEnabled = true;
         private boolean strict;
         private boolean scopePreflightEnabled = true;
+        private boolean dedicatedSingleKbScope;
         private boolean intentRoutingEnabled;
+        private boolean useAllAvailableRoutes;
         private Integer maxInputTokens;
         private String modelPlatform;
         private String modelName;
+        private String systemMessage;
 
         public Builder routes(Set<KnowledgeRetrievalRoute> routes) {
             this.routes = routes;
@@ -68,6 +76,11 @@ public record KnowledgeRetrievalStrategy(
 
         public Builder rerankTopN(Integer rerankTopN) {
             this.rerankTopN = rerankTopN;
+            return this;
+        }
+
+        public Builder rerankEnabled(boolean rerankEnabled) {
+            this.rerankEnabled = rerankEnabled;
             return this;
         }
 
@@ -91,8 +104,18 @@ public record KnowledgeRetrievalStrategy(
             return this;
         }
 
+        public Builder dedicatedSingleKbScope(boolean dedicatedSingleKbScope) {
+            this.dedicatedSingleKbScope = dedicatedSingleKbScope;
+            return this;
+        }
+
         public Builder intentRoutingEnabled(boolean intentRoutingEnabled) {
             this.intentRoutingEnabled = intentRoutingEnabled;
+            return this;
+        }
+
+        public Builder useAllAvailableRoutes(boolean useAllAvailableRoutes) {
+            this.useAllAvailableRoutes = useAllAvailableRoutes;
             return this;
         }
 
@@ -111,11 +134,18 @@ public record KnowledgeRetrievalStrategy(
             return this;
         }
 
+        public Builder systemMessage(String systemMessage) {
+            this.systemMessage = systemMessage;
+            return this;
+        }
+
         public KnowledgeRetrievalStrategy build() {
             return new KnowledgeRetrievalStrategy(
-                    routes, maxResults, minScore, rerankTopN, rerankSingleCandidate,
-                    relevanceGateEnabled, strict, scopePreflightEnabled, intentRoutingEnabled,
-                    maxInputTokens, modelPlatform, modelName);
+                    routes, maxResults, minScore, rerankTopN, rerankEnabled,
+                    rerankSingleCandidate, relevanceGateEnabled, strict,
+                    scopePreflightEnabled, dedicatedSingleKbScope,
+                    intentRoutingEnabled, useAllAvailableRoutes,
+                    maxInputTokens, modelPlatform, modelName, systemMessage);
         }
     }
 }

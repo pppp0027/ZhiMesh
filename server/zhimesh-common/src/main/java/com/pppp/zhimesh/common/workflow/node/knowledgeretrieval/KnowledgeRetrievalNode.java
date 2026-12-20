@@ -1,35 +1,30 @@
 package com.pppp.zhimesh.common.workflow.node.knowledgeretrieval;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
 import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.helper.LLMContext;
-import com.pppp.zhimesh.common.rag.CompositeRag;
-import com.pppp.zhimesh.common.rag.GraphRagContext;
-import com.pppp.zhimesh.common.rag.bm25.Bm25RagContext;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
 import com.pppp.zhimesh.common.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
-import com.pppp.zhimesh.common.vo.RetrieverCreateParam;
-import com.pppp.zhimesh.common.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.WfState;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
-import com.pppp.zhimesh.common.workflow.node.AbstractWfNode;
 import com.pppp.zhimesh.common.workflow.metrics.KnowledgeRetrievalMetrics;
-import dev.langchain4j.rag.content.Content;
-import dev.langchain4j.rag.query.Query;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.store.embedding.filter.comparison.IsEqualTo;
+import com.pppp.zhimesh.common.workflow.node.AbstractWfNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -78,63 +73,59 @@ public class KnowledgeRetrievalNode extends AbstractWfNode {
                     .build();
         }
 
-        KnowledgeBase knowledgeBase = requireAuthorizedKnowledgeBase(kbUuid);
-        Set<String> authorizedKbUuids = Set.of(kbUuid);
-        Set<RetrievalRoute> routes = availableRoutes(
-                authorizedKbUuids,
-                GraphRagContext.get(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE) != null,
-                Bm25RagContext.get(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE) != null,
-                SpringUtil.getBean(Bm25ReadinessService.class));
-        ChatModel graphQueryModel = null;
-        if (routes.contains(RetrievalRoute.GRAPH)) {
-            try {
-                graphQueryModel = LLMContext
-                        .getServiceById(knowledgeBase.getIngestModelId(), true)
-                        .buildChatLLM(ChatModelBuilderProperties.builder()
-                                .temperature(knowledgeBase.getQueryLlmTemperature())
-                                .build());
-            } catch (RuntimeException exception) {
-                // A graph model is an optional branch for this explicit workflow node.
-                // Preserve the former vector behavior when it cannot be constructed.
-                log.warn("Unable to create graph query model for workflow knowledge retrieval; "
-                                + "continuing without graph, kbUuid:{}, reason:{}",
-                        kbUuid, exception.getMessage());
-                EnumSet<RetrievalRoute> fallbackRoutes = EnumSet.copyOf(routes);
-                fallbackRoutes.remove(RetrievalRoute.GRAPH);
-                routes = Set.copyOf(fallbackRoutes);
-            }
+        int topN = nodeConfigObj.getTopN() != null && nodeConfigObj.getTopN() > 0 ? nodeConfigObj.getTopN() : 3;
+        double minScore = nodeConfigObj.getScore() != null ? nodeConfigObj.getScore() : 0.6D;
+        boolean strict = Boolean.TRUE.equals(nodeConfigObj.getIsStrict());
+
+        KnowledgeRetrievalPort retrievalPort = SpringUtil.getBean(KnowledgeRetrievalPort.class);
+        KnowledgeRetrievalResult result = retrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(KnowledgePrincipal.from(wfState.getUser()))
+                .candidateKbUuids(Set.of(kbUuid))
+                .allowedSystemKbIds(Set.of())
+                .rawQuery(textInput)
+                .query(textInput)
+                .strategy(KnowledgeRetrievalStrategy.builder()
+                        .routes(Set.of())
+                        .maxResults(topN)
+                        .minScore(minScore)
+                        .rerankTopN(topN)
+                        .rerankEnabled(false)
+                        .rerankSingleCandidate(false)
+                        .relevanceGateEnabled(false)
+                        .strict(strict)
+                        .scopePreflightEnabled(false)
+                        .intentRoutingEnabled(false)
+                        .useAllAvailableRoutes(true)
+                        .build())
+                .traceId(TraceContext.current())
+                .build());
+
+        if (result == null) {
+            log.error("KnowledgeRetrievalNode received null result from KnowledgeRetrievalPort");
+            throw new IllegalStateException("Knowledge retrieval returned null result");
         }
-        RetrieverCreateParam kbRetrieveParam = RetrieverCreateParam.builder()
-                .retrievalRoutes(routes)
-                .knowledgeBaseUuids(authorizedKbUuids)
-                .chatModel(graphQueryModel)
-                .filter(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_UUID, kbUuid))
-                .maxResults(nodeConfigObj.getTopN())
-                .minScore(nodeConfigObj.getScore())
-                .breakIfSearchMissed(Boolean.TRUE.equals(nodeConfigObj.getIsStrict()))
-                .graphHopDepth(knowledgeBase.getGraphHopDepth() == null
-                        ? 1 : knowledgeBase.getGraphHopDepth())
-                // CompositeRag's final packing limit must retain the workflow's
-                // established top_n contract after multiple branches are fused.
-                .rerankTopN(nodeConfigObj.getTopN())
-                .build();
-        List<RetrieverWrapper> retrievers = new CompositeRag(
-                ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE).createRetriever(kbRetrieveParam);
+        if (result.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+            log.warn("KnowledgeRetrievalNode unauthorized access blocked for workflow runtime");
+            // Match the knowledge-base read API and do not disclose private or
+            // system knowledge-base existence through a stored workflow.
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+        if (result.status() == KnowledgeRetrievalStatus.FAILED) {
+            log.error("KnowledgeRetrievalNode retrieval failed, code:{}, reason:{}",
+                    result.failureCode(), result.failureMessage());
+            throw new IllegalStateException("Knowledge retrieval failed [" + result.failureCode() + "]: "
+                    + StringUtils.defaultString(result.failureMessage()));
+        }
+
+        List<KnowledgeFragment> fragments = result.fragments();
+        //记录检索指标 | Record retrieval metrics
+        ((KnowledgeRetrievalMetrics) state.getMetrics()).setRetrievalCount(fragments.size());
         StringBuilder resp = new StringBuilder();
-        try {
-            List<Content> contents = retrievers.get(0).getRetriever().retrieve(Query.from(textInput));
-            //记录检索指标 | Record retrieval metrics
-            ((KnowledgeRetrievalMetrics) state.getMetrics()).setRetrievalCount(contents.size());
-            for (Content content : contents) {
-                resp.append(content.textSegment().text());
-            }
-        } catch (BaseException e) {
-            if (B_BREAK_SEARCH.getCode().equals(e.getCode())) {
-                log.warn("Search interrupted by user");
-            } else {
-                log.error("KnowledgeRetrievalNode retrieve error", e);
-                throw e;
-            }
+        for (KnowledgeFragment fragment : fragments) {
+            resp.append(StringUtils.defaultString(fragment.text()));
+        }
+        if (result.status() == KnowledgeRetrievalStatus.NO_HIT && strict) {
+            log.warn("Search interrupted: strict knowledge retrieval missed");
         }
         String respText = resp.toString();
         if (StringUtils.isBlank(respText) && StringUtils.isNotBlank(nodeConfigObj.getDefaultResponse())) {
@@ -144,17 +135,6 @@ public class KnowledgeRetrievalNode extends AbstractWfNode {
                 .builder()
                 .content(List.of(NodeIOData.createByText(DEFAULT_OUTPUT_PARAM_NAME, "", respText)))
                 .build();
-    }
-
-    private KnowledgeBase requireAuthorizedKnowledgeBase(String kbUuid) {
-        KnowledgeBase knowledgeBase = SpringUtil.getBean(KnowledgeBaseService.class).getOrThrow(kbUuid);
-        if (!canRead(knowledgeBase, wfState.getUser(),
-                SpringUtil.getBean(KnowledgeBaseAccessService.class))) {
-            // Match the knowledge-base read API and do not disclose private or
-            // system knowledge-base existence through a stored workflow.
-            throw new BaseException(A_DATA_NOT_FOUND);
-        }
-        return knowledgeBase;
     }
 
     /**
