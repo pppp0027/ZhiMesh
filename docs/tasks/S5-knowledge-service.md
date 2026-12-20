@@ -89,3 +89,40 @@
 - 本次尚未覆盖：多库混合/工具/工作流/管理员评估的远程端到端回放、服务端在途检索取消与切回本地复测历史消息、容器镜像构建与真实 AGE/Neo4j 联调。
 - **回退方式**：保持或设 `ZHIMESH_KNOWLEDGE_MODE=local`（或按单个调用方设 `ZHIMESH_KNOWLEDGE_CALLER_CHAT/TOOL/WORKFLOW/QA/EVALUATION=local`），即时切回 `LocalKnowledgeRetrievalPort`，无需改动数据或 schema。
 - 下一步：**S5-02 逐批移交读写职责** 与 **S5-03 收回跨域数据库权限**。
+
+---
+
+## S5-02（首批：知识库/文档元数据写入与索引任务边界）实施与验证记录
+
+- **基线提交**：`3a5fb2f1`（`feat/s5-knowledge-service`）
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`
+
+### 改动摘要
+
+1. **独立切换开关（`KnowledgeServiceProperties`）**
+   - 新增 `zhimesh.knowledge.indexing-mode`（`local` 默认 / `remote`）和 `zhimesh.knowledge.write-mode`（`local` 默认 / `remote`），同步加入 `server/zhimesh-bootstrap/src/main/resources/application.yml` 与 `docker/docker-compose.yml`。
+   - `InternalKnowledgeHeaders` 新增 `X-Operation-Id`。
+2. **远程索引提交与进度适配器（`zhimesh-common` + `zhimesh-knowledge`）**
+   - 新增 `HttpIndexingTaskPort` 与 `@Primary RoutingIndexingTaskPort`：覆盖 `submitKnowledgeBase`、`submitItems`（携带 `X-Operation-Id` / `idempotencyKey`）、`checkKnowledgeBaseProgress`、`checkUserProgress`、`isOwnerIndexing`。
+   - 新增 `InternalKnowledgeIndexingController`（`/internal/v1/knowledge/indexing/**`）：强制身份防伪造（请求体 `principal` 与头不一致返回 `403`），将 `X-Operation-Id` 回填为幂等键，复用 S3 持久化任务的 `uk_kb_index_task_idempotency` 实现超时安全重放。
+3. **远程知识库/文档生命周期写入适配器（`zhimesh-common` + `zhimesh-knowledge`）**
+   - 新增 `HttpKnowledgeWritePort` 与 `@Primary RoutingKnowledgeWritePort`：覆盖 `saveOrUpdateKnowledgeBase`、`saveOrUpdateItem`、`deleteKnowledgeBase`、`deleteItem`、`transferKnowledgeBase`，每次写操作附带 `X-Operation-Id` 审计标识。
+   - 新增 `InternalKnowledgeWriteController`（`/internal/v1/knowledge/write/**`）：基于已验证 `userId` 重新加载 `User`，在严格 `try/finally ThreadContext.unload()` 作用域内执行，保证与本地完全一致的个人/团队/公司库鉴权与事务语义。
+   - `uploadDocument`/`uploadDocuments`（`MultipartFile`）暂继续留在 `LocalKnowledgeWritePort`（待下一批补充受限文件对象标识契约）。
+
+### 验证命令与结果
+
+- Compose 校验：`ZHIMESH_DB_HOST=127.0.0.1 ZHIMESH_DB_USERNAME=zhimesh ZHIMESH_DB_PASSWORD=dummy ZHIMESH_REDIS_PASSWORD=dummy ZHIMESH_ENCRYPT_AES_KEY=1234567890123456 ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN=dummy docker compose -f docker/docker-compose.yml config --quiet` → 退出码 **0**
+- 回归测试：
+  - `mvn -B -ntp -f server/pom.xml -pl zhimesh-knowledge,zhimesh-bootstrap -am test` → **`BUILD SUCCESS`**（`common` 993、`chat` 3、`admin` 0、`knowledge` 4、`bootstrap` 52；`zhimesh-indexing-worker` 2 项已在同轮 `mvn test` 通过，合计 **1054 / 1054**）
+  - 新增 `remoteWriteAndIndexingSupportLifecycleIdempotentReplayAndProgressQueries`：经真实 HTTP 完成建库 → 建文档 → 提交 `FULLTEXT` 任务 → 相同 `idempotencyKey` 超时重放返回同一 `taskUuid`（`deduplicated=true`）→ 进度查询（`false` → worker 完成 → `true`、`isOwnerIndexing` `true` → `false`）→ 软删文档与知识库。
+
+### 遗留项（S5-02 后续批次与 S5-03）
+
+- **S5-02 剩余批次**：
+  - 通用文件对象标识跨服务传递与孤立文件清理闭环（替代 `MultipartFile` 本地兜底）
+  - `/knowledge-base-graph/**`、`/knowledge-base-embedding/**` 与管理员评估远程详情接口
+  - `/ext/v1/knowledge` 与知识库级外部 Key 授权/撤销远程化
+  - 多库混合/工具/工作流/评估远程端到端回放及在途检索取消实测
+- **S5-03**：按 [所有权清单](README.md) 划分 PostgreSQL 受限账号、生成并验证授权回收脚本、核对行数/归属/活动版本并复跑受限账号回归。
+- **回退方式**：将 `ZHIMESH_KNOWLEDGE_WRITE_MODE` 与 `ZHIMESH_KNOWLEDGE_INDEXING_MODE` 设回 `local` 即可立即切回进程内实现，无数据或 schema 变更。

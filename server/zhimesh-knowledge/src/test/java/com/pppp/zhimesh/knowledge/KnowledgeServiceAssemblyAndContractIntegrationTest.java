@@ -6,12 +6,22 @@ import com.pppp.zhimesh.common.base.ResponseWrapper;
 import com.pppp.zhimesh.common.config.GlobalExceptionHandler;
 import com.pppp.zhimesh.common.config.SpringdocConfig;
 import com.pppp.zhimesh.common.config.WebMvcConfig;
+import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.dto.KbEditReq;
+import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.filter.ExtApiAuthFilter;
 import com.pppp.zhimesh.common.filter.TokenFilter;
+import com.pppp.zhimesh.common.knowledge.indexing.IndexingProgressResult;
+import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.knowledge.remote.HttpIndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
 import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
@@ -21,9 +31,11 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncJob;
 import com.pppp.zhimesh.common.rag.IndexingRecoveryJob;
+import com.pppp.zhimesh.common.service.UserService;
 import com.pppp.zhimesh.common.workflow.WorkflowRuntimeRecoveryJob;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
@@ -146,6 +158,12 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     @Autowired
     KnowledgeBaseMapper knowledgeBaseMapper;
 
+    @Autowired
+    LocalKnowledgeWritePort localWritePort;
+
+    @Autowired
+    UserService userService;
+
     @MockitoBean
     EmbeddingModel embeddingModel;
 
@@ -153,8 +171,10 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     void knowledgeContextAssemblyExcludesPublicEntrypointsAndBackgroundJobs() {
         Map<String, Object> controllers = context.getBeansWithAnnotation(RestController.class);
         assertThat(controllers.values())
-                .hasSize(1)
-                .allMatch(bean -> bean instanceof InternalKnowledgeRetrievalController);
+                .hasSize(3)
+                .allMatch(bean -> bean instanceof InternalKnowledgeRetrievalController
+                        || bean instanceof InternalKnowledgeIndexingController
+                        || bean instanceof InternalKnowledgeWriteController);
 
         assertThat(context.getBeansOfType(TokenFilter.class)).isEmpty();
         assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
@@ -296,6 +316,86 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                 .build();
         assertThat(localPort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
         assertThat(remotePort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void remoteWriteAndIndexingSupportLifecycleIdempotentReplayAndProgressQueries() {
+        String ownerUuid = shortUuid();
+        Long ownerId = database.queryForObject("""
+                insert into adi_user(uuid, email, password, user_status) values (?, ?, ?, 2) returning id
+                """, Long.class, ownerUuid, "s502-owner-" + ownerUuid + "@example.test", ADMIN_PASSWORD_HASH);
+        User ownerUser = userService.getById(ownerId);
+        KnowledgePrincipal owner = new KnowledgePrincipal(ownerId, ownerUuid, false);
+
+        KnowledgeServiceProperties remoteProps = new KnowledgeServiceProperties();
+        remoteProps.setBaseUrl("http://127.0.0.1:" + port);
+        remoteProps.setInternalToken(INTERNAL_TOKEN);
+        remoteProps.setConnectTimeoutMs(2000);
+        remoteProps.setReadTimeoutMs(5000);
+        remoteProps.setCallBudgetMs(5000);
+
+        HttpKnowledgeWritePort writePort = new HttpKnowledgeWritePort(remoteProps, localWritePort, objectMapper);
+        HttpIndexingTaskPort indexingPort = new HttpIndexingTaskPort(remoteProps, objectMapper);
+
+        try {
+            ThreadContext.setCurrentUser(ownerUser);
+            KbEditReq kbReq = new KbEditReq();
+            kbReq.setTitle("S5-02 Remote Write KB");
+            kbReq.setOwnerType("PERSONAL");
+            kbReq.setIngestTokenEstimator("openai");
+            kbReq.setIsStrict(false);
+            KnowledgeBase createdKb = writePort.saveOrUpdateKnowledgeBase(kbReq, true);
+            assertThat(createdKb).isNotNull();
+            assertThat(createdKb.getUuid()).isNotBlank();
+
+            KbItemEditReq itemReq = new KbItemEditReq();
+            itemReq.setKbId(createdKb.getId());
+            itemReq.setKbUuid(createdKb.getUuid());
+            itemReq.setTitle("remote-doc.txt");
+            itemReq.setRemark("S5-02 remote write and idempotent indexing test.");
+            KnowledgeBaseItem createdItem = writePort.saveOrUpdateItem(itemReq, true);
+            assertThat(createdItem).isNotNull();
+            assertThat(createdItem.getUuid()).isNotBlank();
+
+            String opKey = "s502-op-" + shortUuid();
+            IndexingSubmissionResult first = indexingPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+                    .principal(owner)
+                    .itemUuids(List.of(createdItem.getUuid()))
+                    .indexTypes(List.of("fulltext"))
+                    .userWorkspaceOnly(true)
+                    .idempotencyKey(opKey)
+                    .traceId("s502-submit-1")
+                    .build());
+            assertThat(first.submitted()).isTrue();
+            assertThat(first.taskUuid()).isNotBlank();
+            assertThat(first.deduplicated()).isFalse();
+
+            // Simulate retry after timeout with identical idempotency key -> exact same task!
+            IndexingSubmissionResult replay = indexingPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+                    .principal(owner)
+                    .itemUuids(List.of(createdItem.getUuid()))
+                    .indexTypes(List.of("fulltext"))
+                    .userWorkspaceOnly(true)
+                    .idempotencyKey(opKey)
+                    .traceId("s502-submit-replay")
+                    .build());
+            assertThat(replay.taskUuid()).isEqualTo(first.taskUuid());
+            assertThat(replay.deduplicated()).isTrue();
+
+            IndexingProgressResult during = indexingPort.checkKnowledgeBaseProgress(owner, createdKb.getUuid());
+            assertThat(during.finished()).isFalse();
+            assertThat(indexingPort.isOwnerIndexing(ownerId)).isTrue();
+
+            assertThat(dispatcher.claimAndExecuteNextFulltextTask("s502-worker")).isTrue();
+            IndexingProgressResult after = indexingPort.checkKnowledgeBaseProgress(owner, createdKb.getUuid());
+            assertThat(after.finished()).isTrue();
+            assertThat(indexingPort.isOwnerIndexing(ownerId)).isFalse();
+
+            assertThat(writePort.deleteItem(createdItem.getUuid(), true)).isTrue();
+            assertThat(writePort.deleteKnowledgeBase(createdKb.getUuid(), true)).isTrue();
+        } finally {
+            ThreadContext.unload();
+        }
     }
 
     private static HttpHeaders baseHeaders(String token, String version) {

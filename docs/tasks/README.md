@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5-01（独立 `zhimesh-knowledge` 只读检索服务与内部 HTTP 适配器）已在 `feat/s5-knowledge-service` 完成（`mvn -B -ntp test` 1053 项全绿）**。S0-01 至 S0-08 见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 见 [S2 单体内划界](S2-module-boundaries.md)；S3-01 至 S3-03 见 [S3 持久化索引任务](S3-indexing-jobs.md)；S4-01 至 S4-03 见 [S4 独立 worker](S4-indexing-worker.md)；S5-01 装配、内部认证/防伪造与本地/远程一致性验证见 [S5 独立 knowledge](S5-knowledge-service.md)。OSS 生产切换、生产旧密钥核查、真实 AGE/Neo4j 图存储联调与容器镜像构建仍是待决策/待实测项；下一步推进 **S5-02 逐批移交读写职责**。
+当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5-01 与 S5-02 首批（`zhimesh-knowledge` 只读检索、KB/文档生命周期写入与幂等索引提交/进度 HTTP 边界）已在 `feat/s5-knowledge-service` 完成（1054 项测试全绿）**。详情见 [S0](S0-safety-net.md)、[S2](S2-module-boundaries.md)、[S3](S3-indexing-jobs.md)、[S4](S4-indexing-worker.md)、[S5](S5-knowledge-service.md)。下一步继续完成 **S5-02 剩余批次（文件对象引用、图/向量详情、外部 Key）** 与 **S5-03 数据库账号权限回收**。
 
 ## 交付顺序
 

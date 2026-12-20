@@ -121,8 +121,10 @@ zhimesh:
     pending-ttl-hours: ${ZHIMESH_AGENT_PENDING_TTL_HOURS:24}
     max-suspensions: ${ZHIMESH_AGENT_MAX_SUSPENSIONS:3}
   knowledge:
-    # S5-01: local (default, instant rollback) or remote (HTTP adapter -> zhimesh-knowledge).
+    # S5-01/S5-02: local (default, instant rollback) or remote (HTTP adapter -> zhimesh-knowledge).
     mode: ${ZHIMESH_KNOWLEDGE_MODE:local}
+    indexing-mode: ${ZHIMESH_KNOWLEDGE_INDEXING_MODE:local}
+    write-mode: ${ZHIMESH_KNOWLEDGE_WRITE_MODE:local}
     base-url: ${ZHIMESH_KNOWLEDGE_BASE_URL:}
     internal-token: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:}
     connect-timeout-ms: ${ZHIMESH_KNOWLEDGE_CONNECT_TIMEOUT_MS:2000}

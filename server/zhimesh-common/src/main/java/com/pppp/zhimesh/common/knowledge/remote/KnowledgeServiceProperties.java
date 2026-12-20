@@ -13,8 +13,14 @@ import org.springframework.context.annotation.Configuration;
 @ConfigurationProperties("zhimesh.knowledge")
 public class KnowledgeServiceProperties {
 
-    /** Global default routing mode: {@code local} (default) or {@code remote}. */
+    /** Global default routing mode for retrieval: {@code local} (default) or {@code remote}. */
     private String mode = "local";
+
+    /** S5-02 routing mode for indexing submission/progress: {@code local} (default) or {@code remote}. */
+    private String indexingMode = "local";
+
+    /** S5-02 routing mode for KB/item write mutations: {@code local} (default) or {@code remote}. */
+    private String writeMode = "local";
 
     /** Private base URL of the standalone knowledge service, e.g. {@code http://knowledge:9997}. */
     private String baseUrl = "";
@@ -58,5 +64,13 @@ public class KnowledgeServiceProperties {
             }
         }
         return "remote".equalsIgnoreCase(effective == null ? "" : effective.trim());
+    }
+
+    public boolean isRemoteIndexing() {
+        return "remote".equalsIgnoreCase(indexingMode == null ? "" : indexingMode.trim());
+    }
+
+    public boolean isRemoteWrite() {
+        return "remote".equalsIgnoreCase(writeMode == null ? "" : writeMode.trim());
     }
 }

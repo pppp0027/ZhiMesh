@@ -17,6 +17,7 @@ public final class InternalKnowledgeHeaders {
     public static final String CALLER_USER_UUID = "X-Caller-User-Uuid";
     public static final String CALLER_ADMIN = "X-Caller-Admin";
     public static final String REMAINING_BUDGET_MS = "X-Remaining-Budget-Ms";
+    public static final String OPERATION_ID = "X-Operation-Id";
     public static final String TRACE_ID = "X-Trace-Id";
 
     public static final String VERIFIED_PRINCIPAL_ATTR = InternalKnowledgeHeaders.class.getName() + ".verifiedPrincipal";
