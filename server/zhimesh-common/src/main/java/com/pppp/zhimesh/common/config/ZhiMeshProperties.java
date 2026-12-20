@@ -155,6 +155,24 @@ public class ZhiMeshProperties {
         private long fulltextDoingTimeoutMinutes = 30L;
         /** Concurrent document-level embedding jobs. */
         private int embeddingConcurrency = 2;
+        /** S3 persistent indexing task queue & in-process consumer settings. */
+        private Persistent persistent = new Persistent();
+
+        @Data
+        public static class Persistent {
+            /** S3-01: route manual single-document FULLTEXT indexing through PostgreSQL persistent tasks. */
+            private boolean bm25SingleDocEnabled = true;
+            /** Whether the in-process persistent task consumer polls & claims tasks (set false during drain/rollback or crash tests). */
+            private boolean consumerEnabled = true;
+            /** Poll interval in milliseconds for claiming due tasks. */
+            private long pollIntervalMs = 500L;
+            /** Lease duration in seconds calculated on PostgreSQL DB time. */
+            private long leaseSeconds = 60L;
+            /** Maximum execution attempts before terminal FAILED. */
+            private int maxAttempts = 3;
+            /** Base retry backoff in seconds for transient failures. */
+            private long retryBaseDelaySeconds = 5L;
+        }
     }
 
     @Data

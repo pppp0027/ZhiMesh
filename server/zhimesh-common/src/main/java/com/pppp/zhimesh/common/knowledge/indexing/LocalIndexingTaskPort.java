@@ -2,11 +2,16 @@ package com.pppp.zhimesh.common.knowledge.indexing;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexEnqueueResult;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskRepository;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
@@ -48,17 +53,35 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
     private final KnowledgeBaseItemService knowledgeBaseItemService;
     private final KnowledgeBaseAccessService knowledgeBaseAccessService;
     private final StringRedisTemplate stringRedisTemplate;
+    private final PersistentIndexTaskDispatcher persistentDispatcher;
+    private final PersistentIndexTaskRepository persistentRepository;
+    private final ZhiMeshProperties properties;
+
+    public LocalIndexingTaskPort(
+            KnowledgeBaseMapper knowledgeBaseMapper,
+            KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseAccessService knowledgeBaseAccessService,
+            StringRedisTemplate stringRedisTemplate) {
+        this(knowledgeBaseMapper, knowledgeBaseItemService, knowledgeBaseAccessService,
+                stringRedisTemplate, null, null, null);
+    }
 
     @Autowired
     public LocalIndexingTaskPort(
             KnowledgeBaseMapper knowledgeBaseMapper,
             KnowledgeBaseItemService knowledgeBaseItemService,
             KnowledgeBaseAccessService knowledgeBaseAccessService,
-            StringRedisTemplate stringRedisTemplate) {
+            StringRedisTemplate stringRedisTemplate,
+            PersistentIndexTaskDispatcher persistentDispatcher,
+            PersistentIndexTaskRepository persistentRepository,
+            ZhiMeshProperties properties) {
         this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.knowledgeBaseItemService = knowledgeBaseItemService;
         this.knowledgeBaseAccessService = knowledgeBaseAccessService;
         this.stringRedisTemplate = stringRedisTemplate;
+        this.persistentDispatcher = persistentDispatcher;
+        this.persistentRepository = persistentRepository;
+        this.properties = properties;
     }
 
     @Override
@@ -102,6 +125,32 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
             return new IndexingSubmissionResult(false, 0, Set.of());
         }
         User actor = resolveActor(command.principal());
+        if (shouldUsePersistentSingleFulltext(command)) {
+            String itemUuid = command.itemUuids().get(0);
+            KnowledgeBase knowledgeBase = knowledgeBaseMapper.getByItemUuid(itemUuid);
+            if (knowledgeBase == null) {
+                throw new BaseException(A_DATA_NOT_FOUND);
+            }
+            checkWritePrivilege(actor, knowledgeBase, command.userWorkspaceOnly());
+            if (isLegacyOwnerIndexing(knowledgeBase.getOwnerId())) {
+                log.warn("Document is being indexed on legacy path, please avoid frequent operations, userId:{}",
+                        knowledgeBase.getOwnerId());
+                throw new BaseException(A_DOC_INDEX_DOING);
+            }
+            KnowledgePrincipal effectivePrincipal = command.principal() != null
+                    ? command.principal()
+                    : KnowledgePrincipal.from(actor);
+            PersistentIndexEnqueueResult enqueued = persistentDispatcher.enqueueManualFulltextTask(
+                    effectivePrincipal, knowledgeBase, itemUuid, command.idempotencyKey(), command.traceId());
+            return new IndexingSubmissionResult(
+                    true,
+                    1,
+                    Set.of(knowledgeBase.getUuid()),
+                    enqueued.batchUuid(),
+                    enqueued.task().uuid(),
+                    !enqueued.created());
+        }
+
         Map<String, KnowledgeBase> knowledgeBases = new LinkedHashMap<>();
         Map<String, List<String>> itemsByKnowledgeBase = new LinkedHashMap<>();
         for (String itemUuid : command.itemUuids()) {
@@ -164,8 +213,52 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
         if (ownerId == null) {
             return false;
         }
+        if (isLegacyOwnerIndexing(ownerId)) {
+            return true;
+        }
+        return persistentRepository != null && persistentRepository.hasActiveTasksForOwner(ownerId);
+    }
+
+    private boolean isLegacyOwnerIndexing(Long ownerId) {
+        if (ownerId == null) {
+            return false;
+        }
         String ownerIndexKey = MessageFormat.format(USER_INDEXING, ownerId);
         return Boolean.TRUE.equals(stringRedisTemplate.hasKey(ownerIndexKey));
+    }
+
+    private boolean shouldUsePersistentSingleFulltext(KnowledgeItemsIndexingCommand command) {
+        if (persistentDispatcher == null || properties == null) {
+            return false;
+        }
+        if (!properties.getIndexing().getPersistent().isBm25SingleDocEnabled()) {
+            return false;
+        }
+        if (!properties.getRetrieval().getBm25().isEnabled()) {
+            return false;
+        }
+        if (command.itemUuids().size() != 1) {
+            return false;
+        }
+        return isStrictlyFulltext(command.indexTypes());
+    }
+
+    private boolean isStrictlyFulltext(List<String> indexTypes) {
+        if (CollectionUtils.isEmpty(indexTypes)) {
+            return false;
+        }
+        boolean sawFulltext = false;
+        for (String raw : indexTypes) {
+            if (StringUtils.isBlank(raw)) {
+                continue;
+            }
+            IndexTaskType parsed = IndexTaskType.fromLegacyType(raw);
+            if (parsed != IndexTaskType.FULLTEXT) {
+                return false;
+            }
+            sawFulltext = true;
+        }
+        return sawFulltext;
     }
 
     public boolean selectsAllKnowledgeBaseItems(String kbUuid, List<String> selectedUuids) {

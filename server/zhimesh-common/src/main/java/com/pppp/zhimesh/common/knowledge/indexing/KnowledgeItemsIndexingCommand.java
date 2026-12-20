@@ -12,11 +12,22 @@ public record KnowledgeItemsIndexingCommand(
         List<String> itemUuids,
         List<String> indexTypes,
         boolean userWorkspaceOnly,
-        String traceId) {
+        String traceId,
+        String idempotencyKey) {
+
+    public KnowledgeItemsIndexingCommand(
+            KnowledgePrincipal principal,
+            List<String> itemUuids,
+            List<String> indexTypes,
+            boolean userWorkspaceOnly,
+            String traceId) {
+        this(principal, itemUuids, indexTypes, userWorkspaceOnly, traceId, "");
+    }
 
     public KnowledgeItemsIndexingCommand {
         itemUuids = itemUuids == null ? List.of() : List.copyOf(itemUuids);
         indexTypes = indexTypes == null ? List.of() : List.copyOf(indexTypes);
+        idempotencyKey = idempotencyKey == null ? "" : idempotencyKey.trim();
     }
 
     public static Builder builder() {
@@ -29,6 +40,7 @@ public record KnowledgeItemsIndexingCommand(
         private List<String> indexTypes = List.of();
         private boolean userWorkspaceOnly;
         private String traceId;
+        private String idempotencyKey = "";
 
         public Builder principal(KnowledgePrincipal principal) {
             this.principal = principal;
@@ -55,8 +67,14 @@ public record KnowledgeItemsIndexingCommand(
             return this;
         }
 
+        public Builder idempotencyKey(String idempotencyKey) {
+            this.idempotencyKey = idempotencyKey == null ? "" : idempotencyKey.trim();
+            return this;
+        }
+
         public KnowledgeItemsIndexingCommand build() {
-            return new KnowledgeItemsIndexingCommand(principal, itemUuids, indexTypes, userWorkspaceOnly, traceId);
+            return new KnowledgeItemsIndexingCommand(
+                    principal, itemUuids, indexTypes, userWorkspaceOnly, traceId, idempotencyKey);
         }
     }
 }

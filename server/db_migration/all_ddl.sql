@@ -419,6 +419,89 @@ CREATE INDEX idx_kb_bm25_posting_term ON adi_knowledge_base_bm25_posting(term, i
 CREATE INDEX idx_kb_bm25_posting_chunk ON adi_knowledge_base_bm25_posting(chunk_uuid);
 COMMENT ON TABLE adi_knowledge_base_bm25_posting IS 'BM25 term frequency postings for one FULLTEXT index build and canonical chunk';
 
+CREATE TABLE adi_knowledge_base_index_batch (
+    id bigserial primary key,
+    uuid varchar(32) not null,
+    kb_id bigint not null,
+    kb_uuid varchar(32) not null,
+    owner_id bigint not null,
+    requested_by_user_id bigint not null default 0,
+    requested_by_user_uuid varchar(32) not null default '',
+    requested_by_admin boolean not null default false,
+    trace_id varchar(64) not null default '',
+    index_types varchar(128) not null default '',
+    full_kb_rebuild boolean not null default false,
+    route_profile_generation bigint not null default 0,
+    route_profile_signaled boolean not null default false,
+    submission_finished boolean not null default false,
+    status varchar(16) not null,
+    expected_task_count integer not null default 0,
+    completed_task_count integer not null default 0,
+    failed_task_count integer not null default 0,
+    cancelled_task_count integer not null default 0,
+    create_time timestamp not null default current_timestamp,
+    update_time timestamp not null default current_timestamp,
+    constraint ck_kb_index_batch_status check (status in ('OPEN', 'COMPLETED', 'PARTIAL_FAILED', 'FAILED', 'CANCELLED')),
+    constraint ck_kb_index_batch_counts check (
+        expected_task_count >= 0
+        and completed_task_count >= 0
+        and failed_task_count >= 0
+        and cancelled_task_count >= 0
+    )
+);
+CREATE UNIQUE INDEX uk_kb_index_batch_uuid ON adi_knowledge_base_index_batch(uuid);
+CREATE INDEX idx_kb_index_batch_owner_open ON adi_knowledge_base_index_batch(owner_id, status) WHERE status = 'OPEN';
+CREATE INDEX idx_kb_index_batch_kb_status ON adi_knowledge_base_index_batch(kb_uuid, status, update_time);
+CREATE TRIGGER trigger_kb_index_batch_update_time BEFORE UPDATE ON adi_knowledge_base_index_batch FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
+COMMENT ON TABLE adi_knowledge_base_index_batch IS 'Persistent knowledge-base indexing batch bookkeeping and route-profile completion coordination';
+
+CREATE TABLE adi_knowledge_base_index_task (
+    id bigserial primary key,
+    uuid varchar(32) not null,
+    batch_uuid varchar(32) not null,
+    kb_id bigint not null,
+    kb_uuid varchar(32) not null,
+    owner_id bigint not null,
+    kb_item_id bigint not null,
+    kb_item_uuid varchar(32) not null,
+    target_version varchar(64) not null,
+    rebuild_generation bigint not null default 1,
+    index_type varchar(16) not null,
+    config_version varchar(64) not null,
+    idempotency_key varchar(128) not null default '',
+    requested_by_user_id bigint not null default 0,
+    requested_by_user_uuid varchar(32) not null default '',
+    requested_by_admin boolean not null default false,
+    trace_id varchar(64) not null default '',
+    status varchar(16) not null,
+    attempt integer not null default 0,
+    max_attempts integer not null default 3,
+    available_at timestamp not null default current_timestamp,
+    worker_id varchar(128) not null default '',
+    lease_expires_at timestamp,
+    claim_epoch bigint not null default 0,
+    artifact_build_uuid varchar(32) not null default '',
+    error_type varchar(128),
+    error_message text,
+    started_at timestamp,
+    completed_at timestamp,
+    create_time timestamp not null default current_timestamp,
+    update_time timestamp not null default current_timestamp,
+    constraint ck_kb_index_task_type check (index_type in ('EMBEDDING', 'GRAPH', 'FULLTEXT')),
+    constraint ck_kb_index_task_status check (status in ('PENDING', 'RUNNING', 'RETRY_WAIT', 'SUCCEEDED', 'FAILED', 'CANCELLED')),
+    constraint ck_kb_index_task_attempts check (attempt >= 0 and max_attempts >= 1),
+    constraint ck_kb_index_task_epoch check (claim_epoch >= 0 and rebuild_generation >= 1)
+);
+CREATE UNIQUE INDEX uk_kb_index_task_uuid ON adi_knowledge_base_index_task(uuid);
+CREATE UNIQUE INDEX uk_kb_index_task_active_dedup ON adi_knowledge_base_index_task(kb_item_uuid, target_version, index_type, config_version) WHERE status IN ('PENDING', 'RUNNING', 'RETRY_WAIT');
+CREATE UNIQUE INDEX uk_kb_index_task_idempotency ON adi_knowledge_base_index_task(kb_item_uuid, index_type, idempotency_key) WHERE idempotency_key <> '';
+CREATE INDEX idx_kb_index_task_claimable ON adi_knowledge_base_index_task(index_type, status, available_at, id) WHERE status IN ('PENDING', 'RETRY_WAIT');
+CREATE INDEX idx_kb_index_task_lease_recovery ON adi_knowledge_base_index_task(status, lease_expires_at) WHERE status = 'RUNNING';
+CREATE INDEX idx_kb_index_task_batch ON adi_knowledge_base_index_task(batch_uuid, status);
+CREATE INDEX idx_kb_index_task_owner_active ON adi_knowledge_base_index_task(owner_id, status) WHERE status IN ('PENDING', 'RUNNING', 'RETRY_WAIT');
+CREATE TRIGGER trigger_kb_index_task_update_time BEFORE UPDATE ON adi_knowledge_base_index_task FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
+COMMENT ON TABLE adi_knowledge_base_index_task IS 'Durable lease-fenced indexing tasks for knowledge-base documents (FULLTEXT/EMBEDDING/GRAPH)';
+
 CREATE TABLE adi_conversation
 (
     id                bigserial primary key,

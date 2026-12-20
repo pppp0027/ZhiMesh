@@ -8,7 +8,14 @@ import java.util.Set;
 public record IndexingSubmissionResult(
         boolean submitted,
         int itemCount,
-        Set<String> affectedKbUuids) {
+        Set<String> affectedKbUuids,
+        String batchUuid,
+        String taskUuid,
+        boolean deduplicated) {
+
+    public IndexingSubmissionResult(boolean submitted, int itemCount, Set<String> affectedKbUuids) {
+        this(submitted, itemCount, affectedKbUuids, null, null, false);
+    }
 
     public IndexingSubmissionResult {
         affectedKbUuids = affectedKbUuids == null ? Set.of() : Set.copyOf(affectedKbUuids);

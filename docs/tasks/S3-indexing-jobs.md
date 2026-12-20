@@ -8,7 +8,7 @@
 2. 先接入手动触发的单文档全文索引。记录任务 ID、批次、库和文档、目标版本、索引类型、配置版本、发起主体、traceId、尝试次数、可领取时间、租约、领取代次和脱敏错误。以文档、目标版本、类型和配置去重活动任务。显式重建分配新代次，重复提交同一次请求返回已有结果。
 3. 在同一个数据库事务内写入索引意图与相关业务状态，提交后才确认已入队。批量上传沿用逐文件解析和独立的入队结果，入队失败的已解析文档可手动重试。进程内消费者通过同一任务表执行，单项任务只由一个调度路径提交。
 
-- [ ] 提交前回滚看不到任务。提交后、执行前退出进程，重启仍能领取。并发重复提交只产生一次有效发布，原有 BM25 引用可查询。
+- [x] 提交前回滚看不到任务。提交后、执行前退出进程，重启仍能领取。并发重复提交只产生一次有效发布，原有 BM25 引用可查询。
 
 ## S3-02 领取、续租与恢复
 
@@ -39,3 +39,23 @@
 ## 验收与回退
 
 在 `server/` 跑 `mvn test`，另记录双执行者故障演练的任务 ID、每次领取代次、时间线、最终有效构建和残留清理结果。回退时暂停新提交与领取，等待在途任务结束或租约失效，核对未完成清单，按类型恢复旧调度并补交未完成项。保留新增表和已发布版本供核对。若旧调度无法识别新产物，暂停切换，先验证兼容读取。
+
+## S3-01 实施与验证记录
+
+- **基线版本**：`39572d5a`（分支 `feat/s3-indexing-jobs`，切自 S2-04 验收点 `feat/s2-module-boundaries`）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）
+- **核心改动**：
+  - **数据库增量迁移、全量 DDL 与校验**：新增 `server/db_migration/049_add_indexing_task_schema.sql`，同步 `all_ddl.sql` 与 `verify_schema.sql`，引入 `adi_knowledge_base_index_batch`（批次与路由画像收尾账目）与 `adi_knowledge_base_index_task`（持久化任务表，记录任务 ID、批次、库/文档、目标版本、显式重建代次 `rebuild_generation`、索引类型、配置版本、发起主体、traceId、尝试次数、可领取时间、DB 时间租约、递增领取代次 `claim_epoch` 及脱敏错误），建立活动任务去重部分唯一索引 `uk_kb_index_task_active_dedup(kb_item_uuid, target_version, index_type, config_version) WHERE status IN ('PENDING','RUNNING','RETRY_WAIT')` 与请求幂等唯一索引 `uk_kb_index_task_idempotency`。
+  - **持久化仓库、分发器与进程内消费者**：在 `com.pppp.zhimesh.common.knowledge.indexing.persistent` 新增 `PersistentIndexTaskRepository`（`ON CONFLICT DO NOTHING` 去重、`FOR UPDATE SKIP LOCKED` + PostgreSQL `CURRENT_TIMESTAMP + make_interval` 领取、`(uuid, worker_id, claim_epoch)` 围栏更新与批次终态对账）、`PersistentIndexTaskDispatcher`（同事务写入批次/任务/业务状态意图并在 `afterCommit` 唤醒消费者；事务外执行 canonical chunk + `Bm25IndexService.rebuild`，并在单事务内按 `claim_epoch` 围栏激活构建、置 `fulltext_status=DONE` 与对账批次）、`PersistentIndexTaskConsumer`（`@Scheduled` 轮询 + 提交后即时唤醒，支持 `zhimesh.indexing.persistent.consumer-enabled` 启停）。
+  - **单调度路径收口**：在 `LocalIndexingTaskPort.submitItems` 中将手动触发的单文档全文索引（`itemUuids.size()==1` 且仅含 `fulltext`）独占路由至 `PersistentIndexTaskDispatcher.enqueueManualFulltextTask`（不再进入旧 `KnowledgeBaseItemService.checkAndIndexing`）；`isOwnerIndexing` 与进度检查同时纳入持久化活动任务。新增可回退开关 `zhimesh.indexing.persistent.bm25-single-doc-enabled`（默认 `true`）。
+- **验证命令与结果**：
+  1. S3-01 单元测试：`mvn -pl zhimesh-common -Dtest=PersistentIndexTaskRoutingTest,LocalIndexingTaskPortTest test` → **8/8 通过**（验证单文档全文独占持久化路径、回退开关切回旧调度、错误脱敏与截断）。
+  2. S3-01 持久化 BM25 集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=PersistentBm25IndexingIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **4/4 通过**（16.89s），实测覆盖：
+     - `049_add_indexing_task_schema.sql` 重复执行幂等及新增表/索引校验；
+     - 提交前回滚：任务表 0 行、批次表 0 行、`fulltext_status` 与 `route_profile_generation` 均未变化；
+     - 提交后停用消费者模拟执行前退出进程：任务持久保留为 `PENDING`（含 `trace_id`/`requested_by_user_id`/`target_version`/`config_version`），重启由新 worker 领取（`claim_epoch=1`、`attempt=1`）并完成 BM25 发布，`KnowledgeRetrievalPort` BM25 检索命中且返回 BM25 引用；
+     - 6 线程并发重复提交：全部返回同一 `taskUuid`、仅生成 1 条活动任务与 1 个 ACTIVE `FULLTEXT` 构建；相同 `idempotencyKey` 返回已有任务；完成后显式重建分配 `rebuild_generation=2/3`。
+  3. 全量回归：`mvn -B -ntp -f server/pom.xml test` → **1023/1023 通过**（0 失败/错误/跳过，1m02s；`zhimesh-common` 986、`zhimesh-chat` 3、`zhimesh-admin` 0、`zhimesh-bootstrap` 34）。
+- **遗留问题与下一步**：
+  - 下一步进入 **S3-02（领取、续租与双执行者故障恢复，替换 `IndexingRecoveryJob` 全局超时误判并更新 `CacheIntegrationTest`）**，随后进入 **S3-03（依次迁移向量、图和批次）**。
+- **回退方式**：将 `zhimesh.indexing.persistent.bm25-single-doc-enabled=false` 即可将新提交切回旧调度（保留消费者排空在途持久化任务），或按提交逆序 `git revert`；保留新增表与已发布 BM25 构建供核对。

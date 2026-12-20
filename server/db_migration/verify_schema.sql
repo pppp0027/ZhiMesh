@@ -1,5 +1,5 @@
 -- Read-only schema verification for the current application version.
--- Run after all_ddl.sql or after incremental migrations 001 through 047.
+-- Run after all_ddl.sql or after incremental migrations 001 through 049.
 
 WITH required_tables(table_name) AS (
     VALUES
@@ -28,7 +28,9 @@ WITH required_tables(table_name) AS (
         ('adi_knowledge_base_graph_element_source'),
         ('adi_knowledge_base_graph_release'),
         ('adi_knowledge_base_graph_segment'),
+        ('adi_knowledge_base_index_batch'),
         ('adi_knowledge_base_index_build'),
+        ('adi_knowledge_base_index_task'),
         ('adi_knowledge_base_item'),
         ('adi_knowledge_base_qa'),
         ('adi_knowledge_base_qa_ref_embedding'),
@@ -75,7 +77,13 @@ WITH required_indexes(index_name) AS (
         ('uk_ai_model_platform_name'),
         ('uk_openrouter_model_state_model_id'),
         ('uk_team_uuid'),
-        ('uk_team_member')
+        ('uk_team_member'),
+        ('uk_kb_index_batch_uuid'),
+        ('uk_kb_index_task_uuid'),
+        ('uk_kb_index_task_active_dedup'),
+        ('uk_kb_index_task_idempotency'),
+        ('idx_kb_index_task_claimable'),
+        ('idx_kb_index_task_lease_recovery')
 ), missing AS (
     SELECT required.index_name
     FROM required_indexes required
@@ -127,7 +135,17 @@ WITH required_columns(table_name, column_name) AS (
         ('adi_knowledge_base', 'is_system'),
         ('adi_knowledge_base', 'is_enabled'),
         ('adi_knowledge_base', 'team_id'),
-        ('adi_knowledge_base', 'company_scope')
+        ('adi_knowledge_base', 'company_scope'),
+        ('adi_knowledge_base_index_task', 'batch_uuid'),
+        ('adi_knowledge_base_index_task', 'target_version'),
+        ('adi_knowledge_base_index_task', 'rebuild_generation'),
+        ('adi_knowledge_base_index_task', 'index_type'),
+        ('adi_knowledge_base_index_task', 'config_version'),
+        ('adi_knowledge_base_index_task', 'claim_epoch'),
+        ('adi_knowledge_base_index_task', 'lease_expires_at'),
+        ('adi_knowledge_base_index_task', 'available_at'),
+        ('adi_knowledge_base_index_task', 'worker_id'),
+        ('adi_knowledge_base_index_task', 'trace_id')
 ), missing AS (
     SELECT r.table_name, r.column_name
     FROM required_columns r
