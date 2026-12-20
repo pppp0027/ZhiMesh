@@ -126,3 +126,39 @@
   - 多库混合/工具/工作流/评估远程端到端回放及在途检索取消实测
 - **S5-03**：按 [所有权清单](README.md) 划分 PostgreSQL 受限账号、生成并验证授权回收脚本、核对行数/归属/活动版本并复跑受限账号回归。
 - **回退方式**：将 `ZHIMESH_KNOWLEDGE_WRITE_MODE` 与 `ZHIMESH_KNOWLEDGE_INDEXING_MODE` 设回 `local` 即可立即切回进程内实现，无数据或 schema 变更。
+
+---
+
+## S5-02 详情/外部 Key 校验与 S5-03 数据库受限角色（实施与验证记录）
+
+- **基线提交**：`bad50a6a`（`feat/s5-knowledge-service`）
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`
+
+### 改动摘要
+
+1. **S5-02 批次 3 & 4 内部只读详情与外部 Key 归属校验**
+   - 新增 `InternalKnowledgeDetailController`（`server/zhimesh-knowledge`）：
+     - `GET /internal/v1/knowledge/graph/list/{kbItemUuid}`（验证调用者读权限，返回去重顶点与边）
+     - `GET /internal/v1/knowledge/embedding/list/{kbItemUuid}`（验证调用者读权限，分页返回向量详情）
+     - `GET /internal/v1/knowledge/ext-key/verify?kbUuid=...`（校验知识库存在、启用与读权限，绝不返回 API Key 明文/密文）
+   - 同步在 `KnowledgeServiceAssemblyAndContractIntegrationTest` 补测：`ext-key/verify`、`embedding/list`、非管理员远程 `/evaluate` 拒绝（`UNAUTHORIZED`），以及上下文仅暴露 4 个内部控制器。
+2. **S5-03 PostgreSQL 最小权限角色与授权脚本**
+   - 新增幂等迁移脚本 `server/db_migration/051_split_service_db_roles.sql`（仅创建 `NOLOGIN` 组角色，仓库不存密码）：
+     - `zhimesh_core_app`：用户/团队/角色/会话/消息及引用/QA 及引用/工作流/模型/成本/文件/外部 Key 读写；**禁止直连 KB 内部表**。
+     - `zhimesh_knowledge_app`：知识库/文档/切片/构建/BM25/图元数据与锁/路由画像/索引批次与任务/KB 向量读写；对 `adi_user`/`adi_team*`/`adi_user_ext_api_key`/`adi_ai_model`/`adi_model_platform`/`adi_sys_config`/`adi_file` 只读；**禁止写入用户、会话、消息、工作流与计费表**。
+     - `zhimesh_worker_app`：仅对索引执行与产物表读写及 `adi_knowledge_base_item` 状态更新；**禁止访问用户、会话、工作流与计费表**。
+   - 实测修复：无 `id` 列主键表（如 `adi_knowledge_base_bm25_document`）在执行 `pg_get_serial_sequence` 前增加 `information_schema.columns` 存在性判断。
+   - 新增 `ServiceDbRoleIsolationIntegrationTest`：重复执行两次验证幂等、运行孤儿文档/重复活动构建/孤儿外部 Key 审计查询（均为 `0`），并以真实 `SET LOCAL ROLE` 验证三个角色的允许与 `permission denied` 边界。
+
+### 验证命令与结果
+
+- `mvn -B -ntp -f server/pom.xml -pl zhimesh-knowledge,zhimesh-bootstrap -am -Dtest=KnowledgeServiceAssemblyAndContractIntegrationTest,ServiceDbRoleIsolationIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test`（修正 `051` 后复跑 `ServiceDbRoleIsolationIntegrationTest`）：
+  - `zhimesh-knowledge`：`KnowledgeServiceAssemblyAndContractIntegrationTest` → **4 / 4 通过**
+  - `zhimesh-bootstrap`：`ServiceDbRoleIsolationIntegrationTest` → **1 / 1 通过**
+- `mvn -B -ntp -f server/pom.xml -pl zhimesh-knowledge -am package -DskipTests` → **`BUILD SUCCESS`**
+
+### 仍需在真实/联调环境完成的尾项
+
+- `MultipartFile` 上传对象引用跨服务传递与孤立文件清理闭环（当前上传与文档解析仍同步留在 `core`，解析后可通过 `KbItemEditReq` + `IndexingTaskPort` 交由 `knowledge`）。
+- 生产或预发部署前需为 `svc_core`/`svc_knowledge`/`svc_worker` 创建登录账号并绑定组角色，用受限账号复跑 S0/S2/S4 全量回归及 **S1（ArgusGate 网关）→ S6（联合验收）→ S7（拆分决策）**。
+- 真实 Apache AGE / Neo4j 图存储联调、阿里云 OSS 真实 bucket 联调、`docker build` 镜像构建与旧默认密钥核查仍待单独执行。

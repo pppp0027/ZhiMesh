@@ -24,6 +24,7 @@ import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
 import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
@@ -171,10 +172,11 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     void knowledgeContextAssemblyExcludesPublicEntrypointsAndBackgroundJobs() {
         Map<String, Object> controllers = context.getBeansWithAnnotation(RestController.class);
         assertThat(controllers.values())
-                .hasSize(3)
+                .hasSize(4)
                 .allMatch(bean -> bean instanceof InternalKnowledgeRetrievalController
                         || bean instanceof InternalKnowledgeIndexingController
-                        || bean instanceof InternalKnowledgeWriteController);
+                        || bean instanceof InternalKnowledgeWriteController
+                        || bean instanceof InternalKnowledgeDetailController);
 
         assertThat(context.getBeansOfType(TokenFilter.class)).isEmpty();
         assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
@@ -390,6 +392,36 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
             IndexingProgressResult after = indexingPort.checkKnowledgeBaseProgress(owner, createdKb.getUuid());
             assertThat(after.finished()).isTrue();
             assertThat(indexingPort.isOwnerIndexing(ownerId)).isFalse();
+
+            // S5-02 batch 3 & 4: verify ext-key KB ownership check and embedding detail endpoint over internal HTTP.
+            HttpHeaders authHeaders = baseHeaders(INTERNAL_TOKEN, "v1");
+            authHeaders.set(InternalKnowledgeHeaders.CALLER_USER_ID, String.valueOf(ownerId));
+            authHeaders.set(InternalKnowledgeHeaders.CALLER_USER_UUID, ownerUuid);
+            authHeaders.set(InternalKnowledgeHeaders.CALLER_ADMIN, "false");
+            ResponseEntity<String> extVerify = rest.exchange(
+                    InternalKnowledgeDetailController.EXT_KEY_VERIFY_PATH + "?kbUuid=" + createdKb.getUuid(),
+                    org.springframework.http.HttpMethod.GET,
+                    new HttpEntity<>(authHeaders),
+                    String.class);
+            assertThat(extVerify.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extVerify.getBody()).contains(createdKb.getUuid());
+
+            ResponseEntity<String> embPage = rest.exchange(
+                    InternalKnowledgeDetailController.EMBEDDING_LIST_PATH + createdItem.getUuid() + "?currentPage=1&pageSize=10",
+                    org.springframework.http.HttpMethod.GET,
+                    new HttpEntity<>(authHeaders),
+                    String.class);
+            assertThat(embPage.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            // S5-01/S5-02: non-admin evaluate denied identically over remote HTTP.
+            KnowledgeEvaluationRequest evalReq = KnowledgeEvaluationRequest.builder()
+                    .principal(owner)
+                    .kbUuid(createdKb.getUuid())
+                    .question("test eval")
+                    .traceId("s502-eval-deny")
+                    .build();
+            assertThat(new HttpKnowledgeRetrievalPort(remoteProps, objectMapper).evaluate(evalReq).status())
+                    .isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
 
             assertThat(writePort.deleteItem(createdItem.getUuid(), true)).isTrue();
             assertThat(writePort.deleteKnowledgeBase(createdKb.getUuid(), true)).isTrue();
