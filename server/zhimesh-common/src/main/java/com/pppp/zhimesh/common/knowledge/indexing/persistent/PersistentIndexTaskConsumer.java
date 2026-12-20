@@ -3,6 +3,7 @@ package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -10,14 +11,21 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * In-process consumer for durable PostgreSQL indexing tasks.
+ * Consumer for durable PostgreSQL indexing tasks.
  *
  * <p>Polls on a short schedule and also responds to post-commit nudges so
  * interactive manual indexing requests start immediately while keeping
- * PostgreSQL as the sole source of truth across restarts.
+ * PostgreSQL as the sole source of truth across restarts. Claimable task
+ * types can be partitioned across API and standalone worker processes via
+ * {@code zhimesh.indexing.persistent.claim-types}.
  */
 @Slf4j
 @Component
@@ -28,6 +36,7 @@ public class PersistentIndexTaskConsumer {
     private final ZhiMeshProperties properties;
     private final String workerId;
     private final AtomicBoolean draining = new AtomicBoolean(false);
+    private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
 
     public PersistentIndexTaskConsumer(
             PersistentIndexTaskDispatcher dispatcher,
@@ -41,16 +50,54 @@ public class PersistentIndexTaskConsumer {
 
     @PostConstruct
     void init() {
+        Set<IndexTaskType> configuredTypes = claimTypes();
         dispatcher.registerCommitListener(this::nudge);
+        log.info("Initialized persistent indexing consumer, workerId:{}, enabled:{}, claimTypes:{}, recovery:{}, reconcile:{}",
+                workerId,
+                properties.getIndexing().getPersistent().isConsumerEnabled(),
+                configuredTypes,
+                properties.getIndexing().getPersistent().isRecoveryEnabled(),
+                properties.getIndexing().getPersistent().isReconcileEnabled());
+    }
+
+    /** Stops claiming new tasks immediately while letting any in-flight task drain cleanly. */
+    @PreDestroy
+    public void beginShutdown() {
+        shuttingDown.set(true);
+        log.info("Stopping new persistent indexing task claims for shutdown, workerId:{}", workerId);
     }
 
     public String workerId() {
         return workerId;
     }
 
+    /** Resolves configured claimable task types; fails fast on unknown tokens. */
+    public Set<IndexTaskType> claimTypes() {
+        return parseClaimTypes(properties.getIndexing().getPersistent().getClaimTypes());
+    }
+
+    static Set<IndexTaskType> parseClaimTypes(List<String> rawTypes) {
+        if (rawTypes == null) {
+            return Collections.unmodifiableSet(EnumSet.allOf(IndexTaskType.class));
+        }
+        EnumSet<IndexTaskType> parsed = EnumSet.noneOf(IndexTaskType.class);
+        for (String raw : rawTypes) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String token = raw.trim();
+            IndexTaskType type = IndexTaskType.fromLegacyType(token);
+            if (type == null) {
+                type = IndexTaskType.valueOf(token.toUpperCase(Locale.ROOT));
+            }
+            parsed.add(type);
+        }
+        return Collections.unmodifiableSet(parsed);
+    }
+
     /** Trigger an immediate async drain after a task transaction commits. */
     public void nudge() {
-        if (!isConsumerEnabled()) {
+        if (!canClaim()) {
             return;
         }
         try {
@@ -63,25 +110,31 @@ public class PersistentIndexTaskConsumer {
 
     @Scheduled(fixedDelayString = "${zhimesh.indexing.persistent.poll-interval-ms:500}")
     public void poll() {
-        if (!isConsumerEnabled()) {
+        if (!isConsumerEnabled() || shuttingDown.get()) {
             return;
         }
-        try {
-            dispatcher.recoverExpiredLeases();
-        } catch (RuntimeException exception) {
-            log.warn("Expired lease scan failed on poll tick, workerId:{}", workerId, exception);
+        ZhiMeshProperties.Indexing.Persistent cfg = properties.getIndexing().getPersistent();
+        if (cfg.isRecoveryEnabled()) {
+            try {
+                dispatcher.recoverExpiredLeases();
+            } catch (RuntimeException exception) {
+                log.warn("Expired lease scan failed on poll tick, workerId:{}", workerId, exception);
+            }
         }
-        try {
-            dispatcher.reconcileOpenBatches();
-        } catch (RuntimeException exception) {
-            log.warn("Open batch reconciliation failed on poll tick, workerId:{}", workerId, exception);
+        if (cfg.isReconcileEnabled()) {
+            try {
+                dispatcher.reconcileOpenBatches();
+            } catch (RuntimeException exception) {
+                log.warn("Open batch reconciliation failed on poll tick, workerId:{}", workerId, exception);
+            }
         }
         drainAvailable();
     }
 
-    /** Claims and executes due FULLTEXT tasks until none remain due. */
+    /** Claims and executes due tasks matching {@link #claimTypes()} until none remain due. */
     public int drainAvailable() {
-        if (!isConsumerEnabled()) {
+        Set<IndexTaskType> allowedTypes = claimTypes();
+        if (!isConsumerEnabled() || shuttingDown.get() || allowedTypes.isEmpty()) {
             return 0;
         }
         if (!draining.compareAndSet(false, true)) {
@@ -89,8 +142,12 @@ public class PersistentIndexTaskConsumer {
         }
         int processed = 0;
         try {
-            while (isConsumerEnabled()) {
-                boolean claimed = dispatcher.claimAndExecuteNextTask(workerId);
+            while (isConsumerEnabled() && !shuttingDown.get()) {
+                Set<IndexTaskType> currentTypes = claimTypes();
+                if (currentTypes.isEmpty()) {
+                    break;
+                }
+                boolean claimed = dispatcher.claimAndExecuteNextTask(workerId, currentTypes);
                 if (!claimed) {
                     break;
                 }
@@ -102,6 +159,10 @@ public class PersistentIndexTaskConsumer {
             draining.set(false);
         }
         return processed;
+    }
+
+    private boolean canClaim() {
+        return isConsumerEnabled() && !shuttingDown.get() && !claimTypes().isEmpty();
     }
 
     private boolean isConsumerEnabled() {

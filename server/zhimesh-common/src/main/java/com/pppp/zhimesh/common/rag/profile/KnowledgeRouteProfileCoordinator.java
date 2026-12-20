@@ -81,7 +81,7 @@ public class KnowledgeRouteProfileCoordinator {
     @Scheduled(initialDelay = 15000,
             fixedDelayString = "${zhimesh.knowledge-scope-gate.rebuild-debounce-ms:5000}")
     public void processSignals() {
-        if (!properties.getKnowledgeScopeGate().isEnabled()) return;
+        if (!isSchedulerActive()) return;
         Set<String> queued;
         try {
             queued = redis.opsForSet().members(KB_ROUTE_PROFILE_REBUILD_SIGNAL);
@@ -96,7 +96,7 @@ public class KnowledgeRouteProfileCoordinator {
     /** Recovers failed/stuck builds without making chat requests wait for repair. */
     @Scheduled(initialDelay = 60000, fixedDelay = 60000)
     public void recoverIncompleteBuilds() {
-        if (!properties.getKnowledgeScopeGate().isEnabled()) return;
+        if (!isSchedulerActive()) return;
         knowledgeBaseMapper.selectList(new LambdaQueryWrapper<KnowledgeBase>()
                         .in(KnowledgeBase::getRouteProfileStatus, "STALE", "BUILDING", "FAILED")
                         .eq(KnowledgeBase::getIsEnabled, true)
@@ -108,7 +108,7 @@ public class KnowledgeRouteProfileCoordinator {
     /** Refreshes Redis from the immutable ACTIVE release without detecting source changes. */
     @Scheduled(initialDelay = 300000, fixedDelay = 3600000)
     public void refreshActiveCaches() {
-        if (!properties.getKnowledgeScopeGate().isEnabled()) return;
+        if (!isSchedulerActive()) return;
         knowledgeBaseMapper.selectList(new LambdaQueryWrapper<KnowledgeBase>()
                         .eq(KnowledgeBase::getRouteProfileStatus, "READY")
                         .eq(KnowledgeBase::getIsEnabled, true)
@@ -149,6 +149,11 @@ public class KnowledgeRouteProfileCoordinator {
         } finally {
             lock.unlock(lockKey, clientId);
         }
+    }
+
+    private boolean isSchedulerActive() {
+        return properties.getKnowledgeScopeGate().isEnabled()
+                && properties.getKnowledgeScopeGate().isSchedulerEnabled();
     }
 
     private static String encode(String kbUuid, long generation) {

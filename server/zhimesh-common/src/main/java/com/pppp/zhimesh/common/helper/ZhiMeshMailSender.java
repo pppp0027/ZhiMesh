@@ -6,6 +6,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -19,13 +20,13 @@ import java.util.Properties;
 @Service
 public class ZhiMeshMailSender {
 
-    @Resource
+    @Autowired(required = false)
     private JavaMailSender javaMailSender;
 
     @Value("${spring.application.name}")
     private String appName;
 
-    @Value("${spring.mail.username}")
+    @Value("${spring.mail.username:}")
     private String senderMail;
 
     public void send(String subject, String content, String to) {
@@ -34,7 +35,7 @@ public class ZhiMeshMailSender {
 
     public void send(String subject, String content, String to, String cc) {
         log.info("mail sender:{}", senderMail);
-        if (StringUtils.isAnyBlank(senderMail, to)) {
+        if (javaMailSender == null || StringUtils.isAnyBlank(senderMail, to)) {
             throw new IllegalStateException("系统发件邮箱或收件邮箱未配置");
         }
         CustomMailInfo customMailInfo = new CustomMailInfo();

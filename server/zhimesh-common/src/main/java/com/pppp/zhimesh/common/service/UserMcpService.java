@@ -72,6 +72,9 @@ public class UserMcpService extends ServiceImpl<UserMcpMapper, UserMcp> {
     @Resource
     private McpRuntimeConfigValidator mcpRuntimeConfigValidator;
 
+    @Resource
+    private com.pppp.zhimesh.common.config.ZhiMeshProperties zhimeshProperties;
+
     public List<UserMcp> searchEnableByUserId(Long userId) {
         return this.lambdaQuery()
                 .eq(UserMcp::getUserId, userId)
@@ -397,6 +400,9 @@ public class UserMcpService extends ServiceImpl<UserMcpMapper, UserMcp> {
     /** 定时逐出空闲客户端（远程长连接与 STDIO 进程不留驻） */
     @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
     public void sweepIdleMcpClients() {
+        if (zhimeshProperties != null && !zhimeshProperties.getMcp().isIdleSweepEnabled()) {
+            return;
+        }
         long now = System.currentTimeMillis();
         mcpClientCache.forEach((cacheKey, entry) -> {
             if (0 == entry.inUse.get() && now - entry.lastReleaseAt >= MCP_CLIENT_IDLE_TTL_MS) {

@@ -293,7 +293,14 @@ public class PersistentIndexTaskDispatcher {
     }
 
     public boolean claimAndExecuteNextTask(String workerId) {
-        Optional<PersistentIndexTask> claimed = claimNextTask(workerId, ALL_TYPES);
+        return claimAndExecuteNextTask(workerId, ALL_TYPES);
+    }
+
+    public boolean claimAndExecuteNextTask(String workerId, Collection<IndexTaskType> types) {
+        if (types == null || types.isEmpty()) {
+            return false;
+        }
+        Optional<PersistentIndexTask> claimed = claimNextTask(workerId, types);
         if (claimed.isEmpty()) {
             return false;
         }

@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
+import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import lombok.extern.slf4j.Slf4j;
@@ -24,16 +25,24 @@ public class IndexingRecoveryJob {
 
     private final KnowledgeBaseItemService knowledgeBaseItemService;
     private final PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
+    private final ZhiMeshProperties properties;
 
     public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService) {
-        this(knowledgeBaseItemService, null);
+        this(knowledgeBaseItemService, null, null);
+    }
+
+    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher) {
+        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, null);
     }
 
     @Autowired
     public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
-                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher) {
+                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
+                               ZhiMeshProperties properties) {
         this.knowledgeBaseItemService = knowledgeBaseItemService;
         this.persistentIndexTaskDispatcher = persistentIndexTaskDispatcher;
+        this.properties = properties;
     }
 
     @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
@@ -41,20 +50,30 @@ public class IndexingRecoveryJob {
         // Each recovery runs in its own try/catch: a database outage while
         // failing one index kind must not skip the remaining branches, and must
         // never take down the scheduler — the next tick retries.
-        if (persistentIndexTaskDispatcher != null) {
+        boolean recoveryEnabled = properties == null || properties.getIndexing().getPersistent().isRecoveryEnabled();
+        boolean reconcileEnabled = properties == null || properties.getIndexing().getPersistent().isReconcileEnabled();
+        boolean legacyEnabled = properties == null || properties.getIndexing().getPersistent().isLegacyRecoveryEnabled();
+        if (persistentIndexTaskDispatcher != null && (recoveryEnabled || reconcileEnabled)) {
             try {
-                int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
-                if (recovered > 0) {
-                    log.warn("Recovered {} persistent indexing task(s) with expired leases", recovered);
+                if (recoveryEnabled) {
+                    int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
+                    if (recovered > 0) {
+                        log.warn("Recovered {} persistent indexing task(s) with expired leases", recovered);
+                    }
                 }
-                int closedBatches = persistentIndexTaskDispatcher.reconcileOpenBatches();
-                if (closedBatches > 0) {
-                    log.info("Reconciled {} open persistent indexing batch(es)", closedBatches);
+                if (reconcileEnabled) {
+                    int closedBatches = persistentIndexTaskDispatcher.reconcileOpenBatches();
+                    if (closedBatches > 0) {
+                        log.info("Reconciled {} open persistent indexing batch(es)", closedBatches);
+                    }
+                    persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
                 }
-                persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
             } catch (Exception exception) {
                 log.error("Persistent indexing lease recovery failed", exception);
             }
+        }
+        if (!legacyEnabled) {
+            return;
         }
         try {
             knowledgeBaseItemService.failTimedOutEmbeddingIndexing();
@@ -89,13 +108,22 @@ public class IndexingRecoveryJob {
         if (persistentIndexTaskDispatcher == null) {
             return;
         }
+        boolean recoveryEnabled = properties == null || properties.getIndexing().getPersistent().isRecoveryEnabled();
+        boolean reconcileEnabled = properties == null || properties.getIndexing().getPersistent().isReconcileEnabled();
+        if (!recoveryEnabled && !reconcileEnabled) {
+            return;
+        }
         try {
-            int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
-            if (recovered > 0) {
-                log.warn("Recovered {} expired-lease persistent indexing task(s) on startup", recovered);
+            if (recoveryEnabled) {
+                int recovered = persistentIndexTaskDispatcher.recoverExpiredLeases();
+                if (recovered > 0) {
+                    log.warn("Recovered {} expired-lease persistent indexing task(s) on startup", recovered);
+                }
             }
-            persistentIndexTaskDispatcher.reconcileOpenBatches();
-            persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
+            if (reconcileEnabled) {
+                persistentIndexTaskDispatcher.reconcileOpenBatches();
+                persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
+            }
         } catch (Exception exception) {
             log.error("Startup expired-lease indexing recovery failed", exception);
         }
