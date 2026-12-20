@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main（仅差推送运行 GitHub Actions），S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5（S5-01..S5-03 代码、最小权限角色脚本 `051` 与真实 `zhimesh-knowledge` 进程端到端验收）已在 `feat/s5-knowledge-service` 完成（`1063/1063` 绿；仅留管理端/外部 API 全远程原路径回放及受限账号全量回归待补）**。详情见 [S0](S0-safety-net.md)、[S2](S2-module-boundaries.md)、[S3](S3-indexing-jobs.md)、[S4](S4-indexing-worker.md)、[S5](S5-knowledge-service.md)。剩余工作为 [S1 ArgusGate 网关接入](S1-argusgate-integration.md)（依赖 ArgusGate 仓库）、受限账号全量回归/对象引用上传闭环，以及 [S6 联合验收与 S7 决策](S6-verification.md)。
+当前阶段：**S0 已合入 main（仅差推送运行 GitHub Actions），S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5（S5-01 至 S5-03 全部验收项）已在 `feat/s5-knowledge-service` 完成（`1064/1064` 绿，含受限 `zhimesh_knowledge_app` 进程下的用户端/管理端/外部 API 全远程实测与团队撤权验证）**。详情见 [S0](S0-safety-net.md)、[S2](S2-module-boundaries.md)、[S3](S3-indexing-jobs.md)、[S4](S4-indexing-worker.md)、[S5](S5-knowledge-service.md)。剩余工作为 [S1 ArgusGate 网关接入](S1-argusgate-integration.md)（依赖 ArgusGate 仓库）以及 [S6 联合验收与 S7 决策](S6-verification.md)。
 
 ## 交付顺序
 

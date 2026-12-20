@@ -87,7 +87,8 @@ import static org.mockito.Mockito.when;
                 "zhimesh.graph-store.pool-enabled=false",
                 "zhimesh.retrieval.bm25.enabled=true",
                 "zhimesh.retrieval.bm25.auto-index=false",
-                "zhimesh.indexing.canonical-chunk-enabled=true"
+                "zhimesh.indexing.canonical-chunk-enabled=true",
+                "zhimesh.vector-store.auto-create-table=true"
         }
 )
 class KnowledgeServiceAssemblyAndContractIntegrationTest {

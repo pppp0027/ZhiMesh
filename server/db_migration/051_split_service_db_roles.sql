@@ -167,6 +167,16 @@ BEGIN
             EXECUTE format('GRANT SELECT ON TABLE public.%I TO zhimesh_knowledge_app', tbl);
         END IF;
     END LOOP;
+    -- PostgreSQL requires UPDATE on at least one column for SELECT ... FOR UPDATE
+    -- used by KnowledgeBaseService#getTeamOrThrow to serialize team-KB creation/transfer
+    -- against team deletion. Grant column-level UPDATE on update_time only so
+    -- name/creator_id/uuid/id remain immutable to zhimesh_knowledge_app.
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'adi_team' AND column_name = 'update_time'
+    ) THEN
+        GRANT UPDATE (update_time) ON TABLE public.adi_team TO zhimesh_knowledge_app;
+    END IF;
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -224,4 +234,18 @@ BEGIN
     IF to_regclass('public.adi_knowledge_base_item') IS NOT NULL THEN
         GRANT SELECT, UPDATE ON TABLE public.adi_knowledge_base_item TO zhimesh_worker_app;
     END IF;
+END $$;
+
+-- Grant R/W on any dimension-suffixed KB embedding table (e.g. _bge_512, _qwen_1024, _openai_1536).
+DO $$
+DECLARE
+    r RECORD;
+BEGIN
+    FOR r IN
+        SELECT tablename FROM pg_tables
+        WHERE schemaname = 'public'
+          AND tablename LIKE 'adi_knowledge_base_embedding%'
+    LOOP
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO zhimesh_knowledge_app, zhimesh_worker_app', r.tablename);
+    END LOOP;
 END $$;

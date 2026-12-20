@@ -36,7 +36,7 @@
 
 ## 验收与回退
 
-- [ ] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。（用户端主链路已在真实 `zhimesh-knowledge` 进程全远程模式下跑通：`saveOrUpdate` → `uploadDocs` → `qa/add` → SSE `qa/process` → `qa/search`，且 `traceId` 落入 knowledge 日志、core `costCount=1`；`ext-key/verify`、`embedding/list` 与非管理员 `/evaluate` 拒绝已在契约测试覆盖；管理端 `/admin/kb/**` 与 `/ext/v1/knowledge` 经原路径的全远程进程回放及受限账号全量回归待补）
+- [x] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。（用户端、管理端 `/admin/kb/**` 与 `/admin/rag-evaluation/ask/{kbUuid}`、外部 API `/ext/v1/knowledge`（含有效 Key、错误类型 Key、轮换旧 Key 重放）以及团队撤权已在真实 `zhimesh-knowledge` OS 进程 + 受限 `zhimesh_knowledge_app` 登录账号下全远程跑通；`zhimesh_worker_app` 受限登录 JDBC 冒烟亦已通过；备注：`ExtApiService.generateApiKey` 目前仍直接写 `adi_knowledge_base.api_key`，物理收回 core 对 `adi_knowledge_base` 写权限前需将其迁为内部接口；`MultipartFile` 上传仍留 core）
 - [x] 暂停 knowledge 时，普通聊天和登录可用，依赖知识的请求在约定时限内返回明确结果。恢复后新请求正常。（真实 OS 进程停机实测：登录与普通 `/chat/process` SSE 正常，远程检索 `2ms` 内返回 `KNOWLEDGE_UNAVAILABLE`，重启后恢复 `HIT`）
 - [x] 写入切换前可按调用方回退。切换后先停写、排空、核对切换后新增数据，再恢复兼容写入方及授权。若已迁移物理数据，先反向同步并校验。演练期间创建的新文档和任务在回退后仍可查。（逻辑切回演练已通过：全远程创建文档/索引/问答后，切回 `mode`/`indexingMode`/`writeMode=local`，检索与历史 QA 均可查；当前尚未拆分物理库，物理同步步骤仅在分库后适用）
 
@@ -192,3 +192,44 @@
    - `zhimesh-admin`：**0**（无测试）
    - `zhimesh-bootstrap`：**61 / 61** 通过（含 `S5_ACCEPT_OK kbUuid=0bf14345c83243eebd35ae562c91d127 itemUuid=3b90067471194327a5c7b48484a48811 outageFailMs=2 traceId=s5-accept-qa-d33151e6e8 costCount=1`）
    - 7 模块最新有效汇总：**1063 / 1063 通过，0 失败 / 错误 / 跳过**。
+
+---
+
+## S5 收口：管理端/外部 API 全远程回放与受限账号实测记录
+
+- **基线提交**：`a3d71d55`（`feat/s5-knowledge-service`）
+- **环境**：Linux WSL2，OpenJDK 17.0.21.1，Docker 29.8.2，Testcontainers `pgvector/pgvector:pg16` + `redis:7.4-alpine`，独立 `zhimesh-knowledge-0.0.1-SNAPSHOT.jar` OS 进程（**以受限账号 `zhimesh_knowledge_app` 登录 PostgreSQL**）
+
+### 发现并修复的真实最小权限缺陷
+
+1. **`PgVectorEmbeddingStoreConfig` 硬编码建表导致无 DDL 账号启动失败**：`zhimesh-knowledge` 以无 `CREATE` 权限的 `zhimesh_knowledge_app` 登录时启动报 `ERROR: permission denied for schema public`。
+   - 修复：[PgVectorEmbeddingStoreConfig.java](../../server/zhimesh-common/src/main/java/com/pppp/zhimesh/common/config/embeddingstore/PgVectorEmbeddingStoreConfig.java) 新增 `zhimesh.vector-store.auto-create-table`（默认 `true` 保持兼容），[application.yml](../../server/zhimesh-knowledge/src/main/resources/application.yml) 默认设 `false`；独立空库契约测试 `KnowledgeServiceAssemblyAndContractIntegrationTest` 显式开启 `true`。
+2. **`051_split_service_db_roles.sql` 漏授带维度后缀的 KB 向量表**：动态遍历 `tablename LIKE 'adi_knowledge_base_embedding%'` 授予 `zhimesh_knowledge_app` 与 `zhimesh_worker_app` 读写权限。
+3. **`adi_team` 的 `SELECT ... FOR UPDATE` 需 `UPDATE` 权限**：`KnowledgeBaseService#getTeamOrThrow` 串行化建团队库与删团队时使用 `FOR UPDATE`（PostgreSQL 对 `FOR SHARE`/`FOR UPDATE` 均要求至少一列 `UPDATE`）。
+   - 修复：[051_split_service_db_roles.sql](../../server/db_migration/051_split_service_db_roles.sql) 仅授予 `adi_team(update_time)` 列级 `UPDATE`，保持 `name`/`creator_id`/`uuid`/`id`/`remark` 不可改，并在 `ServiceDbRoleIsolationIntegrationTest` 增加正反断言。
+
+### 新增验收与全量验证
+
+1. 新增 `server/zhimesh-bootstrap/src/test/java/com/pppp/zhimesh/KnowledgeServiceChannelsAndRolesIntegrationTest.java`：
+   - 以运行时随机密码登录账号（绑定 `zhimesh_knowledge_app`）启动真实 `zhimesh-knowledge` 进程。
+   - 全远程跑通管理端：`/admin/kb/edit` → `/admin/kb/uploadDocs/{uuid}` → `/admin/kb/items/indexing-list` → `/admin/kb/indexing/check` → `/admin/rag-evaluation/ask/{kbUuid}`（`retrievalRoutes: ["bm25"]`，非管理员 `401`，管理员命中并回传 `configSnapshot`）→ `/admin/kb/del/{uuid}`。
+   - 团队撤权：删除 `adi_team_member` 后远程 `knowledge` 立即返回 `UNAUTHORIZED`。
+   - 外部 API：`/ext/v1/knowledge` 有效 KB Key 成功并计费一次（`costCount + 1`），错误资源类型 Key（workflow Key）返回 `401`，轮换 Key 后旧 Key 重放返回 `401`、新 Key 成功。
+   - 以真实受限登录账号（绑定 `zhimesh_worker_app`）经 JDBC 验证允许/拒绝边界。
+2. `mvn -B -ntp -f server/pom.xml -pl zhimesh-knowledge -am package -DskipTests` → **`BUILD SUCCESS`**
+3. 全量 7 模块回归：`mvn -B -ntp -f server/pom.xml test` → **`BUILD SUCCESS`（1064 / 1064 通过，0 失败 / 错误 / 跳过）**
+   - `zhimesh-common`：**993 / 993**
+   - `zhimesh-chat`：**3 / 3**
+   - `zhimesh-admin`：**0**（无测试）
+   - `zhimesh-indexing-worker`：**2 / 2**
+   - `zhimesh-knowledge`：**4 / 4**
+   - `zhimesh-bootstrap`：**62 / 62**
+   - 关键证据：
+     - `S5_ACCEPT_OK kbUuid=881bbb30fd3e499093615938cf620951 itemUuid=44de6133f6d1434fa824d2f00539702f outageFailMs=2 traceId=s5-accept-qa-0478d62887 costCount=1`
+     - `S5_CHANNELS_ROLES_OK kbRole=svc_kb_it_adee16 workerRole=svc_wk_it_f7c45e execKb=34f35233ae1340eb8fcce6a8ee3b5381 teamKb=a79cebe721c4400e876053252af52142 extKb=10e0ca2c8e3b44e0abe5f8a76cb2fef7`
+
+### S5 遗留边界记录（供 S6 / 分库切换前处理）
+
+- `ExtApiService.generateApiKey` 仍直接更新 `adi_knowledge_base.api_key`；在生产实际用 `zhimesh_core_app` 回收 core 对 `adi_knowledge_base` 写权限前，需把知识库 Key 生成/轮换迁至 `knowledge` 内部写接口。
+- `MultipartFile` 上传与文档解析仍同步留在 `core`（后续可按对象标识切至 `knowledge`）。
+- 远程取消用例目前基于慢响应 stub HTTP 服务，尚未中断远程 `zhimesh-knowledge` JVM 内在途 SQL/向量查询；真实 AGE/Neo4j 与 OSS 联调、`docker build` 仍归后续联调阶段。

@@ -73,6 +73,8 @@ class ServiceDbRoleIsolationIntegrationTest extends ApplicationIntegrationTest {
         assertAllowed("zhimesh_knowledge_app", "select count(*) from adi_knowledge_base_index_task");
         assertAllowed("zhimesh_knowledge_app", "select count(*) from adi_user");
         assertDenied("zhimesh_knowledge_app", "update adi_user set name = 'x' where id = -1");
+        assertAllowed("zhimesh_knowledge_app", "select id from adi_team where id = -1 for update");
+        assertDenied("zhimesh_knowledge_app", "update adi_team set name = 'x' where id = -1");
         assertDenied("zhimesh_knowledge_app", "select count(*) from adi_conversation");
         assertDenied("zhimesh_knowledge_app", "delete from adi_user_day_cost where id = -1");
         assertDenied("zhimesh_knowledge_app", "select count(*) from adi_llm_call_record");
