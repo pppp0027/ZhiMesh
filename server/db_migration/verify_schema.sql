@@ -1,5 +1,5 @@
 -- Read-only schema verification for the current application version.
--- Run after all_ddl.sql or after incremental migrations 001 through 049.
+-- Run after all_ddl.sql or after incremental migrations 001 through 050.
 
 WITH required_tables(table_name) AS (
     VALUES
@@ -26,6 +26,7 @@ WITH required_tables(table_name) AS (
         ('adi_knowledge_base_chunk'),
         ('adi_knowledge_base_chunk_set'),
         ('adi_knowledge_base_graph_element_source'),
+        ('adi_knowledge_base_graph_lock'),
         ('adi_knowledge_base_graph_release'),
         ('adi_knowledge_base_graph_segment'),
         ('adi_knowledge_base_index_batch'),
@@ -83,7 +84,8 @@ WITH required_indexes(index_name) AS (
         ('uk_kb_index_task_active_dedup'),
         ('uk_kb_index_task_idempotency'),
         ('idx_kb_index_task_claimable'),
-        ('idx_kb_index_task_lease_recovery')
+        ('idx_kb_index_task_lease_recovery'),
+        ('idx_kb_graph_lock_expiry')
 ), missing AS (
     SELECT required.index_name
     FROM required_indexes required

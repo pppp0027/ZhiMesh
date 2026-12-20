@@ -162,6 +162,16 @@ public class ZhiMeshProperties {
         public static class Persistent {
             /** S3-01: route manual single-document FULLTEXT indexing through PostgreSQL persistent tasks. */
             private boolean bm25SingleDocEnabled = true;
+            /** S3-03: route EMBEDDING indexing tasks through PostgreSQL persistent tasks with versioned publish. */
+            private boolean embeddingEnabled = true;
+            /** S3-03: route GRAPH indexing tasks through PostgreSQL persistent tasks with cross-process lock. */
+            private boolean graphEnabled = true;
+            /** S3-03: route multi-item and full-KB indexing batches through PostgreSQL persistent batches. */
+            private boolean batchEnabled = true;
+            /** Lease duration in seconds for cross-process graph write locks. */
+            private long graphLockLeaseSeconds = 180L;
+            /** Wait timeout in seconds when acquiring a cross-process graph write lock. */
+            private long graphLockWaitSeconds = 10L;
             /** Whether the in-process persistent task consumer polls & claims tasks (set false during drain/rollback or crash tests). */
             private boolean consumerEnabled = true;
             /** Poll interval in milliseconds for claiming due tasks. */

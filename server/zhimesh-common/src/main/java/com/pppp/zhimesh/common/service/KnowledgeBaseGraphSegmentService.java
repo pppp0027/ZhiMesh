@@ -21,6 +21,24 @@ public class KnowledgeBaseGraphSegmentService extends ServiceImpl<KnowledgeBaseG
                 .remove();
     }
 
+    /** S3-03: remove only segments written by one specific graph build version. */
+    public void removeDocumentSegmentsByVersion(String kbUuid, String kbItemUuid, String graphIndexVersionUuid) {
+        lambdaUpdate()
+                .eq(KnowledgeBaseGraphSegment::getKbUuid, kbUuid)
+                .eq(KnowledgeBaseGraphSegment::getKbItemUuid, kbItemUuid)
+                .eq(KnowledgeBaseGraphSegment::getGraphIndexVersionUuid, graphIndexVersionUuid)
+                .remove();
+    }
+
+    /** S3-03: remove superseded segments not belonging to the newly published graph build version. */
+    public void removeDocumentSegmentsExceptVersion(String kbUuid, String kbItemUuid, String keepVersionUuid) {
+        lambdaUpdate()
+                .eq(KnowledgeBaseGraphSegment::getKbUuid, kbUuid)
+                .eq(KnowledgeBaseGraphSegment::getKbItemUuid, kbItemUuid)
+                .ne(KnowledgeBaseGraphSegment::getGraphIndexVersionUuid, keepVersionUuid)
+                .remove();
+    }
+
     /** Drops every graph segment of one knowledge base; used when the KB itself is deleted. */
     public void removeKnowledgeBaseSegments(String kbUuid) {
         lambdaUpdate()

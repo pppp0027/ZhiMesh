@@ -425,6 +425,176 @@ public class PersistentIndexTaskRepository {
                 """, TASK_MAPPER, kbItemUuid, indexType.name());
     }
 
+    public Optional<PersistentIndexBatch> findBatchByUuid(String batchUuid) {
+        if (StringUtils.isBlank(batchUuid)) {
+            return Optional.empty();
+        }
+        List<PersistentIndexBatch> rows = jdbcTemplate.query(
+                "SELECT * FROM adi_knowledge_base_index_batch WHERE uuid = ?",
+                BATCH_MAPPER, batchUuid);
+        return rows.stream().findFirst();
+    }
+
+    public List<PersistentIndexTask> listTasksByBatchUuid(String batchUuid) {
+        if (StringUtils.isBlank(batchUuid)) {
+            return List.of();
+        }
+        return jdbcTemplate.query("""
+                SELECT * FROM adi_knowledge_base_index_task
+                WHERE batch_uuid = ?
+                ORDER BY id ASC
+                """, TASK_MAPPER, batchUuid);
+    }
+
+    public List<String> findOpenFinishedBatchUuids(int limit) {
+        return jdbcTemplate.queryForList("""
+                SELECT uuid
+                FROM adi_knowledge_base_index_batch
+                WHERE status = 'OPEN'
+                  AND submission_finished = true
+                ORDER BY update_time ASC, id ASC
+                LIMIT ?
+                """, String.class, Math.max(1, limit));
+    }
+
+    public void markBatchSubmissionFinished(String batchUuid, int expectedTaskCount) {
+        jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_batch
+                SET submission_finished = true,
+                    expected_task_count = ?,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE uuid = ?
+                """, Math.max(0, expectedTaskCount), batchUuid);
+    }
+
+    /** Counts active persistent tasks grouped by KB owner ID for Redis progress recovery. */
+    public java.util.Map<Long, Long> countActiveTasksByOwner() {
+        java.util.Map<Long, Long> counts = new java.util.LinkedHashMap<>();
+        jdbcTemplate.query("""
+                SELECT owner_id, COUNT(*) AS cnt
+                FROM adi_knowledge_base_index_task
+                WHERE status IN ('PENDING', 'RUNNING', 'RETRY_WAIT')
+                GROUP BY owner_id
+                """, rs -> {
+            counts.put(rs.getLong("owner_id"), rs.getLong("cnt"));
+        });
+        return counts;
+    }
+
+    /**
+     * Releases a claimed task back to {@code RETRY_WAIT} without consuming an
+     * attempt (used when a cross-process graph write lock is temporarily busy).
+     */
+    public boolean deferClaimedTask(String taskUuid, String workerId, long claimEpoch,
+                                    long delaySeconds, String reason) {
+        int updated = jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_task
+                SET status = 'RETRY_WAIT',
+                    attempt = GREATEST(0, attempt - 1),
+                    available_at = CURRENT_TIMESTAMP + make_interval(secs => ?),
+                    lease_expires_at = NULL,
+                    error_type = 'LOCK_BUSY',
+                    error_message = ?,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE uuid = ?
+                  AND status = 'RUNNING'
+                  AND worker_id = ?
+                  AND claim_epoch = ?
+                  AND lease_expires_at > CURRENT_TIMESTAMP
+                """, (double) Math.max(1L, delaySeconds), StringUtils.defaultString(reason),
+                taskUuid, workerId, claimEpoch);
+        return updated == 1;
+    }
+
+    /** Inserts a new versioned {@code BUILDING} record in {@code adi_knowledge_base_index_build}. */
+    public void insertBuildingIndexBuild(String buildUuid, long kbId, String kbUuid,
+                                         long kbItemId, String kbItemUuid, String chunkSetUuid,
+                                         IndexTaskType indexType, long modelId, String modelIdentity,
+                                         String buildKeyHash, int attempt,
+                                         String graphReleaseUuid, String graphNamespace) {
+        jdbcTemplate.update("""
+                INSERT INTO adi_knowledge_base_index_build (
+                    uuid, kb_id, kb_uuid, kb_item_id, kb_item_uuid, chunk_set_uuid,
+                    index_type, model_id, model_identity, build_key_hash,
+                    prompt_version, graph_release_uuid, graph_namespace,
+                    status, attempt, is_active, started_at
+                ) VALUES (
+                    ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?,
+                    '', ?, ?,
+                    'BUILDING', ?, false, CURRENT_TIMESTAMP
+                )
+                """,
+                buildUuid, kbId, kbUuid, kbItemId, kbItemUuid, chunkSetUuid,
+                indexType.name(), modelId, StringUtils.defaultString(modelIdentity), buildKeyHash,
+                StringUtils.defaultString(graphReleaseUuid), StringUtils.defaultString(graphNamespace),
+                Math.max(1, attempt));
+    }
+
+    /** Atomically switches the active build for {@code (kbItemUuid, indexType)} to {@code buildUuid}. */
+    public boolean activateIndexBuild(String kbItemUuid, IndexTaskType indexType, String buildUuid) {
+        jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_build
+                SET status = 'SUPERSEDED',
+                    is_active = false,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE kb_item_uuid = ?
+                  AND index_type = ?
+                  AND is_active = true
+                  AND uuid <> ?
+                  AND is_deleted = false
+                """, kbItemUuid, indexType.name(), buildUuid);
+        int updated = jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_build
+                SET status = 'ACTIVE',
+                    is_active = true,
+                    completed_at = COALESCE(completed_at, CURRENT_TIMESTAMP),
+                    activated_at = CURRENT_TIMESTAMP,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE uuid = ?
+                  AND kb_item_uuid = ?
+                  AND index_type = ?
+                  AND is_deleted = false
+                """, buildUuid, kbItemUuid, indexType.name());
+        return updated == 1;
+    }
+
+    /** Marks a single non-active build row as FAILED without affecting any newer or active build. */
+    public void failIndexBuild(String buildUuid, String errorType, String errorMessage) {
+        if (StringUtils.isBlank(buildUuid)) {
+            return;
+        }
+        jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_build
+                SET status = 'FAILED',
+                    is_active = false,
+                    error_type = ?,
+                    error_message = ?,
+                    completed_at = CURRENT_TIMESTAMP,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE uuid = ?
+                  AND is_active = false
+                """, StringUtils.defaultString(errorType), StringUtils.defaultString(errorMessage), buildUuid);
+    }
+
+    /**
+     * Marks a task's {@code artifact_build_uuid} early (right before external writes)
+     * so lease recovery / debugging can always trace temporary artifacts.
+     */
+    public boolean recordArtifactBuildUuid(String taskUuid, String workerId, long claimEpoch, String buildUuid) {
+        int updated = jdbcTemplate.update("""
+                UPDATE adi_knowledge_base_index_task
+                SET artifact_build_uuid = ?,
+                    update_time = CURRENT_TIMESTAMP
+                WHERE uuid = ?
+                  AND status = 'RUNNING'
+                  AND worker_id = ?
+                  AND claim_epoch = ?
+                  AND lease_expires_at > CURRENT_TIMESTAMP
+                """, StringUtils.defaultString(buildUuid), taskUuid, workerId, claimEpoch);
+        return updated == 1;
+    }
+
     /**
      * Reconciles batch terminal counters and returns a route-profile completion
      * signal once (and only once) when all tasks in the batch reach a terminal state.

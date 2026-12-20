@@ -33,8 +33,8 @@
 2. 覆盖删除、重建、编辑和转移与运行中任务的竞争。图谱全库清理和单文档增量构建互斥，跨进程保护替代仅在 JVM 内有效的信号量（见 [S0 多实例风险清单](S0-safety-net.md)）。验证真实测试图存储的发布与清理。
 3. 持久化批次提交结束和各子任务终态，补偿中断的批次收尾。沿用库所有者维度的并发规则，路由画像按目标代次触发一次有效刷新。Redis 计数可从持久状态恢复。
 
-- [ ] 外部写入后、发布前强制退出并重试，最终只读到一个有效版本。失败或取消后可再次索引。旧任务无法删除新产物或覆盖新状态。
-- [ ] 批量部分失败、多个团队成员同时提交、全文与图索引混合构建均有回归记录，已成功任务可查询。
+- [x] 外部写入后、发布前强制退出并重试，最终只读到一个有效版本。失败或取消后可再次索引。旧任务无法删除新产物或覆盖新状态。
+- [x] 批量部分失败、多个团队成员同时提交、全文与图索引混合构建均有回归记录，已成功任务可查询。
 
 ## 验收与回退
 
@@ -84,3 +84,31 @@
 - **遗留问题与下一步**：
   - 下一步进入 **S3-03（依次迁移向量、图和批次：版本化外部产物发布与过期清理、跨进程全库图清理互斥、持久化批次与多成员并发回归）**。
 - **回退方式**：按提交逆序 `git revert` 本提交（若需在滚动升级前排空旧无租约任务，先暂停新提交并等待在途旧任务完成后再切换），保留任务表与已发布构建供核对。
+
+## S3-03 实施与验证记录
+
+- **基线版本**：`ea882f44`（分支 `feat/s3-indexing-jobs`，S3-02 提交）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）、确定性 mock embedding 与 mock `kbGraphStore`
+- **核心改动**：
+  - **跨进程图写锁（替代 JVM 内信号量）**：新增 `server/db_migration/050_add_graph_write_lock.sql`，同步 `all_ddl.sql` 与 `verify_schema.sql`，建立 `adi_knowledge_base_graph_lock` 表与 `idx_kb_graph_lock_expiry`；实现 `GraphWriteLockCoordinator`（基于 PostgreSQL `CURRENT_TIMESTAMP` 租约与递增 `fencing_token`），在 `KnowledgeBaseItemService.cleanupKnowledgeBaseGraph`（`FULL_WIPE`）与持久化图任务执行（`DOC_BUILD`）之间强制跨进程互斥，并在锁繁忙时经 `deferClaimedTask` 无损退避重排（不消耗尝试预算）。
+  - **外部产物独立版本标识与发布隔离**：
+    - 在 `ZhiMeshConstant.MetadataKey` 新增 `INDEX_BUILD_UUID = "index_build_uuid"`；
+    - 向量侧：在 `KnowledgeBaseEmbeddingMapper` / `IKnowledgeEmbeddingService`（`pgvector` 与 `neo4j`）新增按 `buildUuid` 与 `chunkSetUuid` 的定向清理方法；持久化 `EMBEDDING` 任务写入独立 `index_build_uuid` 与 `adi_knowledge_base_index_build(BUILDING)` 记录，发布前重读文档、目标版本与租约，原子切换 `ACTIVE` 并标记任务 `SUCCEEDED`；失败/过期/迟到任务仅清理自身 `buildUuid`，发布成功后 best-effort 清理旧版本。
+    - 图谱侧：在 `KnowledgeBaseGraphSegmentService`、`KnowledgeBaseGraphElementSourceService` 与 `GraphRag` 新增 `cleanupDocumentVersion` / `cleanupDocumentExceptVersion`，仅清理当前版本或已淘汰版本（保留其他文档及其他版本共享的顶点/边并重聚合）。
+    - 读取侧：新增 `PublishedIndexBuildLookup`，并在 `ZhiMeshEmbeddingStoreContentRetriever` 与 `GraphStoreContentRetriever` 中过滤未发布/过期版本（有未发布构建时自动 overfetch）；存量无版本标识的历史记录仅在对应文档尚未发布 S3 版本时保持兼容可见。
+  - **统一批次迁移、收尾补偿与 Redis 计数自愈**：
+    - `PersistentIndexTaskDispatcher` 统一支持 `FULLTEXT` / `EMBEDDING` / `GRAPH` 三类任务与 `enqueueBatch(...)`，`PersistentIndexTaskConsumer` 切换为消费全部三类任务；
+    - 新增 `reconcileOpenBatches()`（补偿中断的 `OPEN` + `submission_finished=true` 批次收尾，路由画像信号最多触发一次）和 `reconcileOwnerIndexingRedisCounters()`（从 PostgreSQL 活动任务重建丢失的 `USER_INDEXING` 计数）；
+    - `LocalIndexingTaskPort` 的 `submitKnowledgeBase` 与 `submitItems` 在开关开启（`zhimesh.indexing.persistent.embedding-enabled` / `graph-enabled` / `batch-enabled`，默认 `true`）时统一走持久化批次路径，保留团队并发提交的数据库级去重与可回退开关。
+- **验证命令与结果**：
+  1. S3-03 相关单元测试：`mvn -pl zhimesh-common -Dtest=LocalIndexingTaskPortTest,PersistentIndexTaskRoutingTest,IndexingRecoveryJobTest,KnowledgeBase*Test,GraphRag*Test,Bm25*Test test` → **173/173 通过**；`PublishedIndexBuildLookupTest` → **2/2 通过**。
+  2. S3-03 集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=PersistentBatchAndArtifactVersioningIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **4/4 通过**（16.60s），覆盖：
+     - `050_add_graph_write_lock.sql` 幂等执行及表/索引验证；
+     - 向量未发布版本不可见：同时存在 `ACTIVE` `liveBuild` 与 `BUILDING` `staleBuild` 时，`KnowledgeRetrievalPort` 仅返回 `liveBuild`，旧任务清理仅删除 `staleBuild`；
+     - 跨进程图写锁：`FULL_WIPE` 与 `DOC_BUILD` 互斥、无关库不阻塞、租约到期接管递增 `fencing_token`（1→2）、过期持有者无法续租或释放新锁；
+     - 团队多成员并发提交（2 成员并发提交 2 文档 × 2 类型仅产生 4 条活动任务）、`USER_INDEXING` Redis 键丢失后从 PostgreSQL 恢复计数为 `4`、4 任务全部 `SUCCEEDED` 可查、混合 `FULLTEXT+GRAPH` 部分失败中断批次由 `reconcileOpenBatches()` 补偿收尾为 `PARTIAL_FAILED`、全库重建走持久化批次。
+  3. 全量回归：`mvn -B -ntp -f server/pom.xml test` → **1029/1029 通过**（0 失败/错误/跳过，1m03s；`zhimesh-common` 986、`zhimesh-chat` 3、`zhimesh-admin` 0、`zhimesh-bootstrap` 40）。
+- **遗留问题与下一步**：
+  - `ApplicationIntegrationTest` 中 `kbGraphStore` 为 `@MockitoBean`，真实 Apache AGE / Neo4j 图存储上的发布与清理需在带图存储的测试环境（或 S4/S6 联调）中补充实测；
+  - 下一步进入 **[S4 独立 indexing-worker](S4-indexing-worker.md)**（将 `PersistentIndexTaskConsumer` 与 `IndexingRecoveryJob` 拆出独立执行进程，验证停掉 worker 仍可聊天/入队、重启后积压完成）。
+- **回退方式**：可通过 `zhimesh.indexing.persistent.batch-enabled=false`、`embedding-enabled=false`、`graph-enabled=false` 独立切回对应旧调度（保留消费者排空在途持久化任务），或按提交逆序 `git revert`；保留 `049`/`050` 新增表及已发布版本供核对。

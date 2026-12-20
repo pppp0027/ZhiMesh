@@ -71,6 +71,36 @@ public class KnowledgeEmbeddingService extends ServiceImpl<KnowledgeBaseEmbeddin
         return baseMapper.deleteByItemUuid(kbItemUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
     }
 
+    @Override
+    public boolean deleteByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        return baseMapper.deleteByItemUuidAndChunkSet(kbItemUuid, chunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptChunkSet(String kbItemUuid, String keepChunkSetUuid) {
+        return baseMapper.deleteByItemUuidExceptChunkSet(kbItemUuid, keepChunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public Integer countByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        return baseMapper.countByItemUuidAndChunkSet(kbItemUuid, chunkSetUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        return baseMapper.deleteByItemUuidAndBuildUuid(kbItemUuid, buildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptBuildUuid(String kbItemUuid, String keepBuildUuid) {
+        return baseMapper.deleteByItemUuidExceptBuildUuid(kbItemUuid, keepBuildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
+    @Override
+    public Integer countByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        return baseMapper.countByItemUuidAndBuildUuid(kbItemUuid, buildUuid, ZhiMeshPropertiesUtil.EMBEDDING_TABLE_SUFFIX);
+    }
+
     /**
      * 删除{kbUuid}这个知识库的全部向量
      * Delete every embedding of the whole knowledge base {kbUuid}.

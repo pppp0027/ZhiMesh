@@ -100,6 +100,31 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
         }
 
         List<String> indexTypes = command.indexTypes();
+        if (shouldUsePersistentBatch(indexTypes)) {
+            if (isLegacyOwnerIndexing(knowledgeBase.getOwnerId())) {
+                throw new BaseException(A_DOC_INDEX_DOING);
+            }
+            if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
+                knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+            }
+            List<String> itemUuids = new ArrayList<>();
+            BizPager.oneByOneWithAnchor(wrapper, knowledgeBaseItemService,
+                    KnowledgeBaseItem::getId, kbItem -> itemUuids.add(kbItem.getUuid()));
+            KnowledgePrincipal effectivePrincipal = command.principal() != null
+                    ? command.principal() : KnowledgePrincipal.from(actor);
+            PersistentIndexTaskDispatcher.PersistentBatchEnqueueResult batchResult =
+                    persistentDispatcher.enqueueBatch(
+                            effectivePrincipal, knowledgeBase, itemUuids, indexTypes,
+                            true, "", command.traceId());
+            return new IndexingSubmissionResult(
+                    true,
+                    batchResult.tasks().size(),
+                    Set.of(knowledgeBase.getUuid()),
+                    batchResult.batchUuid(),
+                    batchResult.tasks().size() == 1 ? batchResult.tasks().get(0).uuid() : null,
+                    batchResult.createdCount() == 0 && batchResult.deduplicatedCount() > 0);
+        }
+
         if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
             knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
         }
@@ -166,6 +191,44 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
                     .add(itemUuid);
         }
 
+        List<String> indexTypes = command.indexTypes();
+        if (shouldUsePersistentForTypes(indexTypes)) {
+            KnowledgePrincipal effectivePrincipal = command.principal() != null
+                    ? command.principal() : KnowledgePrincipal.from(actor);
+            String lastBatchUuid = null;
+            String lastTaskUuid = null;
+            int totalTasks = 0;
+            int totalCreated = 0;
+            int totalDedup = 0;
+            for (Map.Entry<String, List<String>> entry : itemsByKnowledgeBase.entrySet()) {
+                KnowledgeBase knowledgeBase = knowledgeBases.get(entry.getKey());
+                if (isLegacyOwnerIndexing(knowledgeBase.getOwnerId())) {
+                    log.warn("Document is being indexed on legacy path, please avoid frequent operations, userId:{}",
+                            knowledgeBase.getOwnerId());
+                    throw new BaseException(A_DOC_INDEX_DOING);
+                }
+                if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
+                        && selectsAllKnowledgeBaseItems(knowledgeBase.getUuid(), entry.getValue())) {
+                    knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+                }
+                PersistentIndexTaskDispatcher.PersistentBatchEnqueueResult batchResult =
+                        persistentDispatcher.enqueueBatch(
+                                effectivePrincipal, knowledgeBase, entry.getValue(), indexTypes,
+                                false, command.idempotencyKey(), command.traceId());
+                lastBatchUuid = batchResult.batchUuid();
+                if (batchResult.tasks().size() == 1) {
+                    lastTaskUuid = batchResult.tasks().get(0).uuid();
+                }
+                totalTasks += batchResult.tasks().size();
+                totalCreated += batchResult.createdCount();
+                totalDedup += batchResult.deduplicatedCount();
+            }
+            return new IndexingSubmissionResult(
+                    true, totalTasks, Set.copyOf(knowledgeBases.keySet()),
+                    lastBatchUuid, totalTasks == 1 ? lastTaskUuid : null,
+                    totalCreated == 0 && totalDedup > 0);
+        }
+
         for (KnowledgeBase knowledgeBase : knowledgeBases.values()) {
             if (isOwnerIndexing(knowledgeBase.getOwnerId())) {
                 log.warn("Document is being indexed, please avoid frequent operations, userId:{}",
@@ -174,7 +237,6 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
             }
         }
 
-        List<String> indexTypes = command.indexTypes();
         for (Map.Entry<String, List<String>> entry : itemsByKnowledgeBase.entrySet()) {
             KnowledgeBase knowledgeBase = knowledgeBases.get(entry.getKey());
             if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
@@ -225,6 +287,53 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
         }
         String ownerIndexKey = MessageFormat.format(USER_INDEXING, ownerId);
         return Boolean.TRUE.equals(stringRedisTemplate.hasKey(ownerIndexKey));
+    }
+
+    private boolean shouldUsePersistentBatch(List<String> indexTypes) {
+        if (persistentDispatcher == null || properties == null) {
+            return false;
+        }
+        return properties.getIndexing().getPersistent().isBatchEnabled()
+                && shouldUsePersistentForTypes(indexTypes);
+    }
+
+    private boolean shouldUsePersistentForTypes(List<String> indexTypes) {
+        if (persistentDispatcher == null || properties == null || CollectionUtils.isEmpty(indexTypes)) {
+            return false;
+        }
+        ZhiMeshProperties.Indexing.Persistent cfg = properties.getIndexing().getPersistent();
+        if (!cfg.isBatchEnabled()) {
+            return false;
+        }
+        boolean sawAny = false;
+        for (String raw : indexTypes) {
+            if (StringUtils.isBlank(raw)) {
+                continue;
+            }
+            IndexTaskType parsed = IndexTaskType.fromLegacyType(raw);
+            if (parsed == null) {
+                return false;
+            }
+            switch (parsed) {
+                case FULLTEXT -> {
+                    if (!cfg.isBm25SingleDocEnabled() || !properties.getRetrieval().getBm25().isEnabled()) {
+                        return false;
+                    }
+                }
+                case EMBEDDING -> {
+                    if (!cfg.isEmbeddingEnabled()) {
+                        return false;
+                    }
+                }
+                case GRAPH -> {
+                    if (!cfg.isGraphEnabled()) {
+                        return false;
+                    }
+                }
+            }
+            sawAny = true;
+        }
+        return sawAny;
     }
 
     private boolean shouldUsePersistentSingleFulltext(KnowledgeItemsIndexingCommand command) {

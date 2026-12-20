@@ -17,6 +17,7 @@ import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.GraphWriteLockCoordinator;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
@@ -125,6 +126,10 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
     @Lazy
     @Resource
     private PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
+
+    @Lazy
+    @Resource
+    private GraphWriteLockCoordinator graphWriteLockCoordinator;
 
     @Transactional
     public KnowledgeBaseItem saveOrUpdate(KbItemEditReq itemEditReq) {
@@ -265,9 +270,24 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
      */
     public void cleanupKnowledgeBaseGraph(String kbUuid) {
         graphIngestSemaphore.acquireUninterruptibly(graphIngestPermits);
+        GraphWriteLockCoordinator.GraphWriteLease crossProcessLease = null;
         try {
+            if (graphWriteLockCoordinator != null) {
+                long leaseSeconds = adiProperties == null ? 180L
+                        : Math.max(5L, adiProperties.getIndexing().getPersistent().getGraphLockLeaseSeconds());
+                long waitSeconds = adiProperties == null ? 10L
+                        : Math.max(1L, adiProperties.getIndexing().getPersistent().getGraphLockWaitSeconds());
+                crossProcessLease = graphWriteLockCoordinator.acquire(
+                        kbUuid, "wipe-" + ProcessHandle.current().pid(),
+                        GraphWriteLockCoordinator.MODE_FULL_WIPE, leaseSeconds,
+                        Duration.ofSeconds(waitSeconds))
+                        .orElseThrow(() -> new BaseException(com.pppp.zhimesh.common.enums.ErrorEnum.A_DOC_INDEX_DOING));
+            }
             knowledgeBaseGraphRag().cleanupKnowledgeBase(kbUuid);
         } finally {
+            if (crossProcessLease != null) {
+                graphWriteLockCoordinator.release(crossProcessLease);
+            }
             graphIngestSemaphore.release(graphIngestPermits);
         }
     }

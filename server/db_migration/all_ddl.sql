@@ -502,6 +502,21 @@ CREATE INDEX idx_kb_index_task_owner_active ON adi_knowledge_base_index_task(own
 CREATE TRIGGER trigger_kb_index_task_update_time BEFORE UPDATE ON adi_knowledge_base_index_task FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
 COMMENT ON TABLE adi_knowledge_base_index_task IS 'Durable lease-fenced indexing tasks for knowledge-base documents (FULLTEXT/EMBEDDING/GRAPH)';
 
+CREATE TABLE adi_knowledge_base_graph_lock (
+    kb_uuid varchar(32) primary key,
+    owner_token varchar(64) not null,
+    lock_mode varchar(16) not null,
+    holder_worker_id varchar(128) not null default '',
+    lease_expires_at timestamp not null,
+    fencing_token bigint not null default 1,
+    update_time timestamp not null default current_timestamp,
+    constraint ck_kb_graph_lock_mode check (lock_mode in ('FULL_WIPE', 'DOC_BUILD')),
+    constraint ck_kb_graph_lock_fencing check (fencing_token >= 1)
+);
+CREATE INDEX idx_kb_graph_lock_expiry ON adi_knowledge_base_graph_lock(lease_expires_at);
+CREATE TRIGGER trigger_kb_graph_lock_update_time BEFORE UPDATE ON adi_knowledge_base_graph_lock FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
+COMMENT ON TABLE adi_knowledge_base_graph_lock IS 'Cross-process PostgreSQL lease lock serializing full-KB graph wipes and per-document graph builds';
+
 CREATE TABLE adi_conversation
 (
     id                bigserial primary key,

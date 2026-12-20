@@ -47,6 +47,11 @@ public class IndexingRecoveryJob {
                 if (recovered > 0) {
                     log.warn("Recovered {} persistent indexing task(s) with expired leases", recovered);
                 }
+                int closedBatches = persistentIndexTaskDispatcher.reconcileOpenBatches();
+                if (closedBatches > 0) {
+                    log.info("Reconciled {} open persistent indexing batch(es)", closedBatches);
+                }
+                persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
             } catch (Exception exception) {
                 log.error("Persistent indexing lease recovery failed", exception);
             }
@@ -89,6 +94,8 @@ public class IndexingRecoveryJob {
             if (recovered > 0) {
                 log.warn("Recovered {} expired-lease persistent indexing task(s) on startup", recovered);
             }
+            persistentIndexTaskDispatcher.reconcileOpenBatches();
+            persistentIndexTaskDispatcher.reconcileOwnerIndexingRedisCounters();
         } catch (Exception exception) {
             log.error("Startup expired-lease indexing recovery failed", exception);
         }

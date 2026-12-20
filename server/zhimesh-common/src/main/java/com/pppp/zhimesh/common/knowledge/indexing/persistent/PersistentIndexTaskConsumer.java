@@ -71,6 +71,11 @@ public class PersistentIndexTaskConsumer {
         } catch (RuntimeException exception) {
             log.warn("Expired lease scan failed on poll tick, workerId:{}", workerId, exception);
         }
+        try {
+            dispatcher.reconcileOpenBatches();
+        } catch (RuntimeException exception) {
+            log.warn("Open batch reconciliation failed on poll tick, workerId:{}", workerId, exception);
+        }
         drainAvailable();
     }
 
@@ -85,7 +90,7 @@ public class PersistentIndexTaskConsumer {
         int processed = 0;
         try {
             while (isConsumerEnabled()) {
-                boolean claimed = dispatcher.claimAndExecuteNextFulltextTask(workerId);
+                boolean claimed = dispatcher.claimAndExecuteNextTask(workerId);
                 if (!claimed) {
                     break;
                 }

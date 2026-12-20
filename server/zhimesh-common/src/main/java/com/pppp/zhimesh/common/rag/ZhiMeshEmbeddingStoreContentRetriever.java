@@ -1,6 +1,10 @@
 package com.pppp.zhimesh.common.rag;
 
+import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType;
+import com.pppp.zhimesh.common.knowledge.indexing.persistent.PublishedIndexBuildLookup;
+import com.pppp.zhimesh.common.util.SpringUtil;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;
@@ -55,6 +59,7 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
     private final Map<String, Double> embeddingToScore = new HashMap<>();
 
     private final boolean breakIfSearchMissed;
+    private final Set<String> knowledgeBaseUuids;
 
     public ZhiMeshEmbeddingStoreContentRetriever(EmbeddingStore<TextSegment> embeddingStore,
                                              EmbeddingModel embeddingModel) {
@@ -113,6 +118,30 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
                                               Function<Query, Double> dynamicMinScore,
                                               Function<Query, Filter> dynamicFilter,
                                               Boolean breakIfSearchMissed) {
+        this(
+                displayName,
+                embeddingStore,
+                embeddingModel,
+                queryEmbedding,
+                prefetchedContents,
+                dynamicMaxResults,
+                dynamicMinScore,
+                dynamicFilter,
+                breakIfSearchMissed,
+                Set.of()
+        );
+    }
+
+    public ZhiMeshEmbeddingStoreContentRetriever(String displayName,
+                                                 EmbeddingStore<TextSegment> embeddingStore,
+                                                 EmbeddingModel embeddingModel,
+                                                 Embedding queryEmbedding,
+                                                 List<Content> prefetchedContents,
+                                                 Function<Query, Integer> dynamicMaxResults,
+                                                 Function<Query, Double> dynamicMinScore,
+                                                 Function<Query, Filter> dynamicFilter,
+                                                 Boolean breakIfSearchMissed,
+                                                 Set<String> knowledgeBaseUuids) {
         this.displayName = getOrDefault(displayName, DEFAULT_DISPLAY_NAME);
         this.embeddingStore = ensureNotNull(embeddingStore, "embeddingStore");
         this.embeddingModel = ensureNotNull(
@@ -125,6 +154,7 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
         this.minScoreProvider = getOrDefault(dynamicMinScore, DEFAULT_MIN_SCORE);
         this.filterProvider = getOrDefault(dynamicFilter, DEFAULT_FILTER);
         this.breakIfSearchMissed = Boolean.TRUE.equals(breakIfSearchMissed);
+        this.knowledgeBaseUuids = knowledgeBaseUuids == null ? Set.of() : Set.copyOf(knowledgeBaseUuids);
     }
 
     private static EmbeddingModel loadEmbeddingModel() {
@@ -157,6 +187,7 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
         private Function<Query, Filter> dynamicFilter;
 
         private Boolean breakIfSearchMissed;
+        private Set<String> knowledgeBaseUuids = Set.of();
 
         ZhiMeshEmbeddingStoreContentRetrieverBuilder() {
         }
@@ -227,11 +258,16 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
             return this;
         }
 
+        public ZhiMeshEmbeddingStoreContentRetrieverBuilder knowledgeBaseUuids(Set<String> knowledgeBaseUuids) {
+            this.knowledgeBaseUuids = knowledgeBaseUuids == null ? Set.of() : Set.copyOf(knowledgeBaseUuids);
+            return this;
+        }
+
         public ZhiMeshEmbeddingStoreContentRetriever build() {
             return new ZhiMeshEmbeddingStoreContentRetriever(this.displayName, this.embeddingStore,
                     this.embeddingModel, this.queryEmbedding, this.prefetchedContents,
                     this.dynamicMaxResults, this.dynamicMinScore, this.dynamicFilter,
-                    this.breakIfSearchMissed);
+                    this.breakIfSearchMissed, this.knowledgeBaseUuids);
         }
 
 
@@ -290,18 +326,28 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
                 ? queryEmbedding
                 : embeddingModel.embed(query.text()).content();
 
+        int requestedMaxResults = maxResultsProvider.apply(query);
+        PublishedIndexBuildLookup buildLookup = resolveBuildLookup();
+        boolean hasUnpublished = buildLookup != null && !knowledgeBaseUuids.isEmpty()
+                && buildLookup.hasUnpublishedBuilds(knowledgeBaseUuids, IndexTaskType.EMBEDDING);
+        int fetchLimit = hasUnpublished
+                ? Math.max(requestedMaxResults * 4, requestedMaxResults + 16)
+                : requestedMaxResults;
+
         EmbeddingSearchRequest searchRequest = EmbeddingSearchRequest.builder()
                 .queryEmbedding(embeddedQuery)
-                .maxResults(maxResultsProvider.apply(query))
+                .maxResults(fetchLimit)
                 .minScore(minScoreProvider.apply(query))
                 .filter(filterProvider.apply(query))
                 .build();
 
         EmbeddingSearchResult<TextSegment> searchResult = embeddingStore.search(searchRequest);
+        List<EmbeddingMatch<TextSegment>> visibleMatches = filterPublishedMatches(
+                searchResult.matches(), buildLookup, requestedMaxResults);
 
         List<Content> result = new ArrayList<>();
         int rank = 0;
-        for (EmbeddingMatch<TextSegment> match : searchResult.matches()) {
+        for (EmbeddingMatch<TextSegment> match : visibleMatches) {
             rank++;
             embeddingToScore.put(match.embeddingId(), match.score());
             log.info("embeddingToScore,embeddingId:{},score:{}", match.embeddingId(), match.score());
@@ -345,6 +391,51 @@ public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
             throw new BaseException(B_BREAK_SEARCH);
         }
         return result;
+    }
+
+    private List<EmbeddingMatch<TextSegment>> filterPublishedMatches(
+            List<EmbeddingMatch<TextSegment>> matches,
+            PublishedIndexBuildLookup buildLookup,
+            int maxResults) {
+        if (matches == null || matches.isEmpty()) {
+            return List.of();
+        }
+        if (buildLookup == null) {
+            return matches.size() > maxResults ? matches.subList(0, maxResults) : matches;
+        }
+        Set<String> scope = new LinkedHashSet<>(knowledgeBaseUuids);
+        if (scope.isEmpty()) {
+            for (EmbeddingMatch<TextSegment> match : matches) {
+                String kbUuid = match.embedded().metadata().getString(ZhiMeshConstant.MetadataKey.KB_UUID);
+                if (kbUuid != null && !kbUuid.isBlank()) {
+                    scope.add(kbUuid);
+                }
+            }
+        }
+        Map<String, String> activeByItem = scope.isEmpty()
+                ? Map.of()
+                : buildLookup.findActiveBuildUuids(scope, IndexTaskType.EMBEDDING);
+        List<EmbeddingMatch<TextSegment>> filtered = new ArrayList<>(Math.min(matches.size(), maxResults));
+        for (EmbeddingMatch<TextSegment> match : matches) {
+            Metadata md = match.embedded().metadata();
+            String itemUuid = md.getString(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID);
+            String buildUuid = md.getString(ZhiMeshConstant.MetadataKey.INDEX_BUILD_UUID);
+            if (PublishedIndexBuildLookup.isArtifactVisible(itemUuid, buildUuid, activeByItem)) {
+                filtered.add(match);
+                if (filtered.size() >= maxResults) {
+                    break;
+                }
+            }
+        }
+        return filtered;
+    }
+
+    private static PublishedIndexBuildLookup resolveBuildLookup() {
+        try {
+            return SpringUtil.getBean(PublishedIndexBuildLookup.class);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     private static double vectorScore(Content content) {

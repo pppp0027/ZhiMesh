@@ -10,6 +10,7 @@ import dev.langchain4j.store.embedding.EmbeddingMatch;
 import dev.langchain4j.store.embedding.EmbeddingSearchResult;
 import dev.langchain4j.store.embedding.EmbeddingStore;
 import dev.langchain4j.store.embedding.filter.comparison.IsEqualTo;
+import dev.langchain4j.store.embedding.filter.comparison.IsNotEqualTo;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -98,6 +99,48 @@ public class KnowledgeEmbeddingService implements IKnowledgeEmbeddingService {
     public boolean deleteByItemUuid(String kbItemUuid) {
         embeddingStore.removeAll(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid));
         return true;
+    }
+
+    @Override
+    public boolean deleteByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        embeddingStore.removeAll(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                .and(new IsEqualTo(ZhiMeshConstant.MetadataKey.CHUNK_SET_UUID, chunkSetUuid)));
+        return true;
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptChunkSet(String kbItemUuid, String keepChunkSetUuid) {
+        embeddingStore.removeAll(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                .and(new IsNotEqualTo(ZhiMeshConstant.MetadataKey.CHUNK_SET_UUID, keepChunkSetUuid)));
+        return true;
+    }
+
+    @Override
+    public Integer countByItemUuidAndChunkSet(String kbItemUuid, String chunkSetUuid) {
+        return ((ZhiMeshNeo4jEmbeddingStore) embeddingStore).countByMetadata(
+                new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                        .and(new IsEqualTo(ZhiMeshConstant.MetadataKey.CHUNK_SET_UUID, chunkSetUuid)));
+    }
+
+    @Override
+    public boolean deleteByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        embeddingStore.removeAll(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                .and(new IsEqualTo(ZhiMeshConstant.MetadataKey.INDEX_BUILD_UUID, buildUuid)));
+        return true;
+    }
+
+    @Override
+    public boolean deleteByItemUuidExceptBuildUuid(String kbItemUuid, String keepBuildUuid) {
+        embeddingStore.removeAll(new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                .and(new IsNotEqualTo(ZhiMeshConstant.MetadataKey.INDEX_BUILD_UUID, keepBuildUuid)));
+        return true;
+    }
+
+    @Override
+    public Integer countByItemUuidAndBuildUuid(String kbItemUuid, String buildUuid) {
+        return ((ZhiMeshNeo4jEmbeddingStore) embeddingStore).countByMetadata(
+                new IsEqualTo(ZhiMeshConstant.MetadataKey.KB_ITEM_UUID, kbItemUuid)
+                        .and(new IsEqualTo(ZhiMeshConstant.MetadataKey.INDEX_BUILD_UUID, buildUuid)));
     }
 
     @Override

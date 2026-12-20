@@ -13,6 +13,18 @@ public interface KnowledgeBaseEmbeddingMapper extends BaseMapper<KnowledgeBaseEm
 
     boolean deleteByItemUuid(@Param("kbItemUuid") String uuid, @Param("tableSuffix") String tableSuffix);
 
+    boolean deleteByItemUuidAndChunkSet(@Param("kbItemUuid") String uuid, @Param("chunkSetUuid") String chunkSetUuid, @Param("tableSuffix") String tableSuffix);
+
+    boolean deleteByItemUuidExceptChunkSet(@Param("kbItemUuid") String uuid, @Param("keepChunkSetUuid") String keepChunkSetUuid, @Param("tableSuffix") String tableSuffix);
+
+    Integer countByItemUuidAndChunkSet(@Param("kbItemUuid") String uuid, @Param("chunkSetUuid") String chunkSetUuid, @Param("tableSuffix") String tableSuffix);
+
+    boolean deleteByItemUuidAndBuildUuid(@Param("kbItemUuid") String uuid, @Param("buildUuid") String buildUuid, @Param("tableSuffix") String tableSuffix);
+
+    boolean deleteByItemUuidExceptBuildUuid(@Param("kbItemUuid") String uuid, @Param("keepBuildUuid") String keepBuildUuid, @Param("tableSuffix") String tableSuffix);
+
+    Integer countByItemUuidAndBuildUuid(@Param("kbItemUuid") String uuid, @Param("buildUuid") String buildUuid, @Param("tableSuffix") String tableSuffix);
+
     boolean deleteByKbUuid(@Param("kbUuid") String uuid, @Param("tableSuffix") String tableSuffix);
 
     Integer countByKbUuid(@Param("kbUuid") String kbUuid, @Param("tableSuffix") String tableSuffix);

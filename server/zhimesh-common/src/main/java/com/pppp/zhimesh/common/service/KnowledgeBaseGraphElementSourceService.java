@@ -29,6 +29,22 @@ public class KnowledgeBaseGraphElementSourceService extends ServiceImpl<Knowledg
                 .remove();
     }
 
+    /** S3-03: remove only provenance rows created by one specific graph build version. */
+    public void removeDocumentSourcesByVersion(String kbItemUuid, String graphIndexVersionUuid) {
+        lambdaUpdate()
+                .eq(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                .eq(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, graphIndexVersionUuid)
+                .remove();
+    }
+
+    /** S3-03: remove superseded provenance rows not belonging to the newly published graph build version. */
+    public void removeDocumentSourcesExceptVersion(String kbItemUuid, String keepVersionUuid) {
+        lambdaUpdate()
+                .eq(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                .ne(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, keepVersionUuid)
+                .remove();
+    }
+
     /** Drops every provenance row of one knowledge base; used when the KB itself is deleted. */
     public void removeKnowledgeBaseSources(String kbUuid) {
         lambdaUpdate()
@@ -115,6 +131,86 @@ public class KnowledgeBaseGraphElementSourceService extends ServiceImpl<Knowledg
         save(source);
     }
     public List<String> elementIds(String kbItemUuid, String type) { return lambdaQuery().eq(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid).eq(KnowledgeBaseGraphElementSource::getElementType, type).list().stream().map(KnowledgeBaseGraphElementSource::getElementId).distinct().toList(); }
+
+    public List<String> elementIdsByVersion(String kbItemUuid, String graphIndexVersionUuid, String type) {
+        return lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                .eq(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, graphIndexVersionUuid)
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .list().stream()
+                .map(KnowledgeBaseGraphElementSource::getElementId)
+                .distinct().toList();
+    }
+
+    public List<String> elementIdsNotInVersion(String kbItemUuid, String keepVersionUuid, String type) {
+        return lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                .ne(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, keepVersionUuid)
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .list().stream()
+                .map(KnowledgeBaseGraphElementSource::getElementId)
+                .distinct().toList();
+    }
+
+    /** Returns element IDs still referenced by another document OR a different build version of the same document. */
+    public Set<String> elementIdsReferencedOutsideVersion(String kbUuid, String kbItemUuid,
+                                                          String excludedVersionUuid, String type,
+                                                          List<String> elementIds) {
+        if (elementIds == null || elementIds.isEmpty()) return Set.of();
+        return lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getKbUuid, kbUuid)
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .in(KnowledgeBaseGraphElementSource::getElementId, elementIds)
+                .and(q -> q.ne(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                        .or()
+                        .ne(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, excludedVersionUuid))
+                .list().stream()
+                .map(KnowledgeBaseGraphElementSource::getElementId)
+                .collect(Collectors.toSet());
+    }
+
+    /** Returns element IDs referenced by another document OR specifically by {@code keepVersionUuid} of {@code kbItemUuid}. */
+    public Set<String> elementIdsRetainedByPublishedVersion(String kbUuid, String kbItemUuid,
+                                                            String keepVersionUuid, String type,
+                                                            List<String> elementIds) {
+        if (elementIds == null || elementIds.isEmpty()) return Set.of();
+        return lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getKbUuid, kbUuid)
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .in(KnowledgeBaseGraphElementSource::getElementId, elementIds)
+                .and(q -> q.ne(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                        .or()
+                        .eq(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, keepVersionUuid))
+                .list().stream()
+                .map(KnowledgeBaseGraphElementSource::getElementId)
+                .collect(Collectors.toSet());
+    }
+
+    public ContributionAggregate aggregateExcludingVersion(String type, String elementId,
+                                                           String kbItemUuid, String excludedVersionUuid) {
+        List<KnowledgeBaseGraphElementSource> sources = lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .eq(KnowledgeBaseGraphElementSource::getElementId, elementId)
+                .and(q -> q.ne(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                        .or()
+                        .ne(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, excludedVersionUuid))
+                .orderByAsc(KnowledgeBaseGraphElementSource::getId)
+                .list();
+        return aggregateSources(sources);
+    }
+
+    public ContributionAggregate aggregateRetainingPublishedVersion(String type, String elementId,
+                                                                    String kbItemUuid, String keepVersionUuid) {
+        List<KnowledgeBaseGraphElementSource> sources = lambdaQuery()
+                .eq(KnowledgeBaseGraphElementSource::getElementType, type)
+                .eq(KnowledgeBaseGraphElementSource::getElementId, elementId)
+                .and(q -> q.ne(KnowledgeBaseGraphElementSource::getKbItemUuid, kbItemUuid)
+                        .or()
+                        .eq(KnowledgeBaseGraphElementSource::getGraphIndexVersionUuid, keepVersionUuid))
+                .orderByAsc(KnowledgeBaseGraphElementSource::getId)
+                .list();
+        return aggregateSources(sources);
+    }
     public Set<String> elementIdsReferencedByOtherDocuments(String kbUuid, String kbItemUuid, String type, List<String> elementIds) {
         if (elementIds == null || elementIds.isEmpty()) return Set.of();
         return lambdaQuery()
