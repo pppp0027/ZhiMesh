@@ -795,6 +795,16 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         return MPPageUtil.convertToList(knowledgeBases, KbInfoResp.class);
     }
 
+    public List<KbInfoResp> listByUuids(Collection<String> uuids) {
+        if (CollectionUtils.isEmpty(uuids)) {
+            return Collections.emptyList();
+        }
+        List<KnowledgeBase> knowledgeBases = lambdaQuery()
+                .in(KnowledgeBase::getUuid, uuids)
+                .list();
+        return MPPageUtil.convertToList(knowledgeBases, KbInfoResp.class);
+    }
+
     /** Return only active, enabled system KB ids selected by an administrator. */
     public List<Long> filterEnabledSystemIds(List<Long> ids) {
         if (CollectionUtils.isEmpty(ids)) {

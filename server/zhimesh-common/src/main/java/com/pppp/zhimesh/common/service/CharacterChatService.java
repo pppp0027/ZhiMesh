@@ -30,6 +30,15 @@ import com.pppp.zhimesh.common.helper.AsrModelContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.QuotaHelper;
 import com.pppp.zhimesh.common.helper.SseManager;
+import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.languagemodel.tool.ApprovalGrant;
@@ -169,6 +178,9 @@ public class CharacterChatService {
 
     @Resource
     private PendingCheckpointService pendingCheckpointService;
+
+    @Resource
+    private KnowledgeRetrievalPort knowledgeRetrievalPort;
 
     /**
      * 挂起恢复轮注入给“快照中无配对结果的其余协作请求”的占位文本（同轮第二个及之后的
@@ -399,29 +411,41 @@ public class CharacterChatService {
         }
         boolean resumed = null != resumeAssembly;
 
+        boolean agenticEffective = resolveAgentSettings().isDefaultAgenticEnabled()
+                && Boolean.TRUE.equals(character.getIsAgentic());
+
         // 7.如果关联了知识库，筛选出有效的知识库以待后续查询（恢复轮同样执行——恢复轮
-        // 重建的工具集合按当前配置取可用知识库；“正在检索知识库”前端状态改由检索
-        // 内部在门控决策放行后才发送，不再无条件预先发送）
-        // 7. Filter the character's enabled KBs (runs on resumed rounds too —
-        // the rebuilt tool set resolves KB availability per current config;
-        // the "searching knowledge" frontend state is now emitted from inside
-        // retrieval after the gate decision admits it, not unconditionally)
+        // 重建的工具集合按当前配置取可用知识库；普通角色聊天的向量召回经
+        // KnowledgeRetrievalPort 走知识库模块边界，核心保留记忆、提示词、流式生成
+        // 与引用持久化）
+        // 7. Resolve authorized KBs and execute pre-retrieval. Ordinary character
+        // chat vector recall runs through KnowledgeRetrievalPort (S2-01); resumed
+        // and agentic/hybrid paths keep the existing assembly until S2-02.
         List<KbInfoResp> filteredKb = new ArrayList<>();
-        filteredKb = characterService.filterEnableKb(user, character);
-        // 8.检索知识库和长期记忆；9.拼装增强后的Prompt（恢复轮与零库角色跳过：
-        // 恢复轮消息链来自检查点快照 + 用户答复配对结果，用户答复不进入预检索与
-        // 增强拼装，避免对快照链之外多跑一轮 RAG；零库角色跳过整个检索装配，见
-        // assembleRetrieverWrappers）
-        // 8. Pre-retrieve KB and long-term memory; 9. build the augmented
-        // prompt (skipped on resumed rounds and for zero-KB roles: a resumed
-        // round's message chain comes from the checkpoint snapshot plus the
-        // user-answer pairing, so the answer neither enters pre-retrieval nor
-        // prompt augmentation — no extra RAG round outside the snapshot chain;
-        // a zero-KB role skips retrieval assembly entirely, see
-        // assembleRetrieverWrappers)
-        List<RetrieverWrapper> retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
-                filteredKb, llmService, embeddingModel, askReq.getPrompt(),
-                chatContext.shortTermMemoryId(), sseUuid);
+        List<RetrieverWrapper> retrieverWrappers;
+        KnowledgeRetrievalResult knowledgeResult = null;
+        boolean usedKnowledgePort = false;
+        if (!resumed && !agenticEffective && null != knowledgeRetrievalPort) {
+            CharacterService.CandidateKbBinding candidateBinding = characterService.resolveCandidateKbBinding(character);
+            if (null != candidateBinding) {
+                usedKnowledgePort = true;
+                OrdinaryRetrievalOutcome outcome = retrieveOrdinaryCharacterKnowledge(
+                        user, character, candidateBinding, llmService, askReq.getPrompt(),
+                        chatContext.shortTermMemoryId(), askReq.getModelPlatform(), askReq.getModelName(), sseUuid);
+                knowledgeResult = outcome.knowledgeResult();
+                retrieverWrappers = outcome.memoryWrappers();
+            } else {
+                filteredKb = characterService.filterEnableKb(user, character);
+                retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
+                        filteredKb, llmService, embeddingModel, askReq.getPrompt(),
+                        chatContext.shortTermMemoryId(), sseUuid);
+            }
+        } else {
+            filteredKb = characterService.filterEnableKb(user, character);
+            retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
+                    filteredKb, llmService, embeddingModel, askReq.getPrompt(),
+                    chatContext.shortTermMemoryId(), sseUuid);
+        }
 
         int answerContentType = getAnswerContentType(character, askReq);
         // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
@@ -431,14 +455,30 @@ public class CharacterChatService {
             String effectiveLocale = StringUtils.isNotBlank(user.getLocale())
                     ? user.getLocale()
                     : Objects.toString(SysConfigService.getByKey(ZhiMeshConstant.SysConfigKey.DEFAULT_LOCALE), "zh-CN");
-            Pair<String, String> memoryAndKnowledge = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
-            // The selected KB scope is request data in its own right. Include a
-            // compact, authorized catalog in the known-information section so a
-            // question such as “你有什么知识库” can be answered from the actual
-            // selection even when no document chunk matches that meta-question.
-            String knowledgeContext = appendKnowledgeScopeCatalog(memoryAndKnowledge.getRight(), filteredKb);
+            String memoryText;
+            String knowledgeContext;
+            if (usedKnowledgePort) {
+                Pair<String, String> memoryOnly = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
+                memoryText = memoryOnly.getLeft();
+                boolean labelingEnabled = SpringUtil.getBean(ZhiMeshProperties.class)
+                        .getRetrieval().isEvidenceLabelingEnabled();
+                List<AuthorizedKnowledgeBase> authorizedKbs = knowledgeResult == null
+                        ? List.of() : knowledgeResult.authorizedKnowledgeBases();
+                String retrievedKnowledge = knowledgeResult == null
+                        ? "None\n"
+                        : CharacterChatHelper.formatKnowledgeFragments(labelingEnabled, knowledgeResult.fragments());
+                knowledgeContext = appendKnowledgeScopeCatalogFromAuthorized(retrievedKnowledge, authorizedKbs);
+            } else {
+                Pair<String, String> memoryAndKnowledge = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
+                memoryText = memoryAndKnowledge.getLeft();
+                // The selected KB scope is request data in its own right. Include a
+                // compact, authorized catalog in the known-information section so a
+                // question such as “你有什么知识库” can be answered from the actual
+                // selection even when no document chunk matches that meta-question.
+                knowledgeContext = appendKnowledgeScopeCatalog(memoryAndKnowledge.getRight(), filteredKb);
+            }
             String audioExtra = answerToAudio ? (effectiveLocale.startsWith("zh") ? PROMPT_EXTRA_AUDIO : PROMPT_EXTRA_AUDIO_EN) : "";
-            String processedPrompt = PromptUtil.createPrompt(askReq.getPrompt(), memoryAndKnowledge.getLeft(), knowledgeContext, audioExtra, effectiveLocale);
+            String processedPrompt = PromptUtil.createPrompt(askReq.getPrompt(), memoryText, knowledgeContext, audioExtra, effectiveLocale);
             if (!Objects.equals(askReq.getPrompt(), processedPrompt)) {
                 askReq.setProcessedPrompt(processedPrompt);
             }
@@ -483,8 +523,6 @@ public class CharacterChatService {
         // (agentic chat path only, passed as buildChatRequestParams'
         // callerIdentityApplicable flag) and the step-11.5 agentic branch share
         // this one variable and convention
-        boolean agenticEffective = resolveAgentSettings().isDefaultAgenticEnabled()
-                && Boolean.TRUE.equals(character.getIsAgentic());
         ChatModelRequest chatRequestParams = CharacterChatHelper.buildChatRequestParams(
                 character, chatContext.shortTermMemoryId(),
                 askReq.getProcessedPrompt() != null ? askReq.getProcessedPrompt() : askReq.getPrompt(),
@@ -553,6 +591,7 @@ public class CharacterChatService {
             sseManager.sendErrorAndComplete(user.getId(), sseUuid, exception.getMessage());
             return;
         }
+        KnowledgeTypedReferences knowledgeRefs = knowledgeResult == null ? null : knowledgeResult.references();
         try {
             long llmStartTime = System.currentTimeMillis();
             // 13.发起流式LLM调用
@@ -580,10 +619,10 @@ public class CharacterChatService {
                 // 工具检索证据（refCollector）与预检索证据合并去重后的集合：
                 // is_ref_* 标志计算与落库共用同一集合，工具命中的通道同样点亮标志
                 List<RetrieverWrapper> effectiveRetrievers = mergeToolCollectedRefs(retrieverWrappers, toolContext);
-                boolean isRefEmbedding = false;
-                boolean isRefGraph = false;
+                boolean isRefEmbedding = knowledgeRefs != null && knowledgeRefs.hasVectorRefs();
+                boolean isRefGraph = knowledgeRefs != null && knowledgeRefs.hasGraphRefs();
                 boolean isRefMemoryEmbedding = false;
-                boolean isRefBm25 = false;
+                boolean isRefBm25 = knowledgeRefs != null && knowledgeRefs.hasBm25Refs();
                 for (RetrieverWrapper wrapper : effectiveRetrievers) {
                     if (RetrieveContentFrom.KNOWLEDGE_BASE.equals(wrapper.getContentFrom())) {
                         for (ContentRetriever sourceRetriever : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
@@ -652,9 +691,15 @@ public class CharacterChatService {
                 sseManager.sendComplete(user.getId(), sseUuid, questionMeta, answerMeta, audioInfo,
                         chatContext.conversation() == null ? null : chatContext.conversation().getUuid());
                 try {
-                    self.saveAfterAiResponse(chatContext, askReq, effectiveRetrievers, response,
-                            questionMeta, answerMeta, audioInfo, llmService,
-                            chatRequestParams.getMemoryWindowMaxTokens(), toolContext);
+                    if (knowledgeRefs != null) {
+                        self.saveAfterAiResponse(chatContext, askReq, effectiveRetrievers, response,
+                                questionMeta, answerMeta, audioInfo, llmService,
+                                chatRequestParams.getMemoryWindowMaxTokens(), toolContext, knowledgeRefs);
+                    } else {
+                        self.saveAfterAiResponse(chatContext, askReq, effectiveRetrievers, response,
+                                questionMeta, answerMeta, audioInfo, llmService,
+                                chatRequestParams.getMemoryWindowMaxTokens(), toolContext);
+                    }
                 } catch (Exception e) {
                     // 完成事件已送达后的持久化失败：记录并保留现场（SSE 通道已关，无从
                     // 通知前端），与 SseManager.sendComplete 的吞异常口径对齐
@@ -1374,6 +1419,16 @@ public class CharacterChatService {
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
                                     AudioInfo audioInfo, AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext) {
+        saveAfterAiResponse(chatContext, askReq, retrievers, response, questionMeta, answerMeta,
+                audioInfo, llmService, memoryWindowMaxTokens, toolContext, null);
+    }
+
+    @Transactional
+    public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
+                                    LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
+                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    Integer memoryWindowMaxTokens, ToolContext toolContext,
+                                    KnowledgeTypedReferences knowledgeRefs) {
         User user = chatContext.user();
         Character character = chatContext.character();
         String prompt = askReq.getPrompt();
@@ -1461,6 +1516,7 @@ public class CharacterChatService {
         callRecord.setDuration(answerMeta.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 
+        createKnowledgeRefs(knowledgeRefs, user, aiAnswer.getId());
         createRef(retrievers, user, aiAnswer.getId());
 
         // Agentic 工具调用轨迹落库（retrievers 已是预检索+工具检索合并去重后的集合）
@@ -1590,6 +1646,99 @@ public class CharacterChatService {
                 shortTermMemoryId, false, sseUuid);
     }
 
+    private record OrdinaryRetrievalOutcome(
+            KnowledgeRetrievalResult knowledgeResult,
+            List<RetrieverWrapper> memoryWrappers) {
+    }
+
+    /**
+     * S2-01 ordinary character-chat retrieval split:
+     * zero-KB roles short-circuit before touching the knowledge port or embeddings;
+     * KB-bound roles call {@link KnowledgeRetrievalPort} for authorized vector
+     * retrieval while core continues to run character memory retrieval.
+     */
+    private OrdinaryRetrievalOutcome retrieveOrdinaryCharacterKnowledge(
+            User user,
+            Character character,
+            CharacterService.CandidateKbBinding candidateBinding,
+            AbstractLLMService llmService,
+            String rawPrompt,
+            String shortTermMemoryId,
+            String modelPlatform,
+            String modelName,
+            String sseUuid) {
+        if (candidateBinding.isEmpty()) {
+            return new OrdinaryRetrievalOutcome(null, new ArrayList<>());
+        }
+        MemoryRetrievalPolicy memoryPolicy = SpringUtil.getBean(MemoryRetrievalPolicy.class);
+        boolean skipExternalSearch = CharacterChatHelper.shouldSkipAllExternalSources(rawPrompt, memoryPolicy);
+        String retrievalQuery = skipExternalSearch
+                ? ""
+                : CharacterChatHelper.resolveStandaloneOrContextualQuery(rawPrompt, shortTermMemoryId, llmService)
+                .retrievalQuery();
+
+        if (!skipExternalSearch && StringUtils.isNotBlank(sseUuid)) {
+            SseManager.sendPartial(sseUuid, SSEEventName.STATE_CHANGED, SSEEventData.STATE_KNOWLEDGE_SEARCHING);
+        }
+
+        KnowledgeRetrievalStrategy strategy = KnowledgeRetrievalStrategy.builder()
+                .routes(Set.of(KnowledgeRetrievalRoute.VECTOR))
+                .maxResults(3)
+                .minScore(RAG_RETRIEVE_MIN_SCORE_DEFAULT)
+                .rerankSingleCandidate(true)
+                .relevanceGateEnabled(true)
+                .strict(false)
+                .scopePreflightEnabled(true)
+                .intentRoutingEnabled(false)
+                .maxInputTokens(llmService.getAiModel() == null ? null : llmService.getAiModel().getMaxInputTokens())
+                .modelPlatform(modelPlatform)
+                .modelName(modelName)
+                .build();
+
+        KnowledgeRetrievalResult kbResult = knowledgeRetrievalPort.retrieve(KnowledgeRetrievalRequest.builder()
+                .principal(KnowledgePrincipal.from(user))
+                .candidateKbIds(candidateBinding.boundKbIds())
+                .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())
+                .rawQuery(rawPrompt)
+                .query(retrievalQuery)
+                .strategy(strategy)
+                .traceId(TraceContext.current())
+                .build());
+
+        if (kbResult == null || kbResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
+            return new OrdinaryRetrievalOutcome(kbResult, new ArrayList<>());
+        }
+        if (kbResult.status() == KnowledgeRetrievalStatus.FAILED) {
+            log.warn("Ordinary character knowledge retrieval failed, status:FAILED, code:{}, authorizedKbCount:{}",
+                    kbResult.failureCode(), kbResult.authorizedKnowledgeBases().size());
+        }
+        List<RetrieverWrapper> memoryWrappers = (!skipExternalSearch && !kbResult.authorizedKnowledgeBases().isEmpty())
+                ? CharacterChatHelper.retrieveMemory(
+                        character.getId(), llmService, embeddingModel, rawPrompt, retrievalQuery)
+                : new ArrayList<>();
+        return new OrdinaryRetrievalOutcome(kbResult, memoryWrappers);
+    }
+
+    private static String appendKnowledgeScopeCatalogFromAuthorized(String retrievedKnowledge,
+                                                                    List<AuthorizedKnowledgeBase> knowledgeBases) {
+        if (knowledgeBases == null || knowledgeBases.isEmpty()) {
+            return retrievedKnowledge;
+        }
+        StringBuilder catalog = new StringBuilder("[Attached knowledge bases]\n");
+        knowledgeBases.stream()
+                .filter(Objects::nonNull)
+                // System/preset knowledge is intentionally non-disclosable;
+                // it remains available to retrieval but is not listed to the
+                // user-facing answer model.
+                .filter(kb -> !kb.system())
+                .forEach(kb -> catalog.append("- ")
+                        .append(StringUtils.defaultIfBlank(kb.title(), kb.uuid()))
+                        .append(StringUtils.isBlank(kb.remark()) ? "" : ": " + kb.remark())
+                        .append("\n"));
+        catalog.append("\n[Retrieved knowledge]\n").append(StringUtils.defaultString(retrievedKnowledge));
+        return catalog.toString();
+    }
+
     private static String appendKnowledgeScopeCatalog(String retrievedKnowledge, List<KbInfoResp> knowledgeBases) {
         if (knowledgeBases == null || knowledgeBases.isEmpty()) {
             return retrievedKnowledge;
@@ -1660,6 +1809,22 @@ public class CharacterChatService {
         }
         message.setConversationId(chatContext.conversation().getId());
         message.setConversationUuid(chatContext.conversation().getUuid());
+    }
+
+    private void createKnowledgeRefs(KnowledgeTypedReferences refs, User user, Long msgId) {
+        if (refs == null) {
+            return;
+        }
+        if (refs.hasVectorRefs()) {
+            characterMessageService.createEmbeddingRefs(user, msgId, refs.toEmbeddingScoreMap());
+        }
+        if (refs.hasGraphRefs()) {
+            characterMessageService.createGraphRefs(user, msgId, refs.graphRef().toRefGraphDto());
+        }
+        if (refs.hasBm25Refs()) {
+            characterMessageService.createBm25Refs(user, msgId,
+                    refs.bm25Ref().queryTerms(), refs.bm25Ref().toBm25RetrievedHits());
+        }
     }
 
     private void createRef(List<RetrieverWrapper> wrappers, User user, Long msgId) {

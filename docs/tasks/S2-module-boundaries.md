@@ -11,7 +11,7 @@
 3. 定义本地 `KnowledgeRetrievalPort`。请求携带已验证的主体、候选库、查询、检索策略和结果上限。结果包含片段、稳定来源标识、得分、排序和类型化引用，保留图元素、向量命中和 BM25 词项信息。明确区分无权限、零命中与检索失败，向外映射为原有响应。
 4. 先迁移普通角色聊天的向量召回。由 core 负责提示词、角色记忆、流式生成、消息和引用持久化。知识库模块负责检索器装配、知识片段筛选和来源信息提取。
 
-- [ ] 授权用户能从消息回看命中文档。无权库的片段和元数据均未进入提示词、日志或引用。零库角色保持原有查询开销。
+- [x] 授权用户能从消息回看命中文档。无权库的片段和元数据均未进入提示词、日志或引用。零库角色保持原有查询开销。
 
 ## S2-02 补齐混合检索与历史引用
 
@@ -44,3 +44,22 @@
 ## 验收与回退
 
 在 `server/` 先跑 `mvn -pl zhimesh-common -Dtest='CharacterChatService*Test,KnowledgeBase*Test,KnowledgeRetrievalNodeTest' test`，再跑 `mvn test`，复测 S0 的角色、问答和外部 API。每个调用方迁移单独提交，可按相反顺序恢复到原本地调用。遇到权限或引用语义差异，先保留复现样本并暂停该入口迁移。
+
+## S2-01 实施与验证记录
+
+- **基线版本**：`9f6722f0`（`main`，未提交工作树变更）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）、本地模型 stub 与确定性 mock embedding
+- **核心改动**：
+  - 在 `com.pppp.zhimesh.common.knowledge.retrieval` 新增纯业务契约 `KnowledgeRetrievalPort` 及请求/结果值对象（`KnowledgePrincipal`、`KnowledgeRetrievalRequest`、`KnowledgeRetrievalStrategy`、`KnowledgeRetrievalResult`、`KnowledgeRetrievalStatus`、`AuthorizedKnowledgeBase`、`KnowledgeFragment`、`KnowledgeSourceRef`、`KnowledgeFragmentScores`、`KnowledgeTypedReferences`），无 LangChain4j 对象、实体或 `ThreadContext` 泄漏。
+  - 新增本地实现 `LocalKnowledgeRetrievalPort`：复用 `KnowledgeBaseAccessService` 执行候选库与调用者权限求交集（含预设系统库白名单、系统库优先排序及上限控制），显式区分 `HIT` / `NO_HIT` / `UNAUTHORIZED` / `FAILED`，负责检索器装配、片段排序提取及向量/图谱/BM25 类型化引用提取，且不记录无权库元数据或内容到结果和日志。
+  - 扩展 `CharacterService.resolveCandidateKbBinding`（仅读取 core 归属的角色与预设表）、`CharacterChatHelper.retrieveMemory` / `formatKnowledgeFragments` 与 `KnowledgeBaseService.listByUuids`。
+  - 在 `CharacterChatService` 中将普通角色聊天的向量召回迁移至 `KnowledgeRetrievalPort`，拆出 `createKnowledgeRefs` 持久化类型化知识引用；core 保留提示词拼装、角色记忆、流式生成与消息/引用持久化；零库角色直接短路，不触发知识库端口、表查询与查询向量化。
+- **验证命令与结果**：
+  1. 基线对照（改造前）：`mvn -pl zhimesh-bootstrap -am -Dtest=CharacterChatKnowledgeRetrievalIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → 3/3 通过（16.69s），记录授权库 `DOC-ALPHA-1001` 排在 `DOC-BETA-2002` 之前、无权库（`SECRET-UNAUTH-99887` / `Restricted Secret Vault` / `TOP-SECRET-REMARK-7712` / UUID）未出现在提示词/日志/引用、全无权库无泄漏、零库零 embedding 调用。
+  2. S2 单元测试：`mvn -pl zhimesh-common -Dtest='CharacterChatService*Test,KnowledgeBase*Test,KnowledgeRetrievalNodeTest,LocalKnowledgeRetrievalPortTest' test` → 171/171 通过（0 失败/错误/跳过，16.438s），新增 `LocalKnowledgeRetrievalPortTest`（4 项）与 `CharacterChatServiceKnowledgePortTest`（3 项）。
+  3. 全量回归：`mvn -B -ntp test` → **987/987 通过**（0 失败/错误/跳过，55.609s；common 960、chat 3、admin 0、bootstrap 24，其中 `CharacterChatKnowledgeRetrievalIntegrationTest` 3 项、`ChatStreamIntegrationTest` 6 项、`AuthFlowIntegrationTest` 2 项、`WorkflowIntegrationTest` 2 项、`CacheIntegrationTest` 2 项、`OssIntegrationTest` 1 项、`TraceIntegrationTest` 2 项、`RequiredSecretsTest` 6 项）。
+- **遗留问题与下一步**：
+  - 图谱、BM25、混合去重、Agentic 工具检索收集的引用以及历史引用/续聊兼容按计划归入 **S2-02**；
+  - `SearchKnowledgeTool`、`KnowledgeRetrievalNode`、知识库问答/外部 API 与管理端检索评估归入 **S2-03**；
+  - 写入与索引提交收拢（`IndexingTaskPort`）归入 **S2-04**。
+- **回退方式**：撤销 `CharacterChatService` 中普通角色聊天对 `KnowledgeRetrievalPort` 的调用分支即可回到原有 `CharacterService.filterEnableKb` + `CharacterChatHelper.retrieve` 本地路径，不涉及表结构或公开接口变更。

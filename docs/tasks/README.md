@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 本地完成，CI 与生产决策待办**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；本地 `mvn -B -ntp test` 977 项通过（54.808 秒，0 失败/错误/跳过）。GitHub Actions workflow 已新增但尚未推送运行；OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项。下一步可并行启动 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 或 [S2 单体内划界](S2-module-boundaries.md)。
+当前阶段：**S0 已合入 main，S2-01 本地完成（`mvn -B -ntp test` 987 项全绿）**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；S2-01 的 `KnowledgeRetrievalPort` 契约、本地实现、普通角色聊天向量召回迁移与验证记录见 [S2 单体内划界](S2-module-boundaries.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S2-02 补齐混合检索与历史引用**（或并行开展 [S1-A 网关能力](S1-argusgate-integration.md#s1-a)）。
 
 ## 交付顺序
 

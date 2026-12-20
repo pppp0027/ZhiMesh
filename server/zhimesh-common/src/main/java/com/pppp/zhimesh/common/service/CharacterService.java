@@ -716,8 +716,34 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         return characterPresetService.getById(rel.getPresetCharacterId());
     }
 
-    /** Resolve the role's current system-KB binding without trusting user input. */
-    private Set<Long> getCurrentSystemKbIds(Character character) {
+    /**
+     * Core-owned character knowledge-base candidate binding (bound KB IDs plus
+     * preset-whitelisted system KB IDs), resolved without querying knowledge tables.
+     */
+    public record CandidateKbBinding(List<Long> boundKbIds, Set<Long> allowedSystemKbIds) {
+
+        public CandidateKbBinding {
+            boundKbIds = boundKbIds == null ? List.of() : List.copyOf(boundKbIds);
+            allowedSystemKbIds = allowedSystemKbIds == null ? Set.of() : Set.copyOf(allowedSystemKbIds);
+        }
+
+        public boolean isEmpty() {
+            return boundKbIds.isEmpty() && allowedSystemKbIds.isEmpty();
+        }
+    }
+
+    /**
+     * Resolves a character's candidate KB binding from core-owned character and
+     * preset metadata only; authorization and enabled filtering happen behind
+     * KnowledgeRetrievalPort.
+     */
+    public CandidateKbBinding resolveCandidateKbBinding(Character character) {
+        List<Long> boundIds = parseIds(character == null ? null : character.getKbIds());
+        Set<Long> systemIds = getRawPresetSystemKbIds(character);
+        return new CandidateKbBinding(boundIds, systemIds);
+    }
+
+    private Set<Long> getRawPresetSystemKbIds(Character character) {
         if (character == null || character.getId() == null) {
             return Collections.emptySet();
         }
@@ -725,7 +751,16 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         if (preset == null) {
             return Collections.emptySet();
         }
-        return new LinkedHashSet<>(knowledgeBaseService.filterEnabledSystemIds(parseIds(preset.getSystemKbIds())));
+        return new LinkedHashSet<>(parseIds(preset.getSystemKbIds()));
+    }
+
+    /** Resolve the role's current system-KB binding without trusting user input. */
+    private Set<Long> getCurrentSystemKbIds(Character character) {
+        Set<Long> presetSystemIds = getRawPresetSystemKbIds(character);
+        if (presetSystemIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new LinkedHashSet<>(knowledgeBaseService.filterEnabledSystemIds(new ArrayList<>(presetSystemIds)));
     }
 
     /** KBs usable by a role include its current, enabled system bindings. */
