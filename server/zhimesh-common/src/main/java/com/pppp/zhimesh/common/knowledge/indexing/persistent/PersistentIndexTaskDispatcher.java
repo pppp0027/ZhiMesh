@@ -378,7 +378,7 @@ public class PersistentIndexTaskDispatcher {
             });
 
             if (outcome != null) {
-                postTerminalSideEffects(task.kbUuid(), outcome.signal());
+                postTerminalSideEffects(task.ownerId(), task.kbUuid(), outcome.signal());
                 log.info("Persistent FULLTEXT task succeeded, taskUuid:{}, epoch:{}, buildUuid:{}",
                         task.uuid(), task.claimEpoch(), outcome.buildUuid());
             }
@@ -489,7 +489,7 @@ public class PersistentIndexTaskDispatcher {
                     log.warn("Best-effort cleanup of superseded vectors failed, kbItemUuid:{}, keepBuild:{}",
                             task.kbItemUuid(), outcome.buildUuid(), cleanupEx);
                 }
-                postTerminalSideEffects(task.kbUuid(), outcome.signal());
+                postTerminalSideEffects(task.ownerId(), task.kbUuid(), outcome.signal());
                 log.info("Persistent EMBEDDING task succeeded, taskUuid:{}, epoch:{}, buildUuid:{}",
                         task.uuid(), task.claimEpoch(), outcome.buildUuid());
             }
@@ -654,7 +654,7 @@ public class PersistentIndexTaskDispatcher {
                     log.warn("Best-effort cleanup of superseded graph versions failed, kbItemUuid:{}, keepVersion:{}",
                             task.kbItemUuid(), outcome.buildUuid(), cleanupEx);
                 }
-                postTerminalSideEffects(task.kbUuid(), outcome.signal());
+                postTerminalSideEffects(task.ownerId(), task.kbUuid(), outcome.signal());
                 log.info("Persistent GRAPH task succeeded, taskUuid:{}, epoch:{}, buildUuid:{}",
                         task.uuid(), task.claimEpoch(), outcome.buildUuid());
             }
@@ -705,17 +705,17 @@ public class PersistentIndexTaskDispatcher {
             }
             for (String batchUuid : terminalBatches) {
                 repository.reconcileBatchCompletion(batchUuid).ifPresent(sig ->
-                        sideEffects.add(new TerminalSideEffect(sig.kbUuid(), sig)));
+                        sideEffects.add(new TerminalSideEffect(0L, sig.kbUuid(), sig)));
             }
             for (PersistentIndexTask task : recovered) {
                 if (task.status() == IndexTaskStatus.FAILED) {
-                    sideEffects.add(new TerminalSideEffect(task.kbUuid(), null));
+                    sideEffects.add(new TerminalSideEffect(task.ownerId(), task.kbUuid(), null));
                 }
             }
             return recovered.size();
         });
         for (TerminalSideEffect effect : sideEffects) {
-            postTerminalSideEffects(effect.kbUuid(), effect.signal());
+            postTerminalSideEffects(effect.ownerId(), effect.kbUuid(), effect.signal());
         }
         return recoveredCount == null ? 0 : recoveredCount;
     }
@@ -808,7 +808,7 @@ public class PersistentIndexTaskDispatcher {
             Map<Long, Long> activeByOwner = repository.countActiveTasksByOwner();
             for (Map.Entry<Long, Long> entry : activeByOwner.entrySet()) {
                 String key = MessageFormat.format(USER_INDEXING, entry.getKey());
-                stringRedisTemplate.opsForValue().set(key, String.valueOf(entry.getValue()), Duration.ofMinutes(10));
+                stringRedisTemplate.opsForValue().set(key, String.valueOf(entry.getValue()), Duration.ofSeconds(90));
             }
         } catch (RuntimeException exception) {
             log.warn("Unable to reconcile owner indexing Redis counters from PostgreSQL", exception);
@@ -826,12 +826,15 @@ public class PersistentIndexTaskDispatcher {
             }
             for (String batchUuid : batches) {
                 repository.reconcileBatchCompletion(batchUuid).ifPresent(sig ->
-                        sideEffects.add(new TerminalSideEffect(sig.kbUuid(), sig)));
+                        sideEffects.add(new TerminalSideEffect(0L, sig.kbUuid(), sig)));
+            }
+            for (PersistentIndexTask task : cancelled) {
+                sideEffects.add(new TerminalSideEffect(task.ownerId(), task.kbUuid(), null));
             }
             return cancelled.size();
         });
         for (TerminalSideEffect effect : sideEffects) {
-            postTerminalSideEffects(effect.kbUuid(), effect.signal());
+            postTerminalSideEffects(effect.ownerId(), effect.kbUuid(), effect.signal());
         }
         return cancelledCount == null ? 0 : cancelledCount;
     }
@@ -1057,7 +1060,7 @@ public class PersistentIndexTaskDispatcher {
             log.warn("Persistent {} task failed transiently, scheduled retry, taskUuid:{}, attempt:{}/{}, errorType:{}",
                     task.indexType(), task.uuid(), task.attempt(), task.maxAttempts(), errorType);
         } else {
-            postTerminalSideEffects(task.kbUuid(), signal);
+            postTerminalSideEffects(task.ownerId(), task.kbUuid(), signal);
             log.error("Persistent {} task failed terminally, taskUuid:{}, attempt:{}/{}, errorType:{}, message:{}",
                     task.indexType(), task.uuid(), task.attempt(), task.maxAttempts(), errorType, sanitized);
         }
@@ -1070,11 +1073,12 @@ public class PersistentIndexTaskDispatcher {
             }
             return repository.reconcileBatchCompletion(task.batchUuid()).orElse(null);
         });
-        postTerminalSideEffects(task.kbUuid(), signal);
+        postTerminalSideEffects(task.ownerId(), task.kbUuid(), signal);
         log.info("Cancelled persistent {} task, taskUuid:{}, reason:{}", task.indexType(), task.uuid(), reason);
     }
 
-    private void postTerminalSideEffects(String kbUuid, PersistentIndexTaskRepository.RouteProfileSignal signal) {
+    private void postTerminalSideEffects(long ownerId, String kbUuid,
+                                         PersistentIndexTaskRepository.RouteProfileSignal signal) {
         if (signal != null) {
             routeProfileCoordinator.indexingCompleted(signal.kbUuid(), signal.generation());
         }
@@ -1082,6 +1086,24 @@ public class PersistentIndexTaskDispatcher {
             stringRedisTemplate.opsForSet().add(KB_STATISTIC_RECALCULATE_SIGNAL, kbUuid);
         } catch (RuntimeException exception) {
             log.warn("Unable to queue knowledge-base statistics refresh, kbUuid:{}", kbUuid, exception);
+        }
+        clearStaleOwnerCounterIfIdle(ownerId);
+    }
+
+    private void clearStaleOwnerCounterIfIdle(long ownerId) {
+        if (ownerId <= 0) {
+            return;
+        }
+        ZhiMeshProperties.Indexing.Persistent cfg = properties.getIndexing().getPersistent();
+        if (!(cfg.isBm25SingleDocEnabled() && cfg.isEmbeddingEnabled() && cfg.isGraphEnabled())) {
+            return;
+        }
+        try {
+            if (!repository.hasActiveTasksForOwner(ownerId)) {
+                stringRedisTemplate.delete(MessageFormat.format(USER_INDEXING, ownerId));
+            }
+        } catch (RuntimeException exception) {
+            log.debug("Unable to clear idle owner indexing Redis counter, ownerId:{}", ownerId, exception);
         }
     }
 
@@ -1196,7 +1218,8 @@ public class PersistentIndexTaskDispatcher {
                                   PersistentIndexTaskRepository.RouteProfileSignal signal) {
     }
 
-    private record TerminalSideEffect(String kbUuid,
+    private record TerminalSideEffect(long ownerId,
+                                      String kbUuid,
                                       PersistentIndexTaskRepository.RouteProfileSignal signal) {
     }
 

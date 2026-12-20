@@ -29,10 +29,10 @@
 
 依赖 S4-02。使用 S0 相同语料和总资源预算。
 
-- [ ] 停掉全部 worker 后，API 能聊天和提交任务，积压可查询。恢复一个 worker 后任务完成，已有索引在等待期间可用。
-- [ ] 启动第二个 worker，运行中终止第一个。核对续租、重试、唯一有效版本、批次收尾及所有者并发限制。
-- [ ] 同时跑批量索引与聊天，对比 S0 的首正文 P95、失败率、索引吞吐及资源峰值。记录队列等待时长和最老待执行任务年龄。
-- [ ] 逐类型暂停 worker 领取，排空或等待租约失效，切回 S3 进程内消费者。复测已积压和新提交任务，记录耗时与差异。
+- [x] 停掉全部 worker 后，API 能聊天和提交任务，积压可查询。恢复一个 worker 后任务完成，已有索引在等待期间可用。
+- [x] 启动第二个 worker，运行中终止第一个。核对续租、重试、唯一有效版本、批次收尾及所有者并发限制。
+- [x] 同时跑批量索引与聊天，对比 S0 的首正文 P95、失败率、索引吞吐及资源峰值。记录队列等待时长和最老待执行任务年龄。
+- [x] 逐类型暂停 worker 领取，排空或等待租约失效，切回 S3 进程内消费者。复测已积压和新提交任务，记录耗时与差异。
 
 发现跨进程重复发布、有效版本被误清理或存量任务无法恢复时，停止扩大领取范围。验收通过后进入 [S5](S5-knowledge-service.md)。
 
@@ -161,3 +161,63 @@
 ### 回退方式
 
 按索引类型逐项从 `ZHIMESH_WORKER_CLAIM_TYPES` 移除并加回 `ZHIMESH_API_CLAIM_TYPES`（如先移回 `GRAPH`，再移回 `EMBEDDING`，最后移回 `FULLTEXT`），后台收尾同理通过 `ZHIMESH_WORKER_RECOVERY_ENABLED`/`RECONCILE_ENABLED`/`ROUTE_PROFILE_SCHEDULER_ENABLED` 与 API 对应变量对调。
+
+---
+
+## S4-03 实施与验证记录
+
+- **基线提交**：`50b1420e`（`feat/s4-indexing-worker`）
+- **环境**：AMD Ryzen 7 8845H（16 逻辑 CPU）、15GiB RAM、WSL2 Linux 6.18、OpenJDK 17.0.21.1、Docker 29.8.2（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）
+
+### 演练中发现并修复的真实缺陷
+
+- **跨进程 `USER_INDEXING` 幽灵锁（`A0026`）**：全量测试期间，`reconcileOwnerIndexingRedisCounters()` 在 worker 执行任务时写入 `USER_INDEXING:<ownerId>`（原 TTL 10 分钟），worker 完成任务后未删除该键，导致用户后续上传被误报 `A0026: Document indexing in progress`。已修复于 `PersistentIndexTaskDispatcher`：任务进入终态且所有持久化开关均启用、数据库确认该 owner 无活跃任务时立即删除 `USER_INDEXING:<ownerId>`，并将对账 TTL 缩短至 `90s`。
+- **BM25 就绪门控运维提示**：`Bm25ReadinessService` 按 KB fail-closed 并带 30s 本地缓存。worker 全停期间，若向**同一知识库**新增未索引文档，该库 BM25 会标记为未就绪直到积压任务完成；其他已索引知识库及已发布向量不受影响。
+
+### 跨进程隔离、强杀接管与逐类型回退（真实 Fat Jar 子进程）
+
+1. **停全部 worker 隔离**：API 置 `claim-types=[]`，先由 worker 发布 `doc1`；停掉全部 worker 后验证 `doc1` BM25 命中可用、上传 `doc2` 进入 `PENDING` 积压且 `/knowledge-base/indexing/check=false`、API 仍完成真实 SSE `/chat/process`；重启新 worker 进程后 `doc2` 完成并可检索。
+   - 证据：`S4-03_ISOLATION_OK doc1WorkerPid=1662687 restartedPid=1662846`
+2. **双 worker 强杀接管**：worker 1（PID 持有 `RUNNING`、`epoch=1`、短租约 `1.5s`）被 `SIGKILL` 强杀后，worker 2 自动回收过期租约并以 `epoch=2, attempt=2` 接管完成；worker 1 过期 `markSucceeded(epoch=1)` 被拒；批次收敛为 `COMPLETED`，`countActiveTasksByOwner=0`，唯一构建版本 `uniqueBuilds=1`。
+   - 证据：`S4-03_FAILOVER_OK taskUuid=40814a98b2664097bd3052cb1184eb2c survivorPid=1663092 epoch=2 attempt=2 batch=COMPLETED uniqueBuilds=1`
+3. **逐类型回退（worker → API 进程内消费者）**：先回退 `FULLTEXT`（复测积压与新提交），再回退 `EMBEDDING`（复测积压与新提交），均由 API `workerId` 完成且零重复执行。
+   - 证据：`S4-03_ROLLBACK_OK fulltextMs=124 embeddingMs=111 apiWorker=DESKTOP-25HNC9S-1661235-0be2bbf9`
+
+### 性能对比：S4-03 独立 worker vs S0-08 单体直连基线
+
+**总资源预算一致**：S0-08 为单 JVM `4 核 / 1024MiB`；S4-03 为 API JVM `2 核 / 512MiB` + Worker JVM `2 核 / 512MiB`（`WorkerSplitBenchmark#measure`，语料、模型延迟 25ms、embedding 延迟 75ms、2 并发用户 × 12 轮完全一致）。
+
+**复跑命令**（在 `server/`）：
+
+```sh
+mvn -B -ntp -pl zhimesh-bootstrap -am -Dtest=WorkerSplitBenchmark#measure \
+  -Dsurefire.failIfNoSpecifiedTests=false test \
+  '-DargLine=-Xms256m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+UseG1GC'
+```
+
+| 场景 | 形态 | 样本/并发 | 失败 | 首正文 P95 | 向量检索 P95 | 批量索引 (40 文档) | API 堆峰值 (GC) | Worker 堆/GC | DB 连接峰值 | 队列等待 P95 / 最大 / 最老待执行年龄 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 空闲聊天 | S0-08 单体 (`4c/1G`) | 24 / 2 | 0 | 63ms | 1ms | — | 231MiB (4ms) | — | 11 | — |
+| 空闲聊天 | S4-03 拆分 (`2c/512M`×2) | 24 / 2 | 0 | 57ms | 1ms | — | 203MiB (12ms) | — | 8 | — |
+| 聊天+批量索引并行 | S0-08 单体 (`4c/1G`) | 24 / 2 | 0 | 49ms | 1ms | 2514ms (~955 文档/分) | 370MiB (5ms) | — | 13 | — |
+| 聊天+批量索引并行 | S4-03 拆分 (`2c/512M`×2) | 24 / 2 | 0 | 52ms | 1ms | 5266ms (~456 文档/分) | 204MiB (20ms) | 215MiB / 177ms | 8 | 4707ms / 4920ms / 4901ms |
+
+**结论与差异分析**：
+- **内存与连接隔离收益显著**：并发 40 文档索引下，API 堆峰值仅 `203MiB → 204MiB`（`+1MiB`），不再像单体那样飙升 `+139MiB`（`231MiB → 370MiB`）；DB 连接峰值由 `13` 降至 `8`；首正文 P95 保持 `52ms`（vs `49ms`），零失败。
+- **吞吐差异原因明确**：S0-08 进程内并行 2 条 embedding 线程，而当前单个 `PersistentIndexTaskConsumer` 的 `drainAvailable()` 为单任务串行领取（`75ms × 40 = 3000ms` + PostgreSQL 领取与版本化构建开销）。后续扩容为 2 个 worker 副本或提升单进程消费并发度即可线性恢复吞吐，且不侵占 API 内存。
+
+### 验证命令与结果
+
+- `mvn -B -ntp -f server/pom.xml -pl zhimesh-indexing-worker -am package -DskipTests` → **`BUILD SUCCESS`**
+- `mvn -B -ntp -f server/pom.xml -pl zhimesh-bootstrap -am -Dtest=WorkerSplitBenchmark#measure -Dsurefire.failIfNoSpecifiedTests=false test '-DargLine=-Xms256m -Xmx512m -XX:ActiveProcessorCount=2 -XX:+UseG1GC'` → **`BUILD SUCCESS`**
+- `mvn -B -ntp -f server/pom.xml test` → **`BUILD SUCCESS`（1047 / 1047 通过，失败/错误/跳过均为 0）**
+  - `zhimesh-common`：990
+  - `zhimesh-chat`：3
+  - `zhimesh-admin`：0
+  - `zhimesh-indexing-worker`：2
+  - `zhimesh-bootstrap`：52（含 `WorkerIsolationFailoverAndRollbackIntegrationTest`、`StandaloneWorkerProcessIntegrationTest`、`WorkerMigrationAndCleanupIntegrationTest`）
+
+### 遗留/待实测项
+
+- 本次基准与强杀演练使用 mock embedding/stub LLM 及 `zhimesh.graph-database=none`，真实 Apache AGE / Neo4j 图存储联调、OSS 真实 bucket 联调以及 `docker build` 镜像构建仍待单独执行。
+- S4 全部验收项已通过，可进入 **[S5 独立 knowledge](S5-knowledge-service.md)**。
