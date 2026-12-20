@@ -38,8 +38,8 @@
 
 可在 S2-01 后开展。梳理单文件、批量、编辑、手动重建、删除与转移的调用点，逐个收拢到知识库模块。通过本地 `IndexingTaskPort` 提交索引和查询进度，初版委托现有 `KnowledgeBaseItemService`。记录每个入口的事务边界和失败语义。
 
-- [ ] 混合上传成功、空文件、解析失败时，逐文件的 `parsed`、`itemUuid`、`indexQueued` 与提示一致。保留批次完成、库所有者并发限制和路由画像刷新。
-- [ ] 列出 core 直接访问知识表的剩余位置，包括外部 Key、统计、管理、文件、清理和历史引用；逐项指定 S5 迁移目标和验证用例。
+- [x] 混合上传成功、空文件、解析失败时，逐文件的 `parsed`、`itemUuid`、`indexQueued` 与提示一致。保留批次完成、库所有者并发限制和路由画像刷新。
+- [x] 列出 core 直接访问知识表的剩余位置，包括外部 Key、统计、管理、文件、清理和历史引用；逐项指定 S5 迁移目标和验证用例。
 
 ## 验收与回退
 
@@ -105,4 +105,49 @@
 - **遗留问题与下一步**：
   - 所有读检索调用方（角色聊天、Agent 工具与暂停恢复、Workflow 节点、知识库问答、外部 knowledge API、管理端检索评估）均已收口至 `KnowledgeRetrievalPort`；
   - 下一步进入 **S2-04 收拢知识库写入与索引提交**（梳理写入调用点、引入本地 `IndexingTaskPort` 并产出 core 剩余直访知识表清单及 S5 迁移映射）。
-- **回退方式**：S2-03a（`1552e9fd`）、S2-03b（`d4f36939`）、S2-03c（`aa5b89b8`）、S2-03d 均为独立提交，可按逆序 `git revert` 任意单个调用方回退至原本地实现，不涉及表结构、公开接口或前端改动。
+- **回退方式**：S2-03a（`1552e9fd`）、S2-03b（`d4f36939`）、S2-03c（`aa5b89b8`）、S2-03d（`f3d9375f`）均为独立提交，可按逆序 `git revert` 任意单个调用方回退至原本地实现，不涉及表结构、公开接口或前端改动。
+
+## S2-04 实施与验证记录
+
+- **基线版本**：`f3d9375f`（分支 `feat/s2-module-boundaries`，S2-03d 提交）
+- **环境**：Linux、OpenJDK 17.0.21.1、Docker（`pgvector/pgvector:pg16`、`redis:7.4-alpine`）、本地文件存储与确定性 mock embedding
+- **核心改动**：
+  - 新增本地索引提交与进度查询契约 `com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort`（及命令/结果值对象 `KnowledgeBaseIndexingCommand`、`KnowledgeItemsIndexingCommand`、`IndexingSubmissionResult`、`IndexingProgressResult`）与实现 `LocalIndexingTaskPort`，初版委托 `KnowledgeBaseItemService`，统一收敛全库重建、文档子集批量索引、全选图谱重建前清图升级、库所有者维度 `USER_INDEXING` 并发锁、`IndexBatchCompletion` 批次收尾与 `KnowledgeRouteProfileCoordinator` 路由画像刷新。
+  - 新增本地写入收口契约 `com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort` 与实现 `LocalKnowledgeWritePort`，将 `KnowledgeBaseController`、`KnowledgeBaseItemController`、`AdminKbController` 中分散的建库/编辑、单文件/批量上传、文档编辑、手动重建、删除、转移与进度查询统一收拢至 `KnowledgeWritePort` 与 `IndexingTaskPort`；`KnowledgeBaseService` 内部所有索引与锁检查均经 `IndexingTaskPort` 执行（并保留无 Spring 容器单测下的按需本地回退）。
+  - 新增单元测试 `LocalIndexingTaskPortTest`（5 项）、`LocalKnowledgeWritePortTest`（3 项）与端到端集成测试 `KnowledgeWriteAndIndexingPortIntegrationTest`（1 项）。
+
+### 写入与索引提交入口的事务边界与失败语义
+
+| 入口（Controller → Port） | 事务边界 | 失败与并发语义 |
+| --- | --- | --- |
+| 建库 / 编辑（`/knowledge-base/saveOrUpdate`、`/admin/kb/edit` → `KnowledgeWritePort.saveOrUpdateKnowledgeBase`） | 单个 `@Transactional` 事务；团队建库使用 `SELECT ... FOR UPDATE` 锁 `adi_team` 行串行化团队删库竞争 | 校验三级归属与工作台隔离（用户侧禁止创建/编辑系统库与企业库）；任一校验或持久化失败整体回滚，无副作用 |
+| 单文件上传（`/knowledge-base/upload/{uuid}` → `KnowledgeWritePort.uploadDocument`） | 非事务包裹；顺序执行 `FileService.saveFile`（落盘/OSS + `adi_file` 按 `sha256` 去重）→ 解析文档 → 插入 `adi_knowledge_base_item` → 可选调用 `IndexingTaskPort.submitItems` | 不可解析类型（如 `.csv`）返回文件信息且不建文档行；解析异常（空 `.txt`、损坏 PDF）或入队抛异常统一封装为 `A_UPLOAD_FAIL`（已落盘文件与已建文档行不回滚） |
+| 批量上传（`/knowledge-base/uploadDocs/{uuid}`、`/admin/kb/uploadDocs/{uuid}` → `KnowledgeWritePort.uploadDocuments`） | 逐文件独立解析入库（无外层大事务），全部解析完后将 `parsedItemUuids` 合并为一次 `IndexingTaskPort.submitItems` 批次提交 | 单文件隔离：成功文件 `parsed=true, itemUuid!=null, message=PARSED`；不支持类型 `parsed=false, itemUuid=null, message=UNSUPPORTED_OR_EMPTY`；空文件/解析异常 `parsed=false, itemUuid=null, message=UPLOAD_OR_PARSE_FAILED`。批次入队失败（如持有库所有者 `USER_INDEXING` 锁）时保留已解析文档行，返回 `parsed=true, indexQueued=false, message=INDEX_QUEUE_FAILED`（支持后续手动重试） |
+| 文档编辑（`/knowledge-base-item/saveOrUpdate` → `KnowledgeWritePort.saveOrUpdateItem`） | 单个 `@Transactional` 事务；正文变更时在同一行更新中清空 `active/embedding/graphical/fulltext_chunk_set_uuid` 并重置 `embedding/fulltext_status=NONE` 围栏在途任务，随后同步清理 BM25 与向量索引并投递统计信号 | 失败时 PostgreSQL 更新回滚；图谱贡献不在编辑期清理（留待下次重建前 `cleanupDocument` 串行清理，避免与图谱写入锁竞争） |
+| 全库手动重建（`/knowledge-base/indexing/{uuid}` → `IndexingTaskPort.submitKnowledgeBase`） | 非事务；`graphical` 请求先通过 `graphIngestSemaphore` 排空并清空全库图谱，再开启 `IndexBatchCompletion`（登记 `route_profile_generation`）并通过 `BizPager` 逐项投递异步任务，`finally` 调用 `submissionFinished()` | 空库直接返回 `submitted=true, itemCount=0`；任一异步提交抛异常会立即回退 `USER_INDEXING` 计数并递减批次计数，防止锁泄漏或批次悬空；全部子任务终态后触发一次路由画像重建信号 |
+| 文档子集索引（`/knowledge-base/item/indexing-list`、`/admin/kb/items/indexing-list` → `IndexingTaskPort.submitItems`） | 非事务；按目标库分组，先对所有目标库检查库所有者维度 `USER_INDEXING` 锁，全选且含 `graphical` 时先全库清图，再逐库调用 `checkAndIndexing` | 任一目标库所有者锁活跃直接拒绝 `A_DOC_INDEX_DOING`（跨团队成员共享库创建者锁）；无写权限文档在 `checkAndIndexing` 内静默跳过，用户工作台入口前置拦截系统库（`A_DATA_NOT_FOUND`） |
+| 索引进度查询（`/knowledge-base/indexing/check`、`/admin/kb/indexing/check` → `IndexingTaskPort.check*Progress`） | 只读（DB 查库元信息 + Redis `hasKey(USER_INDEXING)`） | 传 `kbUuid` 时按库 `ownerId` 查共享锁（团队成员/管理员视角一致）；无参旧接口按当前用户 ID 查锁 |
+| 删除文档（`/knowledge-base-item/del/{uuid}` → `KnowledgeWritePort.deleteItem`） | `@Transactional` 内顺序删除 BM25、canonical chunks 与 `adi_knowledge_base_item` 行，随后删除向量、异步队列清图谱并投递统计信号 | PG 行删除失败整体回滚；图谱清理异步执行且队列满时降级同步 best-effort，不阻塞主删除 |
+| 删除知识库（`/knowledge-base/del/{uuid}`、`/admin/kb/del/{uuid}` → `KnowledgeWritePort.deleteKnowledgeBase`） | 非外层大事务；先执行 `adi_knowledge_base` 删除（需 MANAGE 权限且禁止删系统库），成功后逐项独立 `try/catch` best-effort 清理路由画像、items、向量、BM25、canonical chunks 与图谱 | 主表删除成功即返回 `true`，派生存储单点抖动不回滚删库也不影响返回值；刻意不删除 `adi_file` 与底层对象（因按 `sha256` 跨库去重） |
+| 知识库转移（`/knowledge-base/transfer` → `KnowledgeWritePort.transferKnowledgeBase`） | 单个 `@Transactional` 事务；`PERSONAL → TEAM` 加行锁 `FOR UPDATE` 校验目标团队存在与 `OWNER` 角色；`TEAM → PERSONAL` 重指向 `owner_*` 至当前调用者 | 仅允许 PERSONAL ↔ TEAM，禁止系统库（`A_DATA_NOT_FOUND`）与企业库（`A_KB_TRANSFER_FORBIDDEN`）；目标库所有者持有活跃 `USER_INDEXING` 锁时拒绝 `A_DOC_INDEX_DOING`，避免孤儿锁 |
+
+### core 直接访问知识表的剩余位置与 S5 迁移清单
+
+| 分类 | 当前位置（类/方法） | 访问的知识表/存储 | S5 迁移目标 | 对应验证用例 |
+| --- | --- | --- | --- | --- |
+| 外部 Key | `ExtApiService`（`generateApiKey` / `getApiKeyInfo` / `revealApiKey` / `validateApiKey` / `checkOwnershipSilent`）、`ExtKnowledgeBaseController.knowledgeBaseQa` | `adi_knowledge_base.api_key` 及库元信息 | 迁入 `knowledge` 内部 Key 管理与校验接口（`/internal/knowledge/api-keys/**`）；`ExtApiAuthFilter` 与外部问答入口仅调内部接口校验并获取库只读投影 | `KnowledgeRetrievalAuthorizationMatrixIntegrationTest`（合法 Key、错误 workflow Key 返回 401、撤权/删库后失效）及 Key 生成/掩码/明文/轮换回归 |
+| 统计 | `StatisticService.calKbStat()`、`Jobs.run()` → `KnowledgeBaseService.updateStatistic()` | `adi_knowledge_base`、`adi_knowledge_base_item`、`adi_knowledge_base_embedding` | `Jobs.run()` 随库内统计维护整体迁入 `knowledge`；`StatisticService.calKbStat()` 改为调用 `knowledge` 汇总接口（`GET /internal/knowledge/stats/summary`）并保留 core 缓存 | 管理端统计总览核对；上传/删除/索引完成后 `item_count`、`embedding_count` 自动刷新核对 |
+| 管理与工作台只读 / 角色绑定 | `AdminKbController`（`/search`、`/items/search`、`/items/embeddings/*`、`/items/graph/*`）、`KnowledgeBaseController`（`/mine/search`、`/team/search`、`/company/search`、`/info/*`、`/star/toggle`）、`KnowledgeBaseStarController`、`KnowledgeBaseItemController`（`/search`、`/info/*`、`/chunk-sets/**`）、`KnowledgeBaseEmbeddingController`、`KnowledgeBaseGraphController`、`CharacterService`（`listByIds` / `filterEnabledSystemIds`）、`CharacterPresetService.filterSystemKnowledgeBaseIds` | `adi_knowledge_base`、`adi_knowledge_base_star`、`adi_knowledge_base_item`、`adi_knowledge_base_chunk_set`、`adi_knowledge_base_chunk`、`adi_knowledge_base_embedding`、图存储 | 统一收口为 `knowledge` 内部目录与检查接口（`KnowledgeCatalogPort` / `/internal/knowledge/catalog/**`），由 core 透传调用者身份与团队快照；`KnowledgeWritePort` 与 `IndexingTaskPort` 本地实现切换为远程客户端 | 个人/团队/企业/系统库工作台列表与详情对比、角色绑定上限与无权库过滤、预设系统库过滤、管理端向量/图谱/切片只读检查 |
+| 文件 | `KnowledgeBaseService.uploadDoc`（调 `FileService.saveFile`）、`KnowledgeBaseItemService.search`（调 `FileService.getUrl`）、`KnowledgeBaseService.softDelete`（保留 `adi_file`） | `adi_file`、`adi_knowledge_base_item.source_file_id`、本地/OSS 存储 | 按用途拆分 `adi_file`（`knowledge` 拥有知识文档文件表与对象前缀，`core` 保留生图/头像/聊天附件）；知识文档通过 OSS/S3 共享给 `indexing-worker`，下载签名由 `knowledge` 内部提供 | `OssIntegrationTest`、`KnowledgeWriteAndIndexingPortIntegrationTest`（跨库同 `sha256` 去重不互相破坏、删库不误删共享对象、worker 独立读取对象） |
+| 清理与定时恢复 | `TeamService.delete`（直查 `KnowledgeBaseMapper.selectCount(teamId)`）、`IndexingRecoveryJob`、`KnowledgeRouteProfileCoordinator`、`KnowledgeBaseService.softDelete` / `KnowledgeBaseItemService.softDelete` 派生清理 | `adi_knowledge_base`、`adi_knowledge_base_item`、`adi_knowledge_base_bm25_*`、`adi_knowledge_base_chunk*`、`adi_knowledge_base_embedding`、`adi_knowledge_base_route_profile*`、图存储 | `IndexingRecoveryJob` 在 **S3** 改为持久化任务租约恢复并在 **S4** 迁入 `indexing-worker`；`KnowledgeRouteProfileCoordinator` 与删库/删文档清理在 **S5** 迁入 `knowledge`；`TeamService.delete` 改为调 `knowledge` 前置检查接口（`GET /internal/knowledge/teams/{teamId}/has-kbs`） | `TeamService` 有库拦截删团队用例、`KnowledgeBaseServicePhysicalCleanupTest`、`KnowledgeBaseItemGraphCleanupRetryTest`、S3 双执行者租约接管演练 |
+| 历史引用 | `CharacterMessageRefEmbeddingService`、`KnowledgeBaseQaRecordReferenceService`（经 `IKnowledgeEmbeddingService.listByEmbeddingIds` 查原文）；`CharacterMessageRefBm25Service`、`CharacterMessageRefGraphService`、`KnowledgeBaseQaRefGraphService`（读 core 侧引用快照表） | `adi_knowledge_base_embedding`（原文反查）；core 归属的 `adi_character_message_ref_*` 与 `adi_knowledge_base_qa_ref_*` | 引用关系与快照表留在 `core`；按 `embeddingIds` 反查敏感原文改为调 `knowledge` 内部接口（`POST /internal/knowledge/references/embeddings:batchGet`）并由 `knowledge` 按当前主体重新鉴权，已删/已撤权安全返回空 | `CharacterChatHybridAndHistoryIntegrationTest`、`LegacyCharacterMessageRefTest`、`ChatStreamIntegrationTest`（问答引用回看与删文档/撤权安全降级） |
+
+- **验证命令与结果**：
+  1. 既有知识库单测回归：`mvn -pl zhimesh-common -Dtest='KnowledgeBase*Test' test` → **114/114 通过**。
+  2. S2-04 新增端口单测：`mvn -pl zhimesh-common -Dtest=LocalIndexingTaskPortTest,LocalKnowledgeWritePortTest test` → **8/8 通过**。
+  3. S2-04 写入与索引集成测试：`mvn -pl zhimesh-bootstrap -am -Dtest=KnowledgeWriteAndIndexingPortIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **1/1 通过**（14.52s），实测覆盖混合批量上传（正常 `.txt` / 不支持 `.csv` / 空 `.txt` / 损坏 `.pdf` 逐文件 `parsed`/`itemUuid`/`indexQueued`/`message`）、批次完成与路由画像代次推进及重建信号、团队库创建者维度 `USER_INDEXING` 并发锁（跨成员进度查询、`INDEX_QUEUE_FAILED`、转移阻断与解锁恢复）、单文件上传、文档编辑围栏重置、全库手动重建、文档删除、归属转移与删库。
+  4. 全量回归：`mvn -B -ntp -f server/pom.xml test` → **1016/1016 通过**（0 失败/错误/跳过，1m01s；`zhimesh-common` 983、`zhimesh-chat` 3、`zhimesh-admin` 0、`zhimesh-bootstrap` 30）。
+- **遗留问题与下一步**：
+  - **S2（S2-01 至 S2-04）已全部验收通过**；所有读检索入口经 `KnowledgeRetrievalPort`、所有写入口经 `KnowledgeWritePort`、所有索引提交与进度查询经 `IndexingTaskPort`。
+  - 下一步进入 **[S3 持久化索引任务与故障恢复](S3-indexing-jobs.md)**（在 `IndexingTaskPort` 背后引入 PostgreSQL 持久化任务表、短事务 `FOR UPDATE SKIP LOCKED` 领取、续租与双执行者故障恢复，替换 `IndexingRecoveryJob` 全局超时误判）。
+- **回退方式**：按提交逆序 `git revert` 本提交即可恢复原控制器直接调用 `KnowledgeBaseService` / `KnowledgeBaseItemService` 的路径，不涉及表结构、公开接口或前端改动。

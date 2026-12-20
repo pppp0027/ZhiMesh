@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
@@ -9,10 +10,15 @@ import com.pppp.zhimesh.common.dto.KbSearchReq;
 import com.pppp.zhimesh.common.dto.KbUploadResult;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.common.util.TraceContext;
 import com.pppp.zhimesh.common.vo.GraphEdge;
 import com.pppp.zhimesh.common.vo.GraphVertex;
 import io.swagger.v3.oas.annotations.Operation;
@@ -57,6 +63,12 @@ public class AdminKbController {
     @Resource
     private KnowledgeBaseGraphService knowledgeBaseGraphService;
 
+    @Resource
+    private KnowledgeWritePort knowledgeWritePort;
+
+    @Resource
+    private IndexingTaskPort indexingTaskPort;
+
     @Operation(summary = "搜索知识库 | Search Knowledge Bases")
     @PostMapping("/search")
     public Page<KbInfoResp> search(@RequestBody KbSearchReq kbSearchReq, @NotNull @Min(1) Integer currentPage, @NotNull @Min(10) Integer pageSize) {
@@ -66,13 +78,13 @@ public class AdminKbController {
     @Operation(summary = "删除知识库 | Delete Knowledge Base")
     @PostMapping("/del/{uuid}")
     public boolean delete(@PathVariable String uuid) {
-        return knowledgeBaseService.softDelete(uuid);
+        return knowledgeWritePort.deleteKnowledgeBase(uuid, false);
     }
 
     @Operation(summary = "编辑知识库 | Edit Knowledge Base")
     @PostMapping("/edit")
     public boolean edit(@RequestBody KbEditReq kbEditReq) {
-        knowledgeBaseService.saveOrUpdate(kbEditReq);
+        knowledgeWritePort.saveOrUpdateKnowledgeBase(kbEditReq, false);
         return true;
     }
 
@@ -82,7 +94,8 @@ public class AdminKbController {
                                             @RequestParam(value = "indexAfterUpload", defaultValue = "true") Boolean indexAfterUpload,
                                             @RequestParam(defaultValue = "") String indexTypes,
                                             @RequestParam("files") MultipartFile[] docs) {
-        return knowledgeBaseService.uploadDocs(uuid, indexAfterUpload, docs, normalizeIndexTypes(indexAfterUpload, indexTypes));
+        return knowledgeWritePort.uploadDocuments(uuid, indexAfterUpload, docs,
+                normalizeIndexTypes(indexAfterUpload, indexTypes), false);
     }
 
     @GetMapping("/items/search")
@@ -129,12 +142,20 @@ public class AdminKbController {
     @PostMapping(value = "/items/indexing-list", params = {"uuids", "indexTypes"})
     public boolean indexItems(@RequestParam String[] uuids,
                               @RequestParam(defaultValue = "embedding") String[] indexTypes) {
-        return knowledgeBaseService.indexItems(List.of(uuids), List.of(indexTypes));
+        return indexingTaskPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .itemUuids(List.of(uuids))
+                        .indexTypes(List.of(indexTypes))
+                        .userWorkspaceOnly(false)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     @GetMapping("/indexing/check")
     public boolean checkIndexing(@RequestParam String kbUuid) {
-        return knowledgeBaseService.checkIndexIsFinish(kbUuid);
+        return indexingTaskPort.checkKnowledgeBaseProgress(
+                KnowledgePrincipal.from(ThreadContext.getCurrentUser()), kbUuid).finished();
     }
 
     private void requireItem(String kbItemUuid) {

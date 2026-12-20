@@ -237,7 +237,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         return true;
     }
 
-    IndexBatchCompletion beginIndexBatch(KnowledgeBase knowledgeBase, List<String> indexTypes) {
+    public IndexBatchCompletion beginIndexBatch(KnowledgeBase knowledgeBase, List<String> indexTypes) {
         long generation = requestsRouteProfileRebuild(indexTypes)
                 ? routeProfileCoordinator.indexingRequested(knowledgeBase.getUuid()) : -1L;
         Runnable completion = generation > 0
@@ -254,7 +254,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
      * provenance rows are removed too, because the wipe filters by kb_uuid
      * metadata instead of provenance ids.
      */
-    void cleanupKnowledgeBaseGraph(String kbUuid) {
+    public void cleanupKnowledgeBaseGraph(String kbUuid) {
         graphIngestSemaphore.acquireUninterruptibly(graphIngestPermits);
         try {
             knowledgeBaseGraphRag().cleanupKnowledgeBase(kbUuid);
@@ -268,7 +268,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         return GraphRagContext.get(KNOWLEDGE_BASE);
     }
 
-    void submitIndexTask(User user, KnowledgeBase knowledgeBase, KnowledgeBaseItem item,
+    public void submitIndexTask(User user, KnowledgeBase knowledgeBase, KnowledgeBaseItem item,
                          List<String> indexTypes, IndexBatchCompletion batch) {
         // The indexing lock is keyed by the KB creator id (ownerId), not by the
         // acting user: team members contributing to the same KB intentionally
@@ -385,24 +385,24 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
         }
     }
 
-    static final class IndexBatchCompletion {
+    public static final class IndexBatchCompletion {
         private final AtomicLong remaining = new AtomicLong(1L);
         private final AtomicBoolean fired = new AtomicBoolean();
         private final Runnable completion;
 
-        IndexBatchCompletion(Runnable completion) {
+        public IndexBatchCompletion(Runnable completion) {
             this.completion = completion;
         }
 
-        void taskScheduled() {
+        public void taskScheduled() {
             remaining.incrementAndGet();
         }
 
-        void taskCompleted() {
+        public void taskCompleted() {
             completeOne();
         }
 
-        void submissionFinished() {
+        public void submissionFinished() {
             completeOne();
         }
 

@@ -9,7 +9,13 @@ import com.pppp.zhimesh.common.dto.KbTransferReq;
 import com.pppp.zhimesh.common.dto.KbUploadResult;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
+import com.pppp.zhimesh.common.util.TraceContext;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -33,9 +39,15 @@ public class KnowledgeBaseController {
     @Resource
     private KnowledgeBaseService knowledgeBaseService;
 
+    @Resource
+    private KnowledgeWritePort knowledgeWritePort;
+
+    @Resource
+    private IndexingTaskPort indexingTaskPort;
+
     @PostMapping("/saveOrUpdate")
     public KnowledgeBase saveOrUpdate(@RequestBody KbEditReq kbEditReq) {
-        return knowledgeBaseService.saveOrUpdateForUserWorkspace(kbEditReq);
+        return knowledgeWritePort.saveOrUpdateKnowledgeBase(kbEditReq, true);
     }
 
     @PostMapping(path = "/uploadDocs/{uuid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -43,9 +55,8 @@ public class KnowledgeBaseController {
                               @RequestParam(value = "indexAfterUpload", defaultValue = "true") Boolean indexAfterUpload,
                                @RequestParam(defaultValue = "") String indexTypes,
                                @RequestParam("files") MultipartFile[] docs) {
-        knowledgeBaseService.checkUserWorkspaceWritePrivilege(uuid);
         List<String> indexTypeList = normalizeUploadIndexTypes(indexAfterUpload, indexTypes);
-        return knowledgeBaseService.uploadDocs(uuid, indexAfterUpload, docs, indexTypeList);
+        return knowledgeWritePort.uploadDocuments(uuid, indexAfterUpload, docs, indexTypeList, true);
     }
 
     /**
@@ -62,10 +73,9 @@ public class KnowledgeBaseController {
                           @RequestParam(value = "indexAfterUpload", defaultValue = "true") Boolean indexAfterUpload,
                            @RequestParam(defaultValue = "") String indexTypes,
                            @RequestParam("file") MultipartFile doc) {
-        knowledgeBaseService.checkUserWorkspaceWritePrivilege(uuid);
         // 防止前端传过来的indexTypes不干净，这里用List处理一下
         List<String> indexTypeList = normalizeUploadIndexTypes(indexAfterUpload, indexTypes);
-        return knowledgeBaseService.uploadDoc(uuid, indexAfterUpload, doc, indexTypeList);
+        return knowledgeWritePort.uploadDocument(uuid, indexAfterUpload, doc, indexTypeList, true);
     }
 
     /**
@@ -124,7 +134,7 @@ public class KnowledgeBaseController {
      */
     @PostMapping("/transfer")
     public KnowledgeBase transfer(@RequestBody @Validated KbTransferReq transferReq) {
-        return knowledgeBaseService.transfer(transferReq);
+        return knowledgeWritePort.transferKnowledgeBase(transferReq);
     }
 
     /**
@@ -151,7 +161,7 @@ public class KnowledgeBaseController {
      */
     @PostMapping("/del/{uuid}")
     public boolean softDelete(@PathVariable String uuid) {
-        return knowledgeBaseService.softDeleteForUserWorkspace(uuid);
+        return knowledgeWritePort.deleteKnowledgeBase(uuid, true);
     }
 
     /**
@@ -163,9 +173,15 @@ public class KnowledgeBaseController {
      */
     @PostMapping("/indexing/{uuid}")
     public boolean indexing(@PathVariable String uuid, @RequestParam(defaultValue = "") String indexTypes) {
-        knowledgeBaseService.checkUserWorkspaceWritePrivilege(uuid);
         List<String> indexTypeList = Arrays.stream(indexTypes.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toList());
-        return knowledgeBaseService.indexing(uuid, indexTypeList);
+        return indexingTaskPort.submitKnowledgeBase(KnowledgeBaseIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .kbUuid(uuid)
+                        .indexTypes(indexTypeList)
+                        .userWorkspaceOnly(true)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
@@ -177,7 +193,14 @@ public class KnowledgeBaseController {
      */
     @PostMapping(value = "/item/indexing-list", consumes = MediaType.APPLICATION_JSON_VALUE, params = "!uuids")
     public boolean indexItemsJson(@RequestBody KbItemIndexBatchReq req) {
-        return knowledgeBaseService.indexItemsForUserWorkspace(List.of(req.getUuids()), List.of(req.getIndexTypes()));
+        return indexingTaskPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .itemUuids(List.of(req.getUuids()))
+                        .indexTypes(List.of(req.getIndexTypes()))
+                        .userWorkspaceOnly(true)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
@@ -188,7 +211,14 @@ public class KnowledgeBaseController {
     @PostMapping(value = "/item/indexing-list", params = {"uuids", "indexTypes"})
     public boolean indexItemsForm(@RequestParam String[] uuids,
                                   @RequestParam(defaultValue = "embedding") String[] indexTypes) {
-        return knowledgeBaseService.indexItemsForUserWorkspace(List.of(uuids), List.of(indexTypes));
+        return indexingTaskPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .itemUuids(List.of(uuids))
+                        .indexTypes(List.of(indexTypes))
+                        .userWorkspaceOnly(true)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
@@ -202,9 +232,10 @@ public class KnowledgeBaseController {
         // The user workbench passes the active knowledge base so a task in a
         // different knowledge base owned by the same user cannot keep this
         // page polling. Keep the no-argument form for older clients.
+        KnowledgePrincipal principal = KnowledgePrincipal.from(ThreadContext.getCurrentUser());
         return kbUuid == null || kbUuid.isBlank()
-                ? knowledgeBaseService.checkIndexIsFinish()
-                : knowledgeBaseService.checkIndexIsFinish(kbUuid);
+                ? indexingTaskPort.checkUserProgress(principal).finished()
+                : indexingTaskPort.checkKnowledgeBaseProgress(principal, kbUuid).finished();
     }
 
     /**

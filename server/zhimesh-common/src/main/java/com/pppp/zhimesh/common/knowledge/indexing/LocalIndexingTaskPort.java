@@ -1,0 +1,216 @@
+package com.pppp.zhimesh.common.knowledge.indexing;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.common.entity.User;
+import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.common.util.BizPager;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DOC_INDEX_DOING;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_EXIST;
+
+/**
+ * In-process S2 implementation of {@link IndexingTaskPort} delegating directly
+ * to {@link KnowledgeBaseItemService}. Preserves batch completion, creator-keyed
+ * Redis concurrency guards, full-selection graphical wipe upgrades, and route
+ * profile rebuild triggers.
+ */
+@Slf4j
+@Component
+public class LocalIndexingTaskPort implements IndexingTaskPort {
+
+    private final KnowledgeBaseMapper knowledgeBaseMapper;
+    private final KnowledgeBaseItemService knowledgeBaseItemService;
+    private final KnowledgeBaseAccessService knowledgeBaseAccessService;
+    private final StringRedisTemplate stringRedisTemplate;
+
+    @Autowired
+    public LocalIndexingTaskPort(
+            KnowledgeBaseMapper knowledgeBaseMapper,
+            KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseAccessService knowledgeBaseAccessService,
+            StringRedisTemplate stringRedisTemplate) {
+        this.knowledgeBaseMapper = knowledgeBaseMapper;
+        this.knowledgeBaseItemService = knowledgeBaseItemService;
+        this.knowledgeBaseAccessService = knowledgeBaseAccessService;
+        this.stringRedisTemplate = stringRedisTemplate;
+    }
+
+    @Override
+    public IndexingSubmissionResult submitKnowledgeBase(KnowledgeBaseIndexingCommand command) {
+        if (command == null || StringUtils.isBlank(command.kbUuid())) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+        User actor = resolveActor(command.principal());
+        KnowledgeBase knowledgeBase = getKnowledgeBaseOrThrow(command.kbUuid());
+        checkWritePrivilege(actor, knowledgeBase, command.userWorkspaceOnly());
+
+        LambdaQueryWrapper<KnowledgeBaseItem> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(KnowledgeBaseItem::getKbUuid, knowledgeBase.getUuid());
+        if (knowledgeBaseItemService.count(wrapper) <= 0) {
+            return new IndexingSubmissionResult(true, 0, Set.of(knowledgeBase.getUuid()));
+        }
+
+        List<String> indexTypes = command.indexTypes();
+        if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
+            knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+        }
+
+        AtomicInteger submittedCount = new AtomicInteger();
+        KnowledgeBaseItemService.IndexBatchCompletion batch =
+                knowledgeBaseItemService.beginIndexBatch(knowledgeBase, indexTypes);
+        try {
+            BizPager.oneByOneWithAnchor(wrapper, knowledgeBaseItemService,
+                    KnowledgeBaseItem::getId, kbItem -> {
+                        submittedCount.incrementAndGet();
+                        knowledgeBaseItemService.submitIndexTask(actor, knowledgeBase, kbItem, indexTypes, batch);
+                    });
+        } finally {
+            batch.submissionFinished();
+        }
+        return new IndexingSubmissionResult(true, submittedCount.get(), Set.of(knowledgeBase.getUuid()));
+    }
+
+    @Override
+    public IndexingSubmissionResult submitItems(KnowledgeItemsIndexingCommand command) {
+        if (command == null || CollectionUtils.isEmpty(command.itemUuids())) {
+            return new IndexingSubmissionResult(false, 0, Set.of());
+        }
+        User actor = resolveActor(command.principal());
+        Map<String, KnowledgeBase> knowledgeBases = new LinkedHashMap<>();
+        Map<String, List<String>> itemsByKnowledgeBase = new LinkedHashMap<>();
+        for (String itemUuid : command.itemUuids()) {
+            KnowledgeBase knowledgeBase = knowledgeBaseMapper.getByItemUuid(itemUuid);
+            if (knowledgeBase == null) {
+                throw new BaseException(A_DATA_NOT_FOUND);
+            }
+            if (command.userWorkspaceOnly()) {
+                checkWritePrivilege(actor, knowledgeBase, true);
+            }
+            knowledgeBases.putIfAbsent(knowledgeBase.getUuid(), knowledgeBase);
+            itemsByKnowledgeBase.computeIfAbsent(knowledgeBase.getUuid(), ignored -> new ArrayList<>())
+                    .add(itemUuid);
+        }
+
+        for (KnowledgeBase knowledgeBase : knowledgeBases.values()) {
+            if (isOwnerIndexing(knowledgeBase.getOwnerId())) {
+                log.warn("Document is being indexed, please avoid frequent operations, userId:{}",
+                        knowledgeBase.getOwnerId());
+                throw new BaseException(A_DOC_INDEX_DOING);
+            }
+        }
+
+        List<String> indexTypes = command.indexTypes();
+        for (Map.Entry<String, List<String>> entry : itemsByKnowledgeBase.entrySet()) {
+            KnowledgeBase knowledgeBase = knowledgeBases.get(entry.getKey());
+            if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
+                    && selectsAllKnowledgeBaseItems(knowledgeBase.getUuid(), entry.getValue())) {
+                knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+            }
+            knowledgeBaseItemService.checkAndIndexing(knowledgeBase, entry.getValue(), indexTypes);
+        }
+        return new IndexingSubmissionResult(true, command.itemUuids().size(), Set.copyOf(knowledgeBases.keySet()));
+    }
+
+    @Override
+    public IndexingProgressResult checkKnowledgeBaseProgress(KnowledgePrincipal principal, String kbUuid) {
+        if (StringUtils.isBlank(kbUuid)) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+        User actor = resolveActor(principal);
+        KnowledgeBase knowledgeBase = getKnowledgeBaseOrThrow(kbUuid);
+        checkWritePrivilege(actor, knowledgeBase, false);
+        boolean finished = !isOwnerIndexing(knowledgeBase.getOwnerId());
+        return new IndexingProgressResult(finished, knowledgeBase.getUuid(), knowledgeBase.getOwnerId());
+    }
+
+    @Override
+    public IndexingProgressResult checkUserProgress(KnowledgePrincipal principal) {
+        Long userId = principal != null ? principal.userId() : ThreadContext.getCurrentUserId();
+        if (userId == null) {
+            throw new BaseException(A_USER_NOT_EXIST);
+        }
+        boolean finished = !isOwnerIndexing(userId);
+        return new IndexingProgressResult(finished, null, userId);
+    }
+
+    @Override
+    public boolean isOwnerIndexing(Long ownerId) {
+        if (ownerId == null) {
+            return false;
+        }
+        String ownerIndexKey = MessageFormat.format(USER_INDEXING, ownerId);
+        return Boolean.TRUE.equals(stringRedisTemplate.hasKey(ownerIndexKey));
+    }
+
+    public boolean selectsAllKnowledgeBaseItems(String kbUuid, List<String> selectedUuids) {
+        Set<String> distinct = new HashSet<>(selectedUuids);
+        if (distinct.isEmpty()) {
+            return false;
+        }
+        LambdaQueryWrapper<KnowledgeBaseItem> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(KnowledgeBaseItem::getKbUuid, kbUuid);
+        return distinct.size() == knowledgeBaseItemService.count(wrapper);
+    }
+
+    private KnowledgeBase getKnowledgeBaseOrThrow(String kbUuid) {
+        KnowledgeBase kb = knowledgeBaseMapper.selectOne(new LambdaQueryWrapper<KnowledgeBase>()
+                .eq(KnowledgeBase::getUuid, kbUuid));
+        if (kb == null) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+        return kb;
+    }
+
+    private void checkWritePrivilege(User actor, KnowledgeBase knowledgeBase, boolean userWorkspaceOnly) {
+        if (actor == null) {
+            throw new BaseException(A_USER_NOT_EXIST);
+        }
+        if (userWorkspaceOnly && Boolean.TRUE.equals(knowledgeBase.getIsSystem())) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+        if (knowledgeBaseAccessService != null && !knowledgeBaseAccessService.canWrite(actor, knowledgeBase)) {
+            throw new BaseException(A_USER_NOT_AUTH);
+        }
+    }
+
+    private User resolveActor(KnowledgePrincipal principal) {
+        User threadUser = ThreadContext.getCurrentUser();
+        if (principal == null) {
+            return threadUser;
+        }
+        if (threadUser != null && principal.userId() != null && principal.userId().equals(threadUser.getId())) {
+            return threadUser;
+        }
+        User synthetic = new User();
+        synthetic.setId(principal.userId());
+        synthetic.setUuid(principal.userUuid());
+        synthetic.setIsAdmin(principal.admin());
+        return synthetic;
+    }
+}

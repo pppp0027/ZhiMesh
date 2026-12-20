@@ -28,6 +28,10 @@ import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.SseManager;
+import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.indexing.LocalIndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
@@ -125,6 +129,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     @Lazy
     @Resource
     private KnowledgeRetrievalPort knowledgeRetrievalPort;
+
+    @Lazy
+    @Resource
+    private IndexingTaskPort indexingTaskPort;
 
     @Resource
     private AsyncTaskExecutor chatExecutor;
@@ -517,142 +525,77 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     }
 
     /**
-     * ?????????????????????????????????
-     *
-     * @param kbUuid     ?????????uuid
-     * @param indexTypes ??????????????????embedding,graphical,fulltext
-     * @return ???????????????
+     * Submits full-KB indexing via {@link IndexingTaskPort}.
      */
     public boolean indexing(String kbUuid, List<String> indexTypes) {
-        checkWritePrivilege(null, kbUuid);
-        KnowledgeBase knowledgeBase = this.getOrThrow(kbUuid);
-        LambdaQueryWrapper<KnowledgeBaseItem> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(KnowledgeBaseItem::getKbUuid, kbUuid);
-        if (knowledgeBaseItemService.count(wrapper) <= 0) return true;
-        // A full-KB graphical rebuild starts from an emptied graph so historical
-        // leftovers (including elements that lost their provenance rows) cannot
-        // survive into the new generation. Item-subset indexing keeps the
-        // incremental per-document cleanup instead.
-        if (indexTypes != null && indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
-            knowledgeBaseItemService.cleanupKnowledgeBaseGraph(kbUuid);
-        }
-        KnowledgeBaseItemService.IndexBatchCompletion batch =
-                knowledgeBaseItemService.beginIndexBatch(knowledgeBase, indexTypes);
-        try {
-            BizPager.oneByOneWithAnchor(wrapper, knowledgeBaseItemService,
-                    KnowledgeBaseItem::getId, kbItem -> knowledgeBaseItemService.submitIndexTask(
-                            ThreadContext.getCurrentUser(), knowledgeBase, kbItem, indexTypes, batch));
-        } finally {
-            batch.submissionFinished();
-        }
-        return true;
+        return resolveIndexingTaskPort().submitKnowledgeBase(KnowledgeBaseIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .kbUuid(kbUuid)
+                        .indexTypes(indexTypes)
+                        .userWorkspaceOnly(false)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
-     * ???????????????????????????????????????
-     *
-     * @param itemUuids  ?????????uuid??????
-     * @param indexTypes ??????????????????embedding,graphical,fulltext
-     * @return ???????????????
+     * Submits item-subset indexing via {@link IndexingTaskPort}.
      */
     public boolean indexItems(List<String> itemUuids, List<String> indexTypes) {
-        if (CollectionUtils.isEmpty(itemUuids)) {
-            return false;
-        }
-        Map<String, KnowledgeBase> knowledgeBases = new LinkedHashMap<>();
-        Map<String, List<String>> itemsByKnowledgeBase = new LinkedHashMap<>();
-        for (String itemUuid : itemUuids) {
-            KnowledgeBase knowledgeBase = baseMapper.getByItemUuid(itemUuid);
-            if (knowledgeBase == null) {
-                throw new BaseException(A_DATA_NOT_FOUND);
-            }
-            knowledgeBases.putIfAbsent(knowledgeBase.getUuid(), knowledgeBase);
-            itemsByKnowledgeBase.computeIfAbsent(knowledgeBase.getUuid(), ignored -> new ArrayList<>())
-                    .add(itemUuid);
-        }
-        for (KnowledgeBase knowledgeBase : knowledgeBases.values()) {
-            // Lock key follows the KB creator (ownerId): team KB indexing by any
-            // member is serialized through the creator's single lock.
-            String userIndexKey = MessageFormat.format(USER_INDEXING, knowledgeBase.getOwnerId());
-            if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(userIndexKey))) {
-                log.warn("Document is being indexed, please avoid frequent operations, userId:{}",
-                        knowledgeBase.getOwnerId());
-                throw new BaseException(A_DOC_INDEX_DOING);
-            }
-        }
-        for (Map.Entry<String, List<String>> entry : itemsByKnowledgeBase.entrySet()) {
-            KnowledgeBase knowledgeBase = knowledgeBases.get(entry.getKey());
-            // Selecting every item of a knowledge base upgrades a graphical
-            // rebuild to the whole-KB path: the graph is wiped first so legacy
-            // leftovers that lost their provenance rows cannot survive into the
-            // new generation. Other index types (embedding, fulltext) keep their
-            // regular per-item rebuild; without a graphical request nothing is wiped.
-            if (indexTypes != null && indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
-                    && selectsAllKnowledgeBaseItems(knowledgeBase.getUuid(), entry.getValue())) {
-                knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
-            }
-            knowledgeBaseItemService.checkAndIndexing(knowledgeBase, entry.getValue(), indexTypes);
-        }
-        return true;
+        return resolveIndexingTaskPort().submitItems(KnowledgeItemsIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .itemUuids(itemUuids)
+                        .indexTypes(indexTypes)
+                        .userWorkspaceOnly(false)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
      * Reports whether the selection covers every item of one knowledge base.
-     * Callers have already resolved each uuid to this knowledge base, so equal
-     * distinct counts mean the selection is exactly the full item set; a stale
-     * or partial selection falls back to the incremental per-document path.
      */
     boolean selectsAllKnowledgeBaseItems(String kbUuid, List<String> selectedUuids) {
-        Set<String> distinct = new HashSet<>(selectedUuids);
-        if (distinct.isEmpty()) {
-            return false;
-        }
-        LambdaQueryWrapper<KnowledgeBaseItem> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(KnowledgeBaseItem::getKbUuid, kbUuid);
-        return distinct.size() == knowledgeBaseItemService.count(wrapper);
+        return new LocalIndexingTaskPort(baseMapper, knowledgeBaseItemService,
+                knowledgeBaseAccessService, stringRedisTemplate)
+                .selectsAllKnowledgeBaseItems(kbUuid, selectedUuids);
     }
 
     /** Index items from the user workspace only after excluding system KBs. */
     public boolean indexItemsForUserWorkspace(List<String> itemUuids, List<String> indexTypes) {
-        if (CollectionUtils.isEmpty(itemUuids)) {
-            return false;
-        }
-        for (String itemUuid : itemUuids) {
-            KnowledgeBase knowledgeBase = baseMapper.getByItemUuid(itemUuid);
-            if (knowledgeBase == null) {
-                throw new BaseException(A_DATA_NOT_FOUND);
-            }
-            checkUserWorkspaceWritePrivilege(knowledgeBase.getUuid());
-        }
-        return indexItems(itemUuids, indexTypes);
+        return resolveIndexingTaskPort().submitItems(KnowledgeItemsIndexingCommand.builder()
+                        .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                        .itemUuids(itemUuids)
+                        .indexTypes(indexTypes)
+                        .userWorkspaceOnly(true)
+                        .traceId(TraceContext.current())
+                        .build())
+                .submitted();
     }
 
     /**
-     * ??????????????????????????????????????????????????????
-     *
-     * @return ???????????????
+     * Checks whether the current user has no active indexing tasks.
      */
     public boolean checkIndexIsFinish() {
-        // Keyed by the CURRENT user: only correct for KBs the caller created
-        // themselves. Contributors polling a team KB must use the kbUuid
-        // overload (the detail page already does), whose key follows the KB
-        // creator and thus reflects the shared indexing lock.
-        String userIndexKey = MessageFormat.format(USER_INDEXING, ThreadContext.getCurrentUserId());
-        return Boolean.FALSE.equals(stringRedisTemplate.hasKey(userIndexKey));
+        return resolveIndexingTaskPort()
+                .checkUserProgress(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                .finished();
     }
 
     /**
-     * Checks indexing state by knowledge base. Administrative indexing may target
-     * a system knowledge base owned by another account, so the current user's key
-     * is not sufficient for the management workbench.
+     * Checks indexing state by knowledge base via {@link IndexingTaskPort}.
      */
     public boolean checkIndexIsFinish(String kbUuid) {
-        checkWritePrivilege(null, kbUuid);
-        KnowledgeBase knowledgeBase = getOrThrow(kbUuid);
-        // Creator-keyed lock: correct for personal, team (any member), and
-        // administratively indexed system KBs alike.
-        String ownerIndexKey = MessageFormat.format(USER_INDEXING, knowledgeBase.getOwnerId());
-        return Boolean.FALSE.equals(stringRedisTemplate.hasKey(ownerIndexKey));
+        return resolveIndexingTaskPort()
+                .checkKnowledgeBaseProgress(KnowledgePrincipal.from(ThreadContext.getCurrentUser()), kbUuid)
+                .finished();
+    }
+
+    private IndexingTaskPort resolveIndexingTaskPort() {
+        return indexingTaskPort != null
+                ? indexingTaskPort
+                : new LocalIndexingTaskPort(baseMapper, knowledgeBaseItemService,
+                knowledgeBaseAccessService, stringRedisTemplate);
     }
 
     public Page<KbInfoResp> searchMine(String keyword, Boolean includeVisible, Integer currentPage, Integer pageSize) {
@@ -966,8 +909,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         }
         // Indexing is serialized per creator id. Moving a KB mid-index would
         // orphan the running job's lock and confuse polling clients.
-        String ownerIndexKey = MessageFormat.format(USER_INDEXING, knowledgeBase.getOwnerId());
-        if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(ownerIndexKey))) {
+        if (resolveIndexingTaskPort().isOwnerIndexing(knowledgeBase.getOwnerId())) {
             throw new BaseException(A_DOC_INDEX_DOING);
         }
         KbOwnerTypeEnum from = parseOwnerType(knowledgeBase.getOwnerType());
@@ -2100,7 +2042,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     }
 
     /** Write-grade authorization for content operations (upload, indexing). */
-    private void checkWritePrivilege(Long kbId, String kbUuid) {
+    public void checkWritePrivilege(Long kbId, String kbUuid) {
         checkPrivilege(kbId, kbUuid, KbAccessType.WRITE);
     }
 

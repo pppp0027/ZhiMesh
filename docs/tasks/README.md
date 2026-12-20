@@ -1,6 +1,6 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main，S2-01、S2-02 与 S2-03（a/b/c/d 全部读检索调用方）已在 `feat/s2-module-boundaries` 完成（`mvn -B -ntp test` 1007 项全绿）**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-03 的 `KnowledgeRetrievalPort` 契约、混合检索与历史引用加固、分批调用方迁移及授权矩阵验证记录见 [S2 单体内划界](S2-module-boundaries.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步继续推进 **S2-04 收拢知识库写入与索引提交**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
+当前阶段：**S0 已合入 main，S2（S2-01 至 S2-04 单体内知识库划界）已在 `feat/s2-module-boundaries` 全部完成（`mvn -B -ntp test` 1016 项全绿）**。S0-01 至 S0-08 的集成测试、修复结论、性能基线、多实例风险清单和未验证项见 [S0 安全网](S0-safety-net.md)；S2-01 至 S2-04 的 `KnowledgeRetrievalPort`、`KnowledgeWritePort`、`IndexingTaskPort`、全量调用方迁移、写入事务边界与 core 剩余直访知识表 S5 清单见 [S2 单体内划界](S2-module-boundaries.md)。OSS 生产切换/存量本地文件迁移、生产旧密钥是否使用过仍是待决策项；下一步进入 **[S3 持久化索引任务](S3-indexing-jobs.md)**（可与 [S1-A 网关能力](S1-argusgate-integration.md#s1-a) 并行）。
 
 ## 交付顺序
 
