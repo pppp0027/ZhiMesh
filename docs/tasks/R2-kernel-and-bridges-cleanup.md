@@ -68,11 +68,11 @@ R1 已完成域分组与 ArchUnit 守边界，留下两处显式记录的欠账�
 
 ## 验收标准
 
-- [ ] kernel pom 依赖与 K1 白名单一致，spring-web/mybatis-plus/langchain4j/jsoup/postgresql 清出或逐项有书面保留理由；dependency:tree 记录入文档。
-- [ ] 两份冻结白名单清零；未清零的每条有阻塞理由与后续归属，ArchUnit 规则与实际一致且禁止新增。
-- [ ] 无反射/字符串类名等绕过 ArchUnit 的手法（grep 记录）。
-- [ ] 每步 clean verify 全绿，最终通过数不低于 1089；默认 remote、分账号、契约版本行为不变，Compose 冷启动冒烟通过。
-- [ ] ARCHITECTURE.md 与整理后实测一致。
+- [x] kernel pom 依赖与 K1 白名单一致，spring-web/mybatis-plus/langchain4j/jsoup/postgresql 清出或逐项有书面保留理由；dependency:tree 记录入文档。
+- [x] 两份冻结白名单清零；未清零的每条有阻塞理由与后续归属，ArchUnit 规则与实际一致且禁止新增。
+- [x] 无反射/字符串类名等绕过 ArchUnit 的手法（grep 记录）。
+- [x] 每步 clean verify 全绿，最终通过数不低于 1089；默认 remote、分账号、契约版本行为不变，Compose 冷启动冒烟通过。
+- [x] ARCHITECTURE.md 与整理后实测一致。
 
 ## 回滚
 
@@ -181,4 +181,57 @@ com.pppp:zhimesh-kernel:jar:0.0.1-SNAPSHOT
 \- org.springframework.boot:spring-boot-starter-test:jar:3.5.14:test
 ```
 
-`zhimesh-kernel` 主源码由 53 个类精简至 40 个类；`spring-boot-starter-web`、`spring-boot-starter-validation`、`mybatis-plus-spring-boot3-starter`、`postgresql`、`langchain4j-core`、`jsoup`、`commons-collections4`、`org.jetbrains:annotations` 全部清出。
+`zhimesh-kernel` 主源码由 53 个类精简至 40 个类；`spring-web`、`spring-boot-starter-validation`、`mybatis-plus-spring-boot3-starter`、`postgresql`、`langchain4j-core`、`jsoup`、`commons-collections4`、`org.jetbrains:annotations` 全部清出。
+
+---
+
+## 附录 B：R2 执行与验收证据（2026-12-25）
+
+### B.1 冻结桥接清零汇总（20 → 0，零豁免）
+
+- **`FROZEN_KNOWLEDGE_TO_CHAT`（5 → 0）**：
+  - `EmbeddingUtil` 迁回 `common.chat.util`；
+  - `InputAdaptor`/`InputAdaptorMsg` 迁入 `common.platform`，`EmbeddingRag.getRetrieveMaxResults` 改为委托；
+  - 抽离无状态规则 `QueryContextRules` 与 `QueryInformationAnalyzer` 至 `common.platform.util`，`ContextualQueryRewriter` 迁入 `common.chat.helper`；
+  - `LabeledEvidenceFormatter`/`LabeledEvidenceContentInjector` 迁入 `common.platform.helper`，`CompositeRag.ragChat` 迁出至 `common.chat.helper.RagChatHelper`；
+  - 评估 DTO 与 `RetrievalRoute`/`LegacyRetrievalModeAdapter` 迁入 `zhimesh-contract`，`KnowledgeBaseService` QA/评估编排迁出至 `common.chat.service.KnowledgeBaseQaAskService`。
+- **`FROZEN_CORE_TO_KNOWLEDGE`（15 → 0）**：
+  - 记忆 embedding 组（5 个类）：共用 Neo4j 向量存储抽象（`ZhiMeshNeo4jEmbeddingStore`/`Neo4jEmbeddingUtils`/`ZhiMeshNeo4jFilterMapper`）迁入 `common.platform.storage.neo4j`；3 个 RefEmbedding 服务随 `EmbeddingUtil` 迁回自动解耦；
+  - 生命周期组（2 个类）：`Jobs` 迁入 `common.knowledge.config`（同步更新 `IndexingWorkerApplication` 排除清单）；`Initializer` 中的 RAG 上下文注册拆至 `common.knowledge.config.RagContextInitializer`（`@DependsOn("initializer")`）；
+  - 工具/工作流/角色绑定组（5 个类）：`KnowledgeBaseAccessService`、`RetrieverWrapper` 迁入 `common.platform`；`MemoryRetrievalPolicy`/`MemoryRetrievalMode` 迁入 `common.chat.memory`；
+  - 聊天服务组（3 个类）：`common.platform.rag` 引入证据检索接口（`CompositeContentRetriever`/`VectorEvidenceRetriever`/`GraphEvidenceRetriever`/`Bm25EvidenceRetriever`）、`KnowledgeWrapperReferenceExtractor` 与 `CharacterRagExecutor` 依赖反转接口；BM25 命中记录统一至契约 `KnowledgeTypedReferences.Bm25HitReference`；`CharacterChatHelper` 记忆检索与遗留回退下沉至 `common.knowledge.retrieval.DefaultCharacterRagExecutor`。
+- **ArchUnit 规则收紧**：`ArchitectureBoundaryTest` 已删除两份冻结白名单与例外谓词，`knowledgeDomainMustNotDependOnChatDomain` 与 `coreDomainsMustNotDependOnKnowledgeDomain` 均为无条件零豁免禁止。
+
+### B.2 反绕过检查（无反射/字符串类名）
+
+执行命令：
+```bash
+git diff main -- server/ | grep -E '^\+.*(Class\.forName|getBean\("com\.pppp|loadClass|common\.knowledge|common\.chat)' | grep -v '^\+\+\+' | grep -v '^\+import ' | grep -v '^\+package ' | grep -v 'Test\.java'
+```
+结果：**0 命中**，无任何通过反射或字符串类名绕过 ArchUnit 的实现。
+
+### B.3 分步提交与全量回归记录
+
+所有步骤均执行 `cd server && mvn -B -ntp clean verify`，全部 `1089 / 1089` 通过（`0 failures, 0 errors, 0 skipped`）：
+
+| 阶段 | 提交摘要 | `mvn clean verify` 结果 |
+| --- | --- | --- |
+| K1 | `docs: R2 kernel 依赖审计清单` (`aa9e5eb5`) | 1089/1089 通过 |
+| K2 | `refactor(kernel): 迁出重型依赖工具类，kernel 瘦身` (`0a4cc5ef`) | 1089/1089 通过 |
+| K3 | `refactor(boundary): 清除 knowledge 到 chat 冻结桥接` (`30f8a84a`) | 1089/1089 通过 |
+| K4a | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（记忆 embedding 组 5 个类）` (`9a4e5c79`) | 1089/1089 通过 |
+| K4b | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（生命周期组 2 个类）` (`e4343ca9`) | 1089/1089 通过 |
+| K4c | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（工具/工作流/角色绑定组 5 个类）` (`69e6c242`) | 1089/1089 通过 |
+| K4d | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（聊天服务组 3 个类清零）` (`e351e087`) | 1089/1089 通过 |
+| K5 (rules) | `test(architecture): 边界规则去掉冻结例外` (`b878fb79`) | 1089/1089 通过 |
+
+### B.4 Compose 2+1 冷启动冒烟记录
+
+- **镜像构建**：基于重构后的 `server/Dockerfile`、`server/Dockerfile.knowledge`、`server/Dockerfile.indexing-worker` 构建 `zhimesh-api:r2-smoke`、`zhimesh-knowledge:r2-smoke`、`zhimesh-indexing-worker:r2-smoke`，全部成功。
+- **隔离环境**：独立 `pgvector/pgvector:pg16`（按 README 顺序初始化 `all_ddl.sql`、`all_dml.sql`、`all_dml_cn.sql`、`verify_schema.sql`、`docker/init-vector-tables.sql`、`051_split_service_db_roles.sql` 并创建 `svc_core`/`svc_knowledge`/`svc_worker` 最小权限登录账号），`docker compose -p zhimesh-r2-smoke` 默认 `remote` 模式启动（`ZHIMESH_GRAPH_DATABASE=none`，未调用收费模型或真实 OSS）。
+- **验证结果**：
+  - 最小权限：`svc_core` 直查 `adi_knowledge_base` 被 PostgreSQL 拒绝（`LEAST_PRIVILEGE_OK`）；
+  - 容器健康：`redis`、`api`、`knowledge`、`indexing-worker` 全部进入 `healthy`；
+  - 内部鉴权与契约版本：无 token 访问 `knowledge` `/internal/v1/knowledge/retrieve` 返回 `401`，错误版本 `v999` 返回 `400`；
+  - 公开接口与跨进程业务链路：`/model/llms` 返回 `200`，管理员经 `/auth/login` 登录，调用 `/knowledge-base/saveOrUpdate` 通过 `api -> knowledge` 远端写入创建知识库 `34271aece63240529d37481b3dfc31b6`，随后经 `/knowledge-base/mine/search` 检出（`foundInSearch=True`）；
+  - 清理：冒烟完成后自动销毁临时容器、卷、网络、环境变量文件与临时镜像标签。

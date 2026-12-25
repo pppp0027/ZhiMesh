@@ -1,9 +1,10 @@
 # ZhiMesh 微服务拆分执行计划
 
-**S0、S2 至 S5 及 S5.1（默认 remote + 分 DB 账号）均已合入 `main`；R1 项目结构重构（`zhimesh-kernel`、`zhimesh-contract`、`zhimesh-common` 四域分组与 ArchUnit 边界守卫）已在分支 `refactor/r1-structure-refactor` 完成本地收口。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 ArchUnit 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1089 / 1089` 通过）。
+**S0、S2 至 S5、S5.1（默认 remote + 分 DB 账号）及 R1 结构重构均已合入 `main`；R2 结构优化（`zhimesh-kernel` 瘦身与 20 个冻结桥接清零、ArchUnit 零豁免守卫）已在分支 `refactor/r2-kernel-and-bridges-cleanup` 完成本地收口。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖零豁免 ArchUnit 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1089 / 1089` 通过）。
 
 - 架构与模块/域结构地图见 [ARCHITECTURE.md](../ARCHITECTURE.md)
 - R1 结构重构记录见 [R1 项目结构重构](R1-structure-refactor.md)
+- R2 kernel 瘦身与冻结桥接清零记录见 [R2 结构优化](R2-kernel-and-bridges-cleanup.md)
 - S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)
 
 后续工作包括 [S5 遗留边界](S5-knowledge-service.md#s5-遗留边界记录供-s6--分库切换前处理)、[S1 ArgusGate 网关接入](S1-argusgate-integration.md) 和 [S6 联合验收与 S7 决策](S6-verification.md)。
