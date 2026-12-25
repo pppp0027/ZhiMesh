@@ -10,14 +10,12 @@ import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefGraph;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefMemoryEmbedding;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageToolCall;
-import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.common.chat.enums.MemoryType;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;
-import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.GraphStoreContentRetriever;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -219,12 +217,12 @@ public class CharacterMessageService extends ServiceImpl<CharacterMessageMapper,
     }
 
     public void createBm25Refs(User user, Long messageId, List<String> queryTerms,
-                               List<Bm25ContentRetriever.Bm25RetrievedHit> hits) {
+                               List<KnowledgeTypedReferences.Bm25HitReference> hits) {
         if (hits == null || hits.isEmpty()) {
             return;
         }
         String termsJson = JsonUtil.toJson(queryTerms == null ? List.of() : queryTerms);
-        for (Bm25ContentRetriever.Bm25RetrievedHit hit : hits) {
+        for (KnowledgeTypedReferences.Bm25HitReference hit : hits) {
             CharacterMessageRefBm25 ref = new CharacterMessageRefBm25();
             ref.setMessageId(messageId);
             ref.setQueryTerms(termsJson);

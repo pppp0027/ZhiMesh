@@ -60,7 +60,11 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.platform.rag.Bm25EvidenceRetriever;
+import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
+import com.pppp.zhimesh.common.platform.rag.GraphEvidenceRetriever;
+import com.pppp.zhimesh.common.platform.rag.KnowledgeWrapperReferenceExtractor;
+import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalGrant;
@@ -81,10 +85,6 @@ import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryWindow;
 import com.pppp.zhimesh.common.chat.memory.vo.MemoryAddParam;
-import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.GraphStoreContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 
 import com.pppp.zhimesh.kernel.util.NumberUtil;
@@ -665,8 +665,8 @@ public class CharacterChatService {
                         if (RetrieveContentFrom.CHARACTER_MEMORY.equals(wrapper.getContentFrom())
                                 || RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())) {
                             for (ContentRetriever sourceRetriever
-                                    : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever memoryRetriever) {
+                                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                                if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
                                     isRefMemoryEmbedding = isRefMemoryEmbedding
                                             || !memoryRetriever.getRetrievedEmbeddingToScore().isEmpty();
                                 }
@@ -683,22 +683,22 @@ public class CharacterChatService {
                     isRefBm25 = false;
                     for (RetrieverWrapper wrapper : effectiveRetrievers) {
                         if (RetrieveContentFrom.KNOWLEDGE_BASE.equals(wrapper.getContentFrom())) {
-                            for (ContentRetriever sourceRetriever : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever embeddingStoreContentRetriever) {
+                            for (ContentRetriever sourceRetriever : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingStoreContentRetriever) {
                                     isRefEmbedding = isRefEmbedding
                                             || !embeddingStoreContentRetriever.getRetrievedEmbeddingToScore().isEmpty();
-                                } else if (sourceRetriever instanceof GraphStoreContentRetriever graphStoreContentRetriever) {
+                                } else if (sourceRetriever instanceof GraphEvidenceRetriever graphStoreContentRetriever) {
                                     RefGraphDto graphDto = graphStoreContentRetriever.getGraphRef();
                                     isRefGraph = isRefGraph || !graphDto.getVertices().isEmpty() || !graphDto.getEdges().isEmpty();
-                                } else if (sourceRetriever instanceof Bm25ContentRetriever bm25ContentRetriever) {
+                                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25ContentRetriever) {
                                     isRefBm25 = isRefBm25 || !bm25ContentRetriever.getRetrievedHits().isEmpty();
                                 }
                             }
                         } else if (RetrieveContentFrom.CHARACTER_MEMORY.equals(wrapper.getContentFrom())
                                 || RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())) {
                             for (ContentRetriever sourceRetriever
-                                    : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever memoryRetriever) {
+                                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                                if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
                                     isRefMemoryEmbedding = isRefMemoryEmbedding
                                             || !memoryRetriever.getRetrievedEmbeddingToScore().isEmpty();
                                 }
@@ -1822,7 +1822,7 @@ public class CharacterChatService {
             }
             if (CollectionUtils.isNotEmpty(toolContext.getRefCollector())) {
                 KnowledgeTypedReferences fromLegacyWrappers =
-                        LocalKnowledgeRetrievalPort.extractReferencesFromKnowledgeWrappers(toolContext.getRefCollector());
+                        KnowledgeWrapperReferenceExtractor.extractFromKnowledgeWrappers(toolContext.getRefCollector());
                 if (fromLegacyWrappers.hasVectorRefs()
                         || fromLegacyWrappers.hasGraphRefs()
                         || fromLegacyWrappers.hasBm25Refs()) {
@@ -1980,13 +1980,8 @@ public class CharacterChatService {
             characterMessageService.createGraphRefs(user, msgId, refs.graphRef().toRefGraphDto());
         }
         if (refs.hasBm25Refs()) {
-            List<Bm25ContentRetriever.Bm25RetrievedHit> bm25Hits = refs.bm25Ref().hits().stream()
-                    .map(hit -> new Bm25ContentRetriever.Bm25RetrievedHit(
-                            hit.chunkUuid(), hit.kbUuid(), hit.kbItemUuid(),
-                            hit.content(), hit.score(), hit.rank()))
-                    .toList();
             characterMessageService.createBm25Refs(user, msgId,
-                    refs.bm25Ref().queryTerms(), bm25Hits);
+                    refs.bm25Ref().queryTerms(), refs.bm25Ref().hits());
         }
     }
 
@@ -1996,28 +1991,28 @@ public class CharacterChatService {
         }
         for (RetrieverWrapper wrapper : wrappers) {
             if (RetrieveContentFrom.KNOWLEDGE_BASE.equals(wrapper.getContentFrom())) {
-                for (ContentRetriever sourceRetriever : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                    if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever embeddingRetriever) {
+                for (ContentRetriever sourceRetriever : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                    if (sourceRetriever instanceof VectorEvidenceRetriever embeddingRetriever) {
                         characterMessageService.createEmbeddingRefs(user, msgId, embeddingRetriever.getRetrievedEmbeddingToScore());
-                    } else if (sourceRetriever instanceof GraphStoreContentRetriever graphRetriever) {
+                    } else if (sourceRetriever instanceof GraphEvidenceRetriever graphRetriever) {
                         characterMessageService.createGraphRefs(user, msgId, graphRetriever.getGraphRef());
-                    } else if (sourceRetriever instanceof Bm25ContentRetriever bm25Retriever) {
+                    } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25Retriever) {
                         characterMessageService.createBm25Refs(user, msgId,
                                 bm25Retriever.getRetrievedTerms(), bm25Retriever.getRetrievedHits());
                     }
                 }
             } else if (RetrieveContentFrom.CHARACTER_MEMORY.equals(wrapper.getContentFrom())) {
                 for (ContentRetriever sourceRetriever
-                        : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                    if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever memoryRetriever) {
+                        : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                    if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
                         characterMessageService.createMemoryRefs(user, msgId,
                                 memoryRetriever.getRetrievedEmbeddingToScore(), MemoryType.SEMANTIC);
                     }
                 }
             } else if (RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())) {
                 for (ContentRetriever sourceRetriever
-                        : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                    if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever memoryRetriever) {
+                        : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                    if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
                         characterMessageService.createMemoryRefs(user, msgId,
                                 memoryRetriever.getRetrievedEmbeddingToScore(), MemoryType.EPISODIC);
                     }
@@ -2077,8 +2072,8 @@ public class CharacterChatService {
             Set<String> seenIds = channelToSeenIds.computeIfAbsent(
                     StringUtils.defaultString(toolWrapper.getContentFrom()), key -> new HashSet<>());
             for (ContentRetriever sourceRetriever
-                    : DeduplicatingContentRetriever.unwrapSourceRetrievers(toolWrapper.getRetriever())) {
-                if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever embeddingSource) {
+                    : CompositeContentRetriever.unwrap(toolWrapper.getRetriever())) {
+                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingSource) {
                     Map<String, Double> hits = embeddingSource.getRetrievedEmbeddingToScore();
                     if (null == hits || hits.isEmpty()) {
                         continue;
@@ -2088,13 +2083,13 @@ public class CharacterChatService {
                             .collect(Collectors.toSet());
                     embeddingSource.retainRetrievedEmbeddings(freshIds);
                     seenIds.addAll(freshIds);
-                } else if (sourceRetriever instanceof Bm25ContentRetriever bm25Source) {
-                    List<Bm25ContentRetriever.Bm25RetrievedHit> hits = bm25Source.getRetrievedHits();
+                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25Source) {
+                    List<KnowledgeTypedReferences.Bm25HitReference> hits = bm25Source.getRetrievedHits();
                     if (CollectionUtils.isEmpty(hits)) {
                         continue;
                     }
                     Set<String> freshChunkUuids = hits.stream()
-                            .map(Bm25ContentRetriever.Bm25RetrievedHit::chunkUuid)
+                            .map(KnowledgeTypedReferences.Bm25HitReference::chunkUuid)
                             .filter(chunkUuid -> !seenIds.contains(chunkUuid))
                             .collect(Collectors.toSet());
                     bm25Source.retainRetrievedHits(freshChunkUuids);
@@ -2123,16 +2118,16 @@ public class CharacterChatService {
             Set<String> seenIds = channelToSeenIds.computeIfAbsent(
                     StringUtils.defaultString(wrapper.getContentFrom()), key -> new HashSet<>());
             for (ContentRetriever sourceRetriever
-                    : DeduplicatingContentRetriever.unwrapSourceRetrievers(wrapper.getRetriever())) {
-                if (sourceRetriever instanceof ZhiMeshEmbeddingStoreContentRetriever embeddingSource) {
+                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
+                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingSource) {
                     Map<String, Double> hits = embeddingSource.getRetrievedEmbeddingToScore();
                     if (null != hits) {
                         seenIds.addAll(hits.keySet());
                     }
-                } else if (sourceRetriever instanceof Bm25ContentRetriever bm25Source) {
-                    List<Bm25ContentRetriever.Bm25RetrievedHit> hits = bm25Source.getRetrievedHits();
+                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25Source) {
+                    List<KnowledgeTypedReferences.Bm25HitReference> hits = bm25Source.getRetrievedHits();
                     if (null != hits) {
-                        hits.stream().map(Bm25ContentRetriever.Bm25RetrievedHit::chunkUuid).forEach(seenIds::add);
+                        hits.stream().map(KnowledgeTypedReferences.Bm25HitReference::chunkUuid).forEach(seenIds::add);
                     }
                 }
             }

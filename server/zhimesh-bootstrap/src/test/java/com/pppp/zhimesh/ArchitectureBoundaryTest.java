@@ -42,15 +42,9 @@ class ArchitectureBoundaryTest {
     private static final Set<String> FROZEN_KNOWLEDGE_TO_CHAT = Set.of();
 
     /**
-     * Pre-existing core (platform/chat) -> knowledge bridges recorded during R1
-     * (shared memory retrieval / Neo4j embedding store / bootstrap lifecycle / legacy QA).
-     * Do NOT add new classes here; new core -> knowledge interactions MUST go through zhimesh-contract.
+     * Cleared in R2-K4: core (platform/chat) domains have zero frozen bridges to knowledge.
      */
-    private static final Set<String> FROZEN_CORE_TO_KNOWLEDGE = Set.of(
-            "com.pppp.zhimesh.common.chat.helper.CharacterChatHelper",
-            "com.pppp.zhimesh.common.chat.service.CharacterChatService",
-            "com.pppp.zhimesh.common.chat.service.CharacterMessageService"
-    );
+    private static final Set<String> FROZEN_CORE_TO_KNOWLEDGE = Set.of();
 
     private static JavaClasses productionClasses;
 

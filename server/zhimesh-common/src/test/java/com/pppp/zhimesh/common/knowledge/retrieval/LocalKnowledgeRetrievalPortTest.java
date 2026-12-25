@@ -197,7 +197,7 @@ class LocalKnowledgeRetrievalPortTest {
         Bm25ContentRetriever bm25Source = mock(Bm25ContentRetriever.class);
         when(bm25Source.getRetrievedTerms()).thenReturn(List.of("observatory", "archive"));
         when(bm25Source.getRetrievedHits()).thenReturn(List.of(
-                new Bm25ContentRetriever.Bm25RetrievedHit(
+                new KnowledgeTypedReferences.Bm25HitReference(
                         "chunk-1", "kb-auth-uuid", "item-1", "Alpha fragment text", 8.5D, 1)));
 
         DeduplicatingContentRetriever mergedRetriever = new DeduplicatingContentRetriever(
@@ -338,7 +338,7 @@ class LocalKnowledgeRetrievalPortTest {
                 Content.from(TextSegment.from(sharedText, new Metadata(bm25Meta)))));
         when(bm25Source.getRetrievedTerms()).thenReturn(List.of("zm-9001", "observatory"));
         when(bm25Source.getRetrievedHits()).thenReturn(List.of(
-                new Bm25ContentRetriever.Bm25RetrievedHit(
+                new KnowledgeTypedReferences.Bm25HitReference(
                         "chunk-shared-1", "kb-auth-uuid", "item-1", sharedText, 11.4D, 1)));
 
         GraphStoreContentRetriever graphSource = mock(GraphStoreContentRetriever.class);

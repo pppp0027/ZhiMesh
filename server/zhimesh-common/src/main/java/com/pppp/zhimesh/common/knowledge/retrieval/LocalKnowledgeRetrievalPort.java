@@ -55,6 +55,7 @@ import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
+import com.pppp.zhimesh.common.platform.rag.KnowledgeWrapperReferenceExtractor;
 import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.TokenCountEstimator;
@@ -801,17 +802,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
     }
 
     public static KnowledgeTypedReferences extractReferencesFromKnowledgeWrappers(List<RetrieverWrapper> wrappers) {
-        if (wrappers == null || wrappers.isEmpty()) {
-            return KnowledgeTypedReferences.empty();
-        }
-        List<RetrieverWrapper> kbOnly = wrappers.stream()
-                .filter(w -> w != null && ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE.equals(w.getContentFrom()))
-                .toList();
-        if (kbOnly.isEmpty()) {
-            return KnowledgeTypedReferences.empty();
-        }
-        List<KnowledgeFragment> fragments = extractFragments(kbOnly, Map.of());
-        return extractReferences(kbOnly, fragments);
+        return KnowledgeWrapperReferenceExtractor.extractFromKnowledgeWrappers(wrappers);
     }
 
     static KnowledgeTypedReferences extractReferences(List<RetrieverWrapper> wrappers,
@@ -859,11 +850,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                         bm25Terms.addAll(bm25Retriever.getRetrievedTerms());
                     }
                     if (bm25Retriever.getRetrievedHits() != null) {
-                        for (Bm25ContentRetriever.Bm25RetrievedHit hit : bm25Retriever.getRetrievedHits()) {
-                            bm25Hits.add(new KnowledgeTypedReferences.Bm25HitReference(
-                                    hit.chunkUuid(), hit.kbUuid(), hit.kbItemUuid(),
-                                    hit.content(), hit.score(), hit.rank()));
-                        }
+                        bm25Hits.addAll(bm25Retriever.getRetrievedHits());
                     }
                 }
             }

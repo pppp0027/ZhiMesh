@@ -3,6 +3,7 @@ import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
 import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorThreadLocal;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
@@ -39,7 +40,7 @@ import java.util.concurrent.TimeoutException;
  * retrievers for retrieval-reference persistence.
  */
 @Slf4j
-public class DeduplicatingContentRetriever implements ContentRetriever {
+public class DeduplicatingContentRetriever implements CompositeContentRetriever {
 
     private static final int MIN_REDUNDANCY_LENGTH = 24;
     private static final double REDUNDANCY_THRESHOLD = 0.72D;
