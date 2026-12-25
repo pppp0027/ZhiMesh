@@ -3,11 +3,13 @@ package com.pppp.zhimesh.common.rag.profile;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.util.RedisTemplateUtil;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -29,17 +31,29 @@ public class KnowledgeRouteProfileCoordinator {
     private final StringRedisTemplate redis;
     private final RedisTemplateUtil lock;
     private final ZhiMeshProperties properties;
+    private final KnowledgeServiceProperties knowledgeProperties;
 
     public KnowledgeRouteProfileCoordinator(KnowledgeBaseMapper knowledgeBaseMapper,
                                             KnowledgeRouteProfileBuildService buildService,
                                             StringRedisTemplate redis,
                                             RedisTemplateUtil lock,
                                             ZhiMeshProperties properties) {
+        this(knowledgeBaseMapper, buildService, redis, lock, properties, null);
+    }
+
+    @Autowired
+    public KnowledgeRouteProfileCoordinator(KnowledgeBaseMapper knowledgeBaseMapper,
+                                            KnowledgeRouteProfileBuildService buildService,
+                                            StringRedisTemplate redis,
+                                            RedisTemplateUtil lock,
+                                            ZhiMeshProperties properties,
+                                            KnowledgeServiceProperties knowledgeProperties) {
         this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.buildService = buildService;
         this.redis = redis;
         this.lock = lock;
         this.properties = properties;
+        this.knowledgeProperties = knowledgeProperties;
     }
 
     /** Marks and returns the generation owned by one explicit derived-index batch. */
@@ -153,7 +167,8 @@ public class KnowledgeRouteProfileCoordinator {
 
     private boolean isSchedulerActive() {
         return properties.getKnowledgeScopeGate().isEnabled()
-                && properties.getKnowledgeScopeGate().isSchedulerEnabled();
+                && properties.getKnowledgeScopeGate().isSchedulerEnabled()
+                && (knowledgeProperties == null || !knowledgeProperties.isRemote());
     }
 
     private static String encode(String kbUuid, long generation) {

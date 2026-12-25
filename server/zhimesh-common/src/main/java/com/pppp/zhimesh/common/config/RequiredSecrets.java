@@ -20,6 +20,12 @@ public class RequiredSecrets {
             }
             require(environment, "spring.datasource.password", "ZHIMESH_DB_PASSWORD");
             require(environment, "spring.data.redis.password", "ZHIMESH_REDIS_PASSWORD");
+            if (environment.getProperty("zhimesh.knowledge.internal-token-required", Boolean.class, false)
+                    || "remote".equalsIgnoreCase(environment.getProperty("zhimesh.knowledge.mode"))
+                    || "remote".equalsIgnoreCase(environment.getProperty("zhimesh.knowledge.indexing-mode"))
+                    || "remote".equalsIgnoreCase(environment.getProperty("zhimesh.knowledge.write-mode"))) {
+                require(environment, "zhimesh.knowledge.internal-token", "ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN");
+            }
             if ("neo4j".equalsIgnoreCase(environment.getProperty("zhimesh.graph-database"))
                     || "neo4j".equalsIgnoreCase(environment.getProperty("zhimesh.vector-database"))) {
                 require(environment, "zhimesh.datasource.neo4j.password", "ZHIMESH_NEO4J_PASSWORD");
