@@ -1,9 +1,12 @@
 package com.pppp.zhimesh.chat.controller;
+import com.pppp.zhimesh.common.chat.dto.DrawDto;
+import com.pppp.zhimesh.common.chat.dto.DrawListResp;
+import com.pppp.zhimesh.common.chat.dto.GenerateImageReq;
 
-import com.pppp.zhimesh.common.dto.*;
+
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.service.DrawService;
-import com.pppp.zhimesh.common.service.FileService;
+import com.pppp.zhimesh.common.chat.service.DrawService;
+import com.pppp.zhimesh.common.platform.service.FileService;
 import com.pppp.zhimesh.kernel.util.UrlUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;

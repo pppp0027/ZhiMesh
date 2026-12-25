@@ -1,14 +1,14 @@
 package com.pppp.zhimesh.chat.controller.externalapi.v1;
 
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.AskReq;
-import com.pppp.zhimesh.common.dto.extapi.ExtApiChatReq;
-import com.pppp.zhimesh.common.entity.AiModel;
-import com.pppp.zhimesh.common.entity.Character;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.AskReq;
+import com.pppp.zhimesh.common.chat.dto.extapi.ExtApiChatReq;
+import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.service.AiModelService;
-import com.pppp.zhimesh.common.service.CharacterChatService;
-import com.pppp.zhimesh.common.service.CharacterService;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.common.chat.service.CharacterChatService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

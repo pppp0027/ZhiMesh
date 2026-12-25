@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.admin.controller;
 
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.entity.OpenRouterModelState;
-import com.pppp.zhimesh.common.entity.OpenRouterSyncRun;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.platform.entity.OpenRouterModelState;
+import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncService;
-import com.pppp.zhimesh.common.service.OpenRouterModelStateService;
-import com.pppp.zhimesh.common.service.OpenRouterSyncRunService;
+import com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncService;
+import com.pppp.zhimesh.common.platform.service.OpenRouterModelStateService;
+import com.pppp.zhimesh.common.platform.service.OpenRouterSyncRunService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;

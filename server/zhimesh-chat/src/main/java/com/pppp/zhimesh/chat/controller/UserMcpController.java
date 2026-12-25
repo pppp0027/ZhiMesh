@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.UserMcpDto;
-import com.pppp.zhimesh.common.dto.mcp.UserMcpUpdateReq;
-import com.pppp.zhimesh.common.service.UserMcpService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.UserMcpDto;
+import com.pppp.zhimesh.common.chat.dto.mcp.UserMcpUpdateReq;
+import com.pppp.zhimesh.common.chat.service.UserMcpService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;

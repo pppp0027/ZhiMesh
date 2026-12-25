@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.DrawCommentDto;
-import com.pppp.zhimesh.common.service.DrawCommentService;
-import com.pppp.zhimesh.common.service.DrawService;
-import com.pppp.zhimesh.common.vo.DrawCommentAddReq;
+import com.pppp.zhimesh.common.chat.dto.DrawCommentDto;
+import com.pppp.zhimesh.common.chat.service.DrawCommentService;
+import com.pppp.zhimesh.common.chat.service.DrawService;
+import com.pppp.zhimesh.common.chat.vo.DrawCommentAddReq;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

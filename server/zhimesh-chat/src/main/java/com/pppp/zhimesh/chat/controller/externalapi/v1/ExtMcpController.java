@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.chat.controller.externalapi.v1;
 
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.UserMcpDto;
-import com.pppp.zhimesh.common.dto.mcp.McpPublicInfo;
-import com.pppp.zhimesh.common.entity.Mcp;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.service.McpService;
-import com.pppp.zhimesh.common.service.UserMcpService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.UserMcpDto;
+import com.pppp.zhimesh.common.chat.dto.mcp.McpPublicInfo;
+import com.pppp.zhimesh.common.chat.entity.Mcp;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.chat.service.McpService;
+import com.pppp.zhimesh.common.chat.service.UserMcpService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

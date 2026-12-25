@@ -1,14 +1,14 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.dto.LoginReq;
-import com.pppp.zhimesh.common.dto.LoginResp;
-import com.pppp.zhimesh.common.dto.RegisterReq;
-import com.pppp.zhimesh.common.dto.RegisterResp;
+import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.platform.dto.LoginReq;
+import com.pppp.zhimesh.common.platform.dto.LoginResp;
+import com.pppp.zhimesh.common.platform.dto.RegisterReq;
+import com.pppp.zhimesh.common.platform.dto.RegisterResp;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.searchengine.SearchEngineServiceContext;
-import com.pppp.zhimesh.common.service.UserService;
-import com.pppp.zhimesh.common.vo.SearchEngineInfo;
+import com.pppp.zhimesh.common.chat.searchengine.SearchEngineServiceContext;
+import com.pppp.zhimesh.common.platform.service.UserService;
+import com.pppp.zhimesh.common.chat.vo.SearchEngineInfo;
 import com.ramostear.captcha.HappyCaptcha;
 import com.ramostear.captcha.support.CaptchaType;
 import io.swagger.v3.oas.annotations.Operation;

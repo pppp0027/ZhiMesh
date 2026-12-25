@@ -1,0 +1,19 @@
+package com.pppp.zhimesh.common.chat.validation;
+
+import com.pppp.zhimesh.common.chat.dto.CreateImageDto;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import org.apache.commons.lang3.StringUtils;
+
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.GenerateImage.*;
+
+public class CreateImageReqValidator implements
+        ConstraintValidator<CreateImageReqCheck, CreateImageDto> {
+    @Override
+    public boolean isValid(CreateImageDto createImageDto, ConstraintValidatorContext constraintValidatorContext) {
+        if (createImageDto.getInteractingMethod() == INTERACTING_METHOD_GENERATE_IMAGE && StringUtils.isBlank(createImageDto.getPrompt())) {
+            throw new IllegalArgumentException("Prompt can not be empty");
+        }
+        return true;
+    }
+}

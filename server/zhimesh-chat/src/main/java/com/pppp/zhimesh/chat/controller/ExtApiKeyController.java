@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.dto.ApiKeyResp;
-import com.pppp.zhimesh.common.service.ExtApiService;
+import com.pppp.zhimesh.common.platform.dto.ApiKeyResp;
+import com.pppp.zhimesh.common.platform.service.ExtApiService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemDto;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;

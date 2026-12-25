@@ -9,7 +9,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.common.service.AiModelService;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.output.Response;

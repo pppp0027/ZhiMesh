@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.dto.DrawDto;
-import com.pppp.zhimesh.common.dto.DrawListResp;
-import com.pppp.zhimesh.common.service.DrawService;
+import com.pppp.zhimesh.common.chat.dto.DrawDto;
+import com.pppp.zhimesh.common.chat.dto.DrawListResp;
+import com.pppp.zhimesh.common.chat.service.DrawService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.NotBlank;

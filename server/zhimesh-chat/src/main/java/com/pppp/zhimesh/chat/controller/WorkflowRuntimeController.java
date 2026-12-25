@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.workflow.WfRuntimeNodeDto;
-import com.pppp.zhimesh.common.dto.workflow.WfRuntimeNodeSummaryDto;
-import com.pppp.zhimesh.common.dto.workflow.WfRuntimeResp;
-import com.pppp.zhimesh.common.dto.workflow.WfRuntimeSummaryResp;
-import com.pppp.zhimesh.common.dto.workflow.WorkflowResumeReq;
-import com.pppp.zhimesh.common.service.WorkflowRuntimeService;
-import com.pppp.zhimesh.common.workflow.WorkflowStarter;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeNodeDto;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeNodeSummaryDto;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeResp;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeSummaryResp;
+import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowResumeReq;
+import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeService;
+import com.pppp.zhimesh.common.chat.workflow.WorkflowStarter;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;

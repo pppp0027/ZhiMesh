@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.admin.controller;
 
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationAskReq;
-import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationAskResp;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.knowledge.dto.evaluation.RagEvaluationAskReq;
+import com.pppp.zhimesh.common.knowledge.dto.evaluation.RagEvaluationAskResp;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

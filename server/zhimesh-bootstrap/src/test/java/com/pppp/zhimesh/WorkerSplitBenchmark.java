@@ -1,6 +1,6 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.store.embedding.EmbeddingSearchRequest;

@@ -58,7 +58,7 @@ springdoc:
 mybatis-plus:
   # Support wildcards * or semicolon separation
   # 支持统配符 * 或者 ; 分割
-  mapper-locations: classpath*:/mapper/*.xml
+  mapper-locations: classpath*:/mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
 

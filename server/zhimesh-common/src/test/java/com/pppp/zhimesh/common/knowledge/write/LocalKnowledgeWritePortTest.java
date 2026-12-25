@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
-import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.util.SpringUtil;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
+import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

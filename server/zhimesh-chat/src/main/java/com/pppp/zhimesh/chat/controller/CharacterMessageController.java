@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
+import com.pppp.zhimesh.common.chat.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
-import com.pppp.zhimesh.common.dto.KeywordRefDto;
-import com.pppp.zhimesh.common.service.CharacterMessageRefEmbeddingService;
-import com.pppp.zhimesh.common.service.CharacterMessageRefGraphService;
-import com.pppp.zhimesh.common.service.CharacterMessageRefMemoryEmbeddingService;
-import com.pppp.zhimesh.common.service.CharacterMessageRefBm25Service;
-import com.pppp.zhimesh.common.service.CharacterMessageService;
+import com.pppp.zhimesh.common.chat.dto.KeywordRefDto;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageRefEmbeddingService;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageRefGraphService;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageRefMemoryEmbeddingService;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageRefBm25Service;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

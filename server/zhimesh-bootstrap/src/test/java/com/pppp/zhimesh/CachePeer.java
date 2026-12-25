@@ -1,9 +1,9 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.helper.LLMContext;
-import com.pppp.zhimesh.common.service.SysConfigService;
-import com.pppp.zhimesh.common.util.LocalCache;
-import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.platform.service.SysConfigService;
+import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;

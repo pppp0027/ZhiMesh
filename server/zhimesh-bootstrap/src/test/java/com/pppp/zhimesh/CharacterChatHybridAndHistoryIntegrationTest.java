@@ -6,7 +6,7 @@ import ch.qos.logback.core.AppenderBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.service.AiModelService;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;

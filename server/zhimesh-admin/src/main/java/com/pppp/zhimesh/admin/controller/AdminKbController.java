@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;

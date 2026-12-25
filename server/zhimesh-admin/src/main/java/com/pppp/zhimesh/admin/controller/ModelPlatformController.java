@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.ModelPlatformSearchReq;
-import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.service.ModelPlatformService;
+import com.pppp.zhimesh.common.platform.dto.ModelPlatformSearchReq;
+import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.CharacterDto;
-import com.pppp.zhimesh.common.dto.CharacterEditReq;
-import com.pppp.zhimesh.common.dto.CharacterSearchReq;
-import com.pppp.zhimesh.common.dto.UserEditReq;
-import com.pppp.zhimesh.common.service.CharacterService;
+import com.pppp.zhimesh.common.chat.dto.CharacterDto;
+import com.pppp.zhimesh.common.chat.dto.CharacterEditReq;
+import com.pppp.zhimesh.common.chat.dto.CharacterSearchReq;
+import com.pppp.zhimesh.common.platform.dto.UserEditReq;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

@@ -1,14 +1,14 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.conversation.ConversationCreateReq;
-import com.pppp.zhimesh.common.dto.conversation.ConversationDto;
-import com.pppp.zhimesh.common.dto.conversation.ConversationEditReq;
-import com.pppp.zhimesh.common.dto.CharacterMsgListResp;
-import com.pppp.zhimesh.common.entity.Conversation;
-import com.pppp.zhimesh.common.service.ConversationService;
-import com.pppp.zhimesh.common.service.CharacterService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.conversation.ConversationCreateReq;
+import com.pppp.zhimesh.common.chat.dto.conversation.ConversationDto;
+import com.pppp.zhimesh.common.chat.dto.conversation.ConversationEditReq;
+import com.pppp.zhimesh.common.chat.dto.CharacterMsgListResp;
+import com.pppp.zhimesh.common.chat.entity.Conversation;
+import com.pppp.zhimesh.common.chat.service.ConversationService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
 import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

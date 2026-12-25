@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
-import com.pppp.zhimesh.common.dto.StatisticDto;
-import com.pppp.zhimesh.common.service.StatisticService;
+import com.pppp.zhimesh.common.platform.dto.StatisticDto;
+import com.pppp.zhimesh.common.platform.service.StatisticService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

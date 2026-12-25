@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.TeamEditReq;
-import com.pppp.zhimesh.common.dto.TeamInfoResp;
-import com.pppp.zhimesh.common.dto.TeamMemberAddReq;
-import com.pppp.zhimesh.common.dto.TeamMemberResp;
-import com.pppp.zhimesh.common.dto.TeamMemberUpdateReq;
-import com.pppp.zhimesh.common.entity.Team;
-import com.pppp.zhimesh.common.service.TeamService;
+import com.pppp.zhimesh.common.platform.dto.TeamEditReq;
+import com.pppp.zhimesh.common.platform.dto.TeamInfoResp;
+import com.pppp.zhimesh.common.platform.dto.TeamMemberAddReq;
+import com.pppp.zhimesh.common.platform.dto.TeamMemberResp;
+import com.pppp.zhimesh.common.platform.dto.TeamMemberUpdateReq;
+import com.pppp.zhimesh.common.platform.entity.Team;
+import com.pppp.zhimesh.common.platform.service.TeamService;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

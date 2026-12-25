@@ -2,9 +2,9 @@ package com.pppp.zhimesh.chat.controller;
 
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.file.FileOperatorContext;
-import com.pppp.zhimesh.common.file.LocalFileUtil;
-import com.pppp.zhimesh.common.service.FileService;
+import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
+import com.pppp.zhimesh.common.platform.file.LocalFileUtil;
+import com.pppp.zhimesh.common.platform.service.FileService;
 import com.pppp.zhimesh.kernel.util.UrlUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
