@@ -1,6 +1,5 @@
 package com.pppp.zhimesh;
 
-import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -22,29 +21,19 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * R1-05 architecture boundary guardrails enforced via ArchUnit.
+ * Architecture boundary guardrails enforced via ArchUnit (R1 + R2 zero-exemption hardening).
  *
  * <p>Protects the unidirectional module & domain boundaries:
  * {@code kernel <- contract <- common (platform/chat/knowledge/indexing) <- controllers/bootstrap},
- * prevents new cross-domain leaks into knowledge/indexing internals, and requires every
- * top-level package under {@code com.pppp.zhimesh.common} to be registered in
- * {@code docs/ARCHITECTURE.md}.</p>
+ * enforces unconditional separation between core ({@code platform}/{@code chat}) and
+ * {@code knowledge}/{@code indexing} internals, and requires every top-level package under
+ * {@code com.pppp.zhimesh.common} to be registered in {@code docs/ARCHITECTURE.md}.</p>
  */
 class ArchitectureBoundaryTest {
 
     private static final String COMMON_PREFIX = "com.pppp.zhimesh.common.";
     private static final Pattern REGISTERED_PKG_ROW =
             Pattern.compile("^\\|\\s*`com\\.pppp\\.zhimesh\\.common\\.([a-z][a-z0-9_]*)`\\s*\\|");
-
-    /**
-     * Cleared in R2-K3: knowledge domain has zero frozen bridges to chat.
-     */
-    private static final Set<String> FROZEN_KNOWLEDGE_TO_CHAT = Set.of();
-
-    /**
-     * Cleared in R2-K4: core (platform/chat) domains have zero frozen bridges to knowledge.
-     */
-    private static final Set<String> FROZEN_CORE_TO_KNOWLEDGE = Set.of();
 
     private static JavaClasses productionClasses;
 
@@ -133,22 +122,20 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
-    void knowledgeDomainMustNotDependOnChatDomainExceptFrozenLegacy() {
+    void knowledgeDomainMustNotDependOnChatDomain() {
         noClasses()
                 .that().resideInAPackage("com.pppp.zhimesh.common.knowledge..")
-                .and(notInFrozenTopLevelClasses(FROZEN_KNOWLEDGE_TO_CHAT))
                 .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.chat..")
-                .because("Knowledge domain must not depend on chat domain (only frozen pre-R1 bridges are permitted)")
+                .because("Knowledge domain must not depend on chat domain (zero exemptions)")
                 .check(productionClasses);
     }
 
     @Test
-    void coreDomainsMustNotAddNewDependenciesOnKnowledgeDomain() {
+    void coreDomainsMustNotDependOnKnowledgeDomain() {
         noClasses()
                 .that().resideInAnyPackage("com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
-                .and(notInFrozenTopLevelClasses(FROZEN_CORE_TO_KNOWLEDGE))
                 .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.knowledge..")
-                .because("Core domains must access knowledge only through zhimesh-contract Ports (no new legacy bridges allowed)")
+                .because("Core domains must access knowledge only through zhimesh-contract Ports or shared platform abstractions (zero exemptions)")
                 .check(productionClasses);
     }
 
@@ -193,18 +180,6 @@ class ArchitectureBoundaryTest {
         assertThat(sourceTopEntries)
                 .as("Top-level entries in zhimesh-common source tree must match registered domains in docs/ARCHITECTURE.md")
                 .isEqualTo(registered);
-    }
-
-    private static DescribedPredicate<JavaClass> notInFrozenTopLevelClasses(Set<String> frozenTopLevelFqns) {
-        return new DescribedPredicate<>("not in frozen legacy allowlist") {
-            @Override
-            public boolean test(JavaClass javaClass) {
-                String name = javaClass.getName();
-                int dollar = name.indexOf('$');
-                String topLevel = dollar >= 0 ? name.substring(0, dollar) : name;
-                return !frozenTopLevelFqns.contains(topLevel);
-            }
-        };
     }
 
     private static Path resolveRepoRoot() {
