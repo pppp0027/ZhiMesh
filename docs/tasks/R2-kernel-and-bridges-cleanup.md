@@ -77,3 +77,90 @@ R1 已完成域分组与 ArchUnit 守边界，留下两处显式记录的欠账�
 ## 回滚
 
 每步独立提交，revert 单步即可；不涉及数据与配置迁移。K4 按组提交，任一组出问题只回滚该组，白名单恢复对应条目。
+
+---
+
+## 附录 A：K1 `zhimesh-kernel` 依赖审计清单（53 个类）
+
+### A.1 目标依赖白名单（K2 瘦身后）
+
+`zhimesh-kernel` 仅允许保留以下轻量级编译依赖：
+
+| 依赖 | 保留理由 |
+| --- | --- |
+| JDK 17 标准库 | 运行时基础 |
+| `org.projectlombok:lombok` (`optional`) | 编译期代码生成，不传递到运行期 |
+| `org.slf4j:slf4j-api` | `TraceContext` MDC 追踪与 `@Slf4j` 日志门面（轻量 API，无日志实现绑定） |
+| `org.apache.commons:commons-lang3` | `AiModelUtil`、`CollectionUtil`、`JsonUtil`、`LocalDateTimeUtil` 纯字符串/序列化工具 |
+| `com.fasterxml.jackson.datatype:jackson-datatype-jsr310` + `jackson-datatype-jdk8` | `JsonUtil`、`LocalDateTime*` 与跨模块 JSON 序列化工具（附带 `jackson-databind`/`core`/`annotations`） |
+| `com.baomidou:mybatis-plus-annotation` | **轻量纯注解包（零 Spring/MyBatis/JDBC 传递依赖）**：保留 `BaseEntity`（`@TableId`/`@TableField`，被 `zhimesh-contract` 5 个模型和全仓 45 个实体继承）与 `BaseEnum`（`IEnum`），不改动实体映射与序列化格式 |
+
+必须从 `zhimesh-kernel/pom.xml` 清出的重型依赖（共 8 项）：
+- `spring-boot-starter-web`（连带 Tomcat/Spring MVC/Spring Web/Spring Core）
+- `spring-boot-starter-validation`（连带 Hibernate Validator/Tomcat EL）
+- `mybatis-plus-spring-boot3-starter`（连带 MyBatis/HikariCP/Spring JDBC/Spring TX/Spring Boot Autoconfigure）
+- `org.postgresql:postgresql`
+- `dev.langchain4j:langchain4j-core`
+- `org.jsoup:jsoup`
+- `org.apache.commons:commons-collections4`
+- `org.jetbrains:annotations`
+
+> 伴随检查：`zhimesh-contract` 当前隐式继承了 `zhimesh-kernel` 的传递依赖（`KnowledgeCatalog` 使用 `Page`、`KnowledgeWritePort` 使用 `MultipartFile`、3 个 Req DTO 使用 `@Validated` 与 `jakarta.validation.constraints.*`）。K2 瘦身 `zhimesh-kernel` 时将在 `zhimesh-contract/pom.xml` 显式声明其自身直接使用的最小依赖，避免依赖断裂。
+
+### A.2 全量 53 个类“类 → 外部依赖 → K2 处置”清单
+
+| 类（`com.pppp.zhimesh.kernel.*`） | 实际外部依赖 | K2 处置 |
+| --- | --- | --- |
+| `annotation.DistributeLock` | 仅 JDK / kernel | 保留 |
+| `annotation.ElementInArray` | `jakarta.validation-api` | 迁入 `common.chat.validation`（仅 `common.chat` 使用） |
+| `annotation.ParamsLog` | 仅 JDK / kernel | 保留 |
+| `base.BaseEntity` | `lombok`, `mybatis-plus-annotation` | 保留（改用纯注解包 `mybatis-plus-annotation`） |
+| `base.BaseResponse` | `lombok` | 保留 |
+| `base.JsonNodeTypeHandler` | `jackson-databind`, `mybatis`, `postgresql` | 迁入 `common.platform.typehandler` |
+| `base.JsonStrTypeHandler` | `mybatis`, `postgresql` | 迁入 `common.platform.typehandler`（当前 0 引用，保留兼容或确认后清理） |
+| `base.ObjectNodeTypeHandler` | `commons-lang3`, `jackson-databind`, `mybatis`, `postgresql` | 迁入 `common.platform.typehandler` |
+| `base.UUIDTypeHandler` | `mybatis` | 迁入 `common.platform.typehandler` |
+| `constant.RedisKeyConstant` | 仅 JDK / kernel | 保留 |
+| `constant.ZhiMeshConstant` | `langchain4j-core`, `lombok` | 保留类；将 `PROMPT_INFO_EXTRA_TEMPLATE*`（仅 `common.chat.helper.PromptUtil` 使用）迁入 `PromptUtil`，清出 `langchain4j-core` |
+| `enums.AiModelStatus` | `lombok` | 保留 |
+| `enums.BaseEnum` | `mybatis-plus-annotation` | 保留（改用纯注解包 `mybatis-plus-annotation`） |
+| `enums.ChatMessageRoleEnum` | `lombok` | 保留 |
+| `enums.EmbeddingStatusEnum` | `lombok` | 保留 |
+| `enums.ErrorEnum` | `lombok` | 保留 |
+| `enums.EventType` | 仅 JDK / kernel | 保留 |
+| `enums.ExtApiResourceType` | `lombok` | 保留 |
+| `enums.FulltextStatusEnum` | `lombok` | 保留 |
+| `enums.GraphicalStatusEnum` | `lombok` | 保留 |
+| `enums.KbAccessType` | `lombok` | 保留 |
+| `enums.KbCompanyScopeEnum` | `lombok` | 保留 |
+| `enums.KbOwnerTypeEnum` | `lombok` | 保留 |
+| `enums.LLMCallRecordSourceType` | `lombok` | 保留 |
+| `enums.MemoryType` | `lombok` | 迁入 `common.chat.enums`（仅 `common.chat` 域使用） |
+| `enums.ModelHealthStatus` | 仅 JDK / kernel | 保留 |
+| `enums.PendingCheckpointKind` | `lombok` | 保留 |
+| `enums.PendingCheckpointStatus` | `lombok` | 保留 |
+| `enums.TeamRoleEnum` | `lombok` | 保留 |
+| `enums.UserStatusEnum` | `lombok` | 保留 |
+| `enums.WfIODataTypeEnum` | `lombok` | 保留 |
+| `exception.BaseException` | 仅 JDK / kernel | 保留 |
+| `trace.TraceContext` | `slf4j-api` | 保留 |
+| `util.AesUtil` | `mybatis-plus-core/extension` | 保留；替换 `Constants.AES`/`AES_CBC_CIPHER`/`IdWorker`/`MybatisPlusException` 为纯 JDK 常量与 `UuidUtil`/`IllegalStateException`（算法与密文格式不变） |
+| `util.AiModelUtil` | `commons-lang3` | 保留 |
+| `util.BizPager` | `commons-collections4`, `mybatis-plus-core/extension` | 迁入 `common.platform.util` |
+| `util.CollectionUtil` | `commons-lang3` | 保留 |
+| `util.EntityRefreshUtil` | `mybatis-plus-core/extension` | 迁入 `common.platform.util` |
+| `util.HashUtil` | `jetbrains-annotations`, `lombok`, `spring-web` | 迁入 `common.platform.util`（仅 `FileService` 使用） |
+| `util.IPAddressUtil` | `jakarta.servlet-api` | 迁入 `common.platform.util`（当前 0 引用） |
+| `util.JsonUtil` | `commons-lang3`, `jackson-databind`, `jackson-datatype-jdk8`, `jackson-datatype-jsr310`, `lombok` | 保留 |
+| `util.LocalDateTimeDeserializer` | `jackson-databind` | 保留 |
+| `util.LocalDateTimeSerializer` | `jackson-databind` | 保留 |
+| `util.LocalDateTimeUtil` | `commons-lang3`, `jackson-databind` | 保留 |
+| `util.MD5Utils` | `spring-core`, `spring-web` | 迁入 `common.platform.util`（当前 0 引用） |
+| `util.MPPageUtil` | `commons-collections4`, `lombok`, `mybatis-plus-core/extension`, `spring-beans` | 迁入 `common.platform.util` |
+| `util.NumberUtil` | 仅 JDK / kernel | 保留 |
+| `util.TriConsumer` | 仅 JDK / kernel | 保留 |
+| `util.UrlUtil` | 仅 JDK / kernel | 保留 |
+| `util.UuidUtil` | 仅 JDK / kernel | 保留 |
+| `util.ZhiMeshAssert` | 仅 JDK / kernel | 保留 |
+| `util.ZhiMeshStringUtil` | `jsoup` | 保留类；将依赖 Jsoup 的 `clearStr`（仅 `common.knowledge.rag` 两个类使用）迁入 `common.knowledge.util`，清出 `jsoup` |
+| `validator.ElementInArrayValidator` | `jakarta.validation-api` | 迁入 `common.chat.validation` |
