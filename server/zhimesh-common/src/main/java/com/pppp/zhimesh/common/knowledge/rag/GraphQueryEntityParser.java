@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.knowledge.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.knowledge.util.HtmlTextUtil;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashSet;
@@ -82,12 +82,12 @@ final class GraphQueryEntityParser {
             if (attributes.length < 2) {
                 continue;
             }
-            String recordType = ZhiMeshStringUtil.clearStr(attributes[0])
+            String recordType = HtmlTextUtil.clearStr(attributes[0])
                     .replace("\"", "")
                     .replace("'", "")
                     .trim();
             if ("entity".equalsIgnoreCase(recordType)) {
-                entities.add(ZhiMeshStringUtil.clearStr(attributes[1])
+                entities.add(HtmlTextUtil.clearStr(attributes[1])
                         .replaceAll("^[\"']|[\"']$", "")
                         .trim());
             }

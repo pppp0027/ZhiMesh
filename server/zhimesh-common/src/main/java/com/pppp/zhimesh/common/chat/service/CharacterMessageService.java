@@ -12,7 +12,7 @@ import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageToolCall;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;

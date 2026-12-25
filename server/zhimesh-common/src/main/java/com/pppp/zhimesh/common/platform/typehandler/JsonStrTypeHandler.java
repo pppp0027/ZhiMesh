@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.kernel.base;
+package com.pppp.zhimesh.common.platform.typehandler;
 
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;

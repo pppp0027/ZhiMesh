@@ -864,9 +864,9 @@ class CharacterChatServiceAgenticTest {
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
 
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.9D),
-                com.pppp.zhimesh.kernel.enums.MemoryType.SEMANTIC);
+                com.pppp.zhimesh.common.chat.enums.MemoryType.SEMANTIC);
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.8D),
-                com.pppp.zhimesh.kernel.enums.MemoryType.EPISODIC);
+                com.pppp.zhimesh.common.chat.enums.MemoryType.EPISODIC);
     }
 
     @Test

@@ -35,7 +35,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import java.util.Objects;

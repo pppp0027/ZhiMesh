@@ -164,3 +164,21 @@ R1 已完成域分组与 ArchUnit 守边界，留下两处显式记录的欠账�
 | `util.ZhiMeshAssert` | 仅 JDK / kernel | 保留 |
 | `util.ZhiMeshStringUtil` | `jsoup` | 保留类；将依赖 Jsoup 的 `clearStr`（仅 `common.knowledge.rag` 两个类使用）迁入 `common.knowledge.util`，清出 `jsoup` |
 | `validator.ElementInArrayValidator` | `jakarta.validation-api` | 迁入 `common.chat.validation` |
+
+### A.3 K2 瘦身后实测 `mvn -B -ntp dependency:tree -pl zhimesh-kernel`（compile 范围仅 9 个轻量 JAR）
+
+```text
+com.pppp:zhimesh-kernel:jar:0.0.1-SNAPSHOT
++- org.projectlombok:lombok:jar:1.18.46:compile (optional)
++- org.slf4j:slf4j-api:jar:2.0.17:compile
++- org.apache.commons:commons-lang3:jar:3.17.0:compile
++- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:jar:2.21.2:compile
+|  +- com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
+|  +- com.fasterxml.jackson.core:jackson-core:jar:2.21.2:compile
+|  \- com.fasterxml.jackson.core:jackson-databind:jar:2.21.2:compile
++- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:jar:2.21.2:compile
++- com.baomidou:mybatis-plus-annotation:jar:3.5.12:compile
+\- org.springframework.boot:spring-boot-starter-test:jar:3.5.14:test
+```
+
+`zhimesh-kernel` 主源码由 53 个类精简至 40 个类；`spring-boot-starter-web`、`spring-boot-starter-validation`、`mybatis-plus-spring-boot3-starter`、`postgresql`、`langchain4j-core`、`jsoup`、`commons-collections4`、`org.jetbrains:annotations` 全部清出。

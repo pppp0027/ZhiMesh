@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.pppp.zhimesh.common.chat.searchengine.SearchEngineRespTypeHandler;
-import com.pppp.zhimesh.kernel.base.UUIDTypeHandler;
+import com.pppp.zhimesh.common.platform.typehandler.UUIDTypeHandler;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.chat.dto.SearchEngineResp;
 import com.pppp.zhimesh.common.platform.entity.AiModel;

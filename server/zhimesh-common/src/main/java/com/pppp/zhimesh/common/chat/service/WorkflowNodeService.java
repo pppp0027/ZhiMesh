@@ -16,7 +16,7 @@ import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowNodeMapper;
 import com.pppp.zhimesh.kernel.util.AesUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.chat.workflow.WfComponentNameEnum;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeInputConfig;

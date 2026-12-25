@@ -41,7 +41,7 @@ import com.pppp.zhimesh.common.chat.entity.Workflow;
 import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;

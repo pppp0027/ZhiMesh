@@ -9,7 +9,7 @@ import com.pppp.zhimesh.common.chat.dto.CharacterMsgListResp;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
 import com.pppp.zhimesh.common.chat.service.ConversationService;
 import com.pppp.zhimesh.common.chat.service.CharacterService;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

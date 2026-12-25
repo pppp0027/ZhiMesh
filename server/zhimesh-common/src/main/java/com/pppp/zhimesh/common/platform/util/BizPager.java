@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.kernel.util;
+package com.pppp.zhimesh.common.platform.util;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.base.BaseEntity;

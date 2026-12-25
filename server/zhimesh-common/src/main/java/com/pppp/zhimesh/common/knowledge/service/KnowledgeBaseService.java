@@ -35,7 +35,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Access;

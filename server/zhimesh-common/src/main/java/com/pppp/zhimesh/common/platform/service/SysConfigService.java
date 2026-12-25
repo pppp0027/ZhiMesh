@@ -14,7 +14,7 @@ import com.pppp.zhimesh.common.platform.file.AliyunOssFileHelper;
 import com.pppp.zhimesh.common.platform.mapper.SysConfigMapper;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.LocalCache;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.common.platform.vo.RequestRateLimit;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

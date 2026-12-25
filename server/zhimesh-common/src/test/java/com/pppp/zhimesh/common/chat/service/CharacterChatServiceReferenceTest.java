@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.chat.service;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;

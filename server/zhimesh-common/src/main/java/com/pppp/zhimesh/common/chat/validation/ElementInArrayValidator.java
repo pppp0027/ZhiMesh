@@ -1,6 +1,5 @@
-package com.pppp.zhimesh.kernel.validator;
+package com.pppp.zhimesh.common.chat.validation;
 
-import com.pppp.zhimesh.kernel.annotation.ElementInArray;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 

@@ -1,4 +1,6 @@
-package com.pppp.zhimesh.kernel.enums;
+package com.pppp.zhimesh.common.chat.enums;
+
+import com.pppp.zhimesh.kernel.enums.BaseEnum;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

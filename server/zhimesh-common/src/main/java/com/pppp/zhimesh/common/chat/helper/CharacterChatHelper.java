@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;

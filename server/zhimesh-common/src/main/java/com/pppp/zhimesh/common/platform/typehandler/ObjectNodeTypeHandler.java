@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.kernel.base;
+package com.pppp.zhimesh.common.platform.typehandler;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

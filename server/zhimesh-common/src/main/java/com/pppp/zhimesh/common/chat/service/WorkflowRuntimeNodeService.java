@@ -12,7 +12,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowRuntime;
 import com.pppp.zhimesh.common.chat.entity.WorkflowRuntimeNode;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowRuntimeNodeMapper;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
 import com.pppp.zhimesh.kernel.util.NumberUtil;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeState;

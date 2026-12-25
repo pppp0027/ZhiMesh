@@ -1,9 +1,8 @@
-package com.pppp.zhimesh.kernel.util;
+package com.pppp.zhimesh.common.platform.util;
 
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
@@ -46,7 +45,6 @@ public class HashUtil {
         }
     }
 
-    @NotNull
     private static String getHashStr(byte[] hash) {
         StringBuilder hexString = new StringBuilder();
         for (byte b : hash) {

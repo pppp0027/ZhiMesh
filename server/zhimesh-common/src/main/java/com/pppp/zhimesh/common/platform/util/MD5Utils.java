@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.kernel.util;
+package com.pppp.zhimesh.common.platform.util;
 
 import org.springframework.util.DigestUtils;
 import org.springframework.web.multipart.MultipartFile;

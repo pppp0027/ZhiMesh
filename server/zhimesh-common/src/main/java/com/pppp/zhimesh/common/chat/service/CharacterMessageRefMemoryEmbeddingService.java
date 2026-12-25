@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.chat.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefMemoryEmbedding;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageRefMemoryEmbeddingMapper;
 import com.pppp.zhimesh.common.chat.service.embedding.ICharacterMemoryEmbeddingService;
 import com.pppp.zhimesh.common.chat.service.embedding.IEpisodicMemoryEmbeddingService;

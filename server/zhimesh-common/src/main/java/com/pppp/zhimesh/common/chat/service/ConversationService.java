@@ -10,7 +10,7 @@ import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.mapper.ConversationMapper;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryCleanupTask;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;

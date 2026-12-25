@@ -1,7 +1,5 @@
 package com.pppp.zhimesh.kernel.util;
 
-import org.jsoup.Jsoup;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -9,11 +7,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class ZhiMeshStringUtil {
-
-    public static String clearStr(String str) {
-        org.jsoup.nodes.Document doc = Jsoup.parse(str);
-        return doc.text();
-    }
 
     /**
      * 支持将字符串按分隔符切割并转换为List，支持基础类型对应的字符串

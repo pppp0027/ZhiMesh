@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.chat.dto.PromptListResp;
 import com.pppp.zhimesh.common.chat.entity.Prompt;
 import com.pppp.zhimesh.common.chat.mapper.PromptMapper;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

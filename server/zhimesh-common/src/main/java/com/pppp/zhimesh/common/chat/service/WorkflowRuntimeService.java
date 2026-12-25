@@ -19,7 +19,7 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowRunMapper;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.NumberUtil;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
