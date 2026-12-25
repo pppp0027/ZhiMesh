@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.worker;
 
-import com.pppp.zhimesh.common.platform.config.Jobs;
+import com.pppp.zhimesh.common.knowledge.config.Jobs;
 import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
 import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
 import com.pppp.zhimesh.common.platform.config.SpringdocConfig;

@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowEdge;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowEdgeMapper;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

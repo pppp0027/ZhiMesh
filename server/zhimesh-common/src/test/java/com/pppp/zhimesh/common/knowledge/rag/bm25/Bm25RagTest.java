@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.knowledge.rag.bm25;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrieverCapabilityRegistry;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
 import dev.langchain4j.rag.query.Query;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;

@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.indexing.persistent.PublishedIndexBuildLookup;
@@ -34,7 +35,7 @@ import static dev.langchain4j.spi.ServiceHelper.loadFactories;
  * 增加支持：缓存命中的向量以便后续记录到数据库中
  */
 @Slf4j
-public class ZhiMeshEmbeddingStoreContentRetriever implements ContentRetriever {
+public class ZhiMeshEmbeddingStoreContentRetriever implements VectorEvidenceRetriever {
 
     public static final Function<Query, Integer> DEFAULT_MAX_RESULTS = (query) -> 3;
     public static final Function<Query, Double> DEFAULT_MIN_SCORE = (query) -> 0.0;

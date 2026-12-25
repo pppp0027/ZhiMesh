@@ -1,14 +1,15 @@
 package com.pppp.zhimesh.common.knowledge.service;
+import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaAskService;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RagEvaluationAskReq;
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RagEvaluationAskResp;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RagEvaluationAskReq;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RagEvaluationAskResp;
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationCandidateResp;
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RetrievalMode;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.platform.entity.User;
@@ -52,7 +53,7 @@ import static org.mockito.Mockito.when;
 class KnowledgeBaseServiceEvaluationPortTest {
 
     private ApplicationContext previousContext;
-    private KnowledgeBaseService service;
+    private KnowledgeBaseQaAskService service;
     private KnowledgeRetrievalPort retrievalPort;
     private AiModelService aiModelService;
     private UserDayCostService userDayCostService;
@@ -71,7 +72,7 @@ class KnowledgeBaseServiceEvaluationPortTest {
         previousContext = (ApplicationContext) ReflectionTestUtils.getField(SpringUtil.class, "applicationContext");
         ReflectionTestUtils.setField(SpringUtil.class, "applicationContext", context);
 
-        service = spy(new KnowledgeBaseService());
+        service = spy(new KnowledgeBaseQaAskService());
         retrievalPort = mock(KnowledgeRetrievalPort.class);
         aiModelService = mock(AiModelService.class);
         userDayCostService = mock(UserDayCostService.class);

@@ -16,7 +16,7 @@ import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.indexing.service.CanonicalChunkQueryService;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;

@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.rag.intent;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
-import com.pppp.zhimesh.common.knowledge.rag.QueryInformationAnalyzer;
+import com.pppp.zhimesh.common.platform.util.QueryInformationAnalyzer;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.rag.content.Content;
 import lombok.extern.slf4j.Slf4j;

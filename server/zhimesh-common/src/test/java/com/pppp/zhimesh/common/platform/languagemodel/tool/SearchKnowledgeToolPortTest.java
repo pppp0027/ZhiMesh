@@ -12,7 +12,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeSourceRef;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

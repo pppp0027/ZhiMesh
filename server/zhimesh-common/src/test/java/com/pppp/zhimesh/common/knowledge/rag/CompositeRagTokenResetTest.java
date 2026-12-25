@@ -3,6 +3,7 @@ package com.pppp.zhimesh.common.knowledge.rag;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.chat.helper.RagChatHelper;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
@@ -111,9 +112,8 @@ class CompositeRagTokenResetTest {
         askParam.setUser(user);
         askParam.setHttpRequestParams(ChatModelRequest.builder().build());
 
-        new CompositeRag("rag-token-reset-test")
-                .ragChat(List.of(), askParam, (response, promptMeta, answerMeta) -> {
-                });
+        RagChatHelper.ragChat(List.of(), askParam, (response, promptMeta, answerMeta) -> {
+        });
 
         verify(redisTemplate).delete("token:usage:qa-reused-uuid");
     }

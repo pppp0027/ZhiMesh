@@ -25,7 +25,7 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.SuspensionSignal;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.ChatContext;

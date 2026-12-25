@@ -11,7 +11,7 @@ import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
 import com.pppp.zhimesh.common.platform.file.LocalFileUtil;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.platform.mapper.FileMapper;
-import com.pppp.zhimesh.kernel.util.HashUtil;
+import com.pppp.zhimesh.common.platform.util.HashUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.vo.SaveRemoteImageResult;
 import lombok.extern.slf4j.Slf4j;

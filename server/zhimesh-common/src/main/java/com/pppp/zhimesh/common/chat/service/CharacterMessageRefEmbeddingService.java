@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.chat.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefEmbedding;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageRefEmbeddingMapper;
-import com.pppp.zhimesh.common.knowledge.util.EmbeddingUtil;
+import com.pppp.zhimesh.common.chat.util.EmbeddingUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;

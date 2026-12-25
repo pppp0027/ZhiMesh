@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.bm25;
 
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
+
 import dev.langchain4j.rag.content.Content;
 import dev.langchain4j.rag.query.Query;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,9 +112,9 @@ class Bm25ContentRetrieverTest {
                 .get(Bm25ContentRetriever.BM25_RANK));
         assertEquals(List.of("getusername", "get", "user"), retriever.getRetrievedTerms());
         assertEquals(List.of("chunk-1", "chunk-2"), retriever.getRetrievedHits().stream()
-                .map(Bm25ContentRetriever.Bm25RetrievedHit::chunkUuid).toList());
+                .map(KnowledgeTypedReferences.Bm25HitReference::chunkUuid).toList());
         assertEquals(List.of(1, 2), retriever.getRetrievedHits().stream()
-                .map(Bm25ContentRetriever.Bm25RetrievedHit::rank).toList());
+                .map(KnowledgeTypedReferences.Bm25HitReference::rank).toList());
         verify(readinessService).requireReady(Set.of("kb-a"));
     }
 

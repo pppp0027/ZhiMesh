@@ -13,7 +13,7 @@ import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.chat.mapper.CharacterPresetMapper;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;

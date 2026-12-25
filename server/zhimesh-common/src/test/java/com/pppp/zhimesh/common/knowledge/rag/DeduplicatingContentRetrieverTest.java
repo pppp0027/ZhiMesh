@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRouteKey;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;

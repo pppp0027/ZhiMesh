@@ -68,12 +68,170 @@ R1 已完成域分组与 ArchUnit 守边界，留下两处显式记录的欠账�
 
 ## 验收标准
 
-- [ ] kernel pom 依赖与 K1 白名单一致，spring-web/mybatis-plus/langchain4j/jsoup/postgresql 清出或逐项有书面保留理由；dependency:tree 记录入文档。
-- [ ] 两份冻结白名单清零；未清零的每条有阻塞理由与后续归属，ArchUnit 规则与实际一致且禁止新增。
-- [ ] 无反射/字符串类名等绕过 ArchUnit 的手法（grep 记录）。
-- [ ] 每步 clean verify 全绿，最终通过数不低于 1089；默认 remote、分账号、契约版本行为不变，Compose 冷启动冒烟通过。
-- [ ] ARCHITECTURE.md 与整理后实测一致。
+- [x] kernel pom 依赖与 K1 白名单一致，spring-web/mybatis-plus/langchain4j/jsoup/postgresql 清出或逐项有书面保留理由；dependency:tree 记录入文档。
+- [x] 两份冻结白名单清零；未清零的每条有阻塞理由与后续归属，ArchUnit 规则与实际一致且禁止新增。
+- [x] 无反射/字符串类名等绕过 ArchUnit 的手法（grep 记录）。
+- [x] 每步 clean verify 全绿，最终通过数不低于 1089；默认 remote、分账号、契约版本行为不变，Compose 冷启动冒烟通过。
+- [x] ARCHITECTURE.md 与整理后实测一致。
 
 ## 回滚
 
 每步独立提交，revert 单步即可；不涉及数据与配置迁移。K4 按组提交，任一组出问题只回滚该组，白名单恢复对应条目。
+
+---
+
+## 附录 A：K1 `zhimesh-kernel` 依赖审计清单（53 个类）
+
+### A.1 目标依赖白名单（K2 瘦身后）
+
+`zhimesh-kernel` 仅允许保留以下轻量级编译依赖：
+
+| 依赖 | 保留理由 |
+| --- | --- |
+| JDK 17 标准库 | 运行时基础 |
+| `org.projectlombok:lombok` (`optional`) | 编译期代码生成，不传递到运行期 |
+| `org.slf4j:slf4j-api` | `TraceContext` MDC 追踪与 `@Slf4j` 日志门面（轻量 API，无日志实现绑定） |
+| `org.apache.commons:commons-lang3` | `AiModelUtil`、`CollectionUtil`、`JsonUtil`、`LocalDateTimeUtil` 纯字符串/序列化工具 |
+| `com.fasterxml.jackson.datatype:jackson-datatype-jsr310` + `jackson-datatype-jdk8` | `JsonUtil`、`LocalDateTime*` 与跨模块 JSON 序列化工具（附带 `jackson-databind`/`core`/`annotations`） |
+| `com.baomidou:mybatis-plus-annotation` | **轻量纯注解包（零 Spring/MyBatis/JDBC 传递依赖）**：保留 `BaseEntity`（`@TableId`/`@TableField`，被 `zhimesh-contract` 5 个模型和全仓 45 个实体继承）与 `BaseEnum`（`IEnum`），不改动实体映射与序列化格式 |
+
+必须从 `zhimesh-kernel/pom.xml` 清出的重型依赖（共 8 项）：
+- `spring-boot-starter-web`（连带 Tomcat/Spring MVC/Spring Web/Spring Core）
+- `spring-boot-starter-validation`（连带 Hibernate Validator/Tomcat EL）
+- `mybatis-plus-spring-boot3-starter`（连带 MyBatis/HikariCP/Spring JDBC/Spring TX/Spring Boot Autoconfigure）
+- `org.postgresql:postgresql`
+- `dev.langchain4j:langchain4j-core`
+- `org.jsoup:jsoup`
+- `org.apache.commons:commons-collections4`
+- `org.jetbrains:annotations`
+
+> 伴随检查：`zhimesh-contract` 当前隐式继承了 `zhimesh-kernel` 的传递依赖（`KnowledgeCatalog` 使用 `Page`、`KnowledgeWritePort` 使用 `MultipartFile`、3 个 Req DTO 使用 `@Validated` 与 `jakarta.validation.constraints.*`）。K2 瘦身 `zhimesh-kernel` 时将在 `zhimesh-contract/pom.xml` 显式声明其自身直接使用的最小依赖，避免依赖断裂。
+
+### A.2 全量 53 个类“类 → 外部依赖 → K2 处置”清单
+
+| 类（`com.pppp.zhimesh.kernel.*`） | 实际外部依赖 | K2 处置 |
+| --- | --- | --- |
+| `annotation.DistributeLock` | 仅 JDK / kernel | 保留 |
+| `annotation.ElementInArray` | `jakarta.validation-api` | 迁入 `common.chat.validation`（仅 `common.chat` 使用） |
+| `annotation.ParamsLog` | 仅 JDK / kernel | 保留 |
+| `base.BaseEntity` | `lombok`, `mybatis-plus-annotation` | 保留（改用纯注解包 `mybatis-plus-annotation`） |
+| `base.BaseResponse` | `lombok` | 保留 |
+| `base.JsonNodeTypeHandler` | `jackson-databind`, `mybatis`, `postgresql` | 迁入 `common.platform.typehandler` |
+| `base.JsonStrTypeHandler` | `mybatis`, `postgresql` | 迁入 `common.platform.typehandler`（当前 0 引用，保留兼容或确认后清理） |
+| `base.ObjectNodeTypeHandler` | `commons-lang3`, `jackson-databind`, `mybatis`, `postgresql` | 迁入 `common.platform.typehandler` |
+| `base.UUIDTypeHandler` | `mybatis` | 迁入 `common.platform.typehandler` |
+| `constant.RedisKeyConstant` | 仅 JDK / kernel | 保留 |
+| `constant.ZhiMeshConstant` | `langchain4j-core`, `lombok` | 保留类；将 `PROMPT_INFO_EXTRA_TEMPLATE*`（仅 `common.chat.helper.PromptUtil` 使用）迁入 `PromptUtil`，清出 `langchain4j-core` |
+| `enums.AiModelStatus` | `lombok` | 保留 |
+| `enums.BaseEnum` | `mybatis-plus-annotation` | 保留（改用纯注解包 `mybatis-plus-annotation`） |
+| `enums.ChatMessageRoleEnum` | `lombok` | 保留 |
+| `enums.EmbeddingStatusEnum` | `lombok` | 保留 |
+| `enums.ErrorEnum` | `lombok` | 保留 |
+| `enums.EventType` | 仅 JDK / kernel | 保留 |
+| `enums.ExtApiResourceType` | `lombok` | 保留 |
+| `enums.FulltextStatusEnum` | `lombok` | 保留 |
+| `enums.GraphicalStatusEnum` | `lombok` | 保留 |
+| `enums.KbAccessType` | `lombok` | 保留 |
+| `enums.KbCompanyScopeEnum` | `lombok` | 保留 |
+| `enums.KbOwnerTypeEnum` | `lombok` | 保留 |
+| `enums.LLMCallRecordSourceType` | `lombok` | 保留 |
+| `enums.MemoryType` | `lombok` | 迁入 `common.chat.enums`（仅 `common.chat` 域使用） |
+| `enums.ModelHealthStatus` | 仅 JDK / kernel | 保留 |
+| `enums.PendingCheckpointKind` | `lombok` | 保留 |
+| `enums.PendingCheckpointStatus` | `lombok` | 保留 |
+| `enums.TeamRoleEnum` | `lombok` | 保留 |
+| `enums.UserStatusEnum` | `lombok` | 保留 |
+| `enums.WfIODataTypeEnum` | `lombok` | 保留 |
+| `exception.BaseException` | 仅 JDK / kernel | 保留 |
+| `trace.TraceContext` | `slf4j-api` | 保留 |
+| `util.AesUtil` | `mybatis-plus-core/extension` | 保留；替换 `Constants.AES`/`AES_CBC_CIPHER`/`IdWorker`/`MybatisPlusException` 为纯 JDK 常量与 `UuidUtil`/`IllegalStateException`（算法与密文格式不变） |
+| `util.AiModelUtil` | `commons-lang3` | 保留 |
+| `util.BizPager` | `commons-collections4`, `mybatis-plus-core/extension` | 迁入 `common.platform.util` |
+| `util.CollectionUtil` | `commons-lang3` | 保留 |
+| `util.EntityRefreshUtil` | `mybatis-plus-core/extension` | 迁入 `common.platform.util` |
+| `util.HashUtil` | `jetbrains-annotations`, `lombok`, `spring-web` | 迁入 `common.platform.util`（仅 `FileService` 使用） |
+| `util.IPAddressUtil` | `jakarta.servlet-api` | 迁入 `common.platform.util`（当前 0 引用） |
+| `util.JsonUtil` | `commons-lang3`, `jackson-databind`, `jackson-datatype-jdk8`, `jackson-datatype-jsr310`, `lombok` | 保留 |
+| `util.LocalDateTimeDeserializer` | `jackson-databind` | 保留 |
+| `util.LocalDateTimeSerializer` | `jackson-databind` | 保留 |
+| `util.LocalDateTimeUtil` | `commons-lang3`, `jackson-databind` | 保留 |
+| `util.MD5Utils` | `spring-core`, `spring-web` | 迁入 `common.platform.util`（当前 0 引用） |
+| `util.MPPageUtil` | `commons-collections4`, `lombok`, `mybatis-plus-core/extension`, `spring-beans` | 迁入 `common.platform.util` |
+| `util.NumberUtil` | 仅 JDK / kernel | 保留 |
+| `util.TriConsumer` | 仅 JDK / kernel | 保留 |
+| `util.UrlUtil` | 仅 JDK / kernel | 保留 |
+| `util.UuidUtil` | 仅 JDK / kernel | 保留 |
+| `util.ZhiMeshAssert` | 仅 JDK / kernel | 保留 |
+| `util.ZhiMeshStringUtil` | `jsoup` | 保留类；将依赖 Jsoup 的 `clearStr`（仅 `common.knowledge.rag` 两个类使用）迁入 `common.knowledge.util`，清出 `jsoup` |
+| `validator.ElementInArrayValidator` | `jakarta.validation-api` | 迁入 `common.chat.validation` |
+
+### A.3 K2 瘦身后实测 `mvn -B -ntp dependency:tree -pl zhimesh-kernel`（compile 范围仅 9 个轻量 JAR）
+
+```text
+com.pppp:zhimesh-kernel:jar:0.0.1-SNAPSHOT
++- org.projectlombok:lombok:jar:1.18.46:compile (optional)
++- org.slf4j:slf4j-api:jar:2.0.17:compile
++- org.apache.commons:commons-lang3:jar:3.17.0:compile
++- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:jar:2.21.2:compile
+|  +- com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
+|  +- com.fasterxml.jackson.core:jackson-core:jar:2.21.2:compile
+|  \- com.fasterxml.jackson.core:jackson-databind:jar:2.21.2:compile
++- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:jar:2.21.2:compile
++- com.baomidou:mybatis-plus-annotation:jar:3.5.12:compile
+\- org.springframework.boot:spring-boot-starter-test:jar:3.5.14:test
+```
+
+`zhimesh-kernel` 主源码由 53 个类精简至 40 个类；`spring-web`、`spring-boot-starter-validation`、`mybatis-plus-spring-boot3-starter`、`postgresql`、`langchain4j-core`、`jsoup`、`commons-collections4`、`org.jetbrains:annotations` 全部清出。
+
+---
+
+## 附录 B：R2 执行与验收证据（2026-12-25）
+
+### B.1 冻结桥接清零汇总（20 → 0，零豁免）
+
+- **`FROZEN_KNOWLEDGE_TO_CHAT`（5 → 0）**：
+  - `EmbeddingUtil` 迁回 `common.chat.util`；
+  - `InputAdaptor`/`InputAdaptorMsg` 迁入 `common.platform`，`EmbeddingRag.getRetrieveMaxResults` 改为委托；
+  - 抽离无状态规则 `QueryContextRules` 与 `QueryInformationAnalyzer` 至 `common.platform.util`，`ContextualQueryRewriter` 迁入 `common.chat.helper`；
+  - `LabeledEvidenceFormatter`/`LabeledEvidenceContentInjector` 迁入 `common.platform.helper`，`CompositeRag.ragChat` 迁出至 `common.chat.helper.RagChatHelper`；
+  - 评估 DTO 与 `RetrievalRoute`/`LegacyRetrievalModeAdapter` 迁入 `zhimesh-contract`，`KnowledgeBaseService` QA/评估编排迁出至 `common.chat.service.KnowledgeBaseQaAskService`。
+- **`FROZEN_CORE_TO_KNOWLEDGE`（15 → 0）**：
+  - 记忆 embedding 组（5 个类）：共用 Neo4j 向量存储抽象（`ZhiMeshNeo4jEmbeddingStore`/`Neo4jEmbeddingUtils`/`ZhiMeshNeo4jFilterMapper`）迁入 `common.platform.storage.neo4j`；3 个 RefEmbedding 服务随 `EmbeddingUtil` 迁回自动解耦；
+  - 生命周期组（2 个类）：`Jobs` 迁入 `common.knowledge.config`（同步更新 `IndexingWorkerApplication` 排除清单）；`Initializer` 中的 RAG 上下文注册拆至 `common.knowledge.config.RagContextInitializer`（`@DependsOn("initializer")`）；
+  - 工具/工作流/角色绑定组（5 个类）：`KnowledgeBaseAccessService`、`RetrieverWrapper` 迁入 `common.platform`；`MemoryRetrievalPolicy`/`MemoryRetrievalMode` 迁入 `common.chat.memory`；
+  - 聊天服务组（3 个类）：`common.platform.rag` 引入证据检索接口（`CompositeContentRetriever`/`VectorEvidenceRetriever`/`GraphEvidenceRetriever`/`Bm25EvidenceRetriever`）、`KnowledgeWrapperReferenceExtractor` 与 `CharacterRagExecutor` 依赖反转接口；BM25 命中记录统一至契约 `KnowledgeTypedReferences.Bm25HitReference`；`CharacterChatHelper` 记忆检索与遗留回退下沉至 `common.knowledge.retrieval.DefaultCharacterRagExecutor`。
+- **ArchUnit 规则收紧**：`ArchitectureBoundaryTest` 已删除两份冻结白名单与例外谓词，`knowledgeDomainMustNotDependOnChatDomain` 与 `coreDomainsMustNotDependOnKnowledgeDomain` 均为无条件零豁免禁止。
+
+### B.2 反绕过检查（无反射/字符串类名）
+
+执行命令：
+```bash
+git diff main -- server/ | grep -E '^\+.*(Class\.forName|getBean\("com\.pppp|loadClass|common\.knowledge|common\.chat)' | grep -v '^\+\+\+' | grep -v '^\+import ' | grep -v '^\+package ' | grep -v 'Test\.java'
+```
+结果：**0 命中**，无任何通过反射或字符串类名绕过 ArchUnit 的实现。
+
+### B.3 分步提交与全量回归记录
+
+所有步骤均执行 `cd server && mvn -B -ntp clean verify`，全部 `1089 / 1089` 通过（`0 failures, 0 errors, 0 skipped`）：
+
+| 阶段 | 提交摘要 | `mvn clean verify` 结果 |
+| --- | --- | --- |
+| K1 | `docs: R2 kernel 依赖审计清单` (`aa9e5eb5`) | 1089/1089 通过 |
+| K2 | `refactor(kernel): 迁出重型依赖工具类，kernel 瘦身` (`0a4cc5ef`) | 1089/1089 通过 |
+| K3 | `refactor(boundary): 清除 knowledge 到 chat 冻结桥接` (`30f8a84a`) | 1089/1089 通过 |
+| K4a | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（记忆 embedding 组 5 个类）` (`9a4e5c79`) | 1089/1089 通过 |
+| K4b | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（生命周期组 2 个类）` (`e4343ca9`) | 1089/1089 通过 |
+| K4c | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（工具/工作流/角色绑定组 5 个类）` (`69e6c242`) | 1089/1089 通过 |
+| K4d | `refactor(boundary): 清除 core 到 knowledge 冻结桥接（聊天服务组 3 个类清零）` (`e351e087`) | 1089/1089 通过 |
+| K5 (rules) | `test(architecture): 边界规则去掉冻结例外` (`b878fb79`) | 1089/1089 通过 |
+
+### B.4 Compose 2+1 冷启动冒烟记录
+
+- **镜像构建**：基于重构后的 `server/Dockerfile`、`server/Dockerfile.knowledge`、`server/Dockerfile.indexing-worker` 构建 `zhimesh-api:r2-smoke`、`zhimesh-knowledge:r2-smoke`、`zhimesh-indexing-worker:r2-smoke`，全部成功。
+- **隔离环境**：独立 `pgvector/pgvector:pg16`（按 README 顺序初始化 `all_ddl.sql`、`all_dml.sql`、`all_dml_cn.sql`、`verify_schema.sql`、`docker/init-vector-tables.sql`、`051_split_service_db_roles.sql` 并创建 `svc_core`/`svc_knowledge`/`svc_worker` 最小权限登录账号），`docker compose -p zhimesh-r2-smoke` 默认 `remote` 模式启动（`ZHIMESH_GRAPH_DATABASE=none`，未调用收费模型或真实 OSS）。
+- **验证结果**：
+  - 最小权限：`svc_core` 直查 `adi_knowledge_base` 被 PostgreSQL 拒绝（`LEAST_PRIVILEGE_OK`）；
+  - 容器健康：`redis`、`api`、`knowledge`、`indexing-worker` 全部进入 `healthy`；
+  - 内部鉴权与契约版本：无 token 访问 `knowledge` `/internal/v1/knowledge/retrieve` 返回 `401`，错误版本 `v999` 返回 `400`；
+  - 公开接口与跨进程业务链路：`/model/llms` 返回 `200`，管理员经 `/auth/login` 登录，调用 `/knowledge-base/saveOrUpdate` 通过 `api -> knowledge` 远端写入创建知识库 `34271aece63240529d37481b3dfc31b6`，随后经 `/knowledge-base/mine/search` 检出（`foundInSearch=True`）；
+  - 清理：冒烟完成后自动销毁临时容器、卷、网络、环境变量文件与临时镜像标签。

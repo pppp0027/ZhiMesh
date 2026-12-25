@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
+
 import org.apache.commons.lang3.StringUtils;
 
 /** Stable descriptor for one source instance and retrieval method. */

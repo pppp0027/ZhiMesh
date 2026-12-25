@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.chat.memory.longterm;
 
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.common.chat.memory.vo.BatchActionMemories;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;

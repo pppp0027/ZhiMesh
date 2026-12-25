@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 
+import com.pppp.zhimesh.common.platform.util.QueryInformationAnalyzer;
+
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 
 import java.util.ArrayList;

@@ -1,9 +1,8 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
 
-import com.pppp.zhimesh.common.chat.helper.InputAdaptor;
+import com.pppp.zhimesh.common.platform.helper.InputAdaptor;
 import com.pppp.zhimesh.common.indexing.vo.EmbeddingIngestParam;
-import com.pppp.zhimesh.common.chat.vo.InputAdaptorMsg;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.data.document.DocumentSplitter;
@@ -17,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
-import static com.pppp.zhimesh.common.chat.vo.InputAdaptorMsg.TOKEN_TOO_MUCH_QUESTION;
 
 @Slf4j
 public class EmbeddingRag implements IRAGService {
@@ -105,21 +103,6 @@ public class EmbeddingRag implements IRAGService {
      * @return
      */
     public static int getRetrieveMaxResults(String userQuestion, int maxInputTokens) {
-        if (maxInputTokens == 0) {
-            return RAG_RETRIEVE_NUMBER_MAX;
-        }
-        InputAdaptorMsg inputAdaptorMsg = InputAdaptor.isQuestionValid(userQuestion, maxInputTokens);
-        if (inputAdaptorMsg.getTokenTooMuch() == TOKEN_TOO_MUCH_QUESTION) {
-            log.warn("User question too long, not enough tokens left for retrieved content");
-            return 0;
-        } else {
-            int maxRetrieveDocLength = maxInputTokens - inputAdaptorMsg.getUserQuestionTokenCount();
-            if (maxRetrieveDocLength > RAG_RETRIEVE_NUMBER_MAX * RAG_MAX_SEGMENT_SIZE_IN_TOKENS) {
-                return RAG_RETRIEVE_NUMBER_MAX;
-            } else {
-                return maxRetrieveDocLength / RAG_MAX_SEGMENT_SIZE_IN_TOKENS;
-            }
-        }
-
+        return InputAdaptor.getRetrieveMaxResults(userQuestion, maxInputTokens);
     }
 }

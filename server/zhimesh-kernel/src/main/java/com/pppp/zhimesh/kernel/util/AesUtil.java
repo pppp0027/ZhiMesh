@@ -1,20 +1,18 @@
 package com.pppp.zhimesh.kernel.util;
 
-import com.baomidou.mybatisplus.core.exceptions.MybatisPlusException;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
-
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
 /**
- * copy from com.baomidou.mybatisplus.core.toolkit.AES
+ * AES/CBC/PKCS5Padding symmetric encryption helper (JDK-only, compatible with legacy MyBatis-Plus AES format).
  */
 public class AesUtil {
+
+    private static final String AES_ALGORITHM = "AES";
+    private static final String AES_CBC_CIPHER = "AES/CBC/PKCS5Padding";
 
     public static volatile String AES_KEY;
 
@@ -36,14 +34,14 @@ public class AesUtil {
      */
     public static byte[] encrypt(byte[] data, byte[] key) {
         try {
-            SecretKeySpec secretKey = new SecretKeySpec(key, Constants.AES);
+            SecretKeySpec secretKey = new SecretKeySpec(key, AES_ALGORITHM);
             byte[] enCodeFormat = secretKey.getEncoded();
-            SecretKeySpec secretKeySpec = new SecretKeySpec(enCodeFormat, Constants.AES);
-            Cipher cipher = Cipher.getInstance(Constants.AES_CBC_CIPHER);
+            SecretKeySpec secretKeySpec = new SecretKeySpec(enCodeFormat, AES_ALGORITHM);
+            Cipher cipher = Cipher.getInstance(AES_CBC_CIPHER);
             cipher.init(Cipher.ENCRYPT_MODE, secretKeySpec, new IvParameterSpec(key));
             return cipher.doFinal(data);
         } catch (Exception e) {
-            throw new MybatisPlusException(e);
+            throw new IllegalStateException("AES encrypt failed", e);
         }
     }
 
@@ -56,14 +54,14 @@ public class AesUtil {
      */
     public static byte[] decrypt(byte[] data, byte[] key) {
         try {
-            SecretKeySpec secretKey = new SecretKeySpec(key, Constants.AES);
+            SecretKeySpec secretKey = new SecretKeySpec(key, AES_ALGORITHM);
             byte[] enCodeFormat = secretKey.getEncoded();
-            SecretKeySpec secretKeySpec = new SecretKeySpec(enCodeFormat, Constants.AES);
-            Cipher cipher = Cipher.getInstance(Constants.AES_CBC_CIPHER);
+            SecretKeySpec secretKeySpec = new SecretKeySpec(enCodeFormat, AES_ALGORITHM);
+            Cipher cipher = Cipher.getInstance(AES_CBC_CIPHER);
             cipher.init(Cipher.DECRYPT_MODE, secretKeySpec, new IvParameterSpec(key));
             return cipher.doFinal(data);
         } catch (Exception e) {
-            throw new MybatisPlusException(e);
+            throw new IllegalStateException("AES decrypt failed", e);
         }
     }
 
@@ -95,10 +93,9 @@ public class AesUtil {
     /**
      * 生成一个随机字符串密钥
      *
-     * @return
-     * @throws NoSuchAlgorithmException
+     * @return 16-char random key
      */
     public static String generateRandomKey() {
-        return IdWorker.get32UUID().substring(0, 16);
+        return UuidUtil.createShort().substring(0, 16);
     }
 }

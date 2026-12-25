@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.bm25;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.rag.QueryInformationAnalyzer;
+import com.pppp.zhimesh.common.platform.util.QueryInformationAnalyzer;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;

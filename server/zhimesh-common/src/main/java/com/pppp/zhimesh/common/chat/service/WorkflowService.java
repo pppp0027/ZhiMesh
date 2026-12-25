@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.platform.service.UserService;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
 import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

@@ -8,7 +8,7 @@
                 typeHandler="com.pppp.zhimesh.common.platform.config.PostgresVectorTypeHandler"/>
         <result column="text" property="text"/>
         <result column="metadata" property="metadata"
-                typeHandler="com.pppp.zhimesh.kernel.base.JsonNodeTypeHandler"/>
+                typeHandler="com.pppp.zhimesh.common.platform.typehandler.JsonNodeTypeHandler"/>
     </resultMap>
 
     <select id="countByKbUuid" resultType="java.lang.Integer">

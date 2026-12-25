@@ -18,7 +18,7 @@ import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.util.UserAvatarPool;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

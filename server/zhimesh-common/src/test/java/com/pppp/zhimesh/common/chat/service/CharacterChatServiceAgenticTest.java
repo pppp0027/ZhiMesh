@@ -25,14 +25,14 @@ import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.ChatContext;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeInputConfig;
@@ -819,9 +819,9 @@ class CharacterChatServiceAgenticTest {
 
     @Test
     void mergedToolRefsDeduplicateBm25HitsByChunkUuid() {
-        List<Bm25ContentRetriever.Bm25RetrievedHit> preflightHits = new ArrayList<>(List.of(hit("chunk-1")));
+        List<KnowledgeTypedReferences.Bm25HitReference> preflightHits = new ArrayList<>(List.of(hit("chunk-1")));
         RetrieverWrapper preflight = bm25Wrapper(preflightHits);
-        List<Bm25ContentRetriever.Bm25RetrievedHit> toolHits =
+        List<KnowledgeTypedReferences.Bm25HitReference> toolHits =
                 new ArrayList<>(List.of(hit("chunk-1"), hit("chunk-2")));
         RetrieverWrapper toolWrapper = bm25Wrapper(toolHits);
 
@@ -864,9 +864,9 @@ class CharacterChatServiceAgenticTest {
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
 
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.9D),
-                com.pppp.zhimesh.kernel.enums.MemoryType.SEMANTIC);
+                com.pppp.zhimesh.common.chat.enums.MemoryType.SEMANTIC);
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.8D),
-                com.pppp.zhimesh.kernel.enums.MemoryType.EPISODIC);
+                com.pppp.zhimesh.common.chat.enums.MemoryType.EPISODIC);
     }
 
     @Test
@@ -968,7 +968,7 @@ class CharacterChatServiceAgenticTest {
     }
 
     /** BM25 通道 wrapper / BM25-channel wrapper */
-    private RetrieverWrapper bm25Wrapper(List<Bm25ContentRetriever.Bm25RetrievedHit> hits) {
+    private RetrieverWrapper bm25Wrapper(List<KnowledgeTypedReferences.Bm25HitReference> hits) {
         return RetrieverWrapper.builder()
                 .contentFrom(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE)
                 .retriever(new DeduplicatingContentRetriever(List.of(bm25Source(hits)),
@@ -995,8 +995,8 @@ class CharacterChatServiceAgenticTest {
     }
 
     /** 桩一个 BM25 源检索器（retain 语义同真实实现）/ Stub a BM25 source retriever (real retain semantics) */
-    private static Bm25ContentRetriever bm25Source(List<Bm25ContentRetriever.Bm25RetrievedHit> hits) {
-        Bm25ContentRetriever source = mock(Bm25ContentRetriever.class);
+    private static com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever bm25Source(List<KnowledgeTypedReferences.Bm25HitReference> hits) {
+        com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever source = mock(com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever.class);
         when(source.getRetrievedTerms()).thenReturn(List.of("term"));
         when(source.getRetrievedHits()).thenReturn(hits);
         doAnswer(invocation -> {
@@ -1007,8 +1007,8 @@ class CharacterChatServiceAgenticTest {
         return source;
     }
 
-    private static Bm25ContentRetriever.Bm25RetrievedHit hit(String chunkUuid) {
-        return new Bm25ContentRetriever.Bm25RetrievedHit(chunkUuid, "kb-uuid-a", "item-1", "content", 0.9D, 1);
+    private static KnowledgeTypedReferences.Bm25HitReference hit(String chunkUuid) {
+        return new KnowledgeTypedReferences.Bm25HitReference(chunkUuid, "kb-uuid-a", "item-1", "content", 0.9D, 1);
     }
 
     /** call() 捕获结果：请求参数 + 完成回调 / Captured call(): request params + completion callback */

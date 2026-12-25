@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.rag;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRouteKey;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutedRetriever;
 import dev.langchain4j.data.segment.TextSegment;

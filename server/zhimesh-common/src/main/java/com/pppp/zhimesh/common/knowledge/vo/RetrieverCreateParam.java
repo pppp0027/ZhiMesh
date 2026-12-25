@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.knowledge.vo;
 
 import com.pppp.zhimesh.common.knowledge.rag.BgeReranker;
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RetrievalMode;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;

@@ -6,7 +6,7 @@ import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.common.knowledge.util.HtmlTextUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphElementSourceService;
@@ -570,13 +570,13 @@ public class GraphStoreIngestor {
                 continue;
             }
             if (attributes[0].contains("\"entity\"") || attributes[0].contains("\"实体\"")) {
-                String name = ZhiMeshStringUtil.clearStr(attributes[1]).trim();
-                String type = ZhiMeshStringUtil.clearStr(attributes[2].toUpperCase())
+                String name = HtmlTextUtil.clearStr(attributes[1]).trim();
+                String type = HtmlTextUtil.clearStr(attributes[2].toUpperCase())
                         .replaceAll("[^a-zA-Z0-9\\s\\u4E00-\\u9FA5]+", "")
                         .replace(" ", "");
-                String description = ZhiMeshStringUtil.clearStr(attributes[3]);
+                String description = HtmlTextUtil.clearStr(attributes[3]);
                 String canonicalName = attributes.length > 4
-                        ? ZhiMeshStringUtil.clearStr(attributes[4]).trim() : name;
+                        ? HtmlTextUtil.clearStr(attributes[4]).trim() : name;
                 if (StringUtils.isBlank(canonicalName)) canonicalName = name;
                 List<String> aliases = attributes.length > 5
                         ? parseStringList(attributes[5]) : List.of();
@@ -590,9 +590,9 @@ public class GraphStoreIngestor {
                         canonicalName, aliases, properties, salience));
             } else if (attributes[0].contains("\"relationship\"")
                     || attributes[0].contains("\"关系\"")) {
-                String source = ZhiMeshStringUtil.clearStr(attributes[1]).trim();
-                String target = ZhiMeshStringUtil.clearStr(attributes[2]).trim();
-                String description = ZhiMeshStringUtil.clearStr(attributes[3]);
+                String source = HtmlTextUtil.clearStr(attributes[1]).trim();
+                String target = HtmlTextUtil.clearStr(attributes[2]).trim();
+                String description = HtmlTextUtil.clearStr(attributes[3]);
                 double weight = attributes.length > 4
                         ? Math.max(0D, Math.min(10D, NumberUtils.toDouble(attributes[4], 1D)))
                         : 1D;

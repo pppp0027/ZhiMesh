@@ -1,8 +1,9 @@
 package com.pppp.zhimesh.common.chat.helper;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.DefaultCharacterRagExecutor;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -39,7 +40,7 @@ class CharacterChatHelperPreflightTest {
                 KnowledgeScopeDecision.Status.RELATED, 0.9D, "per-kb", List.of(), 1L,
                 Set.of("kb-a", "kb-c"), true);
 
-        assertThat(CharacterChatHelper.resolveKnowledgeBaseRetrievalScope(
+        assertThat(DefaultCharacterRagExecutor.resolveKnowledgeBaseRetrievalScope(
                 List.of(first, second, third), decision))
                 .containsExactlyInAnyOrder("kb-a", "kb-c");
     }
@@ -53,7 +54,7 @@ class CharacterChatHelperPreflightTest {
         KnowledgeScopeDecision decision = new KnowledgeScopeDecision(
                 KnowledgeScopeDecision.Status.UNCERTAIN, -1D, "fail open", List.of(), 1L);
 
-        assertThat(CharacterChatHelper.resolveKnowledgeBaseRetrievalScope(
+        assertThat(DefaultCharacterRagExecutor.resolveKnowledgeBaseRetrievalScope(
                 List.of(first, second), decision))
                 .containsExactlyInAnyOrder("kb-a", "kb-b");
     }

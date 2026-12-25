@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.config.embeddingstore;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.rag.neo4j.ZhiMeshNeo4jEmbeddingStore;
+import com.pppp.zhimesh.common.platform.storage.neo4j.ZhiMeshNeo4jEmbeddingStore;
 import com.pppp.zhimesh.common.platform.util.ZhiMeshPropertiesUtil;
 import dev.langchain4j.community.store.embedding.neo4j.Neo4jEmbeddingStore;
 import dev.langchain4j.data.segment.TextSegment;

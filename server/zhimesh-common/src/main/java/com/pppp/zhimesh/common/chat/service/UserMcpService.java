@@ -15,7 +15,7 @@ import com.pppp.zhimesh.common.chat.entity.UserMcp;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.UserMcpMapper;
 import com.pppp.zhimesh.kernel.util.AesUtil;
-import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.chat.vo.McpValidationResult;

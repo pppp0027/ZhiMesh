@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.chat.memory.longterm;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.common.chat.memory.vo.BatchActionMemories;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 import dev.langchain4j.data.document.Metadata;

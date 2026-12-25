@@ -27,18 +27,18 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopePreflightGate;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRouteKey;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalSelection;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
@@ -197,7 +197,7 @@ class LocalKnowledgeRetrievalPortTest {
         Bm25ContentRetriever bm25Source = mock(Bm25ContentRetriever.class);
         when(bm25Source.getRetrievedTerms()).thenReturn(List.of("observatory", "archive"));
         when(bm25Source.getRetrievedHits()).thenReturn(List.of(
-                new Bm25ContentRetriever.Bm25RetrievedHit(
+                new KnowledgeTypedReferences.Bm25HitReference(
                         "chunk-1", "kb-auth-uuid", "item-1", "Alpha fragment text", 8.5D, 1)));
 
         DeduplicatingContentRetriever mergedRetriever = new DeduplicatingContentRetriever(
@@ -338,7 +338,7 @@ class LocalKnowledgeRetrievalPortTest {
                 Content.from(TextSegment.from(sharedText, new Metadata(bm25Meta)))));
         when(bm25Source.getRetrievedTerms()).thenReturn(List.of("zm-9001", "observatory"));
         when(bm25Source.getRetrievedHits()).thenReturn(List.of(
-                new Bm25ContentRetriever.Bm25RetrievedHit(
+                new KnowledgeTypedReferences.Bm25HitReference(
                         "chunk-shared-1", "kb-auth-uuid", "item-1", sharedText, 11.4D, 1)));
 
         GraphStoreContentRetriever graphSource = mock(GraphStoreContentRetriever.class);

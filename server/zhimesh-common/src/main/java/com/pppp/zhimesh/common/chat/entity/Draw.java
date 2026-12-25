@@ -4,7 +4,7 @@ import com.pppp.zhimesh.kernel.base.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.kernel.base.JsonNodeTypeHandler;
+import com.pppp.zhimesh.common.platform.typehandler.JsonNodeTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

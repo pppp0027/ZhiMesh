@@ -7,6 +7,7 @@ import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphSegmentService;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.common.platform.rag.GraphEvidenceRetriever;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.common.knowledge.vo.GraphEdgeSearch;
 import com.pppp.zhimesh.common.knowledge.vo.GraphSearchCondition;
@@ -44,7 +45,7 @@ import static dev.langchain4j.internal.ValidationUtils.ensureGreaterThanZero;
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;
 
 @Slf4j
-public class GraphStoreContentRetriever implements ContentRetriever {
+public class GraphStoreContentRetriever implements GraphEvidenceRetriever {
     public static final Function<Query, Integer> DEFAULT_MAX_RESULTS = query -> 3;
     public static final Function<Query, Filter> DEFAULT_FILTER = query -> null;
     public static final String DEFAULT_DISPLAY_NAME = "Default";

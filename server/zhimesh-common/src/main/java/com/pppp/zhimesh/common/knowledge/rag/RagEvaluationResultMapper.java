@@ -5,7 +5,7 @@ import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;
 import com.pppp.zhimesh.common.knowledge.rag.intent.IntentDecision;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.rag.content.Content;
 

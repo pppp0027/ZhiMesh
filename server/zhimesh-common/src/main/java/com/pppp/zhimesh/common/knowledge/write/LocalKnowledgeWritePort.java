@@ -4,7 +4,7 @@ import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 import org.apache.commons.lang3.StringUtils;
 import com.pppp.zhimesh.common.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import org.springframework.transaction.annotation.Transactional;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_API_KEY_NOT_FOUND;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;

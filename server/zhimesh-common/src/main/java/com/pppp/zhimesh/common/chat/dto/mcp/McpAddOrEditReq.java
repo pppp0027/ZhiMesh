@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.chat.dto.mcp;
 
-import com.pppp.zhimesh.kernel.annotation.ElementInArray;
+import com.pppp.zhimesh.common.chat.validation.ElementInArray;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.springframework.validation.annotation.Validated;

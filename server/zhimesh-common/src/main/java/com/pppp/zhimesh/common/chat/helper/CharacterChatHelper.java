@@ -1,74 +1,35 @@
 package com.pppp.zhimesh.common.chat.helper;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
 
-import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.common.chat.entity.Character;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.kernel.enums.MemoryType;
-import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeFragment;
-import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.knowledge.rag.BgeReranker;
-import com.pppp.zhimesh.common.knowledge.rag.CompositeRag;
-import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRagContext;
-import com.pppp.zhimesh.common.knowledge.rag.LabeledEvidenceFormatter;
-import com.pppp.zhimesh.common.knowledge.rag.intent.ContextualQueryRewriter;
-import com.pppp.zhimesh.common.knowledge.rag.intent.IntentRoutingService;
-import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
-import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopePreflightGate;
-import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalMode;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalMode;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.chat.service.CharacterService;
-import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.common.chat.service.UserMcpService;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceFormatter;
+import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.rag.CharacterRagExecutor;
+import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
-import com.pppp.zhimesh.common.knowledge.vo.RetrievalQueryContext;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
-import dev.langchain4j.data.embedding.Embedding;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.model.TokenCountEstimator;
-import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.rag.content.Content;
-import dev.langchain4j.rag.query.Query;
-import dev.langchain4j.store.embedding.filter.Filter;
-import dev.langchain4j.store.embedding.filter.comparison.IsEqualTo;
-import dev.langchain4j.store.embedding.filter.comparison.IsIn;
-import dev.langchain4j.store.embedding.filter.comparison.IsNotEqualTo;
-import dev.langchain4j.store.embedding.filter.logical.And;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
-import org.springframework.core.task.AsyncTaskExecutor;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_UUID;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT;
 
 /**
  * Character 聊天辅助类
@@ -158,259 +119,18 @@ public class CharacterChatHelper {
         }
         ContextualQueryRewriter.Result resolvedQuery = resolveRetrievalQuery(
                 queryText, filteredKb, memoryId, llmService, modelAuthoredQuery);
-        String retrievalQuery = resolvedQuery.retrievalQuery();
-        RetrievalQueryContext queryContext = RetrievalQueryContext.create(retrievalQuery, embeddingModel);
-        List<Embedding> scopeEmbeddings = new ArrayList<>();
-        scopeEmbeddings.add(queryContext.embedding());
-        if (resolvedQuery.rewritten()) {
-            scopeEmbeddings.add(embeddingModel.embed(queryText).content());
-        }
-        TokenCountEstimator tokenEstimator = llmService.resolveTokenCountEstimator();
-
-        List<RetrieverWrapper> retrieverWrappers = new ArrayList<>();
-        Set<String> attachedKbUuids = new LinkedHashSet<>(
-                filteredKb.stream().map(KbInfoResp::getUuid)
-                        .filter(StringUtils::isNotBlank).toList());
-        KnowledgeScopeDecision scopeDecision = SpringUtil.getBean(KnowledgeScopePreflightGate.class)
-                .evaluate(queryText, retrievalQuery, scopeEmbeddings, filteredKb);
-        boolean knowledgeScopeAllowed = !scopeDecision.skipKnowledgeBaseRouting();
-        Set<String> kbUuids = resolveKnowledgeBaseRetrievalScope(filteredKb, scopeDecision);
-        if (scopeDecision.hasRetrievalScope()) {
-            log.info("Knowledge-base scope filtered before retrieval, originalKbCount:{}, retainedKbCount:{}, "
-                            + "excludedKbCount:{}, reason:{}",
-                    attachedKbUuids.size(), kbUuids.size(), attachedKbUuids.size() - kbUuids.size(),
-                    scopeDecision.reason());
-        }
-        EnumSet<RetrievalRoute> availableRoutes = EnumSet.noneOf(RetrievalRoute.class);
-        if (!kbUuids.isEmpty() && knowledgeScopeAllowed) {
-            availableRoutes.add(RetrievalRoute.VECTOR);
-            availableRoutes.add(RetrievalRoute.GRAPH);
-            log.info("Preparing to search related knowledge bases, kbCount:{},questionChars:{}",
-                    kbUuids.size(), StringUtils.length(queryText));
-            try {
-                KnowledgeRetrievalPort retrievalPort = SpringUtil.getBean(KnowledgeRetrievalPort.class);
-                if (retrievalPort.catalog().readyKnowledgeBases(kbUuids).containsAll(kbUuids)) {
-                    availableRoutes.add(RetrievalRoute.BM25);
-                }
-            } catch (RuntimeException exception) {
-                log.warn("Unable to check BM25 readiness for character knowledge bases; using vector/graph: {}",
-                        exception.getMessage());
-            }
-        } else if (!kbUuids.isEmpty()) {
-            log.info("Knowledge-base intent recognition and retrieval skipped by scope preflight, reason:{}",
-                    scopeDecision.reason());
-        }
-
-        IntentRoutingService routingService = SpringUtil.getBean(IntentRoutingService.class);
-        RetrievalPlan routingPlan = kbUuids.isEmpty() || !knowledgeScopeAllowed
-                ? null : routingService.route(retrievalQuery, queryContext.embedding(), null,
-                Set.of(KnowledgeSourceType.DOCUMENT_KB), availableRoutes);
-        MemoryRetrievalMode memoryMode = memoryPolicy.decide(
-                queryText, routingPlan == null ? null : routingPlan.decision());
-        Set<RetrievalRoute> effectiveRoutes = routingPlan == null
-                ? Set.of() : routingService.effectiveRoutes(routingPlan);
-        if (memoryMode == MemoryRetrievalMode.NONE && effectiveRoutes.isEmpty()) {
-            return List.of();
-        }
-        ZhiMeshProperties properties = SpringUtil.getBean(ZhiMeshProperties.class);
-        BgeReranker reranker = resolveReranker(filteredKb);
-        List<KbInfoResp> retrievalKnowledgeBases = filteredKb.stream()
-                .filter(kb -> kbUuids.contains(kb.getUuid())).toList();
-        int rerankTopN = retrievalKnowledgeBases.stream().map(KbInfoResp::getRerankTopN)
-                .filter(value -> value != null && value > 0).max(Integer::compareTo).orElse(3);
-        int memoryCandidateResults = memoryMode.isAuto()
-                ? Math.max(1, properties.getMemory().getAutoProbeCandidateResults())
-                : Math.max(1, properties.getMemory().getExplicitCandidateResults());
-        int memoryMaxResults = memoryMode.isAuto()
-                ? Math.max(1, properties.getMemory().getAutoProbeMaxResults())
-                : Math.max(1, properties.getMemory().getExplicitMaxResults());
-        memoryMaxResults = Math.min(memoryMaxResults, memoryCandidateResults);
-        double memoryMinScore = memoryMode.isAuto()
-                ? clampScore(properties.getMemory().getAutoProbeMinScore())
-                : clampScore(properties.getMemory().getRetrieveMinScore());
-
-        if (memoryMode.includesSemantic()) {
-            Filter semanticFilter = new And(
-                    new IsEqualTo(CHARACTER_ID, characterId),
-                    new IsNotEqualTo(MEMORY_TYPE, MemoryType.EPISODIC.getDesc()));
-            RetrieverCreateParam memoryRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(semanticFilter)
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    // 单候选不再强制远程 rerank（跨境 ~600ms 纯时延）：记忆候选已过本通道
-                    // minScore 向量门，对 1 个候选 rerank 无排序意义；KB 通道保持强制
-                    // （rerank 分数是它唯一的相关性过滤门）
-                    // A single candidate skips the forced remote rerank (~600ms of pure
-                    // cross-border latency): memory candidates already passed this
-                    // channel's minScore vector gate and reranking one candidate has no
-                    // ordering value; the KB channel keeps forcing (its rerank score is
-                    // that channel's only relevance gate)
-                    .build();
-            retrieverWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY).createRetriever(memoryRetrieveParam));
-        }
-
-        if (memoryMode.includesEpisodic()
-                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC) != null) {
-            RetrieverCreateParam episodicRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(new IsEqualTo(CHARACTER_ID, characterId))
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    // 单候选不再强制远程 rerank（跨境 ~600ms 纯时延）：记忆候选已过本通道
-                    // minScore 向量门，对 1 个候选 rerank 无排序意义；KB 通道保持强制
-                    // （rerank 分数是它唯一的相关性过滤门）
-                    // A single candidate skips the forced remote rerank (~600ms of pure
-                    // cross-border latency): memory candidates already passed this
-                    // channel's minScore vector gate and reranking one candidate has no
-                    // ordering value; the KB channel keeps forcing (its rerank score is
-                    // that channel's only relevance gate)
-                    .build();
-            retrieverWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC)
-                    .createRetriever(episodicRetrieveParam));
-        }
-
-        if (!kbUuids.isEmpty()) {
-            if (!effectiveRoutes.isEmpty()) {
-                ChatModel graphQueryModel = null;
-                if (effectiveRoutes.contains(RetrievalRoute.GRAPH)) {
-                    try {
-                        graphQueryModel = llmService.buildChatLLM(
-                                ChatModelBuilderProperties.builder()
-                                        .temperature(ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT)
-                                        .build());
-                    } catch (RuntimeException exception) {
-                        EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(effectiveRoutes);
-                        fallback.remove(RetrievalRoute.GRAPH);
-                        if (fallback.isEmpty()) {
-                            throw exception;
-                        }
-                        effectiveRoutes = Set.copyOf(fallback);
-                        log.warn("Unable to initialize graph retrieval for character knowledge bases; "
-                                        + "continuing with remaining routes, kbUuids:{}, routes:{}, reason:{}",
-                                kbUuids, effectiveRoutes, exception.getMessage());
-                    }
-                }
-                RetrieverCreateParam kbRetrieveParam = RetrieverCreateParam.builder()
-                        .retrievalRoutes(effectiveRoutes)
-                        .knowledgeBaseUuids(Set.copyOf(kbUuids))
-                        .chatModel(graphQueryModel)
-                        .queryEmbedding(effectiveRoutes.contains(RetrievalRoute.VECTOR)
-                                ? queryContext.embedding() : null)
-                        .tokenEstimator(tokenEstimator)
-                        .filter(new IsIn(KB_UUID, kbUuids))
-                        .maxResults(3)
-                        .minScore(RAG_RETRIEVE_MIN_SCORE_DEFAULT)
-                        .breakIfSearchMissed(false)
-                        .reranker(reranker)
-                        .rerankTopN(rerankTopN)
-                        .rerankSingleCandidate(true)
-                        .maxInputTokens(llmService.getAiModel().getMaxInputTokens())
-                        .relevanceGateEnabled(true)
-                        .build();
-                List<RetrieverWrapper> kbRetrievers = new CompositeRag(
-                        ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE).createRetriever(kbRetrieveParam);
-                retrieverWrappers.addAll(kbRetrievers);
-                if (StringUtils.isNotBlank(knowledgeSearchingSseUuid)) {
-                    // 门控已放行且检索即将真实执行（下方执行循环），此时才发前端状态；
-                    // 无条件发送会给被 NO_RAG/范围门控跳过的消息（如挂库角色的闲聊
-                    // 提问）显示虚假的"正在检索知识库"。
-                    // The gates have admitted retrieval and it is about to execute
-                    // (loop below); emitting the state unconditionally showed a
-                    // false "searching knowledge" indicator for turns the gates
-                    // skipped (e.g. chit-chat against a KB-attached character).
-                    SseManager.sendPartial(knowledgeSearchingSseUuid,
-                            ZhiMeshConstant.SSEEventName.STATE_CHANGED,
-                            ZhiMeshConstant.SSEEventData.STATE_KNOWLEDGE_SEARCHING);
-                }
-            } else {
-                log.info("Knowledge-base retrieval skipped by enforced NO_RAG intent");
-            }
-        }
-
-        // Execute channels concurrently on a dedicated outer executor: the memory
-        // channels and the KB channel are independent composites, and running
-        // them back-to-back serialized the memory channel's full latency (vector
-        // search + rerank) ahead of the KB channel's. Channels must NOT share
-        // ragRetrievalExecutor — each composite retrieve() blocks waiting for its
-        // own route futures on that pool, so an outer task on the same pool could
-        // occupy a worker while waiting for its queued children (starvation).
-        // Failure containment matches the legacy sequential loop: a channel that
-        // throws (or exceeds the outer budget) keeps a null response and the
-        // remaining channels still deliver their content.
-        // 通道并发执行（独立外层线程池）：记忆通道与 KB 通道是相互独立的组合检索器，
-        // 顺序执行会把记忆通道的全部时延（向量检索+rerank）串在 KB 通道前面。通道
-        // 任务不能复用 ragRetrievalExecutor——每个组合检索的 retrieve() 会阻塞等待
-        // 自己提交到该池的路由任务，外层任务若占用同池 worker 等待排在自己后面的
-        // 子任务会饿死。失败 containment 与原顺序循环一致：抛异常（或超外层预算）
-        // 的通道保持空响应，其余通道照常产出。
-        AsyncTaskExecutor channelExecutor = null;
-        try {
-            channelExecutor = SpringUtil.getBean("ragChannelExecutor", AsyncTaskExecutor.class);
-        } catch (Exception ignored) {
-            // No Spring context (unit tests): fall back to sequential execution.
-        }
-        if (null == channelExecutor) {
-            for (RetrieverWrapper retriever : retrieverWrappers) {
-                try {
-                    List<Content> contents = retriever.getRetriever().retrieve(Query.from(retrievalQuery));
-                    retriever.setResponse(contents);
-                } catch (Exception e) {
-                    log.error("Retrieve content error", e);
-                }
-            }
-            return retrieverWrappers;
-        }
-        // 外层预算 = 2×最慢路由超时 + rerank 超时 + 5s 余量（路由自身已有
-        // per-route 超时与重试，外层只兜底防挂死，不干扰正常慢路由）
-        // Outer budget = 2x slowest route timeout + rerank timeout + 5s slack
-        // (routes already carry per-route timeouts and retries; the outer cap
-        // only guards against a hung channel, not a legitimately slow one)
-        long outerBudgetMs = Math.max(properties.getRetrieval().getGraphTimeoutMs(),
-                properties.getRetrieval().getVectorTimeoutMs()) * 2
-                + properties.getRetrieval().getRerankTimeoutMs() + 5000L;
-        List<Future<?>> channelFutures = new ArrayList<>(retrieverWrappers.size());
-        for (RetrieverWrapper retriever : retrieverWrappers) {
-            channelFutures.add(channelExecutor.submit(() -> {
-                try {
-                    retriever.setResponse(retriever.getRetriever().retrieve(Query.from(retrievalQuery)));
-                } catch (Exception e) {
-                    log.error("Retrieve content error", e);
-                }
-            }));
-        }
-        for (int i = 0; i < channelFutures.size(); i++) {
-            try {
-                channelFutures.get(i).get(outerBudgetMs, TimeUnit.MILLISECONDS);
-            } catch (TimeoutException timeout) {
-                channelFutures.get(i).cancel(true);
-                log.error("Retrieve channel exceeded outer budget {}ms, contentFrom:{}",
-                        outerBudgetMs, retrieverWrappers.get(i).getContentFrom());
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                channelFutures.forEach(future -> future.cancel(true));
-                log.error("Retrieve channels interrupted", interrupted);
-                break;
-            } catch (ExecutionException executed) {
-                // Unreachable in practice: the task body catches its own failures.
-                log.error("Retrieve content error", executed.getCause());
-            }
-        }
-        return retrieverWrappers;
+        MemoryRetrievalMode memoryMode = memoryPolicy.decide(queryText);
+        CharacterRagExecutor.MemoryChannelRequest memoryRequest = new CharacterRagExecutor.MemoryChannelRequest(
+                memoryMode.includesSemantic(), memoryMode.includesEpisodic(), memoryMode.isAuto());
+        Runnable onKnowledgeSearching = StringUtils.isNotBlank(knowledgeSearchingSseUuid)
+                ? () -> SseManager.sendPartial(knowledgeSearchingSseUuid,
+                        ZhiMeshConstant.SSEEventName.STATE_CHANGED,
+                        ZhiMeshConstant.SSEEventData.STATE_KNOWLEDGE_SEARCHING)
+                : null;
+        return SpringUtil.getBean(CharacterRagExecutor.class).retrieveCombinedLegacy(
+                characterId, filteredKb, llmService, embeddingModel,
+                queryText, resolvedQuery.retrievalQuery(), resolvedQuery.rewritten(),
+                memoryRequest, onKnowledgeSearching);
     }
 
     /**
@@ -418,14 +138,6 @@ public class CharacterChatHelper {
      * modelAuthoredQuery=true（Agentic 工具路径，query 由循环中的模型带全上下文自拟）时
      * 跳过改写直接透传——改写器本身是一次 LLM 调用，对模型自拟 query 属于重复消费，
      * 且该调用游离于计费链路之外（评审 M-3）。
-     * <p>
-     * Resolve the final retrieval query: the regular path (raw user wording)
-     * rewrites through ContextualQueryRewriter with conversation context; when
-     * modelAuthoredQuery is true (the agentic tool path, where the loop's model
-     * authored the query with full context) the rewrite is skipped and the query
-     * passes through — the rewriter is itself an LLM call, redundant for a
-     * model-authored query, and that call sits outside the billing chain
-     * (review finding M-3).
      */
     static ContextualQueryRewriter.Result resolveRetrievalQuery(String queryText, List<KbInfoResp> filteredKb,
                                                                 String memoryId, AbstractLLMService llmService,
@@ -460,127 +172,18 @@ public class CharacterChatHelper {
         if (shouldSkipAllExternalSources(rawQuery, memoryPolicy)) {
             return List.of();
         }
-        MemoryRetrievalMode memoryMode = memoryPolicy.decide(rawQuery, null);
+        MemoryRetrievalMode memoryMode = memoryPolicy.decide(rawQuery);
         if (memoryMode == MemoryRetrievalMode.NONE) {
             return List.of();
         }
-        boolean hasSemantic = memoryMode.includesSemantic()
-                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY) != null;
-        boolean hasEpisodic = memoryMode.includesEpisodic()
-                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC) != null;
-        if (!hasSemantic && !hasEpisodic) {
+        CharacterRagExecutor.MemoryChannelRequest memoryRequest = new CharacterRagExecutor.MemoryChannelRequest(
+                memoryMode.includesSemantic(), memoryMode.includesEpisodic(), memoryMode.isAuto());
+        CharacterRagExecutor executor = SpringUtil.getBean(CharacterRagExecutor.class);
+        if (executor == null) {
             return List.of();
         }
-
-        RetrievalQueryContext queryContext = RetrievalQueryContext.create(retrievalQuery, embeddingModel);
-        TokenCountEstimator tokenEstimator = llmService.resolveTokenCountEstimator();
-        ZhiMeshProperties properties = SpringUtil.getBean(ZhiMeshProperties.class);
-        BgeReranker reranker = resolveReranker(List.of());
-        int memoryCandidateResults = memoryMode.isAuto()
-                ? Math.max(1, properties.getMemory().getAutoProbeCandidateResults())
-                : Math.max(1, properties.getMemory().getExplicitCandidateResults());
-        int memoryMaxResults = memoryMode.isAuto()
-                ? Math.max(1, properties.getMemory().getAutoProbeMaxResults())
-                : Math.max(1, properties.getMemory().getExplicitMaxResults());
-        memoryMaxResults = Math.min(memoryMaxResults, memoryCandidateResults);
-        double memoryMinScore = memoryMode.isAuto()
-                ? clampScore(properties.getMemory().getAutoProbeMinScore())
-                : clampScore(properties.getMemory().getRetrieveMinScore());
-
-        List<RetrieverWrapper> memoryWrappers = new ArrayList<>();
-        if (hasSemantic) {
-            Filter semanticFilter = new And(
-                    new IsEqualTo(CHARACTER_ID, characterId),
-                    new IsNotEqualTo(MEMORY_TYPE, MemoryType.EPISODIC.getDesc()));
-            RetrieverCreateParam memoryRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(semanticFilter)
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    .build();
-            memoryWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY).createRetriever(memoryRetrieveParam));
-        }
-        if (hasEpisodic) {
-            RetrieverCreateParam episodicRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(new IsEqualTo(CHARACTER_ID, characterId))
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    .build();
-            memoryWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC)
-                    .createRetriever(episodicRetrieveParam));
-        }
-
-        executeRetrieverWrappers(memoryWrappers, retrievalQuery, properties);
-        return memoryWrappers;
-    }
-
-    private static void executeRetrieverWrappers(List<RetrieverWrapper> retrieverWrappers,
-                                                 String retrievalQuery,
-                                                 ZhiMeshProperties properties) {
-        if (retrieverWrappers.isEmpty()) {
-            return;
-        }
-        AsyncTaskExecutor channelExecutor = null;
-        try {
-            channelExecutor = SpringUtil.getBean("ragChannelExecutor", AsyncTaskExecutor.class);
-        } catch (Exception ignored) {
-            // No Spring context (unit tests): fall back to sequential execution.
-        }
-        if (null == channelExecutor) {
-            for (RetrieverWrapper retriever : retrieverWrappers) {
-                try {
-                    List<Content> contents = retriever.getRetriever().retrieve(Query.from(retrievalQuery));
-                    retriever.setResponse(contents);
-                } catch (Exception e) {
-                    log.error("Retrieve content error", e);
-                }
-            }
-            return;
-        }
-        long outerBudgetMs = Math.max(properties.getRetrieval().getGraphTimeoutMs(),
-                properties.getRetrieval().getVectorTimeoutMs()) * 2
-                + properties.getRetrieval().getRerankTimeoutMs() + 5000L;
-        List<Future<?>> channelFutures = new ArrayList<>(retrieverWrappers.size());
-        for (RetrieverWrapper retriever : retrieverWrappers) {
-            channelFutures.add(channelExecutor.submit(() -> {
-                try {
-                    retriever.setResponse(retriever.getRetriever().retrieve(Query.from(retrievalQuery)));
-                } catch (Exception e) {
-                    log.error("Retrieve content error", e);
-                }
-            }));
-        }
-        for (int i = 0; i < channelFutures.size(); i++) {
-            try {
-                channelFutures.get(i).get(outerBudgetMs, TimeUnit.MILLISECONDS);
-            } catch (TimeoutException timeout) {
-                channelFutures.get(i).cancel(true);
-                log.error("Retrieve channel exceeded outer budget {}ms, contentFrom:{}",
-                        outerBudgetMs, retrieverWrappers.get(i).getContentFrom());
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                channelFutures.forEach(future -> future.cancel(true));
-                log.error("Retrieve channels interrupted", interrupted);
-                break;
-            } catch (ExecutionException executed) {
-                log.error("Retrieve content error", executed.getCause());
-            }
-        }
+        return executor.retrieveMemory(
+                characterId, llmService, embeddingModel, retrievalQuery, memoryRequest);
     }
 
     /**
@@ -637,51 +240,6 @@ public class CharacterChatHelper {
      */
     public static boolean shouldSkipAllExternalSources(String queryText, MemoryRetrievalPolicy memoryPolicy) {
         return StringUtils.isBlank(queryText) || memoryPolicy.isTrivialTurn(queryText);
-    }
-
-    static Set<String> resolveKnowledgeBaseRetrievalScope(List<KbInfoResp> filteredKb,
-                                                            KnowledgeScopeDecision decision) {
-        Set<String> attached = new LinkedHashSet<>();
-        if (filteredKb != null) {
-            filteredKb.stream().map(KbInfoResp::getUuid)
-                    .filter(StringUtils::isNotBlank).forEach(attached::add);
-        }
-        if (decision == null || !decision.hasRetrievalScope()) {
-            return attached;
-        }
-        attached.retainAll(decision.retrievalKnowledgeBaseUuids());
-        return attached;
-    }
-
-    /** Resolves one request-scoped cross-encoder, preferring the knowledge-base setting. */
-    private static BgeReranker resolveReranker(List<KbInfoResp> knowledgeBases) {
-        try {
-            AiModelService aiModelService = SpringUtil.getBean(AiModelService.class);
-            Long configuredId = knowledgeBases.stream()
-                    .map(KbInfoResp::getRerankModelId)
-                    .filter(id -> id != null && id > 0)
-                    .findFirst()
-                    .orElse(null);
-            AiModel model = configuredId == null
-                    ? aiModelService.listEnabledByType(ZhiMeshConstant.ModelType.RERANK).stream()
-                    .findFirst().orElse(null)
-                    : aiModelService.getById(configuredId);
-            if (model == null || !Boolean.TRUE.equals(model.getIsEnable())
-                    || !ZhiMeshConstant.ModelType.RERANK.equals(model.getType())) {
-                return null;
-            }
-            ModelPlatform platform = SpringUtil.getBean(ModelPlatformService.class)
-                    .getByName(model.getPlatform());
-            return platform == null ? null : new BgeReranker(model, platform);
-        } catch (RuntimeException exception) {
-            log.warn("Unable to configure request reranker; relevance gate will use conservative fallback: {}",
-                    exception.getMessage());
-            return null;
-        }
-    }
-
-    private static double clampScore(double score) {
-        return Math.max(0D, Math.min(1D, score));
     }
 
     /**

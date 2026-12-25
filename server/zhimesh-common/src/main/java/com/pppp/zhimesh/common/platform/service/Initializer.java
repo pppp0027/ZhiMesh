@@ -1,9 +1,4 @@
 package com.pppp.zhimesh.common.platform.service;
-import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRag;
-import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRagContext;
-import com.pppp.zhimesh.common.knowledge.rag.GraphRag;
-import com.pppp.zhimesh.common.knowledge.rag.GraphRagContext;
-import com.pppp.zhimesh.common.knowledge.rag.GraphStore;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -13,14 +8,10 @@ import com.pppp.zhimesh.common.platform.file.LocalFileOperator;
 
 import com.pppp.zhimesh.kernel.util.AesUtil;
 import com.pppp.zhimesh.common.platform.entity.SysConfig;
-import dev.langchain4j.data.segment.TextSegment;
-import dev.langchain4j.model.embedding.EmbeddingModel;
-import dev.langchain4j.store.embedding.EmbeddingStore;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
@@ -46,22 +37,6 @@ public class Initializer {
     @Resource
     private AliyunOssFileHelper aliyunOssFileHelper;
 
-    @Lazy
-    @Resource
-    private GraphStore kbGraphStore;
-    @Lazy
-    @Resource
-    private EmbeddingStore<TextSegment> kbEmbeddingStore;
-    @Lazy
-    @Resource
-    private EmbeddingStore<TextSegment> semanticEmbeddingStore;
-    @Lazy
-    @Resource
-    private EmbeddingStore<TextSegment> episodicEmbeddingStore;
-    @Lazy
-    @Resource
-    private EmbeddingModel embeddingModel;
-
     /**
      * 应用初始化
      */
@@ -73,17 +48,6 @@ public class Initializer {
         checkAndInitFileOperator();
 
         AesUtil.AES_KEY = adiProperties.getEncrypt().getAesKey();
-
-        // 使用召回内容来源(RetrieveContentFrom)做为RAG名称以区分不同RAG实例
-        EmbeddingRagContext.add(new EmbeddingRag(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE, embeddingModel, kbEmbeddingStore));
-        EmbeddingRagContext.add(new EmbeddingRag(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY, embeddingModel, semanticEmbeddingStore));
-        // 情景记忆走独立向量库（与语义记忆物理隔离），单独注册一个 RAG 实例供 retrieve 使用。
-        // <p>
-        // Episodic memory lives in its own physically isolated vector store; register a
-        // dedicated RAG instance so retrieval routes to that store instead of the semantic one.
-        EmbeddingRagContext.add(new EmbeddingRag(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC, embeddingModel, episodicEmbeddingStore));
-
-        GraphRagContext.add(new GraphRag(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE, kbGraphStore));
     }
 
     /**

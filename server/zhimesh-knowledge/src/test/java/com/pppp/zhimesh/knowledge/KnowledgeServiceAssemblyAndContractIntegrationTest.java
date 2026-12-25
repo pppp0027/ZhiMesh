@@ -2,7 +2,7 @@ package com.pppp.zhimesh.knowledge;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.config.Jobs;
+import com.pppp.zhimesh.common.knowledge.config.Jobs;
 import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
 import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
 import com.pppp.zhimesh.common.platform.config.SpringdocConfig;

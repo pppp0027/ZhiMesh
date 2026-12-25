@@ -1,9 +1,10 @@
 package com.pppp.zhimesh.common.knowledge.rag.bm25;
 
+import com.pppp.zhimesh.common.platform.rag.Bm25EvidenceRetriever;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.rag.content.Content;
-import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.rag.query.Query;
 import org.apache.commons.lang3.StringUtils;
 
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Online ContentRetriever backed by PostgreSQL Okapi BM25 scoring. */
-public class Bm25ContentRetriever implements ContentRetriever {
+public class Bm25ContentRetriever implements Bm25EvidenceRetriever {
 
     public static final String BM25_SCORE = "bm25_score";
     public static final String BM25_RANK = "bm25_rank";
@@ -35,7 +36,7 @@ public class Bm25ContentRetriever implements ContentRetriever {
     private final double maxDocumentFrequencyRatio;
     private final int documentFrequencyFilterMinDocuments;
     private List<String> retrievedTerms = List.of();
-    private List<Bm25RetrievedHit> retrievedHits = List.of();
+    private List<KnowledgeTypedReferences.Bm25HitReference> retrievedHits = List.of();
 
     public Bm25ContentRetriever(Bm25Repository repository,
                                 Bm25Tokenizer tokenizer,
@@ -103,10 +104,10 @@ public class Bm25ContentRetriever implements ContentRetriever {
         List<Bm25SearchHit> hits = repository.search(
                 knowledgeBaseUuids, terms, tokenizer.analyzerVersion(), k1, b, maxResults,
                 maxDocumentFrequencyRatio, documentFrequencyFilterMinDocuments);
-        List<Bm25RetrievedHit> provenance = new ArrayList<>(hits.size());
+        List<KnowledgeTypedReferences.Bm25HitReference> provenance = new ArrayList<>(hits.size());
         for (int index = 0; index < hits.size(); index++) {
             Bm25SearchHit hit = hits.get(index);
-            provenance.add(new Bm25RetrievedHit(
+            provenance.add(new KnowledgeTypedReferences.Bm25HitReference(
                     hit.chunkUuid(), hit.kbUuid(), hit.kbItemUuid(), hit.content(), hit.score(), index + 1));
         }
         retrievedHits = List.copyOf(provenance);
@@ -119,15 +120,18 @@ public class Bm25ContentRetriever implements ContentRetriever {
         return knowledgeBaseUuids;
     }
 
+    @Override
     public List<String> getRetrievedTerms() {
         return retrievedTerms;
     }
 
-    public List<Bm25RetrievedHit> getRetrievedHits() {
+    @Override
+    public List<KnowledgeTypedReferences.Bm25HitReference> getRetrievedHits() {
         return retrievedHits;
     }
 
     /** Removes raw BM25 hits that were rejected during final evidence selection. */
+    @Override
     public void retainRetrievedHits(Set<String> acceptedChunkUuids) {
         if (acceptedChunkUuids == null || acceptedChunkUuids.isEmpty()) {
             retrievedTerms = List.of();
@@ -138,10 +142,6 @@ public class Bm25ContentRetriever implements ContentRetriever {
                 .filter(hit -> acceptedChunkUuids.contains(hit.chunkUuid()))
                 .toList();
         if (retrievedHits.isEmpty()) retrievedTerms = List.of();
-    }
-
-    public record Bm25RetrievedHit(String chunkUuid, String kbUuid, String kbItemUuid,
-                                   String content, double score, int rank) {
     }
 
     private static Content toContent(Bm25SearchHit hit, int rank) {
