@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.languagemodel.data.TtsJobData;
 import com.pppp.zhimesh.common.languagemodel.data.SiliconflowTtsReq;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.TtsUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.TtsConstant.SILICONFLOW_DEFAULT_VOICE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.TtsConstant.SILICONFLOW_DEFAULT_VOICE;
 
 /**
  * 硅基流动的 TTS 服务，对应的接口不能流式输入，只能流式输出

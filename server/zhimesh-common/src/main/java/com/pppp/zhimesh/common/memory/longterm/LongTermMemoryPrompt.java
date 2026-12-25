@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.memory.longterm;
 
-import com.pppp.zhimesh.common.enums.EventType;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.LocalDateTimeUtil;
+import com.pppp.zhimesh.kernel.enums.EventType;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;

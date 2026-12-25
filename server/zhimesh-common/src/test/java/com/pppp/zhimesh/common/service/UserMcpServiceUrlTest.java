@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.Mcp;
 import com.pppp.zhimesh.common.entity.UserMcp;
 import dev.langchain4j.mcp.client.transport.McpTransport;

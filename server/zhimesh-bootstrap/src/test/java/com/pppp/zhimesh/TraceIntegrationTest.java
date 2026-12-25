@@ -1,6 +1,6 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 

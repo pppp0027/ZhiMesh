@@ -5,13 +5,13 @@ import com.pppp.zhimesh.common.entity.WorkflowNode;
 import com.pppp.zhimesh.common.workflow.*;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.workflow.node.AbstractWfNode;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
 
 @Slf4j
 public class TemplateNode extends AbstractWfNode {

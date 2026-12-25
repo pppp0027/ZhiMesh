@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.entity.OpenRouterModelState;
 import com.pppp.zhimesh.common.entity.OpenRouterSyncRun;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncService;
 import com.pppp.zhimesh.common.service.OpenRouterModelStateService;
 import com.pppp.zhimesh.common.service.OpenRouterSyncRunService;
@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
 
 @Tag(name = "OpenRouter 模型同步 | OpenRouter Model Sync")
 @RestController

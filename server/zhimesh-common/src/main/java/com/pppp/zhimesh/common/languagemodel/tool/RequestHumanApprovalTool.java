@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.enums.PendingCheckpointKind;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;

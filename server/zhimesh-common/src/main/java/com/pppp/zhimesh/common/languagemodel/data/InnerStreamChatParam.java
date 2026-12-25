@@ -1,8 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel.data;
 
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.interfaces.TriConsumer;
-import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
+import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.languagemodel.tool.LoopControlState;
 import com.pppp.zhimesh.common.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.languagemodel.tool.ToolExecutor;

@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.base;
 
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import io.micrometer.common.util.StringUtils;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_FOUND;
 
 public class ThreadContext {
     private static final ThreadLocal<User> currentUser = new ThreadLocal<>();

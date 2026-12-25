@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
@@ -14,8 +14,8 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.CharacterChatHelper;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;

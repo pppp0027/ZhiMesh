@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;

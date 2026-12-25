@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.memory.shortterm;
 
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.SpringUtil;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CONVERSATION_BUSY;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_BUSY;
 
 public class ShortTermMemoryBusyException extends BaseException {
 

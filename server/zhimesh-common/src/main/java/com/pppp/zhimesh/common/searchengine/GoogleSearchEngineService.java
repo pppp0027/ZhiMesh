@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.searchengine;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.SearchReturn;
 import com.pppp.zhimesh.common.dto.SearchReturnWebPage;
 import com.pppp.zhimesh.common.interfaces.AbstractSearchEngineService;
@@ -16,7 +16,7 @@ import java.net.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SysConfigKey.GOOGLE_SETTING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SysConfigKey.GOOGLE_SETTING;
 
 @Slf4j
 public class GoogleSearchEngineService extends AbstractSearchEngineService<GoogleSetting> {

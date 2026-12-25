@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.file;
 
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.vo.SaveRemoteImageResult;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.data.document.loader.FileSystemDocumentLoader;
@@ -22,9 +22,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.POI_DOC_TYPES;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.URL_PREFIX_FILE;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.POI_DOC_TYPES;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.URL_PREFIX_FILE;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 @Slf4j
 public class LocalFileOperator implements IFileOperator {

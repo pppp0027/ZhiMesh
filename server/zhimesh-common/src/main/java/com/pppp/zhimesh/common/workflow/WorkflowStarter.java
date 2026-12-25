@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.workflow;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.dto.workflow.WfRuntimeSummaryResp;
 import com.pppp.zhimesh.common.entity.*;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.service.*;
@@ -19,10 +19,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SSE_TIMEOUT;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_CANCEL_REQUESTED;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_WAITING_INPUT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SSE_TIMEOUT;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_CANCEL_REQUESTED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_WAITING_INPUT;
 
 @Slf4j
 @Component
@@ -58,7 +58,7 @@ public class WorkflowStarter {
 
 
     public SseEmitter streaming(User user, String workflowUuid, List<ObjectNode> userInputs) {
-        String sseUuid = com.pppp.zhimesh.common.util.UuidUtil.createShort();
+        String sseUuid = com.pppp.zhimesh.kernel.util.UuidUtil.createShort();
         SseEmitter sseEmitter = new SseEmitter(SSE_TIMEOUT);
         if (!sseManager.checkOrComplete(user, sseUuid, sseEmitter)) {
             return sseEmitter;

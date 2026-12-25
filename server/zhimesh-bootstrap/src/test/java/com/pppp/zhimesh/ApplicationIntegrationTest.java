@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.cosntant.RedisKeyConstant;
+import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 import com.pppp.zhimesh.common.helper.ZhiMeshMailSender;
 import com.pppp.zhimesh.common.rag.GraphStore;
 import dev.langchain4j.model.embedding.EmbeddingModel;

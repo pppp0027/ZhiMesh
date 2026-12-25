@@ -11,7 +11,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Chunks;

@@ -3,9 +3,9 @@ package com.pppp.zhimesh.common.workflow.node.keywordextractor;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.WfState;
@@ -22,9 +22,9 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_INPUT_PARAM_NAME;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_WF_NODE_CONFIG_ERROR;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_WF_NODE_CONFIG_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_INPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_WF_NODE_CONFIG_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_WF_NODE_CONFIG_NOT_FOUND;
 
 /**
  * 【节点】关键词抽取 <br/>

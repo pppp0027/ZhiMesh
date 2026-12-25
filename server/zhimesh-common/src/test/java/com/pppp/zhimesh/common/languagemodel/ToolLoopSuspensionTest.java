@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
@@ -176,7 +176,7 @@ class ToolLoopSuspensionTest {
         assertThat(capturedDepth.get()).isEqualTo(1);
         assertThat(capturedSuspensionCount.get()).isEqualTo(1);
         assertThat(capturedSignal.get().getQuestion()).isEqualTo("你负责哪个部门？");
-        assertThat(capturedSignal.get().getKind()).isEqualTo(com.pppp.zhimesh.common.enums.PendingCheckpointKind.ASK_USER);
+        assertThat(capturedSignal.get().getKind()).isEqualTo(com.pppp.zhimesh.kernel.enums.PendingCheckpointKind.ASK_USER);
         // persist 返回的 uuid 已回填进同一信号对象（完成回调据此装饰 meta 载荷）
         // The uuid returned by persist is backfilled into the same signal
         // object (the completion callback decorates the meta payload from it)
@@ -409,7 +409,7 @@ class ToolLoopSuspensionTest {
         // only after the checkpoint is durably persisted, so checkpointUuid is
         // always set (same source as AnswerMeta.suspension)
         SuspensionSignal withoutOptions = SuspensionSignal.builder()
-                .kind(com.pppp.zhimesh.common.enums.PendingCheckpointKind.ASK_USER)
+                .kind(com.pppp.zhimesh.kernel.enums.PendingCheckpointKind.ASK_USER)
                 .toolName("ask_user")
                 .requestId("id-ask-1")
                 .question("你负责哪个部门？")
@@ -424,7 +424,7 @@ class ToolLoopSuspensionTest {
         assertThat(payload.get("checkpointUuid")).isEqualTo("ckpt-uuid-1");
 
         SuspensionSignal withOptions = SuspensionSignal.builder()
-                .kind(com.pppp.zhimesh.common.enums.PendingCheckpointKind.ASK_USER)
+                .kind(com.pppp.zhimesh.kernel.enums.PendingCheckpointKind.ASK_USER)
                 .toolName("ask_user")
                 .requestId("id-ask-2")
                 .question("选择审批结论？")

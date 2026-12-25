@@ -12,7 +12,7 @@ import org.bsc.langgraph4j.state.AgentState;
 
 import java.util.*;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_READY;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_READY;
 
 /**
  * 工作流实例状态 | workflow instance state

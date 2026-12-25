@@ -16,7 +16,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.CHARACTER_MEMORY_UPDATE_LOCK;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.CHARACTER_MEMORY_UPDATE_LOCK;
 
 /**
  * Serializes the read/decide/write semantic-memory merge for one character across

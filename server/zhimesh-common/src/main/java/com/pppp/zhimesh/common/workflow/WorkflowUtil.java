@@ -2,15 +2,15 @@ package com.pppp.zhimesh.common.workflow;
 
 import com.pppp.zhimesh.common.entity.LLMCallRecord;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.service.UserDayCostService;
 import com.pppp.zhimesh.common.util.LLMTokenUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.vo.SseAskParam;
@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
 
 @Slf4j
 public class WorkflowUtil {

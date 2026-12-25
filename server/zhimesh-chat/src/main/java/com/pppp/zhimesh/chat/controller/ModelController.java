@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.ModelType.TEXT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelType.TEXT;
 
 @RestController
 @RequestMapping("/model")

@@ -2,14 +2,14 @@ package com.pppp.zhimesh.common.languagemodel;
 
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import dev.langchain4j.community.model.dashscope.QwenEmbeddingModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_LLM_SECRET_KEY_NOT_SET;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SECRET_KEY_NOT_SET;
 
 @Slf4j
 @Accessors(chain = true)

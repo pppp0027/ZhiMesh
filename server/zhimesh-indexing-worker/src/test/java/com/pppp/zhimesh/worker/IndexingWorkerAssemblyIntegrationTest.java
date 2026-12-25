@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.config.SpringdocConfig;
 import com.pppp.zhimesh.common.config.WebMvcConfig;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.filter.ExtApiAuthFilter;
 import com.pppp.zhimesh.common.filter.TokenFilter;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.GraphWriteLockCoordinator;

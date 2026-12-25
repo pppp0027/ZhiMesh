@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;

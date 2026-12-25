@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.service.embedding.neo4j;
 
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.rag.neo4j.ZhiMeshNeo4jEmbeddingStore;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;

@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.UserMcpDto;
 import com.pppp.zhimesh.common.dto.mcp.McpCommonParam;
 import com.pppp.zhimesh.common.dto.mcp.McpCustomizedParamDefinition;
@@ -12,12 +12,12 @@ import com.pppp.zhimesh.common.dto.mcp.UserMcpCustomizedParam;
 import com.pppp.zhimesh.common.dto.mcp.UserMcpUpdateReq;
 import com.pppp.zhimesh.common.entity.Mcp;
 import com.pppp.zhimesh.common.entity.UserMcp;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.UserMcpMapper;
-import com.pppp.zhimesh.common.util.AesUtil;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.AesUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import com.pppp.zhimesh.common.util.PrivilegeUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.McpValidationResult;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -58,8 +58,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.Locale;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_PARAMS_ERROR;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_MCP_SERVER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_MCP_SERVER_NOT_FOUND;
 import static java.util.stream.Collectors.toMap;
 
 @Slf4j

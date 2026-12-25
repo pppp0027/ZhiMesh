@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.TeamMember;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.TeamRoleEnum;
+import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;

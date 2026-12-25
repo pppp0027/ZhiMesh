@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.pppp.zhimesh.common.dto.*;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.DrawService;
 import com.pppp.zhimesh.common.service.FileService;
-import com.pppp.zhimesh.common.util.UrlUtil;
+import com.pppp.zhimesh.kernel.util.UrlUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +20,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
 * Draw

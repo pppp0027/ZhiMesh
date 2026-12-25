@@ -1,18 +1,21 @@
 package com.pppp.zhimesh.common.languagemodel;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.enums.PendingCheckpointKind;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.helper.TtsModelContext;
-import com.pppp.zhimesh.common.interfaces.TriConsumer;
+import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.languagemodel.data.InnerStreamChatParam;
 import com.pppp.zhimesh.common.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
@@ -71,12 +74,12 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.LLM_MAX_INPUT_TOKENS_DEFAULT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_PARAMS_ERROR;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.LLM_MAX_INPUT_TOKENS_DEFAULT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
 
 @Slf4j
 public abstract class AbstractLLMService extends CommonModelService {

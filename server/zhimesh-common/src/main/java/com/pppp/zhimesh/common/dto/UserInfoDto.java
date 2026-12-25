@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.dto;
 
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;

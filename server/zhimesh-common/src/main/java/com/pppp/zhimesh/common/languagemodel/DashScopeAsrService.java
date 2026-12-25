@@ -6,7 +6,7 @@ import com.aliyun.oss.common.utils.StringUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.RestTemplate;
@@ -15,7 +15,7 @@ import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_URL_INVALID;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_URL_INVALID;
 
 @Slf4j
 public class DashScopeAsrService extends AbstractAsrModelService {

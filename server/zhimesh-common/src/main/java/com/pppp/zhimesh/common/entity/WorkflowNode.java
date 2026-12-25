@@ -1,9 +1,10 @@
 package com.pppp.zhimesh.common.entity;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.base.JsonNodeTypeHandler;
+import com.pppp.zhimesh.kernel.base.JsonNodeTypeHandler;
 import com.pppp.zhimesh.common.base.NodeInputConfigTypeHandler;
 import com.pppp.zhimesh.common.workflow.WfNodeInputConfig;
 import io.swagger.v3.oas.annotations.media.Schema;

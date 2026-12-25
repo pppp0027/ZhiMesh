@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
 import static com.pppp.zhimesh.common.vo.InputAdaptorMsg.TOKEN_TOO_MUCH_QUESTION;
 
 @Slf4j

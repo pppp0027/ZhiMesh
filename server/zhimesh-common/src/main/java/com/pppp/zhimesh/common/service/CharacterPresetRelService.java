@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.dto.CharacterPresetRelDto;
 import com.pppp.zhimesh.common.entity.CharacterPresetRel;
 import com.pppp.zhimesh.common.mapper.CharacterPresetRelMapper;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

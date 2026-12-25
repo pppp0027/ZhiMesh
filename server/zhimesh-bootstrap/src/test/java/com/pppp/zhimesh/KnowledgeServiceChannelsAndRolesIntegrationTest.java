@@ -48,7 +48,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;

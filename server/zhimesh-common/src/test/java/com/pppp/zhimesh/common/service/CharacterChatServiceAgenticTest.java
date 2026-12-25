@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.AskReq;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.AiModel;
@@ -13,7 +13,7 @@ import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.Workflow;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.SseManager;
-import com.pppp.zhimesh.common.interfaces.TriConsumer;
+import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.languagemodel.tool.RunWorkflowTool;
@@ -26,7 +26,7 @@ import com.pppp.zhimesh.common.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.vo.AnswerMeta;
 import com.pppp.zhimesh.common.vo.ChatContext;
@@ -863,9 +863,9 @@ class CharacterChatServiceAgenticTest {
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
 
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.9D),
-                com.pppp.zhimesh.common.enums.MemoryType.SEMANTIC);
+                com.pppp.zhimesh.kernel.enums.MemoryType.SEMANTIC);
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.8D),
-                com.pppp.zhimesh.common.enums.MemoryType.EPISODIC);
+                com.pppp.zhimesh.kernel.enums.MemoryType.EPISODIC);
     }
 
     @Test

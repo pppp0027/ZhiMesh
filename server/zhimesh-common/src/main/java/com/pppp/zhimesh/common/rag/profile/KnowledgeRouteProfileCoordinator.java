@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.util.RedisTemplateUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.text.MessageFormat;
 import java.util.Set;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_ROUTE_PROFILE_BUILD_LOCK;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_ROUTE_PROFILE_BUILD_LOCK;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
 
 /** Coalesces source/index changes and serializes KB-level profile builds across app instances. */
 @Slf4j

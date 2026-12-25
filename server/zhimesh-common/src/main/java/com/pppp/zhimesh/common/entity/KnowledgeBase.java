@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.entity;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.ToString;

@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.workflow.node.documentextractor;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.service.FileService;
 import com.pppp.zhimesh.common.util.SpringUtil;
@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
 
 /**
  * 【节点】文档解析 <br/>

@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.helper;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.common.vo.CostStat;
 import com.pppp.zhimesh.common.service.SysConfigService;
 import com.pppp.zhimesh.common.service.UserService;

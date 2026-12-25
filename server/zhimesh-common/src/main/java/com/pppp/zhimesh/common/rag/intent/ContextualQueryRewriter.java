@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.rag.intent;
 
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
-import com.pppp.zhimesh.common.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;

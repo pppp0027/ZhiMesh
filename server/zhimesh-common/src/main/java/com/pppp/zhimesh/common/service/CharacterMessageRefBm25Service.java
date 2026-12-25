@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.dto.KeywordHitDto;
 import com.pppp.zhimesh.common.dto.KeywordRefDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefBm25Mapper;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;

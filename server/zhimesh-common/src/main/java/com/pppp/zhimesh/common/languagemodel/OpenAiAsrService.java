@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.file.LocalFileUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Consts;
@@ -22,7 +22,7 @@ import org.apache.http.util.EntityUtils;
 import java.io.File;
 import java.io.IOException;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.FORM_DATA_BOUNDARY_PRE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.FORM_DATA_BOUNDARY_PRE;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 

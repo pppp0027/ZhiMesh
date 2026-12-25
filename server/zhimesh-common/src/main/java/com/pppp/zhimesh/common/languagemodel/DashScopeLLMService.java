@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.languagemodel;
 
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.DashscopeUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.languagemodel.data.LLMException;
@@ -24,9 +24,9 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_LLM_SECRET_KEY_NOT_SET;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SECRET_KEY_NOT_SET;
 
 /**
  * 灵积模型服务(DashScope LLM service) <br/>

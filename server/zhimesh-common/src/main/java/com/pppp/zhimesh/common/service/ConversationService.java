@@ -6,12 +6,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.dto.conversation.ConversationDto;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.Conversation;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.mapper.ConversationMapper;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryCleanupTask;
-import com.pppp.zhimesh.common.util.MPPageUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -21,8 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_EXIST;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CONVERSATION_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_NOT_EXIST;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_NOT_FOUND;
 
 @Slf4j
 @Service

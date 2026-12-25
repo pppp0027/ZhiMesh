@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow;
 
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +23,7 @@ public class GraphCompileNode extends CompileNode {
             tail = tail.getNextNodes().get(0);
             if (!visited.add(tail.getId())) {
                 log.error("appendToLeaf detected circular linked list, node{}", tail.getId());
-                throw new BaseException(com.pppp.zhimesh.common.enums.ErrorEnum.B_WF_RUN_ERROR);
+                throw new BaseException(com.pppp.zhimesh.kernel.enums.ErrorEnum.B_WF_RUN_ERROR);
             }
             if (tail.getId().equals(node.getId())) {
                 exists = true;
@@ -47,7 +47,7 @@ public class GraphCompileNode extends CompileNode {
             tail = tail.getNextNodes().get(0);
             if (!visited.add(tail.getId())) {
                 log.error("getTail detected circular linked list, node{}", tail.getId());
-                throw new BaseException(com.pppp.zhimesh.common.enums.ErrorEnum.B_WF_RUN_ERROR);
+                throw new BaseException(com.pppp.zhimesh.kernel.enums.ErrorEnum.B_WF_RUN_ERROR);
             }
         }
         return tail;

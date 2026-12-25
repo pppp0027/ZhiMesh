@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.service.CanonicalChunkSnapshot;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

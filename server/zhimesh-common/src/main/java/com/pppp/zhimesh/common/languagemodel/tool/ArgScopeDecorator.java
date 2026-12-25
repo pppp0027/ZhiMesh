@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;

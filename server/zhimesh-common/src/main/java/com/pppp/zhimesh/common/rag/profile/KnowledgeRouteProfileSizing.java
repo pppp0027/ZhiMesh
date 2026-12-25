@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag.profile;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 
 /**
  * Deterministic profile budget policy shared by profile builds and online

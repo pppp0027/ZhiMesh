@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
-import com.pppp.zhimesh.common.enums.PendingCheckpointKind;
+import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

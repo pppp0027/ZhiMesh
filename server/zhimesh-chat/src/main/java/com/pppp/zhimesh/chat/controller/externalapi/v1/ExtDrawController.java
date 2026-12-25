@@ -5,8 +5,8 @@ import com.pppp.zhimesh.common.dto.CreateImageDto;
 import com.pppp.zhimesh.common.dto.DrawDto;
 import com.pppp.zhimesh.common.dto.extapi.ExtApiDrawReq;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.DrawService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.GenerateImage.INTERACTING_METHOD_GENERATE_IMAGE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.GenerateImage.INTERACTING_METHOD_GENERATE_IMAGE;
 
 @Tag(name = "External API - Draw")
 @RestController

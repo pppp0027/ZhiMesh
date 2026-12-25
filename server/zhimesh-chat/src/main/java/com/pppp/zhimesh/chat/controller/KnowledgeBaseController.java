@@ -20,7 +20,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -40,7 +40,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
 
 @RestController
 @RequestMapping("/knowledge-base")

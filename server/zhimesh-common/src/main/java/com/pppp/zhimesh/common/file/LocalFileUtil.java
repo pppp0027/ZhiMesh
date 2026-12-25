@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.file;
 
 import cn.hutool.core.img.ImgUtil;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -24,7 +24,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 @Slf4j
 public class LocalFileUtil {

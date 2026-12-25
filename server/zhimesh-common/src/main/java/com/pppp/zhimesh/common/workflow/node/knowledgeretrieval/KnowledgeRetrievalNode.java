@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
@@ -17,9 +17,9 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.WfState;
@@ -33,8 +33,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
  * 【节点】知识抽取 <br/>

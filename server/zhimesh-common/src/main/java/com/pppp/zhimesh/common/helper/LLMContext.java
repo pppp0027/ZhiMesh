@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.helper;
 
 import com.aliyun.core.utils.StringUtils;
 import com.pppp.zhimesh.common.entity.AiModel;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.service.ModelHealthService;
 import com.pppp.zhimesh.common.util.SpringUtil;

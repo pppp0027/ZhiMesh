@@ -1,8 +1,9 @@
 package com.pppp.zhimesh.common.util;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.User;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.SysConfigService;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -21,9 +22,14 @@ public class SpringUtil implements ApplicationContextAware {
 
     private static ApplicationContext applicationContext;
 
+    static {
+        BaseException.setMessageResolver(SpringUtil::getMessage);
+    }
+
     @Override
     public void setApplicationContext(@NotNull ApplicationContext applicationContext) throws BeansException {
         SpringUtil.applicationContext = applicationContext;
+        BaseException.setMessageResolver(SpringUtil::getMessage);
     }
 
     public static <T> T getBean(String name, Class<T> clazz) {

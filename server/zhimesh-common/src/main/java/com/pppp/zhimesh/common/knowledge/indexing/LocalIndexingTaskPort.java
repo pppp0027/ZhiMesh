@@ -3,11 +3,11 @@ package com.pppp.zhimesh.common.knowledge.indexing;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexEnqueueResult;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
@@ -16,7 +16,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.util.BizPager;
+import com.pppp.zhimesh.kernel.util.BizPager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -33,11 +33,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DOC_INDEX_DOING;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_EXIST;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_INDEXING;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DOC_INDEX_DOING;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_EXIST;
 
 /**
  * In-process S2 implementation of {@link IndexingTaskPort} delegating directly

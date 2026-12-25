@@ -1,11 +1,13 @@
 package com.pppp.zhimesh.common.helper;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.cosntant.RedisKeyConstant;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.interfaces.TriConsumer;
+import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;

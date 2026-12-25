@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 
 import java.util.ArrayList;
 import java.util.Collections;

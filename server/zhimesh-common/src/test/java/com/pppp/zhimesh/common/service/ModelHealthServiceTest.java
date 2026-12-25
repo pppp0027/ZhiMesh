@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.enums.ModelHealthStatus;
+import com.pppp.zhimesh.kernel.enums.ModelHealthStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -7,7 +7,7 @@ import dev.langchain4j.data.document.splitter.DocumentBySentenceSplitter;
 import dev.langchain4j.data.document.splitter.DocumentSplitters;
 import dev.langchain4j.model.TokenCountEstimator;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SplitStrategy.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SplitStrategy.*;
 
 public class DocumentSplitterFactory {
 

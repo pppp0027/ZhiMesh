@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.BooleanRe
 import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.KeyRequest;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyOwner;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyState;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbEditReq;

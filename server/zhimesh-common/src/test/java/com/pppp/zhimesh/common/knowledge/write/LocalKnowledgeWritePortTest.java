@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.dto.KbTransferReq;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
 import com.pppp.zhimesh.common.util.SpringUtil;
@@ -21,7 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

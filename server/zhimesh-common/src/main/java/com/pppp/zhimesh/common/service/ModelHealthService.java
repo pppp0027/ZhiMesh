@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.pppp.zhimesh.common.enums.ModelHealthStatus;
+import com.pppp.zhimesh.kernel.enums.ModelHealthStatus;
 import org.apache.commons.lang3.StringUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

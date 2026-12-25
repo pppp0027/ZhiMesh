@@ -5,14 +5,14 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.file.LocalFileUtil;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.mapper.FileMapper;
-import com.pppp.zhimesh.common.util.HashUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.HashUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.SaveRemoteImageResult;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -28,10 +28,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_AI_IMAGE_NO_AUTH;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_FILE_NOT_EXIST;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_UPLOAD_FILE_TYPE_NOT_ALLOWED;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_UPLOAD_IMAGE_TYPE_NOT_ALLOWED;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_AI_IMAGE_NO_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_FILE_NOT_EXIST;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_UPLOAD_FILE_TYPE_NOT_ALLOWED;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_UPLOAD_IMAGE_TYPE_NOT_ALLOWED;
 
 @Slf4j
 @Service

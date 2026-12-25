@@ -1,18 +1,17 @@
 package com.pppp.zhimesh.common.workflow;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.workflow.WfRuntimeMetricsSummary;
 import com.pppp.zhimesh.common.dto.workflow.WfRuntimeNodeDto;
 import com.pppp.zhimesh.common.dto.workflow.WfRuntimeResp;
 import com.pppp.zhimesh.common.entity.*;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.WorkflowRuntimeNodeService;
 import com.pppp.zhimesh.common.service.WorkflowRuntimeService;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.workflow.NodeExecutionMetrics;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.workflow.def.WfNodeIO;
 import com.pppp.zhimesh.common.workflow.metrics.LLMMetrics;
@@ -34,8 +33,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.*;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.*;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 import static com.pppp.zhimesh.common.workflow.WfComponentNameEnum.HUMAN_FEEDBACK;
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
@@ -228,7 +227,7 @@ public class WorkflowEngine {
         this.runStartedMillis = System.currentTimeMillis();
         // Create a dummy sseUuid with a dummy emitter and immediately mark it completed,
         // so all SSE send operations in runNode silently skip (COMPLETED_SSE cache check)
-        this.sseUuid = "blocking-" + com.pppp.zhimesh.common.util.UuidUtil.createShort();
+        this.sseUuid = "blocking-" + com.pppp.zhimesh.kernel.util.UuidUtil.createShort();
         SseEmitter dummyEmitter = new SseEmitter(0L);
         SpringUtil.getBean(com.pppp.zhimesh.common.helper.SseManager.class).register(this.sseUuid, dummyEmitter);
         sseManager.sendComplete(user.getId(), this.sseUuid);

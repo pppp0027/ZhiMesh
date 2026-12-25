@@ -3,13 +3,13 @@ package com.pppp.zhimesh.common.rag;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.dto.evaluation.RetrievalMode;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.interfaces.IStreamingChatAssistant;
 import com.pppp.zhimesh.common.interfaces.ITempStreamingChatAssistant;
-import com.pppp.zhimesh.common.interfaces.TriConsumer;
+import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.rag.bm25.Bm25Rag;
@@ -22,7 +22,7 @@ import com.pppp.zhimesh.common.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.LLMTokenUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.memory.chat.ChatMemoryProvider;
@@ -49,8 +49,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_BREAK_SEARCH;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_BREAK_SEARCH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
 
 /**
  * 组合向量及图谱数据进行RAG

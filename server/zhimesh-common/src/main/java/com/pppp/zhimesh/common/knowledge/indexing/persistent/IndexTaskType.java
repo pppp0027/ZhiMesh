@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 
 /**
  * Index build kinds tracked by the persistent indexing task queue.

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 
 import java.util.Arrays;
 import java.util.stream.Collectors;

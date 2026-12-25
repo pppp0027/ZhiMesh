@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterCatalogModel;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterEndpointMetrics;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterProbeResult;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;

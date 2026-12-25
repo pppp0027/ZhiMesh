@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.WfState;
 import com.pppp.zhimesh.common.workflow.WorkflowUtil;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.workflow.node.AbstractWfNode;
 import com.pppp.zhimesh.common.workflow.metrics.LLMMetrics;
 import dev.langchain4j.data.message.UserMessage;

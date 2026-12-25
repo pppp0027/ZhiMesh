@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;

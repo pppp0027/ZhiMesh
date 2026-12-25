@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.service;
 import com.pppp.zhimesh.common.dto.LoginReq;
 import com.pppp.zhimesh.common.dto.LoginResp;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mindrot.jbcrypt.BCrypt;

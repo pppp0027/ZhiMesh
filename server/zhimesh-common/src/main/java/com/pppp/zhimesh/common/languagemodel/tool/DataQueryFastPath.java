@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashMap;

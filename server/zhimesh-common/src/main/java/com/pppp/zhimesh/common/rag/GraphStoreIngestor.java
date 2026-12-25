@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.util.ZhiMeshStringUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.vo.*;

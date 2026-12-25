@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;

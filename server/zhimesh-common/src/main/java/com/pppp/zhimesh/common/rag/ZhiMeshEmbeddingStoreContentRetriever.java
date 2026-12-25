@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PublishedIndexBuildLookup;
 import com.pppp.zhimesh.common.util.SpringUtil;
@@ -24,7 +24,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import java.util.*;
 import java.util.function.Function;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_BREAK_SEARCH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_BREAK_SEARCH;
 import static dev.langchain4j.internal.Utils.getOrDefault;
 import static dev.langchain4j.internal.ValidationUtils.*;
 import static dev.langchain4j.spi.ServiceHelper.loadFactories;

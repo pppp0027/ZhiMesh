@@ -12,13 +12,13 @@ import com.pppp.zhimesh.common.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.entity.CharacterMessageToolCall;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.MemoryType;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.CharacterMessageMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageToolCallMapper;
 import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.GraphStoreContentRetriever;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_MESSAGE_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_MESSAGE_NOT_FOUND;
 
 /**
  * Message CRUD service: pure database operations, no chat orchestration logic.

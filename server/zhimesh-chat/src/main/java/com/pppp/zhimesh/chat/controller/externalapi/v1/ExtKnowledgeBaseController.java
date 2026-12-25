@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.dto.extapi.ExtApiKbQaReq;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_MODEL_NOT_AVAILABLE;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_MODEL_NOT_AVAILABLE;
 
 @Tag(name = "External API - Knowledge Base")
 @RestController

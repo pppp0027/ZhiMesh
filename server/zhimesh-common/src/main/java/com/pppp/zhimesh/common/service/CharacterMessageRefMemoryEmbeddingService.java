@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefMemoryEmbedding;
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefMemoryEmbeddingMapper;
 import com.pppp.zhimesh.common.service.embedding.ICharacterMemoryEmbeddingService;
 import com.pppp.zhimesh.common.service.embedding.IEpisodicMemoryEmbeddingService;
@@ -23,13 +23,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.EVENT_TYPE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.IMPORTANCE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.RAW_TIME_EXPRESSION;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.EVENT_TYPE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.IMPORTANCE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.RAW_TIME_EXPRESSION;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
 
 @Slf4j
 @Service

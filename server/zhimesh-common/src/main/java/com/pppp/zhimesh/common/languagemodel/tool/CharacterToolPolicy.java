@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.entity.Character;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 

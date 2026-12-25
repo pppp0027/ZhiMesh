@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.enums.PendingCheckpointKind;
+import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;

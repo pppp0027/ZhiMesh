@@ -19,6 +19,7 @@
     <description>Chat, Draw, RAG, Workflow and MCP marketplace</description>
 
     <modules>
+        <module>zhimesh-kernel</module>
         <module>zhimesh-common</module>
         <module>zhimesh-chat</module>
         <module>zhimesh-admin</module>

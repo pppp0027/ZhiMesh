@@ -11,10 +11,10 @@ import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.WorkflowRuntime;
 import com.pppp.zhimesh.common.entity.WorkflowRuntimeNode;
 import com.pppp.zhimesh.common.mapper.WorkflowRuntimeNodeMapper;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import com.pppp.zhimesh.common.util.PrivilegeUtil;
-import com.pppp.zhimesh.common.util.NumberUtil;
+import com.pppp.zhimesh.kernel.util.NumberUtil;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
 import lombok.extern.slf4j.Slf4j;
@@ -25,9 +25,9 @@ import org.springframework.util.CollectionUtils;
 import java.util.List;
 import java.util.Collection;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_CANCELLED;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_DOING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_READY;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_CANCELLED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_DOING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_READY;
 
 @Slf4j
 @Service
@@ -71,7 +71,7 @@ public class WorkflowRuntimeNodeService extends ServiceImpl<WorkflowRuntimeNodeM
     public WfRuntimeNodeDto getDetail(long runtimeId, String runtimeNodeUuid) {
         WorkflowRuntimeNode runtimeNode = PrivilegeUtil.checkAndGetByUuid(runtimeNodeUuid,
                 this.query().eq("workflow_runtime_id", runtimeId),
-                com.pppp.zhimesh.common.enums.ErrorEnum.A_WF_NODE_NOT_FOUND);
+                com.pppp.zhimesh.kernel.enums.ErrorEnum.A_WF_NODE_NOT_FOUND);
         WfRuntimeNodeDto result = MPPageUtil.convertTo(runtimeNode, WfRuntimeNodeDto.class);
         fillInputOutput(result);
         return result;

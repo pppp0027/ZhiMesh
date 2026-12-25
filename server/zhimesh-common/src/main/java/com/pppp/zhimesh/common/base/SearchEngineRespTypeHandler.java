@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.base;
 
 import com.pppp.zhimesh.common.dto.SearchEngineResp;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
 import org.apache.ibatis.type.MappedJdbcTypes;

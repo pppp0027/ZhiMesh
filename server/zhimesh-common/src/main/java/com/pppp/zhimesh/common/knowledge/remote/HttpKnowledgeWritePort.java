@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
-import com.pppp.zhimesh.common.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
@@ -12,11 +12,11 @@ import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
-import com.pppp.zhimesh.common.util.TraceContext;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_SERVER_EXCEPTION;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_SERVER_EXCEPTION;
 
 /**
  * S5-02 internal HTTP adapter for JSON knowledge-base and document lifecycle writes.

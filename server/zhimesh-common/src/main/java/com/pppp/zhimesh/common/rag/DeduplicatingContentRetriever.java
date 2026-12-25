@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRouteKey;

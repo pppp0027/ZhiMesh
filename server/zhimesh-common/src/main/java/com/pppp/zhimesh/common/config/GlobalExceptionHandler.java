@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.config;
 
-import com.pppp.zhimesh.common.base.BaseResponse;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.base.BaseResponse;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.BindingResult;

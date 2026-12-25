@@ -3,18 +3,18 @@ package com.pppp.zhimesh.common.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.*;
 import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.common.entity.Character;
-import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageToolCallMapper;
-import com.pppp.zhimesh.common.util.MPPageUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import java.util.Objects;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 import static com.pppp.zhimesh.common.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j

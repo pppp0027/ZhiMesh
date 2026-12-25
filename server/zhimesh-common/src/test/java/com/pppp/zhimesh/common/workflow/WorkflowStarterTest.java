@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.workflow;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;

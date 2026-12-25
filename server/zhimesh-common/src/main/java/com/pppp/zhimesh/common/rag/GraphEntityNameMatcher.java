@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import com.pppp.zhimesh.common.vo.GraphVertex;
 import org.apache.commons.lang3.StringUtils;
 

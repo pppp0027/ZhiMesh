@@ -9,13 +9,13 @@ import com.pppp.zhimesh.common.dto.KbQaDto;
 import com.pppp.zhimesh.common.dto.QARecordReq;
 import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.*;
-import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseQaRecordMapper;
-import com.pppp.zhimesh.common.util.EntityRefreshUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.MPPageUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.EntityRefreshUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -32,7 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 import static com.pppp.zhimesh.common.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j

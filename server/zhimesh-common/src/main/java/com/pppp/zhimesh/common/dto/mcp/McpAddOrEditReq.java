@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.common.dto.mcp;
 
-import com.pppp.zhimesh.common.annotation.ElementInArray;
+import com.pppp.zhimesh.kernel.annotation.ElementInArray;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.McpConstant.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.McpConstant.*;
 
 @Data
 @Validated

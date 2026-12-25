@@ -3,10 +3,10 @@ package com.pppp.zhimesh.common.workflow.node;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.util.CollectionUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.kernel.util.CollectionUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.workflow.NodeExecutionMetrics;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
@@ -34,9 +34,9 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.*;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_WF_NODE_CONFIG_ERROR;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_WF_NODE_CONFIG_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_WF_NODE_CONFIG_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_WF_NODE_CONFIG_NOT_FOUND;
 
 /**
  * 节点实例-运行时

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.service.embedding.neo4j;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.rag.neo4j.ZhiMeshNeo4jEmbeddingStore;
 import com.pppp.zhimesh.common.service.embedding.IEpisodicMemoryEmbeddingService;
@@ -19,8 +19,8 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
 
 /**
  * Neo4j implementation of {@link IEpisodicMemoryEmbeddingService}. Reverse-lookup

@@ -4,10 +4,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.entity.Draw;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.ImageModelContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractImageModelService;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.workflow.WfNodeState;
 import com.pppp.zhimesh.common.workflow.WfState;
@@ -18,8 +18,8 @@ import com.pppp.zhimesh.common.workflow.metrics.ImageMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.ModelPlatform.DASHSCOPE;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelPlatform.DASHSCOPE;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
  * 【节点】通义万相-生成图片 <br/>

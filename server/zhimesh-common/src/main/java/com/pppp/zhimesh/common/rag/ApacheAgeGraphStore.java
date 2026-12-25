@@ -2,9 +2,9 @@ package com.pppp.zhimesh.common.rag;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.base.Joiner;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.util.GraphStoreUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.vo.*;
 import lombok.Builder;
 import org.apache.age.jdbc.base.Agtype;
@@ -23,7 +23,7 @@ import java.util.Map;
 
 import javax.sql.DataSource;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_DB_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_DB_ERROR;
 import static dev.langchain4j.internal.Utils.getOrDefault;
 import static dev.langchain4j.internal.ValidationUtils.*;
 

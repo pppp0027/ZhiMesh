@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.dto.LoginReq;
 import com.pppp.zhimesh.common.dto.LoginResp;
 import com.pppp.zhimesh.common.dto.RegisterReq;
 import com.pppp.zhimesh.common.dto.RegisterResp;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.searchengine.SearchEngineServiceContext;
 import com.pppp.zhimesh.common.service.UserService;
 import com.pppp.zhimesh.common.vo.SearchEngineInfo;
@@ -32,8 +32,8 @@ import java.nio.charset.Charset;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_ACTIVE_USER_ERROR;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_RESET_PASSWORD_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_ACTIVE_USER_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_RESET_PASSWORD_ERROR;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
 

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.rag.bm25;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.rag.intent.RetrieverCapabilityRegistry;

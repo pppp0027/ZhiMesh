@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.util;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -65,10 +65,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.KB_UUID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT;
 
 /**
  * Character 聊天辅助类

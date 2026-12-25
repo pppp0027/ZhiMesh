@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.common.vo.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.*;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.*;
 
 @Slf4j
 @Service

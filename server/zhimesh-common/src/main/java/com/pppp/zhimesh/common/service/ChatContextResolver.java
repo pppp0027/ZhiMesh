@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.dto.AskReq;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.Conversation;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.vo.ChatContext;
@@ -12,8 +12,8 @@ import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CONVERSATION_CHARACTER_MISMATCH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_CHARACTER_MISMATCH;
 
 @Service
 public class ChatContextResolver {

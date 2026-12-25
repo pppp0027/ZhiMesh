@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
@@ -16,7 +16,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.output.Response;
 import org.junit.jupiter.api.Tag;

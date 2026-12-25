@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.dto.KbStarInfoResp;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseStar;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseStarMapper;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

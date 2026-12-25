@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.memory.longterm;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.enums.EventType;
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.EventType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.memory.vo.ExtractedEpisodicEvent;
-import com.pppp.zhimesh.common.util.LocalDateTimeUtil;
+import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.*;
 
 /**
  * Append-only writer for episodic memory. Each event becomes a row in the dedicated

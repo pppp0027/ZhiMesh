@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.rag.GraphStore;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.store.embedding.filter.Filter;

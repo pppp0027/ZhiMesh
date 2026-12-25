@@ -1,17 +1,17 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseGraphSegment;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.QuotaHelper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphSegmentService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.service.UserDayCostService;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.GraphIngestParam;
 import com.pppp.zhimesh.common.vo.GraphSearchCondition;
 import com.pppp.zhimesh.common.vo.RetrieverCreateParam;

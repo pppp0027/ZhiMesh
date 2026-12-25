@@ -8,12 +8,12 @@ import com.pppp.zhimesh.common.dto.CharacterPresetEditReq;
 import com.pppp.zhimesh.common.dto.CharacterPresetUserResp;
 import com.pppp.zhimesh.common.entity.CharacterPreset;
 import com.pppp.zhimesh.common.entity.CharacterPresetRel;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.CharacterPresetMapper;
-import com.pppp.zhimesh.common.util.UuidUtil;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -24,8 +24,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.CharacterConstant.MAX_KNOWLEDGE_BASES;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_KB_MAX_LIMIT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CharacterConstant.MAX_KNOWLEDGE_BASES;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_KB_MAX_LIMIT;
 
 @Slf4j
 @Service

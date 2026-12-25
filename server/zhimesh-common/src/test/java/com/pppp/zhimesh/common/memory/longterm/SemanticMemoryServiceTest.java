@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.memory.longterm;
 
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.memory.vo.BatchActionMemories;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;
@@ -21,9 +21,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.LAST_SOURCE_MESSAGE_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.LAST_SOURCE_MESSAGE_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow.data;
 
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

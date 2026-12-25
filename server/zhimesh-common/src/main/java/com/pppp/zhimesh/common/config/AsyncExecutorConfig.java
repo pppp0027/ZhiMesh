@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.config;
 
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;

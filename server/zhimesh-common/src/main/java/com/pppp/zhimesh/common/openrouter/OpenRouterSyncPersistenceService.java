@@ -16,7 +16,7 @@ import com.pppp.zhimesh.common.openrouter.data.OpenRouterModelHealthCheck;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterProbeResult;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterSyncDecision;
 import com.pppp.zhimesh.common.openrouter.data.OpenRouterSyncPlan;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -12,13 +12,13 @@ import com.pppp.zhimesh.common.dto.TeamMemberUpdateReq;
 import com.pppp.zhimesh.common.entity.Team;
 import com.pppp.zhimesh.common.entity.TeamMember;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.TeamRoleEnum;
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.TeamMapper;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
  * 团队管理服务：团队 CRUD 与成员管理（邀请、改角色、移除、退出）。

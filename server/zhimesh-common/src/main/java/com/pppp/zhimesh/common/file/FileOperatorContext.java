@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.file;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.service.SysConfigService;
 import com.pppp.zhimesh.common.vo.SaveRemoteImageResult;
@@ -11,8 +11,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.STORAGE_LOCATION_VALUE_ALI_OSS;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.STORAGE_LOCATION_VALUE_LOCAL;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.STORAGE_LOCATION_VALUE_ALI_OSS;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.STORAGE_LOCATION_VALUE_LOCAL;
 
 public class FileOperatorContext {
 

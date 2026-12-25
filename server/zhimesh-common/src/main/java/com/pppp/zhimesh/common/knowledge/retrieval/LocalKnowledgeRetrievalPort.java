@@ -2,15 +2,15 @@ package com.pppp.zhimesh.common.knowledge.retrieval;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.rag.BgeReranker;
@@ -66,9 +66,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CHUNK_UUID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.KB_ITEM_UUID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.KB_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHUNK_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_ITEM_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_UUID;
 
 /**
  * In-process knowledge-module implementation of {@link KnowledgeRetrievalPort}.

@@ -262,7 +262,7 @@ class ArgScopeDecoratorTest {
         verify(mcpClient, times(0)).executeTool(any(ToolExecutionRequest.class));
         assertThat(unapproved.getSuspensionSignal()).isNotNull();
         assertThat(unapproved.getSuspensionSignal().getKind())
-                .isEqualTo(com.pppp.zhimesh.common.enums.PendingCheckpointKind.MCP_APPROVAL);
+                .isEqualTo(com.pppp.zhimesh.kernel.enums.PendingCheckpointKind.MCP_APPROVAL);
 
         // 2) 审批通过（凭证匹配原始参数）但参数域不符（替张三代办）：审批放行并核销
         //    凭证后参数域拒绝——真实 MCP 调用仍零次，拒绝文本含双方姓名

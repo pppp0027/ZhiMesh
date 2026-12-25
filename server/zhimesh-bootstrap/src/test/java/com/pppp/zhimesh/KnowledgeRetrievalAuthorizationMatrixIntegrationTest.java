@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyList;

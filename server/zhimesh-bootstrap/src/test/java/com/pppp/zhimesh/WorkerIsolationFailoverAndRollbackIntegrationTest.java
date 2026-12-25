@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;

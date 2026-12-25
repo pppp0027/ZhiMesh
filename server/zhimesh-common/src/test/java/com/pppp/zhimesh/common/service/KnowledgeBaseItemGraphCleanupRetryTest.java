@@ -2,13 +2,13 @@ package com.pppp.zhimesh.common.service;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
+import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
@@ -38,7 +38,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_GRAPH_CLEANUP_RETRY_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_GRAPH_CLEANUP_RETRY_SIGNAL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;

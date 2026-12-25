@@ -6,16 +6,16 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbItemDto;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.GraphWriteLockCoordinator;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
@@ -28,7 +28,7 @@ import com.pppp.zhimesh.common.rag.bm25.Bm25IndexService;
 import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCoordinator;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.vo.EmbeddingIngestParam;
 import com.pppp.zhimesh.common.vo.GraphIngestParam;
@@ -58,14 +58,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_FULLTEXT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_GRAPH_CLEANUP_RETRY_SIGNAL;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.DOC_INDEX_TYPE_FULLTEXT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_GRAPH_CLEANUP_RETRY_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_INDEXING;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 @Slf4j
 @Service
@@ -281,7 +281,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
                         kbUuid, "wipe-" + ProcessHandle.current().pid(),
                         GraphWriteLockCoordinator.MODE_FULL_WIPE, leaseSeconds,
                         Duration.ofSeconds(waitSeconds))
-                        .orElseThrow(() -> new BaseException(com.pppp.zhimesh.common.enums.ErrorEnum.A_DOC_INDEX_DOING));
+                        .orElseThrow(() -> new BaseException(com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DOC_INDEX_DOING));
             }
             knowledgeBaseGraphRag().cleanupKnowledgeBase(kbUuid);
         } finally {
@@ -1052,7 +1052,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
 
     /**
      * Write-privilege check: allows the owner or an admin. Throws
-     * {@link com.pppp.zhimesh.common.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
+     * {@link com.pppp.zhimesh.kernel.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
      * Used by single write operations such as delete.
      */
     public void checkWritePrivilege(String uuid) {
@@ -1086,7 +1086,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
     /**
      * Write-privilege check keyed by knowledge-base uuid: allows whoever holds
      * the unified three-tier WRITE privilege on the knowledge base. Throws
-     * {@link com.pppp.zhimesh.common.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
+     * {@link com.pppp.zhimesh.kernel.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
      * Used when creating a new item, where no item uuid exists yet.
      */
     public void checkWritePrivilegeByKb(String kbUuid) {
@@ -1119,7 +1119,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
     /**
      * Write-privilege check keyed by item id: allows whoever holds the unified
      * WRITE privilege on the item's knowledge base. Throws
-     * {@link com.pppp.zhimesh.common.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
+     * {@link com.pppp.zhimesh.kernel.enums.ErrorEnum#A_USER_NOT_AUTH} on denial.
      * Used when updating an item, where the real target is resolved by id rather
      * than the client-controlled uuid.
      */
@@ -1155,7 +1155,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
      * the owning knowledge base (owner/team members for non-private team KBs,
      * everyone for public or company KBs). Used by reads of an item and its
      * derived content (embeddings, graph). Denials are reported as
-     * {@link com.pppp.zhimesh.common.enums.ErrorEnum#A_DATA_NOT_FOUND} to avoid
+     * {@link com.pppp.zhimesh.kernel.enums.ErrorEnum#A_DATA_NOT_FOUND} to avoid
      * leaking the existence of other users' private knowledge bases.
      */
     public void checkReadPrivilege(String uuid) {

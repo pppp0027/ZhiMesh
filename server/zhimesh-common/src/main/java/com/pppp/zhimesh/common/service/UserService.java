@@ -1,4 +1,8 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -6,13 +10,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.cosntant.RedisKeyConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 import com.pppp.zhimesh.common.dto.*;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.ZhiMeshMailSender;
 import com.pppp.zhimesh.common.mapper.UserMapper;
 import com.pppp.zhimesh.common.util.*;
@@ -35,8 +39,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.*;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
  * <p>

@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.base;
+import com.pppp.zhimesh.kernel.base.BaseResponse;
 
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.core.MethodParameter;

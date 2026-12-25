@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.util;
 
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import dev.langchain4j.data.image.Image;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.ImageContent;
@@ -18,8 +18,8 @@ import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.*;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_QUESTION_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_QUESTION_NOT_FOUND;
 
 public class PromptUtil {
 

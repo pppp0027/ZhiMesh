@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow;
 
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_INPUT_PARAM_NAME;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_READY;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_INPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_READY;
 
 /**
  * 工作流节点实例状态 | workflow node instance state

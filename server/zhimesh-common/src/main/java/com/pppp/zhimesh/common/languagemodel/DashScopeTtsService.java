@@ -11,8 +11,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
-import com.pppp.zhimesh.common.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import static com.alibaba.dashscope.audio.ttsv2.SpeechSynthesisAudioFormat.MP3_16000HZ_MONO_128KBPS;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.TtsConstant.DASHSCOPE_DEFAULT_VOICE;
-import static com.pppp.zhimesh.common.util.LocalDateTimeUtil.PATTERN_YYYYMMDDMMHHSS;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.TtsConstant.DASHSCOPE_DEFAULT_VOICE;
+import static com.pppp.zhimesh.kernel.util.LocalDateTimeUtil.PATTERN_YYYYMMDDMMHHSS;
 
 @Slf4j
 public class DashScopeTtsService extends AbstractTtsModelService {

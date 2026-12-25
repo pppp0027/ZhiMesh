@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.entity;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.base.JsonNodeTypeHandler;
+import com.pppp.zhimesh.kernel.base.JsonNodeTypeHandler;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;

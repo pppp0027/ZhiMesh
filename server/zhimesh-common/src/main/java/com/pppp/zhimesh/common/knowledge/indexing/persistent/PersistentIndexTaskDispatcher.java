@@ -3,14 +3,14 @@ package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
@@ -27,8 +27,8 @@ import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCoordinator;
 import com.pppp.zhimesh.common.service.CanonicalChunkIndexService;
 import com.pppp.zhimesh.common.service.CanonicalChunkSnapshot;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
-import com.pppp.zhimesh.common.util.TraceContext;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.vo.GraphIngestParam;
 import dev.langchain4j.data.document.DefaultDocument;
@@ -69,10 +69,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_INDEXING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 
 /**
  * Transactional enqueue, claim, lease renewal, and fenced execution coordinator

@@ -1,19 +1,22 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.RedisKeyConstant;
+import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 import com.pppp.zhimesh.common.dto.TmpNode;
 import com.pppp.zhimesh.common.dto.workflow.WfEdgeReq;
 import com.pppp.zhimesh.common.dto.workflow.WfNodeDto;
 import com.pppp.zhimesh.common.dto.workflow.WorkflowResp;
 import com.pppp.zhimesh.common.dto.workflow.WorkflowUpdateReq;
 import com.pppp.zhimesh.common.entity.*;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.WorkflowMapper;
 import com.pppp.zhimesh.common.util.*;
 import com.pppp.zhimesh.common.workflow.WfComponentNameEnum;
@@ -37,7 +40,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_OPT_TOO_FREQUENTLY;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_OPT_TOO_FREQUENTLY;
 
 @Slf4j
 @Service

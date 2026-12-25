@@ -6,20 +6,20 @@ import com.pppp.zhimesh.common.dto.DrawCommentDto;
 import com.pppp.zhimesh.common.entity.Draw;
 import com.pppp.zhimesh.common.entity.DrawComment;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.DrawCommentMapper;
 import com.pppp.zhimesh.common.util.PrivilegeUtil;
 import com.pppp.zhimesh.common.util.RedisTemplateUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.text.MessageFormat;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.DRAW_COMMENT_LIMIT_KEY;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_OPT_TOO_FREQUENTLY;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.DRAW_COMMENT_LIMIT_KEY;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_OPT_TOO_FREQUENTLY;
 
 @Slf4j
 @Service

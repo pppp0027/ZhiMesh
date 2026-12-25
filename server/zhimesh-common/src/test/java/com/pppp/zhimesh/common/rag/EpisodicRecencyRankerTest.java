@@ -9,10 +9,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.IMPORTANCE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.IMPORTANCE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EpisodicRecencyRankerTest {

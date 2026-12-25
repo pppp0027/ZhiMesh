@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.memory.longterm;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.enums.MemoryType;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.memory.vo.BatchActionMemories;
-import com.pppp.zhimesh.common.util.LocalDateTimeUtil;
+import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
@@ -27,11 +27,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.LAST_SOURCE_MESSAGE_ID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.MEMORY_UPDATED_AT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.USER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CHARACTER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.LAST_SOURCE_MESSAGE_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_TYPE;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.MEMORY_UPDATED_AT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.USER_ID;
 
 /**
  * Semantic memory service: deduplicating merge candidates retrieval and

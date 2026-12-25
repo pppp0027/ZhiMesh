@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.retrieval;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 
 import java.util.EnumSet;
 import java.util.Set;

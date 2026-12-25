@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.dto;
 
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;

@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.languagemodel;
 
 import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.languagemodel.data.LLMException;
 import dev.langchain4j.http.client.jdk.JdkHttpClient;
 import dev.langchain4j.model.image.ImageModel;
@@ -17,7 +17,7 @@ import java.util.Objects;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
 
 @Slf4j
 public class OpenAiImageService extends AbstractImageModelService {

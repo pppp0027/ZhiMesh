@@ -6,11 +6,11 @@ import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.CharacterMessage;
 import com.pppp.zhimesh.common.entity.Conversation;
 import com.pppp.zhimesh.common.entity.ConversationBackfill;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageMapper;
 import com.pppp.zhimesh.common.mapper.ConversationBackfillMapper;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -19,7 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_EXIST;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_NOT_EXIST;
 
 @Slf4j
 @Service

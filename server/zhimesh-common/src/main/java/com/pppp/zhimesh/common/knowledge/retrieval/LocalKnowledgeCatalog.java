@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.retrieval;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.dto.KbItemDto;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
@@ -12,7 +12,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.service.CanonicalChunkQueryService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
@@ -37,8 +37,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
 
 @Component
 public class LocalKnowledgeCatalog implements KnowledgeCatalog {

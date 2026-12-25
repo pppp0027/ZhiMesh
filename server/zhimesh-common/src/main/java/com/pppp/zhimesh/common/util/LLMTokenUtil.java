@@ -11,7 +11,7 @@ import java.text.MessageFormat;
 import java.time.Duration;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.TOKEN_USAGE_KEY;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.TOKEN_USAGE_KEY;
 
 @Slf4j
 public class LLMTokenUtil {

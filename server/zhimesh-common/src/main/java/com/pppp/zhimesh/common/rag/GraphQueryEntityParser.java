@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashSet;

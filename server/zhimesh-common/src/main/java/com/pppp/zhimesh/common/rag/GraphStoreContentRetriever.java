@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseGraphSegment;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphSegmentService;
 import com.pppp.zhimesh.common.util.SpringUtil;
@@ -38,7 +38,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_BREAK_SEARCH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_BREAK_SEARCH;
 import static dev.langchain4j.internal.Utils.getOrDefault;
 import static dev.langchain4j.internal.ValidationUtils.ensureGreaterThanZero;
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;

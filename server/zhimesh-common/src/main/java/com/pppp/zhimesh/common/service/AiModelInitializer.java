@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.helper.AsrModelContext;
@@ -11,7 +11,7 @@ import com.pppp.zhimesh.common.helper.TtsModelContext;
 import com.pppp.zhimesh.common.languagemodel.*;
 import com.pppp.zhimesh.common.searchengine.GoogleSearchEngineService;
 import com.pppp.zhimesh.common.searchengine.SearchEngineServiceContext;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.LocalCache;
 import com.pppp.zhimesh.common.vo.GoogleSetting;
 import jakarta.annotation.Resource;
@@ -29,8 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.ModelType.*;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SysConfigKey.GOOGLE_SETTING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelType.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SysConfigKey.GOOGLE_SETTING;
 
 @Slf4j
 @Service

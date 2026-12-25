@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
 import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;

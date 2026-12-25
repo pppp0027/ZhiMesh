@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.base;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.vo.AudioConfig;
 import com.pppp.zhimesh.common.workflow.WfNodeInputConfig;
 import lombok.extern.slf4j.Slf4j;

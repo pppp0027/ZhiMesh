@@ -22,11 +22,11 @@ import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.RAW_TIME_EXPRESSION;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.USER_ID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.CREATE_TIME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.OCCURRED_AT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.RAW_TIME_EXPRESSION;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;

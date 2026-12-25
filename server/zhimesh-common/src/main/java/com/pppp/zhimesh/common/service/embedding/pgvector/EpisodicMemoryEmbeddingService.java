@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.entity.EpisodicMemoryEmbedding;
 import com.pppp.zhimesh.common.mapper.EpisodicMemoryEmbeddingMapper;
 import com.pppp.zhimesh.common.service.embedding.IEpisodicMemoryEmbeddingService;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

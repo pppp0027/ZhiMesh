@@ -1,10 +1,11 @@
 package com.pppp.zhimesh.common.entity;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.base.ObjectNodeTypeHandler;
+import com.pppp.zhimesh.kernel.base.ObjectNodeTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

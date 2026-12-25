@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.Conversation;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.vo.AgentRequest;

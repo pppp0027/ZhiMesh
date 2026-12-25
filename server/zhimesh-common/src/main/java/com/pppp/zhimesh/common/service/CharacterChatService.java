@@ -1,8 +1,10 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.pppp.zhimesh.common.dto.AskReq;
@@ -17,13 +19,13 @@ import com.pppp.zhimesh.common.entity.CharacterMessageToolCall;
 import com.pppp.zhimesh.common.entity.LLMCallRecord;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.entity.Workflow;
-import com.pppp.zhimesh.common.enums.ChatMessageRoleEnum;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
-import com.pppp.zhimesh.common.enums.MemoryType;
-import com.pppp.zhimesh.common.enums.PendingCheckpointKind;
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
+import com.pppp.zhimesh.kernel.enums.MemoryType;
+import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.file.LocalFileUtil;
 import com.pppp.zhimesh.common.helper.AsrModelContext;
@@ -66,7 +68,7 @@ import com.pppp.zhimesh.common.rag.GraphStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.bm25.Bm25ContentRetriever;
 import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.util.*;
-import com.pppp.zhimesh.common.util.NumberUtil;
+import com.pppp.zhimesh.kernel.util.NumberUtil;
 import com.pppp.zhimesh.common.vo.*;
 import com.pppp.zhimesh.common.workflow.WfNodeInputConfig;
 import com.pppp.zhimesh.common.workflow.WorkflowStarter;
@@ -98,9 +100,9 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.*;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_MESSAGE_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_MESSAGE_NOT_FOUND;
 
 /**
  * Chat orchestration service: orchestrates the full SSE/blocking chat pipeline.

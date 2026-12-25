@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.aop;
 
-import com.pppp.zhimesh.common.annotation.ParamsLog;
+import com.pppp.zhimesh.kernel.annotation.ParamsLog;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;

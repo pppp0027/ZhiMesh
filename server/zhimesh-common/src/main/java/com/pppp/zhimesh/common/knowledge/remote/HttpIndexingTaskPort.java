@@ -2,14 +2,14 @@ package com.pppp.zhimesh.common.knowledge.remote;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -22,7 +22,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_SERVER_EXCEPTION;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_SERVER_EXCEPTION;
 
 /**
  * S5-02 internal HTTP adapter for {@link IndexingTaskPort}.

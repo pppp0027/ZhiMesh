@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.service;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseGraphElementSource;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseGraphElementSourceMapper;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
@@ -15,9 +15,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MAX_METADATA_VALUE_LENGTH;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.KB_ITEM_UUID;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey.KB_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MAX_METADATA_VALUE_LENGTH;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_ITEM_UUID;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.KB_UUID;
 
 @Service
 public class KnowledgeBaseGraphElementSourceService extends ServiceImpl<KnowledgeBaseGraphElementSourceMapper, KnowledgeBaseGraphElementSource> {

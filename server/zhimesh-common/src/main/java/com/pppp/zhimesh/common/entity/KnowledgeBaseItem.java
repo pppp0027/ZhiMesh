@@ -1,10 +1,11 @@
 package com.pppp.zhimesh.common.entity;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.enums.GraphicalStatusEnum;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
+import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

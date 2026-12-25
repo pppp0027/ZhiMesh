@@ -2,11 +2,11 @@ package com.pppp.zhimesh.common.util;
 
 import com.baomidou.mybatisplus.extension.conditions.query.QueryChainWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.entity.BaseEntity;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.*;
 
 public class PrivilegeUtil {
 

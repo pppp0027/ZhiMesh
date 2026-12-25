@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.rag.neo4j;
 
 import com.pppp.zhimesh.common.rag.GraphStore;
 import com.pppp.zhimesh.common.rag.GraphRelationshipSemantics;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.community.rag.content.retriever.neo4j.Neo4jGraph;
 import lombok.Builder;
@@ -33,7 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.GRAPH_STORE_MAIN_FIELDS;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.GRAPH_STORE_MAIN_FIELDS;
 import static dev.langchain4j.internal.ValidationUtils.*;
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;
 import static org.neo4j.cypherdsl.core.Cypher.*;

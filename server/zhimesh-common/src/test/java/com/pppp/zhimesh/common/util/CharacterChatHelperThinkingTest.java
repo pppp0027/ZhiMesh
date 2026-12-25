@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.util;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.AiModel;
 import org.junit.jupiter.api.Test;
 

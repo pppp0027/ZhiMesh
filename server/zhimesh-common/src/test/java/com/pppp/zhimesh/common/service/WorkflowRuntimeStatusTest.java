@@ -14,11 +14,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_DOING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_DOING;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_SUCCESS;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_CANCELLED;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_CANCELLED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_DOING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_DOING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_SUCCESS;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.WORKFLOW_PROCESS_STATUS_CANCELLED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.NODE_PROCESS_STATUS_CANCELLED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;

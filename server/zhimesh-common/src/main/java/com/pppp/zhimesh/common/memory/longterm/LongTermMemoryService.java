@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.memory.longterm;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.entity.LLMCallRecord;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
+import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.memory.vo.BatchActionMemories;
 import com.pppp.zhimesh.common.memory.vo.ExtractedEpisodicEvent;
@@ -13,9 +13,9 @@ import com.pppp.zhimesh.common.memory.vo.MemoryAddParam;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.service.UserDayCostService;
-import com.pppp.zhimesh.common.util.ZhiMeshStringUtil;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.vo.SseAskParam;
 import dev.langchain4j.model.chat.response.ChatResponse;
@@ -31,7 +31,7 @@ import java.util.List;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
 
 /**
  * Long-term memory dispatcher. Owns the LLM extraction round-trip and dispatches

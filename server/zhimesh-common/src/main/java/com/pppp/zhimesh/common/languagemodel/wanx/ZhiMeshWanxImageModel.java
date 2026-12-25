@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.function.Consumer;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.W_FAILED;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.W_FAILED;
 import static com.pppp.zhimesh.common.util.ImageUtil.imageUrl;
 import static com.pppp.zhimesh.common.util.ImageUtil.imagesFrom;
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;

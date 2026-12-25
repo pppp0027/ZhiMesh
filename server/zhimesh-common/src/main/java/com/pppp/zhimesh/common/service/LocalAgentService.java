@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.Conversation;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -19,7 +19,7 @@ import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.util.CharacterChatHelper;
 import com.pppp.zhimesh.common.util.PromptUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
@@ -42,8 +42,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CONVERSATION_CHARACTER_MISMATCH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CHARACTER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_CHARACTER_MISMATCH;
 
 /**
  * Local in-process implementation of {@link AgentService}.

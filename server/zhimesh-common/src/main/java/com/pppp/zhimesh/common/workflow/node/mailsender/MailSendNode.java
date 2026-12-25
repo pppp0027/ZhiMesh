@@ -2,9 +2,9 @@ package com.pppp.zhimesh.common.workflow.node.mailsender;
 
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.helper.ZhiMeshMailSender;
-import com.pppp.zhimesh.common.util.AesUtil;
+import com.pppp.zhimesh.kernel.util.AesUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.vo.CustomMailInfo;
 import com.pppp.zhimesh.common.workflow.NodeProcessResult;
@@ -21,9 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.WorkflowConstant.MAIL_SENDER_TYPE_CUSTOM;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.DEFAULT_OUTPUT_PARAM_NAME;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.WorkflowConstant.MAIL_SENDER_TYPE_CUSTOM;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 @Slf4j
 public class MailSendNode extends AbstractWfNode {

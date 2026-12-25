@@ -9,12 +9,12 @@ import com.pppp.zhimesh.common.dto.mcp.McpCommonParam;
 import com.pppp.zhimesh.common.dto.mcp.McpSearchReq;
 import com.pppp.zhimesh.common.entity.Mcp;
 import com.pppp.zhimesh.common.entity.UserMcp;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.McpMapper;
 import com.pppp.zhimesh.common.mapper.UserMcpMapper;
-import com.pppp.zhimesh.common.util.AesUtil;
+import com.pppp.zhimesh.kernel.util.AesUtil;
 import com.pppp.zhimesh.common.util.PrivilegeUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_MCP_SERVER_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_MCP_SERVER_NOT_FOUND;
 
 /**
  * Mcp服务类，MCP信息只能由系统管理员进行维护

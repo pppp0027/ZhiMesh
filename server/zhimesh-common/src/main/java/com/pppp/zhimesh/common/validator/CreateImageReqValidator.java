@@ -6,7 +6,7 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.apache.commons.lang3.StringUtils;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.GenerateImage.*;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.GenerateImage.*;
 
 public class CreateImageReqValidator implements
         ConstraintValidator<CreateImageReqCheck, CreateImageDto> {

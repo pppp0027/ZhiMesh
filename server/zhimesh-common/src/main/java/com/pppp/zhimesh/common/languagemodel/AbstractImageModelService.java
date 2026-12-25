@@ -4,12 +4,12 @@ import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Draw;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.FileService;
 import com.pppp.zhimesh.common.file.LocalFileOperator;
 import com.pppp.zhimesh.common.file.LocalFileUtil;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.languagemodel.data.LLMException;
 import dev.langchain4j.data.image.Image;
 import dev.langchain4j.model.image.ImageModel;
@@ -23,7 +23,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.C_DRAW_FAIL;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.C_DRAW_FAIL;
 
 @Slf4j
 public abstract class AbstractImageModelService extends CommonModelService {

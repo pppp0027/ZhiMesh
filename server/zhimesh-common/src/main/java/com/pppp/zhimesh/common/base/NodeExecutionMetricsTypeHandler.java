@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.base;
 
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.workflow.NodeExecutionMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.type.BaseTypeHandler;

@@ -13,7 +13,7 @@ import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseRouteProfileMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseRouteProfileSetMapper;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;

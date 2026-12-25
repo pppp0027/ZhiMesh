@@ -9,7 +9,7 @@ import com.pppp.zhimesh.common.entity.CharacterMessage;
 import com.pppp.zhimesh.common.entity.LLMCallRecord;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.enums.ChatMessageRoleEnum;
+import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;

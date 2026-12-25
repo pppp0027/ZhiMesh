@@ -7,7 +7,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseRouteProfile;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseRouteProfileSet;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.common.mapper.AiModelMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;

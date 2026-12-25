@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow.def;
 
-import com.pppp.zhimesh.common.enums.WfIODataTypeEnum;
+import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.common.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.workflow.data.NodeIODataOptionsContent;
 import lombok.AllArgsConstructor;

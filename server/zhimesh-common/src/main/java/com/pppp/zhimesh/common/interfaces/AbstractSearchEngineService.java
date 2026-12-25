@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.interfaces;
 
 import com.pppp.zhimesh.common.dto.SearchReturn;
-import com.pppp.zhimesh.common.util.JsonUtil;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.util.LocalCache;
 import com.pppp.zhimesh.common.util.SpringUtil;
 import dev.langchain4j.web.search.WebSearchEngine;

@@ -6,15 +6,15 @@ import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.ApiKeyResp;
 import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.common.entity.Character;
-import com.pppp.zhimesh.common.enums.ExtApiResourceType;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.util.AesUtil;
+import com.pppp.zhimesh.kernel.enums.ExtApiResourceType;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.kernel.util.AesUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 /**
  * External API Key management service.

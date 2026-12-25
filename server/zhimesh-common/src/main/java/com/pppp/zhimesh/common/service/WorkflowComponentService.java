@@ -4,17 +4,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.workflow.WfComponentReq;
 import com.pppp.zhimesh.common.dto.workflow.WfComponentSearchReq;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
-import com.pppp.zhimesh.common.enums.ErrorEnum;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.searchengine.SearchEngineServiceContext;
 import com.pppp.zhimesh.common.interfaces.AbstractSearchEngineService;
 import com.pppp.zhimesh.common.mapper.WorkflowComponentMapper;
 import com.pppp.zhimesh.common.util.PrivilegeUtil;
-import com.pppp.zhimesh.common.util.UuidUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.workflow.WfComponentNameEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -27,9 +27,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.WORKFLOW_COMPONENTS;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.WORKFLOW_COMPONENT_START_KEY;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.C_WF_COMPONENT_DELETED_FAIL_BY_USED;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.WORKFLOW_COMPONENTS;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.WORKFLOW_COMPONENT_START_KEY;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.C_WF_COMPONENT_DELETED_FAIL_BY_USED;
 
 @Slf4j
 @Service

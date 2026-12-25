@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.dto.AskReq;
 import com.pppp.zhimesh.common.dto.extapi.ExtApiChatReq;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;
-import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.AiModelService;
 import com.pppp.zhimesh.common.service.CharacterChatService;
 import com.pppp.zhimesh.common.service.CharacterService;
@@ -16,8 +16,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_MODEL_NOT_AVAILABLE;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_MODEL_NOT_AVAILABLE;
 
 @Tag(name = "External API - Character")
 @RestController

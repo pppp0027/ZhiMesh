@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.file.AliyunOssFileHelper;
 import com.pppp.zhimesh.common.file.AliyunOssFileOperator;
 import com.pppp.zhimesh.common.file.LocalFileOperator;
 import com.pppp.zhimesh.common.rag.*;
-import com.pppp.zhimesh.common.util.AesUtil;
+import com.pppp.zhimesh.kernel.util.AesUtil;
 import com.pppp.zhimesh.common.entity.SysConfig;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;

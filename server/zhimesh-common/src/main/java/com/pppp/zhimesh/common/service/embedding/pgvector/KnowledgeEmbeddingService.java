@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.entity.KnowledgeBaseEmbedding;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseEmbeddingMapper;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.common.util.ZhiMeshPropertiesUtil;
-import com.pppp.zhimesh.common.util.MPPageUtil;
+import com.pppp.zhimesh.kernel.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

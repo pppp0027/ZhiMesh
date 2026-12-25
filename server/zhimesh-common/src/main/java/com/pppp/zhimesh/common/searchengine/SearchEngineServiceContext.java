@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.searchengine;
 
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.interfaces.AbstractSearchEngineService;
 import lombok.extern.slf4j.Slf4j;
 
