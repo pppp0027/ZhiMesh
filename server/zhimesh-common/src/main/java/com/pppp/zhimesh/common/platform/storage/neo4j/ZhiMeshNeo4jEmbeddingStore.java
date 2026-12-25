@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.neo4j;
+package com.pppp.zhimesh.common.platform.storage.neo4j;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.community.store.embedding.neo4j.Neo4jEmbeddingStore;
@@ -24,7 +24,7 @@ import org.neo4j.driver.SessionConfig;
 import java.lang.reflect.Field;
 import java.util.*;
 
-import static com.pppp.zhimesh.common.knowledge.rag.neo4j.Neo4jEmbeddingUtils.toEmbeddingMatch;
+import static com.pppp.zhimesh.common.platform.storage.neo4j.Neo4jEmbeddingUtils.toEmbeddingMatch;
 import static org.neo4j.cypherdsl.core.Cypher.*;
 
 

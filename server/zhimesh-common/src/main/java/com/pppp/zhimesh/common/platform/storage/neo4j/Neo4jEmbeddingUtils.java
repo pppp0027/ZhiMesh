@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.neo4j;
+package com.pppp.zhimesh.common.platform.storage.neo4j;
 
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;

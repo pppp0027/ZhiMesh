@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag.neo4j;
+
+import com.pppp.zhimesh.common.platform.storage.neo4j.ZhiMeshNeo4jFilterMapper;
 import com.pppp.zhimesh.common.knowledge.vo.GraphEdgeAddInfo;
 import com.pppp.zhimesh.common.knowledge.vo.GraphEdgeEditInfo;
 import com.pppp.zhimesh.common.knowledge.vo.GraphEdgeSearch;

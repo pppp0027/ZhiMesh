@@ -4,7 +4,7 @@ import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
-import com.pppp.zhimesh.common.knowledge.rag.neo4j.ZhiMeshNeo4jEmbeddingStore;
+import com.pppp.zhimesh.common.platform.storage.neo4j.ZhiMeshNeo4jEmbeddingStore;
 import com.pppp.zhimesh.common.knowledge.service.embedding.IKnowledgeEmbeddingService;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.store.embedding.EmbeddingMatch;

@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.chat.service.embedding.neo4j;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
-import com.pppp.zhimesh.common.knowledge.rag.neo4j.ZhiMeshNeo4jEmbeddingStore;
+import com.pppp.zhimesh.common.platform.storage.neo4j.ZhiMeshNeo4jEmbeddingStore;
 import com.pppp.zhimesh.common.chat.service.embedding.IEpisodicMemoryEmbeddingService;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.store.embedding.EmbeddingMatch;

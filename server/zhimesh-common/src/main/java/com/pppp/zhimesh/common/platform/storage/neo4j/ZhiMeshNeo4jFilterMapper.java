@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.neo4j;
+package com.pppp.zhimesh.common.platform.storage.neo4j;
 
 import static org.neo4j.cypherdsl.core.Cypher.asExpression;
 import static org.neo4j.cypherdsl.core.Cypher.literalOf;
@@ -33,7 +33,7 @@ import org.neo4j.driver.internal.value.ListValue;
 import org.neo4j.driver.internal.value.PointValue;
 
 @Internal
-class ZhiMeshNeo4jFilterMapper {
+public class ZhiMeshNeo4jFilterMapper {
 
     static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -73,11 +73,11 @@ class ZhiMeshNeo4jFilterMapper {
 
     private final Node node;
 
-    ZhiMeshNeo4jFilterMapper(Node node) {
+    public ZhiMeshNeo4jFilterMapper(Node node) {
         this.node = node;
     }
 
-    Condition getCondition(Filter filter) {
+    public Condition getCondition(Filter filter) {
         if (filter instanceof IsEqualTo item) {
             Expression cypherLiteral = toCypherLiteral(item.key());
             Expression cypherLiteral1 = toCypherLiteral(item.comparisonValue());

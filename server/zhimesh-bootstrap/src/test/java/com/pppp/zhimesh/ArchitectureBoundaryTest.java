@@ -53,14 +53,9 @@ class ArchitectureBoundaryTest {
             "com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext",
             "com.pppp.zhimesh.common.chat.helper.CharacterChatHelper",
             "com.pppp.zhimesh.common.chat.service.CharacterChatService",
-            "com.pppp.zhimesh.common.chat.service.CharacterMessageRefEmbeddingService",
-            "com.pppp.zhimesh.common.chat.service.CharacterMessageRefMemoryEmbeddingService",
             "com.pppp.zhimesh.common.chat.service.CharacterMessageService",
             "com.pppp.zhimesh.common.chat.service.CharacterService",
-            "com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaRecordReferenceService",
             "com.pppp.zhimesh.common.chat.service.LocalAgentService",
-            "com.pppp.zhimesh.common.chat.service.embedding.neo4j.CharacterMemoryEmbeddingService",
-            "com.pppp.zhimesh.common.chat.service.embedding.neo4j.EpisodicMemoryEmbeddingService",
             "com.pppp.zhimesh.common.chat.workflow.node.knowledgeretrieval.KnowledgeRetrievalNode"
     );
 
