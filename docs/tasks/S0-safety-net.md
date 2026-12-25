@@ -1,6 +1,6 @@
 # S0 安全网：拆分前置改造
 
-状态：S0-01 至 S0-08 本地完成（2026-12-19，`mvn test` 977 项通过）；GitHub Actions 尚未推送执行，OSS 生产切换/存量迁移及生产旧密钥核对待决策。
+S0-01 至 S0-08 本地完成（2026-12-19，`mvn test` 977 项通过），合入 `main` 后 Backend CI #3 通过。OSS 生产切换、存量迁移及生产旧密钥核对待决策。
 前置：无（微服务拆分第一步）
 后续：验收通过后，[S1 网关接入](S1-argusgate-integration.md) 和 [S2 单体内划界](S2-module-boundaries.md) 可并行。参见[总计划](README.md)。
 
@@ -96,8 +96,21 @@ mvn -B -ntp -pl zhimesh-bootstrap -am -Dtest=ChatStreamIntegrationTest -Dsurefir
 
 ## S0-08 CI、基线准备
 
-- 新增 `.github/workflows/backend-ci.yml`：push/PR 触发，`ubuntu-latest`、Temurin 17、Maven 缓存、`docker info`、`mvn -B -ntp test`，随后校验六个集成测试套件 Surefire 报告的测试数大于零且无 skipped；无 `continue-on-error`，不执行部署。**尚未推送，GitHub Actions 尚未运行**。
+- `.github/workflows/backend-ci.yml` 由 push/PR 触发。S0 通过六个 Surefire 集成测试套件验收。加入独立服务后，CI 与发版前验证统一执行 `mvn -B -ntp clean verify`，Backend CI 同时检查四个进程级套件的 Failsafe 报告。
 - 2026-12-19 在 `server/` 执行最终全量 `mvn -B -ntp test` 通过，耗时 54.808 秒；模块与测试数为 common 953、chat 3、admin 0、bootstrap 21，合计 977，失败/错误/跳过均为 0。已有 Surefire 告警 `Corrupted channel by directly writing to native stream...` 不影响构建结果。
+
+### S5 合并后的 CI 回归（2026-12-25）
+
+基于 `862008e5` 的干净副本，使用 Java 17、Maven 3.9.12 和 Docker 29.8.2。在 `server/` 下用 `mvn test` 运行四个进程级套件，19 项中有 5 项因 worker 或 knowledge 的 JAR 尚未生成而失败。相同套件改用 `clean verify` 后 19 项通过。
+
+将 5 项依赖 JAR 的方法交给 Failsafe 后，在两个干净副本分别执行以下命令。
+
+| 命令 | 结果 | 耗时 |
+| --- | --- | --- |
+| `mvn -B -ntp clean test` | Surefire 1059 项通过 | 2 分 28 秒 |
+| `mvn -B -ntp clean verify` | Surefire 1059 项、Failsafe 5 项通过，0 失败、错误或跳过 | 4 分 46 秒 |
+
+按测试类和方法核对两阶段报告，执行集合无交集。Backend CI 的报告检查在本地通过。worker 停机、租约接管、knowledge 故障恢复和受限账号回放均通过。
 
 ## 执行顺序
 
@@ -149,7 +162,7 @@ mvn -B -ntp -pl zhimesh-bootstrap -am -Dtest=DirectBaseline#measure \
 
 ## 待决策与未验证项
 
-- **GitHub Actions**：workflow 已写入但未推送，尚无 Actions 运行结果；本地仅校验 YAML 与脚本语法。
+- **GitHub Actions** 在 S5 合入后第 9 次运行失败。干净副本执行 `mvn test` 复现 5 项进程测试缺少服务 JAR，调整构建阶段后待远端复验。
 - **生产旧凭据**：未核实生产是否使用过旧 AES 默认值或默认管理员口令，也不触碰生产数据。仓库当前工作树已清除旧默认值，但历史提交仍含旧值；发布前确认，如使用过则单独轮换并迁移已加密数据。
 - **OSS 生产切换**：本次仅用 mock 完成契约验证，未配置真实 bucket，未决定或执行存量本地文件迁移及生产 OSS 切换。
 - **断线模拟范围**：缓存测试以停止/恢复 Redis 监听容器模拟漏消息，未做真实网络分区和 Redis 重启；多实例并发请求规模也仅覆盖本地两进程。
@@ -171,7 +184,7 @@ mvn -B -ntp -pl zhimesh-bootstrap -am -Dtest=DirectBaseline#measure \
   4. 工作流：建最简工作流 → 运行 → runtime 状态到终态。
   5. 对外 API：`/ext/v1/**` 无 Key 被拒、合法 Key 通过、错误 Key 被拒。
 - 图存储（Neo4j/AGE）在测试中可关闭或 mock，但要在测试配置里显式声明，不许靠本地环境恰好没装来跳过。
-- 集成测试与单元测试分开命名/分组，`mvn test` 默认全跑；若集成测试耗时明显，提供 profile 说明但 CI 必须跑全量。
+- `mvn test` 运行单元测试和无需打包的集成测试。依赖独立服务 JAR 的用例标记为 `packaged-service`，由 Failsafe 在打包后执行。CI 从 `server/` 执行 `mvn clean verify` 跑全量。
 - 对 `POST /chat/process` 与 `POST /knowledge-base/qa/process/{qaRecordUuid}` 使用随机端口和真实 HTTP 客户端。让 stub 发出第一段后等待测试端放行，客户端收到增量后才允许生成结束。设置有界等待，确保整包缓冲会让测试失败。记录首事件、首个正文增量和终态的时间。
 - 分别断言客户端断开、Redis 计数回落和模型 stub 观察到取消。异常流检查成本与消息的最终状态。断开取消以实测为准，按停止点处理已有缺陷。测试客户端允许传入入口地址，供 S1 复用。
 
@@ -244,7 +257,7 @@ mvn -B -ntp -pl zhimesh-bootstrap -am -Dtest=DirectBaseline#measure \
 ## 验收标准
 
 - [x] 本地 `mvn -B -ntp test` 全绿（977 项，54.808 秒，0 失败/错误/跳过；common 953、chat 3、admin 0、bootstrap 21）；提交信息在落提交时附命令与测试数。
-- [ ] 五条关键链路集成测试在 GitHub Actions 跑绿（workflow 已新增，尚未推送，Actions 未运行）。
+- [x] 五条关键链路集成测试在 GitHub Actions 跑绿（S0 合并提交 `9f6722f0`，Backend CI #3）。
 - [x] 仓库内无可用密钥默认值；缺密钥/长度错误由 `RequiredSecretsTest` 6 项和完整集成上下文验证 fail-fast。生产是否用过旧值及历史提交含旧值另见待决策。
 - [x] 双实例配置/模型变更同步验证通过，步骤与耗时见 S0-05。
 - [x] 断线补偿（暂停/恢复订阅模拟）、模型实际出站地址、聊天与知识库两条直连 SSE 首段与取消均有证据；真实网络断线与原生 SDK 提供方待补验证。

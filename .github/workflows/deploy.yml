@@ -73,7 +73,6 @@ jobs:
           if has admin-web; then d=true; else d=false; fi
           mark "$a" "$u" "$d"
 
-  # 阶段一：后端单元测试（纯单测，不依赖外部数据库/Redis）
   # 仅 server/ 有变更或手动发版时运行，纯前端发版直接跳过
   test:
     needs: changes
@@ -88,9 +87,9 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Run backend tests
+      - name: Verify backend and packaged services
         working-directory: server
-        run: mvn -B -ntp test
+        run: mvn -B -ntp clean verify
 
   # 阶段二：构建镜像并推送到镜像仓库，每个服务一个 job，未变更的跳过。
   # 在自建 runner（腾讯云服务器）上执行：构建与推镜像全部国内完成，彻底

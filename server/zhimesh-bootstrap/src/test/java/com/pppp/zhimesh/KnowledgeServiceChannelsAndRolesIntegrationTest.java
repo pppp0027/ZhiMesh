@@ -14,6 +14,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.service.AiModelService;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.output.Response;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -99,6 +100,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
     Environment env;
 
     @Test
+    @Tag("packaged-service")
     void adminExtApiTeamRevocationAndRestrictedDbRolesWorkAgainstLiveKnowledgeProcess() throws Exception {
         assertThat(KNOWLEDGE_JAR).exists();
         stubEmbeddings();

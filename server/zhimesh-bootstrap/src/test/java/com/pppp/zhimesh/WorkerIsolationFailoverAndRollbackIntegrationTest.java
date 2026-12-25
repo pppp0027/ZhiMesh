@@ -20,6 +20,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.output.Response;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
@@ -87,6 +88,7 @@ class WorkerIsolationFailoverAndRollbackIntegrationTest extends ChatStreamIntegr
     Environment env;
 
     @Test
+    @Tag("packaged-service")
     void withAllWorkersStoppedApiStillChatsEnqueuesAndServesPublishedIndexThenWorkerDrainsBacklog() throws Exception {
         assertThat(WORKER_JAR).exists();
         stubEmbeddings();
@@ -183,6 +185,7 @@ class WorkerIsolationFailoverAndRollbackIntegrationTest extends ChatStreamIntegr
     }
 
     @Test
+    @Tag("packaged-service")
     void dualWorkerForceKillTransfersExpiredLeaseWithUniqueVersionAndBatchCloseout() throws Exception {
         assertThat(WORKER_JAR).exists();
         stubEmbeddings();

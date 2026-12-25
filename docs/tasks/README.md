@@ -1,6 +1,8 @@
 # ZhiMesh 微服务拆分执行计划
 
-当前阶段：**S0 已合入 main（仅差推送运行 GitHub Actions），S2（S2-01 至 S2-04）已在 `feat/s2-module-boundaries` 全部完成，S3（S3-01 至 S3-03）已在 `feat/s3-indexing-jobs` 全部完成，S4（S4-01 至 S4-03）已在 `feat/s4-indexing-worker` 全部完成，S5（S5-01 至 S5-03 全部验收项）已在 `feat/s5-knowledge-service` 完成（`1064/1064` 绿，含受限 `zhimesh_knowledge_app` 进程下的用户端/管理端/外部 API 全远程实测与团队撤权验证）**。详情见 [S0](S0-safety-net.md)、[S2](S2-module-boundaries.md)、[S3](S3-indexing-jobs.md)、[S4](S4-indexing-worker.md)、[S5](S5-knowledge-service.md)。剩余工作为 [S1 ArgusGate 网关接入](S1-argusgate-integration.md)（依赖 ArgusGate 仓库）以及 [S6 联合验收与 S7 决策](S6-verification.md)。
+**S0 和 S2 至 S5 已合入 `main`**。S0 合并时 Backend CI #3 通过，S5 合并后 Backend CI #9 失败。完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 worker 和 knowledge 的独立进程测试。构建修复待 GitHub Actions 复验。
+
+后续工作包括 [S5 遗留边界](S5-knowledge-service.md#s5-遗留边界记录供-s6--分库切换前处理)、[S1 ArgusGate 网关接入](S1-argusgate-integration.md) 和 [S6 联合验收与 S7 决策](S6-verification.md)。
 
 ## 交付顺序
 

@@ -14,6 +14,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.sun.net.httpserver.HttpServer;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.output.Response;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
@@ -85,6 +86,7 @@ class KnowledgeServiceEndToEndAcceptanceIntegrationTest extends ChatStreamIntegr
     Environment env;
 
     @Test
+    @Tag("packaged-service")
     void fullRemoteKnowledgeProcessSupportsPublicFlowOutageIsolationRecoveryAndLocalRollback() throws Exception {
         assertThat(KNOWLEDGE_JAR).exists();
         stubEmbeddings();
