@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
@@ -52,17 +53,14 @@ class ExtApiServiceTeamKbTest {
     @BeforeEach
     void setUp() {
         service = new ExtApiService();
-        // 真实 KnowledgeBaseService + mock mapper：getKbOrThrow 的 lambdaQuery 链
-        // 经 IRepository.lambdaQuery -> ChainWrappers(getBaseMapper(), getEntityClass())，
-        // 预置缓存实体类即可绕开 getMapperClass 的 mapper 代理反射
         knowledgeBaseService = new KnowledgeBaseService();
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
         ReflectionTestUtils.setField(knowledgeBaseService, "baseMapper", knowledgeBaseMapper);
         ReflectionTestUtils.setField(knowledgeBaseService, "entityClass", KnowledgeBase.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         userService = mock(UserService.class);
-        ReflectionTestUtils.setField(service, "knowledgeBaseService", knowledgeBaseService);
-        ReflectionTestUtils.setField(service, "knowledgeBaseAccessService", accessService);
+        ReflectionTestUtils.setField(service, "knowledgeWritePort",
+                new LocalKnowledgeWritePort(knowledgeBaseService, mock(KnowledgeBaseItemService.class), accessService));
         ReflectionTestUtils.setField(service, "userService", userService);
 
         teamOwner = user(1L);

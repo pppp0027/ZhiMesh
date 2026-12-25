@@ -1,5 +1,12 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
+import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.entity.User;
+import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
+import org.springframework.transaction.annotation.Transactional;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_API_KEY_NOT_FOUND;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.common.enums.ErrorEnum.A_PARAMS_ERROR;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.dto.KbTransferReq;
@@ -29,10 +36,14 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
     private final KnowledgeBaseService knowledgeBaseService;
     private final KnowledgeBaseItemService knowledgeBaseItemService;
 
+    private final KnowledgeBaseAccessService accessService;
+
     @Autowired
     public LocalKnowledgeWritePort(
             KnowledgeBaseService knowledgeBaseService,
-            KnowledgeBaseItemService knowledgeBaseItemService) {
+            KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseAccessService accessService) {
+        this.accessService = accessService;
         this.knowledgeBaseService = knowledgeBaseService;
         this.knowledgeBaseItemService = knowledgeBaseItemService;
     }
@@ -102,5 +113,50 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public KnowledgeBase transferKnowledgeBase(KbTransferReq req) {
         return knowledgeBaseService.transfer(req);
+    }
+
+    @Override
+    @Transactional
+    public void rotateKey(String kbUuid, String encryptedKey) {
+        if (encryptedKey == null || encryptedKey.isBlank()) {
+            throw new BaseException(A_PARAMS_ERROR);
+        }
+        KnowledgeBase kb = knowledgeBaseService.lambdaQuery()
+                .eq(KnowledgeBase::getUuid, kbUuid).last("FOR UPDATE")
+                .oneOpt().orElseThrow(() -> new BaseException(A_DATA_NOT_FOUND));
+        if (!canManage(kb)) {
+            throw new BaseException(A_USER_NOT_AUTH);
+        }
+        if (!knowledgeBaseService.lambdaUpdate().eq(KnowledgeBase::getId, kb.getId())
+                .set(KnowledgeBase::getApiKey, encryptedKey).update()) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+    }
+
+    @Override
+    public KeyOwner validateKey(String encryptedKey) {
+        if (encryptedKey == null || encryptedKey.isBlank()) {
+            throw new BaseException(A_API_KEY_NOT_FOUND);
+        }
+        KnowledgeBase kb = knowledgeBaseService.lambdaQuery()
+                .select(KnowledgeBase::getUuid, KnowledgeBase::getOwnerId)
+                .eq(KnowledgeBase::getApiKey, encryptedKey)
+                .oneOpt().orElseThrow(() -> new BaseException(A_API_KEY_NOT_FOUND));
+        return new KeyOwner(kb.getUuid(), kb.getOwnerId());
+    }
+
+    @Override
+    public KeyState keyState(String kbUuid, boolean requireManage) {
+        KnowledgeBase kb = knowledgeBaseService.getOrThrow(kbUuid);
+        boolean allowed = canManage(kb);
+        if (requireManage && !allowed) {
+            throw new BaseException(A_USER_NOT_AUTH);
+        }
+        return new KeyState(kb.getApiKey(), allowed);
+    }
+
+    private boolean canManage(KnowledgeBase kb) {
+        User user = ThreadContext.getExistCurrentUser();
+        return Boolean.TRUE.equals(user.getIsAdmin()) || accessService.canManage(user, kb);
     }
 }

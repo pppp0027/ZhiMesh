@@ -76,4 +76,19 @@ public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
     private KnowledgeWritePort delegate() {
         return properties.isRemoteWrite() ? remotePort : localPort;
     }
+
+    @Override
+    public void rotateKey(String kbUuid, String encryptedKey) {
+        delegate().rotateKey(kbUuid, encryptedKey);
+    }
+
+    @Override
+    public KeyOwner validateKey(String encryptedKey) {
+        return delegate().validateKey(encryptedKey);
+    }
+
+    @Override
+    public KeyState keyState(String kbUuid, boolean requireManage) {
+        return delegate().keyState(kbUuid, requireManage);
+    }
 }

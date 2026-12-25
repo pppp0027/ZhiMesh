@@ -244,11 +244,33 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
             assertThat(retrieveBm25(memberPrincipal, teamKbUuid, teamMarker).status())
                     .isEqualTo(KnowledgeRetrievalStatus.HIT);
 
+            mvc.perform(post("/external-api-key/knowledge/{uuid}", teamKbUuid)
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.success").value(false));
+            String teamKey = postForData(owner.token(), "/external-api-key/knowledge/" + teamKbUuid, Map.of())
+                    .path("rawKey").asText();
+            mvc.perform(get("/external-api-key/knowledge/{uuid}", teamKbUuid)
+                            .header(AUTHORIZATION, owner.token()))
+                    .andExpect(jsonPath("$.data.canManage").value(true))
+                    .andExpect(jsonPath("$.data.maskedKey").value(teamKey.substring(0, 8) + "****"
+                            + teamKey.substring(teamKey.length() - 4)))
+                    .andExpect(jsonPath("$.data.rawKey").doesNotExist());
+            mvc.perform(get("/knowledge-base/info/{uuid}", teamKbUuid)
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.data.apiKey").doesNotExist());
+
             // Revoke team membership -> live remote knowledge rejects immediately.
             database.update("delete from adi_team_member where team_id = ? and user_id = ?",
                     teamId, member.userId());
             assertThat(retrieveBm25(memberPrincipal, teamKbUuid, teamMarker).status())
                     .isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+
+            assertThat(postForData(owner.token(), "/external-api-key/knowledge/" + teamKbUuid + "/reveal",
+                    Map.of()).path("rawKey").asText()).isEqualTo(teamKey);
+            assertThat(postForData(teamKey, "/ext/v1/knowledge",
+                    Map.of("query", teamMarker, "response_mode", "blocking", "model", "local-test"))
+                    .path("answer").asText()).isNotBlank();
 
             // ===== 3. External API (/ext/v1/knowledge) + wrong key + rotated key replay =====
             String extMarker = "S5EXT" + uuid().substring(0, 8).toUpperCase();

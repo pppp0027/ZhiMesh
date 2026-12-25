@@ -1,5 +1,10 @@
 package com.pppp.zhimesh.knowledge;
 
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.KeyRequest;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyOwner;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyState;
+import com.pppp.zhimesh.common.exception.BaseException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
@@ -110,5 +115,38 @@ public class InternalKnowledgeWriteController {
         } finally {
             ThreadContext.unload();
         }
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "rotate")
+    public ResponseEntity<HttpKnowledgeWritePort.BooleanResult> rotate(@RequestBody KeyRequest key,
+                                                                       HttpServletRequest request) {
+        return withVerifiedUser(request, "rotate", () -> {
+            localWritePort.rotateKey(key.kbUuid(), key.encryptedKey());
+            return ResponseEntity.ok(new HttpKnowledgeWritePort.BooleanResult(true));
+        });
+    }
+
+    // The service token is verified by InternalServiceAuthFilter. The external
+    // principal can only be established after this lookup succeeds.
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "validate")
+    public KeyOwner validate(@RequestBody KeyRequest key) {
+        return localWritePort.validateKey(key.encryptedKey());
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "info")
+    public ResponseEntity<KeyState> info(@RequestBody KeyRequest key, HttpServletRequest request) {
+        return withVerifiedUser(request, "keyInfo",
+                () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), false)));
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "reveal")
+    public ResponseEntity<KeyState> reveal(@RequestBody KeyRequest key, HttpServletRequest request) {
+        return withVerifiedUser(request, "reveal",
+                () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), true)));
+    }
+
+    @ExceptionHandler(BaseException.class)
+    public ResponseEntity<String> businessError(BaseException failure) {
+        return ResponseEntity.unprocessableEntity().body(failure.getCode());
     }
 }

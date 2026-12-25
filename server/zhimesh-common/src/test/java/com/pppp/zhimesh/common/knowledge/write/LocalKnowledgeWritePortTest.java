@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
+import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.dto.KbTransferReq;
@@ -44,7 +45,8 @@ class LocalKnowledgeWritePortTest {
     void setUp() {
         knowledgeBaseService = mock(KnowledgeBaseService.class);
         knowledgeBaseItemService = mock(KnowledgeBaseItemService.class);
-        port = new LocalKnowledgeWritePort(knowledgeBaseService, knowledgeBaseItemService);
+        port = new LocalKnowledgeWritePort(knowledgeBaseService, knowledgeBaseItemService,
+                mock(KnowledgeBaseAccessService.class));
 
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);

@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
+import com.pppp.zhimesh.common.enums.ErrorEnum;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
@@ -151,6 +152,9 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
             if (status >= 200 && status < 300) {
                 return objectMapper.readValue(response.body(), responseType);
             }
+            if (status == 422) {
+                throw new BaseException(ErrorEnum.getErrorEnum(response.body()));
+            }
             if (status == 401 || status == 403) {
                 throw new SecurityException("Knowledge service denied write on " + path + " (HTTP " + status + ")");
             }
@@ -182,5 +186,30 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
     }
 
     public record BooleanResult(boolean ok) {
+    }
+
+    public static final String KEY_PATH = "/internal/v1/knowledge/ext-key/";
+
+    public record KeyRequest(String kbUuid, String encryptedKey) {
+        @Override
+        public String toString() {
+            return "KeyRequest[kbUuid=" + kbUuid + "]";
+        }
+    }
+
+    @Override
+    public void rotateKey(String kbUuid, String encryptedKey) {
+        send("POST", KEY_PATH + "rotate", new KeyRequest(kbUuid, encryptedKey), BooleanResult.class);
+    }
+
+    @Override
+    public KeyOwner validateKey(String encryptedKey) {
+        return send("POST", KEY_PATH + "validate", new KeyRequest(null, encryptedKey), KeyOwner.class);
+    }
+
+    @Override
+    public KeyState keyState(String kbUuid, boolean requireManage) {
+        String path = KEY_PATH + (requireManage ? "reveal" : "info");
+        return send("POST", path, new KeyRequest(kbUuid, null), KeyState.class);
     }
 }
