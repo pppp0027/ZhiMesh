@@ -47,8 +47,6 @@ class ArchitectureBoundaryTest {
      * Do NOT add new classes here; new core -> knowledge interactions MUST go through zhimesh-contract.
      */
     private static final Set<String> FROZEN_CORE_TO_KNOWLEDGE = Set.of(
-            "com.pppp.zhimesh.common.platform.config.Jobs",
-            "com.pppp.zhimesh.common.platform.service.Initializer",
             "com.pppp.zhimesh.common.platform.languagemodel.tool.SearchKnowledgeTool",
             "com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext",
             "com.pppp.zhimesh.common.chat.helper.CharacterChatHelper",

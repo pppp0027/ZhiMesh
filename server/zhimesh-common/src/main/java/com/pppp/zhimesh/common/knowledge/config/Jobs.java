@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.config;
+package com.pppp.zhimesh.common.knowledge.config;
 
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
