@@ -37,16 +37,9 @@ class ArchitectureBoundaryTest {
             Pattern.compile("^\\|\\s*`com\\.pppp\\.zhimesh\\.common\\.([a-z][a-z0-9_]*)`\\s*\\|");
 
     /**
-     * Pre-existing knowledge -> chat bridges recorded during R1 (tracked for S6 / post-R1 cleanup).
-     * Do NOT add new classes here; only shrink this set.
+     * Cleared in R2-K3: knowledge domain has zero frozen bridges to chat.
      */
-    private static final Set<String> FROZEN_KNOWLEDGE_TO_CHAT = Set.of(
-            "com.pppp.zhimesh.common.knowledge.rag.CompositeRag",
-            "com.pppp.zhimesh.common.knowledge.rag.EmbeddingRag",
-            "com.pppp.zhimesh.common.knowledge.rag.intent.ContextualQueryRewriter",
-            "com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService",
-            "com.pppp.zhimesh.common.knowledge.util.EmbeddingUtil"
-    );
+    private static final Set<String> FROZEN_KNOWLEDGE_TO_CHAT = Set.of();
 
     /**
      * Pre-existing core (platform/chat) -> knowledge bridges recorded during R1

@@ -1,7 +1,8 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.common.chat.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
+import com.pppp.zhimesh.common.platform.util.QueryContextRules;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -22,8 +23,7 @@ class ContextualQueryRewriterTest {
 
     private final ShortTermMemoryService memoryService = mock(ShortTermMemoryService.class);
     private final AbstractLLMService llmService = mock(AbstractLLMService.class);
-    private final ContextualQueryRewriter rewriter = new ContextualQueryRewriter(
-            new RuleIntentRecognizer(), memoryService);
+    private final ContextualQueryRewriter rewriter = new ContextualQueryRewriter(memoryService);
 
     @Test
     void completeQuestionStaysOnTheZeroExtraCallPath() {
@@ -37,9 +37,9 @@ class ContextualQueryRewriterTest {
 
     @Test
     void embeddedPronounStillRequiresContextButNamedSubjectDoesNot() {
-        assertThat(new RuleIntentRecognizer().requiresContextRewrite("请问这个接口为什么失败？"))
+        assertThat(QueryContextRules.requiresContextRewrite("请问这个接口为什么失败？"))
                 .isTrue();
-        assertThat(new RuleIntentRecognizer().requiresContextRewrite("Nginx WebSocket 接口为什么失败？"))
+        assertThat(QueryContextRules.requiresContextRewrite("Nginx WebSocket 接口为什么失败？"))
                 .isFalse();
     }
 

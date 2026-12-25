@@ -23,7 +23,7 @@ import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.SearchKnowledgeTool;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
-import com.pppp.zhimesh.common.knowledge.rag.intent.ContextualQueryRewriter;
+import com.pppp.zhimesh.common.chat.helper.ContextualQueryRewriter;
 import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;

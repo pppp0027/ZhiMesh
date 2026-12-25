@@ -1,6 +1,6 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.contract.knowledge.retrieval;
 
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RetrievalMode;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
 
 import java.util.EnumSet;
 import java.util.Set;

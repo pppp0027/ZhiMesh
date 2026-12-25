@@ -1,8 +1,9 @@
-package com.pppp.zhimesh.common.chat.helper;
+package com.pppp.zhimesh.common.platform.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorThreadLocal;
 import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
-import com.pppp.zhimesh.common.chat.vo.InputAdaptorMsg;
+import com.pppp.zhimesh.common.platform.vo.InputAdaptorMsg;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.message.*;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.rag.AugmentationRequest;
@@ -36,6 +37,25 @@ public class InputAdaptor {
             result.setTokenTooMuch(InputAdaptorMsg.TOKEN_TOO_MUCH_QUESTION);
         }
         return result;
+    }
+
+    /**
+     * 根据模型的 maxInputTokens 计算最多召回的文档数量（以最大切片 token 数为计算因子）。
+     */
+    public static int getRetrieveMaxResults(String userQuestion, int maxInputTokens) {
+        if (maxInputTokens == 0) {
+            return ZhiMeshConstant.RAG_RETRIEVE_NUMBER_MAX;
+        }
+        InputAdaptorMsg inputAdaptorMsg = isQuestionValid(userQuestion, maxInputTokens);
+        if (inputAdaptorMsg.getTokenTooMuch() == InputAdaptorMsg.TOKEN_TOO_MUCH_QUESTION) {
+            log.warn("User question too long, not enough tokens left for retrieved content");
+            return 0;
+        }
+        int maxRetrieveDocLength = maxInputTokens - inputAdaptorMsg.getUserQuestionTokenCount();
+        if (maxRetrieveDocLength > ZhiMeshConstant.RAG_RETRIEVE_NUMBER_MAX * ZhiMeshConstant.RAG_MAX_SEGMENT_SIZE_IN_TOKENS) {
+            return ZhiMeshConstant.RAG_RETRIEVE_NUMBER_MAX;
+        }
+        return maxRetrieveDocLength / ZhiMeshConstant.RAG_MAX_SEGMENT_SIZE_IN_TOKENS;
     }
 
     /**

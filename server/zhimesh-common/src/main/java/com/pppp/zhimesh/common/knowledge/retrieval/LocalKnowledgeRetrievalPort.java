@@ -45,7 +45,7 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopePreflightGate;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;

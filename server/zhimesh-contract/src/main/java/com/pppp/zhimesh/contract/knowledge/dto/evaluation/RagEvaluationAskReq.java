@@ -1,7 +1,7 @@
-package com.pppp.zhimesh.common.knowledge.dto.evaluation;
+package com.pppp.zhimesh.contract.knowledge.dto.evaluation;
 
-import com.pppp.zhimesh.common.knowledge.rag.intent.LegacyRetrievalModeAdapter;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.LegacyRetrievalModeAdapter;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

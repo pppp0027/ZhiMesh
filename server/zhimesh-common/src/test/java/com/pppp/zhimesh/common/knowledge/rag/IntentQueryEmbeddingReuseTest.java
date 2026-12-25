@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.LinearRoutingIntentRecognize
 import com.pppp.zhimesh.common.knowledge.rag.intent.PrototypeRouteIntentRecognizer;
 import com.pppp.zhimesh.common.knowledge.rag.intent.QueryIntent;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrieverCapabilityRegistry;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutingCapability;
 

@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.knowledge.rag.intent.QueryIntent;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalSelection;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.message.ChatMessage;

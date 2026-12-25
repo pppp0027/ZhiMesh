@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.service;
+import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaAskService;
 import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaService;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
@@ -29,8 +30,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
-import com.pppp.zhimesh.common.knowledge.rag.intent.ContextualQueryRewriter;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RuleIntentRecognizer;
+import com.pppp.zhimesh.common.chat.helper.ContextualQueryRewriter;
 import com.pppp.zhimesh.common.platform.util.LocalCache;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import dev.langchain4j.data.message.AiMessage;
@@ -70,7 +70,7 @@ class KnowledgeBaseServiceQaPortTest {
     private ApplicationContext previousContext;
     private List<AbstractLLMService> previousLlmServices;
 
-    private KnowledgeBaseService service;
+    private KnowledgeBaseQaAskService service;
     private KnowledgeBaseQaService qaService;
     private KnowledgeRetrievalPort retrievalPort;
     private AiModelService aiModelService;
@@ -113,7 +113,7 @@ class KnowledgeBaseServiceQaPortTest {
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);
         LLMContext.addLLMService(llmService);
 
-        service = new KnowledgeBaseService();
+        service = new KnowledgeBaseQaAskService();
         qaService = mock(KnowledgeBaseQaService.class);
         retrievalPort = mock(KnowledgeRetrievalPort.class);
         aiModelService = mock(AiModelService.class);
@@ -130,8 +130,6 @@ class KnowledgeBaseServiceQaPortTest {
             String q = invocation.getArgument(0);
             return new ContextualQueryRewriter.Result(q, q, false, false, "standalone");
         });
-        RuleIntentRecognizer recognizer = mock(RuleIntentRecognizer.class);
-        when(recognizer.isDefiniteNoRag(anyString())).thenReturn(false);
 
         ReflectionTestUtils.setField(service, "knowledgeBaseQaRecordService", qaService);
         ReflectionTestUtils.setField(service, "knowledgeRetrievalPort", retrievalPort);
@@ -144,7 +142,6 @@ class KnowledgeBaseServiceQaPortTest {
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
                         mock(ScheduledExecutorService.class)));
         ReflectionTestUtils.setField(service, "contextualQueryRewriter", rewriter);
-        ReflectionTestUtils.setField(service, "ruleIntentRecognizer", recognizer);
         ReflectionTestUtils.setField(service, "adiProperties", new ZhiMeshProperties());
         ReflectionTestUtils.setField(service, "sseManager", mock(SseManager.class));
 

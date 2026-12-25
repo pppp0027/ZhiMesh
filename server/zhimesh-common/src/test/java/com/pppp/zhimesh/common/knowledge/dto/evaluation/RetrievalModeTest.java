@@ -1,6 +1,10 @@
 package com.pppp.zhimesh.common.knowledge.dto.evaluation;
 
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RagEvaluationAskReq;
+
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
+
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

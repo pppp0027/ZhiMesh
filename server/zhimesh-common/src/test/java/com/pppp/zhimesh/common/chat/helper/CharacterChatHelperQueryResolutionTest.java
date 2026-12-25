@@ -3,7 +3,6 @@ import com.pppp.zhimesh.common.platform.util.SpringUtil;
 
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.knowledge.rag.intent.ContextualQueryRewriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

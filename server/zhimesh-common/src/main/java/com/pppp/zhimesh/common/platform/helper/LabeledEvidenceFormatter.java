@@ -1,5 +1,6 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.helper;
 
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.rag.content.Content;
 import org.apache.commons.lang3.StringUtils;
@@ -53,14 +54,14 @@ public final class LabeledEvidenceFormatter {
     }
 
     static String label(Metadata metadata) {
-        if (!RetrievedCandidate.GRAPH_RELATION.equals(
-                metadata.getString(RetrievedCandidate.CONTENT_TYPE))) {
+        if (!ZhiMeshConstant.MetadataKey.GRAPH_RELATION.equals(
+                metadata.getString(ZhiMeshConstant.MetadataKey.CONTENT_TYPE))) {
             return LABEL_DOCUMENT_SEGMENT;
         }
         // A relation shared by many documents is a graph hint without precise
         // document-level provenance; the model should weight it accordingly.
         return "true".equals(metadata.getString(
-                GraphStoreContentRetriever.GRAPH_PROVENANCE_AMBIGUOUS))
+                ZhiMeshConstant.MetadataKey.GRAPH_PROVENANCE_AMBIGUOUS))
                 ? LABEL_GRAPH_RELATION_GENERALIZED
                 : LABEL_GRAPH_RELATION;
     }

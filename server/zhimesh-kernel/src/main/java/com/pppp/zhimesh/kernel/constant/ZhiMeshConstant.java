@@ -111,6 +111,9 @@ public class ZhiMeshConstant {
         public static final String KB_ITEM_UUID = "kb_item_uuid";
         public static final String CHUNK_SET_UUID = "chunk_set_uuid";
         public static final String CHUNK_UUID = "chunk_uuid";
+        public static final String CONTENT_TYPE = "content_type";
+        public static final String GRAPH_RELATION = "graph_relation";
+        public static final String GRAPH_PROVENANCE_AMBIGUOUS = "graph_provenance_ambiguous";
         /** Versioned S3-03 index build UUID attached to newly written vectors for publish-fenced reads and cleanup. */
         public static final String INDEX_BUILD_UUID = "index_build_uuid";
         public static final String ENGINE_NAME = "engine_name";

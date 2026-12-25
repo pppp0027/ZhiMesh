@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.contract.knowledge.retrieval;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;

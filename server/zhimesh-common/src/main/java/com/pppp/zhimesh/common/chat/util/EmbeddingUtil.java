@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.util;
+package com.pppp.zhimesh.common.chat.util;
 
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.chat.dto.RefEmbeddingDto;

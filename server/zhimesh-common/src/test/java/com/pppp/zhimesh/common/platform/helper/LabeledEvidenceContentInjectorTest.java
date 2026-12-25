@@ -1,5 +1,6 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.helper;
 
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
@@ -22,7 +23,7 @@ class LabeledEvidenceContentInjectorTest {
     @Test
     void wrapsLabeledEvidenceAroundTheOriginalUserQuestion() {
         Content relation = Content.from(TextSegment.from("A——依赖——>B", new Metadata(Map.of(
-                RetrievedCandidate.CONTENT_TYPE, RetrievedCandidate.GRAPH_RELATION))));
+                ZhiMeshConstant.MetadataKey.CONTENT_TYPE, ZhiMeshConstant.MetadataKey.GRAPH_RELATION))));
         Content chunk = Content.from(TextSegment.from("原始文档片段", new Metadata()));
 
         ChatMessage injected = injector.inject(

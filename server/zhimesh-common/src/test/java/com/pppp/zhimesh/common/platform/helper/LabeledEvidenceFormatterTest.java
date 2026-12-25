@@ -1,5 +1,6 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.helper;
 
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.rag.content.Content;
@@ -20,7 +21,7 @@ class LabeledEvidenceFormatterTest {
     void labelsDocumentSegmentsAndGraphRelationsWithStableNumbering() {
         Content document = content("订单服务依赖库存服务", Map.of());
         Content relation = content("订单服务——影响——>库存服务", Map.of(
-                RetrievedCandidate.CONTENT_TYPE, RetrievedCandidate.GRAPH_RELATION));
+                ZhiMeshConstant.MetadataKey.CONTENT_TYPE, ZhiMeshConstant.MetadataKey.GRAPH_RELATION));
 
         String rendered = LabeledEvidenceFormatter.format(List.of(document, relation));
 
@@ -35,8 +36,8 @@ class LabeledEvidenceFormatterTest {
     @Test
     void marksRelationsWithoutPreciseDocumentProvenanceAsGeneralized() {
         Content relation = content("微服务——通信——>网关", Map.of(
-                RetrievedCandidate.CONTENT_TYPE, RetrievedCandidate.GRAPH_RELATION,
-                GraphStoreContentRetriever.GRAPH_PROVENANCE_AMBIGUOUS, "true"));
+                ZhiMeshConstant.MetadataKey.CONTENT_TYPE, ZhiMeshConstant.MetadataKey.GRAPH_RELATION,
+                ZhiMeshConstant.MetadataKey.GRAPH_PROVENANCE_AMBIGUOUS, "true"));
 
         assertEquals("[1]【图谱关系·泛化】\n微服务——通信——>网关",
                 LabeledEvidenceFormatter.format(List.of(relation)));
@@ -46,7 +47,7 @@ class LabeledEvidenceFormatterTest {
     void disabledLabelingKeepsPlainJoinedText() {
         Content one = content("first chunk", Map.of());
         Content two = content("second chunk", Map.of(
-                RetrievedCandidate.CONTENT_TYPE, RetrievedCandidate.GRAPH_RELATION));
+                ZhiMeshConstant.MetadataKey.CONTENT_TYPE, ZhiMeshConstant.MetadataKey.GRAPH_RELATION));
 
         assertEquals("first chunk\nsecond chunk",
                 LabeledEvidenceFormatter.format(false, List.of(one, two)));

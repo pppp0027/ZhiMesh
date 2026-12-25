@@ -1,5 +1,9 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
+import com.pppp.zhimesh.contract.knowledge.retrieval.LegacyRetrievalModeAdapter;
+
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
+
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import org.springframework.stereotype.Component;
 

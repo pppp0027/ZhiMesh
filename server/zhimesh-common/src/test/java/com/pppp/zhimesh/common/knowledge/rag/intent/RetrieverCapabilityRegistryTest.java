@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

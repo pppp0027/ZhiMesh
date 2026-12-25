@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.dto.evaluation;
+package com.pppp.zhimesh.contract.knowledge.dto.evaluation;
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationCandidateResp;
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;
 

@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.chat.vo;
+package com.pppp.zhimesh.common.platform.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

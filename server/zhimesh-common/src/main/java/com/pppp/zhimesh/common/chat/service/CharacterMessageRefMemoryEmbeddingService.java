@@ -9,7 +9,7 @@ import com.pppp.zhimesh.common.chat.enums.MemoryType;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageRefMemoryEmbeddingMapper;
 import com.pppp.zhimesh.common.chat.service.embedding.ICharacterMemoryEmbeddingService;
 import com.pppp.zhimesh.common.chat.service.embedding.IEpisodicMemoryEmbeddingService;
-import com.pppp.zhimesh.common.knowledge.util.EmbeddingUtil;
+import com.pppp.zhimesh.common.chat.util.EmbeddingUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;

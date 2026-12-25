@@ -27,7 +27,7 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopePreflightGate;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRoute;
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalRouteKey;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalSelection;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutedRetriever;

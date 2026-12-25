@@ -1,7 +1,11 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
+import com.pppp.zhimesh.contract.knowledge.retrieval.LegacyRetrievalModeAdapter;
+
+import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
+
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.dto.evaluation.RetrievalMode;
+import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
 import dev.langchain4j.data.embedding.Embedding;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

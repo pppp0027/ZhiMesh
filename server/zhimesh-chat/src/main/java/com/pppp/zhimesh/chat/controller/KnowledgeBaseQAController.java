@@ -9,10 +9,10 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Access;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Detail;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaAskService;
 import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaRecordReferenceService;
 import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaRefGraphService;
 import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaService;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -36,7 +36,7 @@ import java.util.List;
 public class KnowledgeBaseQAController {
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeBaseQaAskService knowledgeBaseQaAskService;
 
     @Resource
     private KnowledgeRetrievalPort retrieval;
@@ -59,7 +59,7 @@ public class KnowledgeBaseQAController {
     @Operation(summary = "流式响应 | SSE Response")
     @PostMapping(value = "/process/{qaRecordUuid}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter sseAsk(@PathVariable String qaRecordUuid) {
-        return knowledgeBaseService.sseAsk(qaRecordUuid);
+        return knowledgeBaseQaAskService.sseAsk(qaRecordUuid);
     }
 
     @GetMapping("/search")

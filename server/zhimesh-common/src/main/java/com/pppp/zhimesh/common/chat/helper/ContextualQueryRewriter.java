@@ -1,7 +1,8 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.common.chat.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
+import com.pppp.zhimesh.common.platform.util.QueryContextRules;
 import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.data.message.AiMessage;
@@ -43,18 +44,15 @@ public class ContextualQueryRewriter {
             4. 如果历史不足以可靠补全，原样输出 __KEEP_ORIGINAL__。
             """;
 
-    private final RuleIntentRecognizer ruleRecognizer;
     private final ShortTermMemoryService shortTermMemoryService;
 
-    public ContextualQueryRewriter(RuleIntentRecognizer ruleRecognizer,
-                                   ShortTermMemoryService shortTermMemoryService) {
-        this.ruleRecognizer = ruleRecognizer;
+    public ContextualQueryRewriter(ShortTermMemoryService shortTermMemoryService) {
         this.shortTermMemoryService = shortTermMemoryService;
     }
 
     public Result resolve(String rawQuery, String memoryId, AbstractLLMService llmService) {
         String query = StringUtils.trimToEmpty(rawQuery);
-        if (StringUtils.isBlank(query) || !ruleRecognizer.requiresContextRewrite(query)) {
+        if (StringUtils.isBlank(query) || !QueryContextRules.requiresContextRewrite(query)) {
             return Result.unchanged(query, false, "standalone query");
         }
         if (StringUtils.isBlank(memoryId) || llmService == null) {
