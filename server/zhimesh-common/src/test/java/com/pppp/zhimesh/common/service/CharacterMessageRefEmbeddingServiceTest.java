@@ -1,10 +1,11 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefEmbedding;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefEmbeddingMapper;
-import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -22,14 +23,16 @@ class CharacterMessageRefEmbeddingServiceTest {
     void loadsReferencedContentFromKnowledgeEmbeddingStore() {
         CharacterMessageRefEmbeddingService service = new CharacterMessageRefEmbeddingService();
         CharacterMessageRefEmbeddingMapper mapper = mock(CharacterMessageRefEmbeddingMapper.class);
-        IKnowledgeEmbeddingService knowledgeEmbeddingService = mock(IKnowledgeEmbeddingService.class);
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
         ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "knowledgeEmbeddingService", knowledgeEmbeddingService);
+        KnowledgeRetrievalPort retrieval = mock(KnowledgeRetrievalPort.class);
+        when(retrieval.catalog()).thenReturn(catalog);
+        ReflectionTestUtils.setField(service, "retrieval", retrieval);
 
         CharacterMessageRefEmbedding firstRef = reference("knowledge-vector-1");
         CharacterMessageRefEmbedding secondRef = reference("knowledge-vector-2");
         when(mapper.listByMsgUuid("answer-uuid")).thenReturn(List.of(firstRef, secondRef));
-        when(knowledgeEmbeddingService.listByEmbeddingIds(
+        when(catalog.listByEmbeddingIds(
                 List.of("knowledge-vector-1", "knowledge-vector-2")))
                 .thenReturn(List.of(
                         embedding("knowledge-vector-1", "first referenced passage"),
@@ -43,7 +46,7 @@ class CharacterMessageRefEmbeddingServiceTest {
         assertThat(result)
                 .extracting(RefEmbeddingDto::getText)
                 .containsExactly("first referenced passage", "second referenced passage");
-        verify(knowledgeEmbeddingService).listByEmbeddingIds(
+        verify(catalog).listByEmbeddingIds(
                 List.of("knowledge-vector-1", "knowledge-vector-2"));
     }
 
@@ -51,15 +54,17 @@ class CharacterMessageRefEmbeddingServiceTest {
     void doesNotQueryKnowledgeStoreWhenMessageHasNoVectorReferences() {
         CharacterMessageRefEmbeddingService service = new CharacterMessageRefEmbeddingService();
         CharacterMessageRefEmbeddingMapper mapper = mock(CharacterMessageRefEmbeddingMapper.class);
-        IKnowledgeEmbeddingService knowledgeEmbeddingService = mock(IKnowledgeEmbeddingService.class);
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
         ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "knowledgeEmbeddingService", knowledgeEmbeddingService);
+        KnowledgeRetrievalPort retrieval = mock(KnowledgeRetrievalPort.class);
+        when(retrieval.catalog()).thenReturn(catalog);
+        ReflectionTestUtils.setField(service, "retrieval", retrieval);
         when(mapper.listByMsgUuid("answer-without-reference")).thenReturn(List.of());
 
         List<RefEmbeddingDto> result = service.listRefEmbeddings("answer-without-reference");
 
         assertThat(result).isEmpty();
-        verifyNoInteractions(knowledgeEmbeddingService);
+        verifyNoInteractions(catalog);
     }
 
     private static CharacterMessageRefEmbedding reference(String embeddingId) {

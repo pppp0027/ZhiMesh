@@ -48,7 +48,22 @@ SET zhimesh.admin_password_hash = '$2a$12$<generated-hash>';
 \i server/db_migration/all_dml.sql
 \i server/db_migration/all_dml_cn.sql
 \i server/db_migration/verify_schema.sql
+\i docker/init-vector-tables.sql
+\i server/db_migration/051_split_service_db_roles.sql
 SQL
+```
+
+`docker/init-vector-tables.sql` 对应默认嵌入模型 `local:bge-small-zh-v1.5`（512 维）。更换嵌入模型时，需在启用 `051` 前按实际模型后缀和维度创建对应的 `adi_knowledge_base_embedding[_<suffix>]` 表，再由 `051` 授予 knowledge 与 worker 组角色权限。
+
+使用分账号部署时，再以数据库管理员身份创建三个服务登录账号并绑定 `051` 组角色：
+
+```bash
+ZHIMESH_DB_HOST=127.0.0.1 ZHIMESH_DB_ADMIN_USERNAME=postgres \
+ZHIMESH_DB_ADMIN_PASSWORD='<admin-password>' \
+ZHIMESH_CORE_DB_PASSWORD='<core-password>' \
+ZHIMESH_KNOWLEDGE_DB_PASSWORD='<knowledge-password>' \
+ZHIMESH_WORKER_DB_PASSWORD='<worker-password>' \
+docker/init-db-roles.sh
 ```
 
 ### 2. 启动后端
@@ -86,14 +101,35 @@ pnpm dev
 
 ### 4. 使用 Docker
 
+Compose 默认启动真 2+1 拓扑：core（`api`）通过内部令牌调用独立 `knowledge` 进程，`indexing-worker` 消费持久化索引任务，三个进程分别使用 `svc_core`、`svc_knowledge`、`svc_worker` 登录 PostgreSQL。`ZHIMESH_KNOWLEDGE_MODE`、`ZHIMESH_KNOWLEDGE_INDEXING_MODE`、`ZHIMESH_KNOWLEDGE_WRITE_MODE` 默认均为 `remote`，`ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN` 在 core 与 knowledge 两侧均必填。
+
+先按“初始化数据库”完成 `all_ddl.sql`、向量表、`051_split_service_db_roles.sql` 和三个登录账号，然后：
+
 ```bash
 cd docker
 cp .env.example .env
-# 填写数据库、Redis 和 AES 凭据（compose 对必填项做了空值校验）
+# 填写三个服务各自的数据库密码、Redis、AES 和内部服务令牌
 docker compose up -d --build
 ```
 
 Compose 默认提供用户端 `/`、管理端 `/admin/` 和后端 `/api/`。
+
+#### 切回 local 回滚
+
+1. 在 `docker/.env` 将三个 `ZHIMESH_KNOWLEDGE_*_MODE` 改为 `local`。
+2. 将 `ZHIMESH_CORE_DB_USERNAME` / `ZHIMESH_CORE_DB_PASSWORD` 切回具备完整 schema 权限的单账号；同时将 knowledge 与 worker 的 DB 用户名、密码指向同一单账号（保持 Compose 配置完整）。
+3. 设置 `ZHIMESH_API_INDEXING_CONSUMER_ENABLED=true`、`ZHIMESH_API_CLAIM_TYPES=FULLTEXT,EMBEDDING,GRAPH`、`ZHIMESH_API_RECOVERY_ENABLED=true`、`ZHIMESH_API_RECONCILE_ENABLED=true`、`ZHIMESH_API_ROUTE_PROFILE_SCHEDULER_ENABLED=true`。保留 `ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN`，Compose 解析仍会校验该必填项。
+4. 执行：
+
+   ```bash
+   docker compose stop knowledge indexing-worker
+   docker compose up -d --no-deps --force-recreate api
+   docker compose up -d --no-deps --force-recreate gateway
+   ```
+
+最后一步必须重建 `gateway` 容器。Nginx 在启动时解析并缓存 `api` 容器地址，只重建 `api` 会继续使用旧上游地址，导致 `/api` 返回 `502`。
+
+回滚后 core 在进程内执行知识库读写、索引消费与后台任务，无需数据迁移。恢复默认 remote 拓扑时，把三个 mode 改回 `remote`、DB 账号切回分账号并重新启动 `knowledge` 与 `indexing-worker`。
 
 ## 文件存储策略
 

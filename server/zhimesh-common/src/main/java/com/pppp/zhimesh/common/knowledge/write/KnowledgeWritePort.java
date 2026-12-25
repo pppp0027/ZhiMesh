@@ -36,4 +36,28 @@ public interface KnowledgeWritePort {
     boolean deleteItem(String itemUuid, boolean userWorkspaceOnly);
 
     KnowledgeBase transferKnowledgeBase(KbTransferReq req);
+
+    void rotateKey(String kbUuid, String encryptedKey);
+
+    KeyOwner validateKey(String encryptedKey);
+
+    KeyState keyState(String kbUuid, boolean requireManage);
+
+    record KeyOwner(String kbUuid, Long ownerId) {}
+
+    record KeyState(String encryptedKey, boolean canManage) {
+        @Override
+        public String toString() {
+            return "KeyState[canManage=" + canManage + "]";
+        }
+    }
+
+    void checkUpload(String kbUuid, boolean userWorkspaceOnly);
+
+    void storeDocument(ParsedDocument document);
+
+    boolean toggleStar(String kbUuid);
+
+    record ParsedDocument(String kbUuid, String itemUuid, Long fileId, String title,
+                          String content, boolean userWorkspaceOnly) {}
 }

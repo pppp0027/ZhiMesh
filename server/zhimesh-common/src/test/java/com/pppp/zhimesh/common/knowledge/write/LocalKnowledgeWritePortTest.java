@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
+import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.dto.KbTransferReq;
@@ -44,7 +45,8 @@ class LocalKnowledgeWritePortTest {
     void setUp() {
         knowledgeBaseService = mock(KnowledgeBaseService.class);
         knowledgeBaseItemService = mock(KnowledgeBaseItemService.class);
-        port = new LocalKnowledgeWritePort(knowledgeBaseService, knowledgeBaseItemService);
+        port = new LocalKnowledgeWritePort(knowledgeBaseService, knowledgeBaseItemService,
+                mock(KnowledgeBaseAccessService.class));
 
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);
@@ -107,14 +109,13 @@ class LocalKnowledgeWritePortTest {
     }
 
     @Test
-    void checksPrivilegeBeforeSingleAndBatchDocumentUploads() {
+    void passesWorkspaceRestrictionToSingleAndBatchDocumentUploads() {
         MockMultipartFile file = new MockMultipartFile("file", "a.txt", "text/plain", "hello".getBytes());
         port.uploadDocument("kb-1", true, file, List.of("embedding"), true);
-        verify(knowledgeBaseService).checkUserWorkspaceWritePrivilege("kb-1");
-        verify(knowledgeBaseService).uploadDoc("kb-1", true, file, List.of("embedding"));
+        verify(knowledgeBaseService).uploadDoc("kb-1", true, file, List.of("embedding"), true);
 
         MultipartFile[] files = new MultipartFile[]{file};
         port.uploadDocuments("kb-1", true, files, List.of("embedding"), true);
-        verify(knowledgeBaseService).uploadDocs("kb-1", true, files, List.of("embedding"));
+        verify(knowledgeBaseService).uploadDocs("kb-1", true, files, List.of("embedding"), true);
     }
 }

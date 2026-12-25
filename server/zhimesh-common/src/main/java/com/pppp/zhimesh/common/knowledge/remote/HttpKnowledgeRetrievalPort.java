@@ -1,7 +1,21 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.base.ThreadContext;
+import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.common.dto.KbItemDto;
+import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.common.dto.KbStarInfoResp;
+import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.common.enums.ErrorEnum;
+import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
@@ -9,6 +23,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.common.vo.KbStatistic;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -20,7 +35,10 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +55,7 @@ import java.util.concurrent.TimeoutException;
  */
 @Slf4j
 @Component
-public class HttpKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
+public class HttpKnowledgeRetrievalPort implements KnowledgeRetrievalPort, KnowledgeCatalog {
 
     public static final String RETRIEVE_PATH = "/internal/v1/knowledge/retrieve";
     public static final String EVALUATE_PATH = "/internal/v1/knowledge/evaluate";
@@ -152,6 +170,9 @@ public class HttpKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             if (status >= 200 && status < 300) {
                 return RemoteOutcome.success(response.body());
             }
+            if (status == 422) {
+                return RemoteOutcome.fail("BUSINESS_ERROR", response.body());
+            }
             if (status == 401 || status == 403) {
                 return RemoteOutcome.fail("UNAUTHORIZED", "Knowledge service rejected request identity");
             }
@@ -213,5 +234,101 @@ public class HttpKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         static RemoteOutcome fail(String code, String message) {
             return new RemoteOutcome(false, null, code, message);
         }
+    }
+
+    @Override
+    public KnowledgeCatalog catalog() {
+        return this;
+    }
+
+    private <T> T read(String path, Object request, TypeReference<T> type) {
+        RemoteOutcome outcome = postJson(KnowledgeCatalog.PATH + path,
+                KnowledgePrincipal.from(ThreadContext.getExistCurrentUser()), request, resolveTraceId(null));
+        if (!outcome.ok()) {
+            if ("BUSINESS_ERROR".equals(outcome.errorCode())) {
+                throw new BaseException(ErrorEnum.getErrorEnum(outcome.errorMessage()));
+            }
+            throw new BaseException(ErrorEnum.B_SERVER_EXCEPTION);
+        }
+        try {
+            return objectMapper.readValue(outcome.body(), type);
+        } catch (java.io.IOException malformed) {
+            throw new IllegalStateException("Invalid knowledge catalog response for " + path, malformed);
+        }
+    }
+
+    @Override
+    public KnowledgeBase detail(Detail detail) {
+        return read("detail", detail, new TypeReference<>() {});
+    }
+
+    @Override
+    public Page<KbInfoResp> search(Search search) {
+        return read("search", search, new TypeReference<>() {});
+    }
+
+    @Override
+    public Page<KbStarInfoResp> stars(Pagination stars) {
+        return read("stars", stars, new TypeReference<>() {});
+    }
+
+    @Override
+    public Page<KbItemDto> items(ItemSearch items) {
+        return read("items", items, new TypeReference<>() {});
+    }
+
+    @Override
+    public KnowledgeBaseItem item(Item item) {
+        return read("item", item, new TypeReference<>() {});
+    }
+
+    @Override
+    public List<KnowledgeBaseChunkSet> chunkSets(Item chunkSets) {
+        return read("chunk-sets", chunkSets, new TypeReference<>() {});
+    }
+
+    @Override
+    public List<KnowledgeBaseChunk> chunks(Chunks chunks) {
+        return read("chunks", chunks, new TypeReference<>() {});
+    }
+
+    @Override
+    public Page<KbItemEmbeddingDto> embeddings(Embeddings embeddings) {
+        return read("embeddings", embeddings, new TypeReference<>() {});
+    }
+
+    @Override
+    public Map<String, Object> graph(Graph graph) {
+        return read("graph", graph, new TypeReference<>() {});
+    }
+
+    @Override
+    public Set<String> readyKnowledgeBases(Collection<String> kbUuids) {
+        return read("bm25-ready", kbUuids, new TypeReference<>() {});
+    }
+
+    @Override
+    public List<KbItemEmbeddingDto> listByEmbeddingIds(List<String> ids) {
+        return read("references", ids, new TypeReference<>() {});
+    }
+
+    @Override
+    public List<KbInfoResp> listByIds(List<Long> ids) {
+        return read("bindings", ids, new TypeReference<>() {});
+    }
+
+    @Override
+    public List<Long> filterEnabledSystemIds(List<Long> ids) {
+        return read("system-ids", ids, new TypeReference<>() {});
+    }
+
+    @Override
+    public long countForTeam(Long teamId) {
+        return read("team-count", teamId, new TypeReference<>() {});
+    }
+
+    @Override
+    public KbStatistic statistics() {
+        return read("statistics", Map.of(), new TypeReference<>() {});
     }
 }

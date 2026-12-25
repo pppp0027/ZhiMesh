@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.UserStatusEnum;
 import com.pppp.zhimesh.common.vo.*;
@@ -23,10 +24,7 @@ public class StatisticService {
     private UserDayCostService userDayCostService;
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
-
-    @Resource
-    private KnowledgeBaseItemService knowledgeBaseItemService;
+    private KnowledgeRetrievalPort retrieval;
 
     @Resource
     private CharacterService characterService;
@@ -80,16 +78,7 @@ public class StatisticService {
 
     @Cacheable(value = STATISTIC + ":" + STATISTIC_KNOWLEDGE_BASE)
     public KbStatistic calKbStat() {
-        int kbTodayCreated = knowledgeBaseService.countTodayCreated();
-        int kbTotal = knowledgeBaseService.countAllCreated();
-        int itemTodayCreated = knowledgeBaseItemService.countTodayCreated();
-        int itemTotal = knowledgeBaseItemService.countAllCreated();
-        KbStatistic stat = new KbStatistic();
-        stat.setKbTodayCreated(kbTodayCreated);
-        stat.setKbTotal(kbTotal);
-        stat.setItemTotal(itemTotal);
-        stat.setItemTodayCreated(itemTodayCreated);
-        return stat;
+        return retrieval.catalog().statistics();
     }
 
     /**

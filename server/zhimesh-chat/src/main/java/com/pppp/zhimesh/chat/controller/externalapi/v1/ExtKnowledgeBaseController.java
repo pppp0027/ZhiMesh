@@ -8,6 +8,9 @@ import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.service.AiModelService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseQaService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
@@ -16,7 +19,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static com.pppp.zhimesh.common.enums.ErrorEnum.A_MODEL_NOT_AVAILABLE;
 
@@ -30,6 +36,9 @@ public class ExtKnowledgeBaseController {
     private KnowledgeBaseService knowledgeBaseService;
 
     @Resource
+    private KnowledgeRetrievalPort retrieval;
+
+    @Resource
     private KnowledgeBaseQaService knowledgeBaseQaService;
 
     @Resource
@@ -41,7 +50,7 @@ public class ExtKnowledgeBaseController {
         User user = ThreadContext.getCurrentUser();
         String kbUuid = ThreadContext.getExtApiEntityUuid();
 
-        KnowledgeBase knowledgeBase = knowledgeBaseService.getOrThrow(kbUuid);
+        KnowledgeBase knowledgeBase = retrieval.catalog().detail(new Detail(kbUuid, Access.EXTERNAL_OWNER));
 
         QARecordReq qaRecordReq = new QARecordReq();
         qaRecordReq.setQuestion(req.getQuery());

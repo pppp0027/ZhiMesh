@@ -1,10 +1,12 @@
 package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -39,6 +41,7 @@ public class PersistentIndexTaskConsumer implements SmartLifecycle {
     private final PersistentIndexTaskDispatcher dispatcher;
     private final AsyncTaskExecutor indexingExecutor;
     private final ZhiMeshProperties properties;
+    private final KnowledgeServiceProperties knowledgeProperties;
     private final String workerId;
     private final AtomicBoolean draining = new AtomicBoolean(false);
     private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
@@ -48,9 +51,19 @@ public class PersistentIndexTaskConsumer implements SmartLifecycle {
             PersistentIndexTaskDispatcher dispatcher,
             @Qualifier("indexingExecutor") AsyncTaskExecutor indexingExecutor,
             ZhiMeshProperties properties) {
+        this(dispatcher, indexingExecutor, properties, new KnowledgeServiceProperties());
+    }
+
+    @Autowired
+    public PersistentIndexTaskConsumer(
+            PersistentIndexTaskDispatcher dispatcher,
+            @Qualifier("indexingExecutor") AsyncTaskExecutor indexingExecutor,
+            ZhiMeshProperties properties,
+            KnowledgeServiceProperties knowledgeProperties) {
         this.dispatcher = dispatcher;
         this.indexingExecutor = indexingExecutor;
         this.properties = properties;
+        this.knowledgeProperties = knowledgeProperties;
         this.workerId = buildWorkerId();
     }
 
@@ -60,7 +73,7 @@ public class PersistentIndexTaskConsumer implements SmartLifecycle {
         dispatcher.registerCommitListener(this::nudge);
         log.info("Initialized persistent indexing consumer, workerId:{}, enabled:{}, claimTypes:{}, recovery:{}, reconcile:{}",
                 workerId,
-                properties.getIndexing().getPersistent().isConsumerEnabled(),
+                isConsumerEnabled(),
                 configuredTypes,
                 properties.getIndexing().getPersistent().isRecoveryEnabled(),
                 properties.getIndexing().getPersistent().isReconcileEnabled());
@@ -219,7 +232,8 @@ public class PersistentIndexTaskConsumer implements SmartLifecycle {
     }
 
     private boolean isConsumerEnabled() {
-        return properties.getIndexing().getPersistent().isConsumerEnabled();
+        return properties.getIndexing().getPersistent().isConsumerEnabled()
+                && !knowledgeProperties.isRemoteIndexing();
     }
 
     private static String buildWorkerId() {

@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefEmbedding;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefEmbeddingMapper;
-import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.common.util.EmbeddingUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +22,8 @@ import java.util.Objects;
 public class CharacterMessageRefEmbeddingService extends ServiceImpl<CharacterMessageRefEmbeddingMapper, CharacterMessageRefEmbedding> {
 
     @Resource
-    private IKnowledgeEmbeddingService knowledgeEmbeddingService;
+    @org.springframework.context.annotation.Lazy
+    private KnowledgeRetrievalPort retrieval;
 
     public List<RefEmbeddingDto> listRefEmbeddings(String msgUuid) {
         List<CharacterMessageRefEmbedding> recordReferences = this.getBaseMapper().listByMsgUuid(msgUuid);
@@ -38,7 +39,7 @@ public class CharacterMessageRefEmbeddingService extends ServiceImpl<CharacterMe
         if (CollectionUtils.isEmpty(embeddingIds)) {
             return Collections.emptyList();
         }
-        List<KbItemEmbeddingDto> embeddings = knowledgeEmbeddingService.listByEmbeddingIds(embeddingIds);
+        List<KbItemEmbeddingDto> embeddings = retrieval.catalog().listByEmbeddingIds(embeddingIds);
         if (CollectionUtils.isEmpty(embeddings)) {
             return Collections.emptyList();
         }

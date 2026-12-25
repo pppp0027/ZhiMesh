@@ -8,39 +8,37 @@ import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.dto.KbItemDto;
 import com.pppp.zhimesh.common.dto.KbSearchReq;
 import com.pppp.zhimesh.common.dto.KbUploadResult;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Embeddings;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Graph;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.ItemSearch;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Pagination;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Scope;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.service.KnowledgeBaseGraphService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.common.util.TraceContext;
-import com.pppp.zhimesh.common.vo.GraphEdge;
-import com.pppp.zhimesh.common.vo.GraphVertex;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import org.apache.commons.lang3.tuple.Pair;
-import org.apache.commons.lang3.tuple.Triple;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
 
 /**
  * Knowledge Base
@@ -52,16 +50,7 @@ import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
 public class AdminKbController {
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
-
-    @Resource
-    private KnowledgeBaseItemService knowledgeBaseItemService;
-
-    @Resource
-    private IKnowledgeEmbeddingService knowledgeEmbeddingService;
-
-    @Resource
-    private KnowledgeBaseGraphService knowledgeBaseGraphService;
+    private KnowledgeRetrievalPort retrieval;
 
     @Resource
     private KnowledgeWritePort knowledgeWritePort;
@@ -72,7 +61,8 @@ public class AdminKbController {
     @Operation(summary = "搜索知识库 | Search Knowledge Bases")
     @PostMapping("/search")
     public Page<KbInfoResp> search(@RequestBody KbSearchReq kbSearchReq, @NotNull @Min(1) Integer currentPage, @NotNull @Min(10) Integer pageSize) {
-        return knowledgeBaseService.search(kbSearchReq, currentPage, pageSize);
+        return retrieval.catalog().search(new Search(Scope.ADMIN, null, false, kbSearchReq,
+                new Pagination(currentPage, pageSize)));
     }
 
     @Operation(summary = "删除知识库 | Delete Knowledge Base")
@@ -103,7 +93,7 @@ public class AdminKbController {
                                         @RequestParam(defaultValue = "") String keyword,
                                         @NotNull @Min(1) Integer currentPage,
                                         @NotNull @Min(10) Integer pageSize) {
-        return knowledgeBaseItemService.search(kbUuid, keyword, currentPage, pageSize);
+        return retrieval.catalog().items(new ItemSearch(kbUuid, keyword, new Pagination(currentPage, pageSize), true));
     }
 
     /**
@@ -114,8 +104,7 @@ public class AdminKbController {
     public Page<KbItemEmbeddingDto> listItemEmbeddings(@PathVariable String kbItemUuid,
                                                         @RequestParam(defaultValue = "1") @Min(1) Integer currentPage,
                                                         @RequestParam(defaultValue = "10") @Min(1) Integer pageSize) {
-        requireItem(kbItemUuid);
-        return knowledgeEmbeddingService.listByItemUuid(kbItemUuid, currentPage, pageSize);
+        return retrieval.catalog().embeddings(new Embeddings(kbItemUuid, new Pagination(currentPage, pageSize), true));
     }
 
     /** Management-only graph inspection for both system and user knowledge bases. */
@@ -124,19 +113,7 @@ public class AdminKbController {
                                              @RequestParam(defaultValue = "9223372036854775807") Long maxVertexId,
                                              @RequestParam(defaultValue = "9223372036854775807") Long maxEdgeId,
                                              @RequestParam(defaultValue = "-1") int limit) {
-        requireItem(kbItemUuid);
-        List<GraphVertex> vertices = new ArrayList<>(
-                knowledgeBaseGraphService.listVerticesByKbItemUuid(kbItemUuid, maxVertexId, limit));
-        List<Triple<GraphVertex, GraphEdge, GraphVertex>> edgeWithVertices =
-                knowledgeBaseGraphService.listEdgesByKbItemUuid(kbItemUuid, maxEdgeId, limit);
-        Pair<List<GraphVertex>, List<GraphEdge>> pair = knowledgeBaseGraphService.getFromTriple(edgeWithVertices);
-        vertices.addAll(pair.getLeft());
-        List<GraphVertex> distinctVertices = vertices.stream()
-                .collect(Collectors.toMap(GraphVertex::getId, Function.identity(), (left, right) -> left))
-                .values()
-                .stream()
-                .toList();
-        return Map.of("vertices", distinctVertices, "edges", pair.getRight());
+        return retrieval.catalog().graph(new Graph(kbItemUuid, maxVertexId, maxEdgeId, limit, true));
     }
 
     @PostMapping(value = "/items/indexing-list", params = {"uuids", "indexTypes"})
@@ -156,13 +133,6 @@ public class AdminKbController {
     public boolean checkIndexing(@RequestParam String kbUuid) {
         return indexingTaskPort.checkKnowledgeBaseProgress(
                 KnowledgePrincipal.from(ThreadContext.getCurrentUser()), kbUuid).finished();
-    }
-
-    private void requireItem(String kbItemUuid) {
-        KnowledgeBaseItem item = knowledgeBaseItemService.getEnable(kbItemUuid);
-        if (item == null) {
-            throw new BaseException(A_DATA_NOT_FOUND);
-        }
     }
 
     private List<String> normalizeIndexTypes(Boolean indexAfterUpload, String indexTypes) {

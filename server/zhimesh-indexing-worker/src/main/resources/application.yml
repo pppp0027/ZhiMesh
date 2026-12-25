@@ -62,6 +62,8 @@ zhimesh:
     aes-key: ${ZHIMESH_ENCRYPT_AES_KEY:}
   embedding-model: ${ZHIMESH_EMBEDDING_MODEL:local:bge-small-zh-v1.5}
   vector-database: ${ZHIMESH_VECTOR_DATABASE:pgvector}
+  vector-store:
+    auto-create-table: ${ZHIMESH_VECTOR_AUTO_CREATE_TABLE:false}
   graph-database: ${ZHIMESH_GRAPH_DATABASE:apache-age}
   cache:
     broadcast-enabled: ${ZHIMESH_CACHE_BROADCAST_ENABLED:true}

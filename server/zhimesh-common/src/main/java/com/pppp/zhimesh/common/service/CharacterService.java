@@ -2,7 +2,6 @@ package com.pppp.zhimesh.common.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.*;
@@ -10,18 +9,15 @@ import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageToolCallMapper;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.LocalCache;
 import com.pppp.zhimesh.common.util.MPPageUtil;
 import com.pppp.zhimesh.common.util.UuidUtil;
 
 import java.util.Objects;
-import com.pppp.zhimesh.common.vo.AudioConfig;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
-import com.pppp.zhimesh.common.vo.TtsSetting;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -68,7 +64,8 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
     private UserMcpService userMcpService;
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    @org.springframework.context.annotation.Lazy
+    private KnowledgeRetrievalPort retrieval;
 
     @Resource
     private KnowledgeBaseAccessService knowledgeBaseAccessService;
@@ -417,7 +414,7 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         dto.setKnowledgeBaseLimit(ZhiMeshConstant.CharacterConstant.MAX_KNOWLEDGE_BASES);
         if (!effectiveIds.isEmpty()) {
             List<Long> kbIds = new ArrayList<>(effectiveIds);
-            knowledgeBaseService.listByIds(kbIds).forEach(kb -> {
+            retrieval.catalog().listByIds(kbIds).forEach(kb -> {
                 CharacterKnowledge characterKnowledge = convertToCharacterKbDto(ThreadContext.getCurrentUser(), kb);
                 boolean systemKb = systemIds.contains(kb.getId())
                         && Boolean.TRUE.equals(kb.getIsSystem())
@@ -692,7 +689,7 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         if (CollectionUtils.isEmpty(ids)) {
             return Collections.emptyList();
         }
-        return knowledgeBaseService.listByIds(ids).stream()
+        return retrieval.catalog().listByIds(ids).stream()
                 .filter(CharacterService::isKnowledgeBaseEnabled)
                 .filter(item -> !Boolean.TRUE.equals(item.getIsSystem()))
                 .filter(item -> knowledgeBaseAccessService.canRead(user, item))
@@ -760,7 +757,7 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         if (presetSystemIds.isEmpty()) {
             return Collections.emptySet();
         }
-        return new LinkedHashSet<>(knowledgeBaseService.filterEnabledSystemIds(new ArrayList<>(presetSystemIds)));
+        return new LinkedHashSet<>(retrieval.catalog().filterEnabledSystemIds(new ArrayList<>(presetSystemIds)));
     }
 
     /** KBs usable by a role include its current, enabled system bindings. */
@@ -775,7 +772,7 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
             return Collections.emptyList();
         }
         Set<Long> systemIds = getCurrentSystemKbIds(character);
-        return knowledgeBaseService.listByIds(ids).stream()
+        return retrieval.catalog().listByIds(ids).stream()
                 .filter(CharacterService::isKnowledgeBaseEnabled)
                 .filter(item -> (systemIds.contains(item.getId()) && Boolean.TRUE.equals(item.getIsSystem()))
                         || (!Boolean.TRUE.equals(item.getIsSystem())

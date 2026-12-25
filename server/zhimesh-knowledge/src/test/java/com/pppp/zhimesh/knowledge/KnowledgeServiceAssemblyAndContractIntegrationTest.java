@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.knowledge;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.common.base.Jobs;
 import com.pppp.zhimesh.common.base.ResponseWrapper;
 import com.pppp.zhimesh.common.config.GlobalExceptionHandler;
@@ -10,6 +11,7 @@ import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.KnowledgeBaseEmbedding;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.filter.ExtApiAuthFilter;
@@ -33,6 +35,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.common.mapper.KnowledgeBaseEmbeddingMapper;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncJob;
 import com.pppp.zhimesh.common.rag.IndexingRecoveryJob;
@@ -161,6 +164,9 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     KnowledgeBaseMapper knowledgeBaseMapper;
 
     @Autowired
+    KnowledgeBaseEmbeddingMapper knowledgeBaseEmbeddingMapper;
+
+    @Autowired
     LocalKnowledgeWritePort localWritePort;
 
     @Autowired
@@ -183,7 +189,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
         assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
         assertThat(context.getBeansOfType(WorkflowRuntimeRecoveryJob.class)).isEmpty();
         assertThat(context.getBeansOfType(OpenRouterModelSyncJob.class)).isEmpty();
-        assertThat(context.getBeansOfType(Jobs.class)).isEmpty();
+        assertThat(context.getBeansOfType(Jobs.class)).hasSize(1);
         assertThat(context.getBeansOfType(PersistentIndexTaskConsumer.class)).isEmpty();
         assertThat(context.getBeansOfType(IndexingRecoveryJob.class)).isEmpty();
         assertThat(context.getBeansOfType(SpringdocConfig.class)).isEmpty();
@@ -234,6 +240,46 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
         String spoofBody = "{\"principal\":{\"userId\":999,\"admin\":true},\"candidateKbUuids\":[\"x\"],\"query\":\"q\"}";
         assertThat(rest.postForEntity(url, new HttpEntity<>(spoofBody, spoofHeaders), String.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void selectByItemUuidMapsPgvectorAndJsonMetadataThroughMybatis() {
+        String suffix = "it" + shortUuid().substring(0, 8);
+        String tableName = "adi_knowledge_base_embedding_" + suffix;
+        String embeddingId = UUID.randomUUID().toString();
+        String kbUuid = shortUuid();
+        String itemUuid = shortUuid();
+        database.execute("""
+                create table %s (
+                    embedding_id uuid primary key,
+                    embedding vector(3),
+                    text text,
+                    metadata jsonb
+                )
+                """.formatted(tableName));
+        try {
+            database.update("""
+                    insert into %s (embedding_id, embedding, text, metadata)
+                    values (?::uuid, ?::vector, ?, ?::jsonb)
+                    """.formatted(tableName),
+                    embeddingId, "[0.25,0.5,0.75]", "mapped embedding text",
+                    "{\"kb_uuid\":\"" + kbUuid + "\",\"kb_item_uuid\":\"" + itemUuid + "\"}");
+
+            Page<KnowledgeBaseEmbedding> page = knowledgeBaseEmbeddingMapper.selectByItemUuid(
+                    new Page<>(1, 10), itemUuid, suffix);
+
+            assertThat(page.getTotal()).isEqualTo(1);
+            KnowledgeBaseEmbedding row = page.getRecords().get(0);
+            assertThat(row.getEmbeddingId()).isEqualTo(embeddingId);
+            assertThat(row.getEmbedding()).isNotNull();
+            assertThat(row.getEmbedding().toArray()).containsExactly(0.25f, 0.5f, 0.75f);
+            assertThat(row.getText()).isEqualTo("mapped embedding text");
+            assertThat(row.getMetadata()).isNotNull();
+            assertThat(row.getMetadata().path("kb_uuid").asText()).isEqualTo(kbUuid);
+            assertThat(row.getMetadata().path("kb_item_uuid").asText()).isEqualTo(itemUuid);
+        } finally {
+            database.execute("drop table if exists " + tableName);
+        }
     }
 
     @Test
@@ -308,6 +354,13 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                 .extracting("chunkUuid", "kbItemUuid")
                 .isEqualTo(localHit.references().bm25Ref().hits().stream()
                         .map(h -> org.assertj.core.groups.Tuple.tuple(h.chunkUuid(), h.kbItemUuid())).toList());
+
+        ThreadContext.setCurrentUser(userService.getById(ownerId));
+        try {
+            assertThat(remotePort.readyKnowledgeBases(Set.of(kbUuid))).containsExactly(kbUuid);
+        } finally {
+            ThreadContext.unload();
+        }
 
         KnowledgeRetrievalRequest outsiderReq = KnowledgeRetrievalRequest.builder()
                 .principal(outsider)

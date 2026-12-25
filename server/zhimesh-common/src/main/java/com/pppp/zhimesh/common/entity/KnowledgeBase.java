@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.ToString;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -159,6 +161,8 @@ public class KnowledgeBase extends BaseEntity {
     private String querySystemMessage;
 
     @Schema(title = "外部系统对接密钥 | API key for external system integration")
+    @JsonIgnore
+    @ToString.Exclude
     @TableField("api_key")
     private String apiKey;
 }

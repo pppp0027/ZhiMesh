@@ -2,6 +2,7 @@ package com.pppp.zhimesh.common.rag.profile;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.util.RedisTemplateUtil;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -84,5 +86,23 @@ class KnowledgeRouteProfileCoordinatorTest {
 
         verify(buildService).warmActive("kb-a");
         verify(buildService, never()).buildOrWarm(any());
+    }
+
+    @Test
+    void remoteKnowledgeModeDisablesCoreRouteProfileSchedulers() {
+        KnowledgeBaseMapper mapper = mock(KnowledgeBaseMapper.class);
+        KnowledgeRouteProfileBuildService buildService = mock(KnowledgeRouteProfileBuildService.class);
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        KnowledgeServiceProperties knowledge = new KnowledgeServiceProperties();
+        knowledge.setMode("remote");
+        KnowledgeRouteProfileCoordinator coordinator = new KnowledgeRouteProfileCoordinator(
+                mapper, buildService, redis, mock(RedisTemplateUtil.class),
+                new ZhiMeshProperties(), knowledge);
+
+        coordinator.processSignals();
+        coordinator.recoverIncompleteBuilds();
+        coordinator.refreshActiveCaches();
+
+        verifyNoInteractions(mapper, buildService, redis);
     }
 }

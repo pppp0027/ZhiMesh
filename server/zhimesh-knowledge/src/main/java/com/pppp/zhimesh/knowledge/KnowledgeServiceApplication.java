@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.base.Jobs;
 import com.pppp.zhimesh.common.base.ResponseWrapper;
 import com.pppp.zhimesh.common.config.GlobalExceptionHandler;
 import com.pppp.zhimesh.common.config.SpringdocConfig;
@@ -38,7 +37,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
                         ExtApiAuthFilter.class,
                         WorkflowRuntimeRecoveryJob.class,
                         OpenRouterModelSyncJob.class,
-                        Jobs.class,
                         PersistentIndexTaskConsumer.class,
                         IndexingRecoveryJob.class,
                         SpringdocConfig.class,

@@ -36,7 +36,7 @@
 
 ## 验收与回退
 
-- [x] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。（用户端、管理端 `/admin/kb/**` 与 `/admin/rag-evaluation/ask/{kbUuid}`、外部 API `/ext/v1/knowledge`（含有效 Key、错误类型 Key、轮换旧 Key 重放）以及团队撤权已在真实 `zhimesh-knowledge` OS 进程 + 受限 `zhimesh_knowledge_app` 登录账号下全远程跑通；`zhimesh_worker_app` 受限登录 JDBC 冒烟亦已通过；备注：`ExtApiService.generateApiKey` 目前仍直接写 `adi_knowledge_base.api_key`，物理收回 core 对 `adi_knowledge_base` 写权限前需将其迁为内部接口；`MultipartFile` 上传仍留 core）
+- [x] 用户端、管理端和外部 API 经原路径跑通。验证存量账号、文档、问答、团队权限、外部 Key 和历史引用。（用户端、管理端 `/admin/kb/**` 与 `/admin/rag-evaluation/ask/{kbUuid}`、外部 API `/ext/v1/knowledge`（含有效 Key、错误类型 Key、轮换旧 Key 重放）以及团队撤权已在真实 `zhimesh-knowledge` OS 进程 + 受限 `zhimesh_knowledge_app` 登录账号下全远程跑通；`zhimesh_worker_app` 受限登录 JDBC 冒烟亦已通过；S5.1 C1 已将 `ExtApiService` 的知识库 Key 生成、轮换、掩码查询与校验迁入内部接口，core 不再直写 `adi_knowledge_base.api_key`；`MultipartFile` 上传仍留 core）
 - [x] 暂停 knowledge 时，普通聊天和登录可用，依赖知识的请求在约定时限内返回明确结果。恢复后新请求正常。（真实 OS 进程停机实测：登录与普通 `/chat/process` SSE 正常，远程检索 `2ms` 内返回 `KNOWLEDGE_UNAVAILABLE`，重启后恢复 `HIT`）
 - [x] 写入切换前可按调用方回退。切换后先停写、排空、核对切换后新增数据，再恢复兼容写入方及授权。若已迁移物理数据，先反向同步并校验。演练期间创建的新文档和任务在回退后仍可查。（逻辑切回演练已通过：全远程创建文档/索引/问答后，切回 `mode`/`indexingMode`/`writeMode=local`，检索与历史 QA 均可查；当前尚未拆分物理库，物理同步步骤仅在分库后适用）
 
@@ -230,6 +230,10 @@
 
 ### S5 遗留边界记录（供 S6 / 分库切换前处理）
 
-- `ExtApiService.generateApiKey` 仍直接更新 `adi_knowledge_base.api_key`；在生产实际用 `zhimesh_core_app` 回收 core 对 `adi_knowledge_base` 写权限前，需把知识库 Key 生成/轮换迁至 `knowledge` 内部写接口。
-- `MultipartFile` 上传与文档解析仍同步留在 `core`（后续可按对象标识切至 `knowledge`）。
-- 远程取消用例目前基于慢响应 stub HTTP 服务，尚未中断远程 `zhimesh-knowledge` JVM 内在途 SQL/向量查询；真实 AGE/Neo4j 与 OSS 联调、`docker build` 仍归后续联调阶段。
+- **已关闭（S5.1 C1）**：`ExtApiService` 的知识库 Key 生成、轮换、掩码查询与校验已迁入 `KnowledgeWritePort` 与内部接口，core 不再直写 `adi_knowledge_base.api_key`。无管理权限生成被拒、旧 Key 轮换后失效与新 Key 调用成功均有自动化与真实 Compose 冒烟记录。
+- **已关闭（S5.1 实测）**：后端 `api`、`knowledge`、`indexing-worker` 三个镜像已通过仓库 Dockerfile 构建成功，并在分 DB 登录账号下完成 Compose 冷启动、上传、索引、问答与外部 Key 全流程冒烟。图存储设为 `none`。
+- **仍保留**：`MultipartFile` 上传与文档解析继续同步留在 `core`，解析后的文档元数据与索引意图经 Port 交给 `knowledge`。后续可按对象标识迁移。
+- **仍保留**：远程取消用例基于慢响应 stub HTTP 服务，尚未中断远程 `zhimesh-knowledge` JVM 内在途 SQL 或向量查询。真实 Apache AGE、Neo4j、OSS 与收费模型联调仍未覆盖。
+- **未解决（需单独决策）**：长期记忆向量表权限。core 的 `PgVectorEmbeddingStoreConfig` 使用 `adi_character_memory_embedding[_suffix]` 与 `adi_character_episodic_memory_embedding[_suffix]`，`051_split_service_db_roles.sql` 未向 `zhimesh_core_app` 授权，`docker/init-vector-tables.sql` 只创建知识库向量表。`ZHIMESH_VECTOR_AUTO_CREATE_TABLE=false` 时，即使手工建表，`svc_core` 仍无表权限，长期记忆会失败。修复需要新增向量表并扩大 `051` 对 core 的授权范围。
+
+S5.1 收口过程、审计清单与完整验证记录见 [S5.1 默认 remote 与分 DB 账号收口](S5-1-remote-default-closeout.md)。

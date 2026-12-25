@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service.embedding.neo4j;
 
+import com.pppp.zhimesh.common.util.JsonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
@@ -45,6 +46,7 @@ public class KnowledgeEmbeddingService implements IKnowledgeEmbeddingService {
                             .embeddingId(embeddingMatch.embeddingId())
                             .embedding(embeddingMatch.embedding().vector())
                             .text(embeddingMatch.embedded().text())
+                            .metadata(JsonUtil.getObjectMapper().valueToTree(embeddingMatch.embedded().metadata().toMap()))
                             .build()
             );
         }

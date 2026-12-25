@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.pppp.zhimesh.common.mapper.KnowledgeBaseEmbeddingMapper">
+    <resultMap id="knowledgeBaseEmbeddingResultMap"
+               type="com.pppp.zhimesh.common.entity.KnowledgeBaseEmbedding">
+        <id column="embedding_id" property="embeddingId"/>
+        <result column="embedding" property="embedding"
+                typeHandler="com.pppp.zhimesh.common.config.PostgresVectorTypeHandler"/>
+        <result column="text" property="text"/>
+        <result column="metadata" property="metadata"
+                typeHandler="com.pppp.zhimesh.common.base.JsonNodeTypeHandler"/>
+    </resultMap>
+
     <select id="countByKbUuid" resultType="java.lang.Integer">
         select count(1)
         from <include refid="getTableName"/>
         where metadata ->> 'kb_uuid' = #{kbUuid}
     </select>
 
-    <select id="selectByItemUuid" resultType="com.pppp.zhimesh.common.entity.KnowledgeBaseEmbedding">
+    <select id="selectByItemUuid" resultMap="knowledgeBaseEmbeddingResultMap">
         select *
         from <include refid="getTableName"/>
         where metadata ->> 'kb_item_uuid' = #{kbItemUuid}

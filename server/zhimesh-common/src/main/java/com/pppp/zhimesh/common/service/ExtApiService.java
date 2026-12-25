@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.ApiKeyResp;
@@ -30,7 +31,7 @@ public class ExtApiService {
     private CharacterService characterService;
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeWritePort knowledgeWritePort;
 
     @Resource
     private WorkflowService workflowService;
@@ -40,9 +41,6 @@ public class ExtApiService {
 
     @Resource
     private UserExtApiKeyService userExtApiKeyService;
-
-    @Resource
-    private KnowledgeBaseAccessService knowledgeBaseAccessService;
 
     // ========== 资源级 API Key 方法 ==========
 
@@ -71,14 +69,7 @@ public class ExtApiService {
                         .set(Character::getApiKey, encryptedValue)
                         .update();
             }
-            case KNOWLEDGE -> {
-                KnowledgeBase kb = getKbOrThrow(uuid);
-                checkKbManagePrivilege(kb, currentUser);
-                knowledgeBaseService.lambdaUpdate()
-                        .eq(KnowledgeBase::getId, kb.getId())
-                        .set(KnowledgeBase::getApiKey, encryptedValue)
-                        .update();
-            }
+            case KNOWLEDGE -> knowledgeWritePort.rotateKey(uuid, encryptedValue);
             case WORKFLOW -> {
                 Workflow wf = getWfOrThrow(uuid);
                 checkOwnership(wf.getUserId(), currentUser);
@@ -108,8 +99,16 @@ public class ExtApiService {
         ExtApiResourceType resourceType = parseTypeOrThrow(type);
         User currentUser = ThreadContext.getCurrentUser();
 
-        String encryptedApiKey = resolveApiKeyNoAuth(resourceType, uuid);
-        boolean canManage = checkOwnershipSilent(resourceType, uuid, currentUser);
+        String encryptedApiKey;
+        boolean canManage;
+        if (resourceType == ExtApiResourceType.KNOWLEDGE) {
+            KnowledgeWritePort.KeyState state = knowledgeWritePort.keyState(uuid, false);
+            encryptedApiKey = state.encryptedKey();
+            canManage = state.canManage();
+        } else {
+            encryptedApiKey = resolveApiKeyNoAuth(resourceType, uuid);
+            canManage = checkOwnershipSilent(resourceType, uuid, currentUser);
+        }
 
         if (StringUtils.isBlank(encryptedApiKey)) {
             return ApiKeyResp.builder().canManage(canManage).build();
@@ -185,18 +184,12 @@ public class ExtApiService {
                 yield new ValidateResult(character.getUuid(), owner);
             }
             case KNOWLEDGE -> {
-                KnowledgeBase kb = knowledgeBaseService.lambdaQuery()
-                        .eq(KnowledgeBase::getApiKey, encryptedValue)
-                        
-                        .one();
-                if (null == kb) {
-                    throw new BaseException(A_API_KEY_NOT_FOUND);
-                }
-                User owner = userService.getById(kb.getOwnerId());
+                KnowledgeWritePort.KeyOwner kb = knowledgeWritePort.validateKey(encryptedValue);
+                User owner = userService.getById(kb.ownerId());
                 if (null == owner) {
                     throw new BaseException(A_API_KEY_INVALID);
                 }
-                yield new ValidateResult(kb.getUuid(), owner);
+                yield new ValidateResult(kb.kbUuid(), owner);
             }
             case WORKFLOW -> {
                 Workflow wf = ChainWrappers.lambdaQueryChain(workflowService.getBaseMapper())
@@ -330,11 +323,7 @@ public class ExtApiService {
                 checkOwnership(character.getUserId(), currentUser);
                 yield character.getApiKey();
             }
-            case KNOWLEDGE -> {
-                KnowledgeBase kb = getKbOrThrow(uuid);
-                checkKbManagePrivilege(kb, currentUser);
-                yield kb.getApiKey();
-            }
+            case KNOWLEDGE -> knowledgeWritePort.keyState(uuid, true).encryptedKey();
             case WORKFLOW -> {
                 Workflow wf = getWfOrThrow(uuid);
                 checkOwnership(wf.getUserId(), currentUser);
@@ -350,23 +339,12 @@ public class ExtApiService {
         }
     }
 
-    /**
-     * Knowledge-base keys follow the three-tier ownership rules: the personal
-     * owner, the owning team's OWNER, or an admin may manage them.
-     */
-    private void checkKbManagePrivilege(KnowledgeBase kb, User currentUser) {
-        if (!currentUser.getIsAdmin() && !knowledgeBaseAccessService.canManage(currentUser, kb)) {
-            throw new BaseException(A_USER_NOT_AUTH);
-        }
-    }
-
     private boolean checkOwnershipSilent(ExtApiResourceType resourceType, String uuid, User currentUser) {
         if (currentUser.getIsAdmin()) {
             return true;
         }
         return switch (resourceType) {
             case CHARACTER -> currentUser.getId().equals(getCharacterOrThrow(uuid).getUserId());
-            case KNOWLEDGE -> knowledgeBaseAccessService.canManage(currentUser, getKbOrThrow(uuid));
             case WORKFLOW -> currentUser.getId().equals(getWfOrThrow(uuid).getUserId());
             default -> false;
         };
@@ -375,7 +353,6 @@ public class ExtApiService {
     private String resolveApiKeyNoAuth(ExtApiResourceType resourceType, String uuid) {
         return switch (resourceType) {
             case CHARACTER -> getCharacterOrThrow(uuid).getApiKey();
-            case KNOWLEDGE -> getKbOrThrow(uuid).getApiKey();
             case WORKFLOW -> getWfOrThrow(uuid).getApiKey();
             default -> null;
         };
@@ -387,14 +364,6 @@ public class ExtApiService {
                 
                 .oneOpt()
                 .orElseThrow(() -> new BaseException(A_CHARACTER_NOT_EXIST));
-    }
-
-    private KnowledgeBase getKbOrThrow(String uuid) {
-        return knowledgeBaseService.lambdaQuery()
-                .eq(KnowledgeBase::getUuid, uuid)
-                
-                .oneOpt()
-                .orElseThrow(() -> new BaseException(A_DATA_NOT_FOUND));
     }
 
     private Workflow getWfOrThrow(String uuid) {

@@ -1,5 +1,14 @@
 package com.pppp.zhimesh.knowledge;
 
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.StarRequest;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.ParsedDocument;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.UploadCheck;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.BooleanResult;
+import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.KeyRequest;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyOwner;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.KeyState;
+import com.pppp.zhimesh.common.exception.BaseException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbEditReq;
 import com.pppp.zhimesh.common.dto.KbItemEditReq;
@@ -63,22 +72,22 @@ public class InternalKnowledgeWriteController {
     }
 
     @DeleteMapping(HttpKnowledgeWritePort.DELETE_KB_PATH_PREFIX + "{kbUuid}")
-    public ResponseEntity<HttpKnowledgeWritePort.BooleanResult> deleteKnowledgeBase(
+    public ResponseEntity<BooleanResult> deleteKnowledgeBase(
             @PathVariable String kbUuid,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
             HttpServletRequest httpRequest) {
         return withVerifiedUser(httpRequest, "deleteKb",
-                () -> ResponseEntity.ok(new HttpKnowledgeWritePort.BooleanResult(
+                () -> ResponseEntity.ok(new BooleanResult(
                         localWritePort.deleteKnowledgeBase(kbUuid, userWorkspaceOnly))));
     }
 
     @DeleteMapping(HttpKnowledgeWritePort.DELETE_ITEM_PATH_PREFIX + "{itemUuid}")
-    public ResponseEntity<HttpKnowledgeWritePort.BooleanResult> deleteItem(
+    public ResponseEntity<BooleanResult> deleteItem(
             @PathVariable String itemUuid,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
             HttpServletRequest httpRequest) {
         return withVerifiedUser(httpRequest, "deleteItem",
-                () -> ResponseEntity.ok(new HttpKnowledgeWritePort.BooleanResult(
+                () -> ResponseEntity.ok(new BooleanResult(
                         localWritePort.deleteItem(itemUuid, userWorkspaceOnly))));
     }
 
@@ -110,5 +119,60 @@ public class InternalKnowledgeWriteController {
         } finally {
             ThreadContext.unload();
         }
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "rotate")
+    public ResponseEntity<BooleanResult> rotate(@RequestBody KeyRequest key,
+                                                                       HttpServletRequest request) {
+        return withVerifiedUser(request, "rotate", () -> {
+            localWritePort.rotateKey(key.kbUuid(), key.encryptedKey());
+            return ResponseEntity.ok(new BooleanResult(true));
+        });
+    }
+
+    // The service token is verified by InternalServiceAuthFilter. The external
+    // principal can only be established after this lookup succeeds.
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "validate")
+    public KeyOwner validate(@RequestBody KeyRequest key) {
+        return localWritePort.validateKey(key.encryptedKey());
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "info")
+    public ResponseEntity<KeyState> info(@RequestBody KeyRequest key, HttpServletRequest request) {
+        return withVerifiedUser(request, "keyInfo",
+                () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), false)));
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "reveal")
+    public ResponseEntity<KeyState> reveal(@RequestBody KeyRequest key, HttpServletRequest request) {
+        return withVerifiedUser(request, "reveal",
+                () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), true)));
+    }
+
+    @ExceptionHandler(BaseException.class)
+    public ResponseEntity<String> businessError(BaseException failure) {
+        return ResponseEntity.unprocessableEntity().body(failure.getCode());
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.UPLOAD_CHECK)
+    public ResponseEntity<BooleanResult> checkUpload(@RequestBody UploadCheck check, HttpServletRequest request) {
+        return withVerifiedUser(request, "checkUpload", () -> {
+            localWritePort.checkUpload(check.kbUuid(), check.userWorkspaceOnly());
+            return ResponseEntity.ok(new BooleanResult(true));
+        });
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.STORE_DOCUMENT)
+    public ResponseEntity<BooleanResult> storeDocument(@RequestBody ParsedDocument document, HttpServletRequest request) {
+        return withVerifiedUser(request, "storeDocument", () -> {
+            localWritePort.storeDocument(document);
+            return ResponseEntity.ok(new BooleanResult(true));
+        });
+    }
+
+    @PostMapping(HttpKnowledgeWritePort.TOGGLE_STAR)
+    public ResponseEntity<BooleanResult> toggleStar(@RequestBody StarRequest star, HttpServletRequest request) {
+        return withVerifiedUser(request, "toggleStar",
+                () -> ResponseEntity.ok(new BooleanResult(localWritePort.toggleStar(star.kbUuid()))));
     }
 }

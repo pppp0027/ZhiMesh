@@ -2,6 +2,7 @@ package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,27 +27,39 @@ public class IndexingRecoveryJob {
     private final KnowledgeBaseItemService knowledgeBaseItemService;
     private final PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
     private final ZhiMeshProperties properties;
+    private final KnowledgeServiceProperties knowledgeProperties;
 
     public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService) {
-        this(knowledgeBaseItemService, null, null);
+        this(knowledgeBaseItemService, null, null, null);
     }
 
     public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
                                PersistentIndexTaskDispatcher persistentIndexTaskDispatcher) {
-        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, null);
+        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, null, null);
+    }
+
+    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+                               PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
+                               ZhiMeshProperties properties) {
+        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, properties, null);
     }
 
     @Autowired
     public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
                                PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
-                               ZhiMeshProperties properties) {
+                               ZhiMeshProperties properties,
+                               KnowledgeServiceProperties knowledgeProperties) {
         this.knowledgeBaseItemService = knowledgeBaseItemService;
         this.persistentIndexTaskDispatcher = persistentIndexTaskDispatcher;
         this.properties = properties;
+        this.knowledgeProperties = knowledgeProperties;
     }
 
     @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
     public void recoverAbandonedIndexing() {
+        if (isRemoteIndexing()) {
+            return;
+        }
         // Each recovery runs in its own try/catch: a database outage while
         // failing one index kind must not skip the remaining branches, and must
         // never take down the scheduler — the next tick retries.
@@ -109,7 +122,7 @@ public class IndexingRecoveryJob {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void recoverExpiredLeasesOnStartup() {
-        if (persistentIndexTaskDispatcher == null) {
+        if (persistentIndexTaskDispatcher == null || isRemoteIndexing()) {
             return;
         }
         boolean recoveryEnabled = properties == null || properties.getIndexing().getPersistent().isRecoveryEnabled();
@@ -132,5 +145,9 @@ public class IndexingRecoveryJob {
         } catch (Exception exception) {
             log.error("Startup expired-lease indexing recovery failed", exception);
         }
+    }
+
+    private boolean isRemoteIndexing() {
+        return knowledgeProperties != null && knowledgeProperties.isRemoteIndexing();
     }
 }

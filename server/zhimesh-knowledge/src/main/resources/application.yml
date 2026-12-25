@@ -67,6 +67,7 @@ zhimesh:
   graph-database: ${ZHIMESH_GRAPH_DATABASE:apache-age}
   knowledge:
     mode: local
+    internal-token-required: true
     internal-token: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:}
   cache:
     broadcast-enabled: ${ZHIMESH_CACHE_BROADCAST_ENABLED:true}
@@ -77,7 +78,7 @@ zhimesh:
     idle-sweep-enabled: false
   knowledge-scope-gate:
     enabled: ${ZHIMESH_KB_SCOPE_GATE_ENABLED:true}
-    scheduler-enabled: false
+    scheduler-enabled: ${ZHIMESH_KB_SCOPE_GATE_SCHEDULER_ENABLED:true}
   indexing:
     canonical-chunk-enabled: ${ZHIMESH_CANONICAL_CHUNK_ENABLED:true}
     persistent:

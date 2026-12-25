@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.core.task.TaskExecutor;
@@ -58,6 +59,26 @@ class PersistentIndexTaskConsumerClaimTypesTest {
         verify(dispatcher, never()).claimAndExecuteNextTask(anyString());
         verify(dispatcher, org.mockito.Mockito.times(2))
                 .claimAndExecuteNextTask(eq(consumer.workerId()), eq(Set.of(IndexTaskType.FULLTEXT)));
+    }
+
+    @Test
+    void remoteIndexingModeDisablesCoreConsumerEvenWhenLocalConsumerFlagIsEnabled() {
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        ZhiMeshProperties properties = new ZhiMeshProperties();
+        properties.getIndexing().getPersistent().setConsumerEnabled(true);
+        properties.getIndexing().getPersistent().setRecoveryEnabled(true);
+        properties.getIndexing().getPersistent().setReconcileEnabled(true);
+        properties.getIndexing().getPersistent().setClaimTypes(List.of("FULLTEXT"));
+        KnowledgeServiceProperties knowledge = new KnowledgeServiceProperties();
+        knowledge.setIndexingMode("remote");
+        PersistentIndexTaskConsumer consumer = new PersistentIndexTaskConsumer(
+                dispatcher, new TaskExecutorAdapter(new SyncTaskExecutor()), properties, knowledge);
+
+        consumer.poll();
+        consumer.nudge();
+
+        assertThat(consumer.drainAvailable()).isZero();
+        org.mockito.Mockito.verifyNoInteractions(dispatcher);
     }
 
     @Test

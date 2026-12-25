@@ -1,6 +1,8 @@
 # ZhiMesh 微服务拆分执行计划
 
-**S0 和 S2 至 S5 已合入 `main`**。S0 合并时 Backend CI #3 通过，S5 合并后 Backend CI #9 失败。完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 worker 和 knowledge 的独立进程测试。构建修复待 GitHub Actions 复验。
+**S0 和 S2 至 S5 已合入 `main`。S5.1 收口已在分支 `feat/s5-1-remote-default` 完成，尚未合并。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 worker 和 knowledge 的独立进程测试。本地全量构建已通过 `1080 / 1080`，S0 合并时 Backend CI #3 通过，S5 合并后 Backend CI #9 失败。S5.1 合并前仍需通过 PR 复验 GitHub Actions。
+
+S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)。
 
 后续工作包括 [S5 遗留边界](S5-knowledge-service.md#s5-遗留边界记录供-s6--分库切换前处理)、[S1 ArgusGate 网关接入](S1-argusgate-integration.md) 和 [S6 联合验收与 S7 决策](S6-verification.md)。
 

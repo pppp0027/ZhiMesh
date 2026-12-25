@@ -7,6 +7,7 @@ import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
 import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -14,7 +15,6 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.util.JsonUtil;
@@ -154,15 +154,15 @@ public class KnowledgeRetrievalNode extends AbstractWfNode {
     static Set<RetrievalRoute> availableRoutes(Set<String> authorizedKbUuids,
                                                boolean graphConfigured,
                                                boolean bm25Configured,
-                                               Bm25ReadinessService readinessService) {
+                                               KnowledgeCatalog catalog) {
         EnumSet<RetrievalRoute> routes = EnumSet.of(RetrievalRoute.VECTOR);
         if (graphConfigured) {
             routes.add(RetrievalRoute.GRAPH);
         }
-        if (bm25Configured && readinessService != null
+        if (bm25Configured && catalog != null
                 && authorizedKbUuids != null && !authorizedKbUuids.isEmpty()) {
             try {
-                if (readinessService.readyKnowledgeBases(authorizedKbUuids)
+                if (catalog.readyKnowledgeBases(authorizedKbUuids)
                         .containsAll(authorizedKbUuids)) {
                     routes.add(RetrievalRoute.BM25);
                 }

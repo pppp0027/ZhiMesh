@@ -14,6 +14,9 @@ import com.pppp.zhimesh.common.knowledge.remote.RoutingKnowledgeRetrievalPort;
  */
 public interface KnowledgeRetrievalPort {
 
+    /** Metadata and source reads follow the global retrieval mode. */
+    KnowledgeCatalog catalog();
+
     KnowledgeRetrievalResult retrieve(KnowledgeRetrievalRequest request);
 
     /**

@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class IndexingRecoveryJobTest {
@@ -93,5 +95,20 @@ class IndexingRecoveryJobTest {
 
         verify(itemService).failTimedOutGraphIndexing();
         verify(itemService).failTimedOutFulltextIndexing();
+    }
+
+    @Test
+    void remoteIndexingModeTurnsScheduledAndStartupRecoveryIntoNoOps() {
+        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
+        KnowledgeServiceProperties knowledge = new KnowledgeServiceProperties();
+        knowledge.setIndexingMode("remote");
+        IndexingRecoveryJob job = new IndexingRecoveryJob(
+                itemService, dispatcher, null, knowledge);
+
+        job.recoverAbandonedIndexing();
+        job.recoverExpiredLeasesOnStartup();
+
+        verifyNoInteractions(itemService, dispatcher);
     }
 }

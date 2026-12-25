@@ -1,5 +1,9 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
+import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort.ParsedDocument;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -55,14 +59,8 @@ import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryTurnCoordinator;
 import com.pppp.zhimesh.common.memory.shortterm.ShortTermMemoryWindow;
 import com.pppp.zhimesh.common.rag.*;
 import com.pppp.zhimesh.common.rag.bm25.Bm25IndexService;
-import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCoordinator;
 import com.pppp.zhimesh.common.rag.intent.ContextualQueryRewriter;
-import com.pppp.zhimesh.common.rag.intent.IntentRoutingService;
-import com.pppp.zhimesh.common.rag.intent.KnowledgeScopeDecision;
-import com.pppp.zhimesh.common.rag.intent.KnowledgeScopePreflightGate;
-import com.pppp.zhimesh.common.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.rag.intent.RetrievalPlan;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.rag.intent.RuleIntentRecognizer;
 import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
@@ -70,16 +68,9 @@ import com.pppp.zhimesh.common.util.*;
 import com.pppp.zhimesh.common.util.NumberUtil;
 import com.pppp.zhimesh.common.vo.*;
 import dev.langchain4j.data.document.Document;
-import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.TokenCountEstimator;
-import dev.langchain4j.rag.content.Content;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
-import dev.langchain4j.rag.query.Query;
-import dev.langchain4j.store.embedding.filter.comparison.IsEqualTo;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -92,9 +83,7 @@ import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -111,7 +100,6 @@ import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SSE_TIMEOUT;
 import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.SysConfigKey.QUOTA_BY_QA_ASK_DAILY;
 import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_STATISTIC_RECALCULATE_SIGNAL;
 import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_QA_PROCESS_LOCK;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
 import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
 import static com.pppp.zhimesh.common.util.LocalDateTimeUtil.PATTERN_YYYY_MM_DD;
 
@@ -164,6 +152,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     @Resource
     private FileService fileService;
 
+    @Lazy
+    @Resource
+    private KnowledgeWritePort knowledgeWritePort;
+
     @Resource
     private SseManager sseManager;
 
@@ -192,22 +184,10 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     private ShortTermMemoryTurnCoordinator shortTermMemoryTurnCoordinator;
 
     @Resource
-    private EmbeddingModel embeddingModel;
-
-    @Resource
-    private IntentRoutingService intentRoutingService;
-
-    @Resource
-    private KnowledgeScopePreflightGate knowledgeScopePreflightGate;
-
-    @Resource
     private RuleIntentRecognizer ruleIntentRecognizer;
 
     @Resource
     private ContextualQueryRewriter contextualQueryRewriter;
-
-    @Resource
-    private Bm25ReadinessService bm25ReadinessService;
 
     @Resource
     private KnowledgeRouteProfileCoordinator routeProfileCoordinator;
@@ -422,36 +402,27 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         return saveOrUpdate(kbEditReq);
     }
 
-    public List<KbUploadResult> uploadDocs(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs, List<String> indexTypes) {
+    public List<KbUploadResult> uploadDocs(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
+                                           List<String> indexTypes, boolean userWorkspaceOnly) {
         if (ArrayUtils.isEmpty(docs)) {
             return Collections.emptyList();
         }
-        checkWritePrivilege(null, kbUuid);
+        knowledgeWritePort.checkUpload(kbUuid, userWorkspaceOnly);
         List<KbUploadResult> result = new ArrayList<>();
-        KnowledgeBase knowledgeBase = ChainWrappers.lambdaQueryChain(baseMapper)
-                .eq(KnowledgeBase::getUuid, kbUuid)
-                
-                .oneOpt()
-                .orElseThrow(() -> new BaseException(A_DATA_NOT_FOUND));
         List<String> parsedItemUuids = new ArrayList<>();
         for (MultipartFile doc : docs) {
             try {
                 // Parse every file first. Starting one asynchronous indexing job per
                 // file would make later files collide with the user's active-job lock.
-                ZhiMeshFile file = uploadDoc(knowledgeBase, doc, false, Collections.emptyList());
-                KnowledgeBaseItem item = knowledgeBaseItemService.lambdaQuery()
-                        .eq(KnowledgeBaseItem::getKbUuid, kbUuid)
-                        .eq(KnowledgeBaseItem::getSourceFileId, file.getId())
-                        
-                        .one();
-                boolean parsed = item != null;
+                UploadedDocument uploaded = parseAndStore(kbUuid, doc, userWorkspaceOnly);
+                boolean parsed = uploaded.itemUuid() != null;
                 if (parsed) {
-                    parsedItemUuids.add(item.getUuid());
+                    parsedItemUuids.add(uploaded.itemUuid());
                 }
                 result.add(KbUploadResult.builder()
                         .fileName(doc.getOriginalFilename())
-                        .fileUuid(file.getUuid())
-                        .itemUuid(parsed ? item.getUuid() : null)
+                        .fileUuid(uploaded.file().getUuid())
+                        .itemUuid(uploaded.itemUuid())
                         .parsed(parsed)
                         .indexQueued(false)
                         .message(parsed ? "PARSED" : "UNSUPPORTED_OR_EMPTY")
@@ -468,7 +439,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         }
         if (Boolean.TRUE.equals(indexAfterUpload) && !indexTypes.isEmpty() && !parsedItemUuids.isEmpty()) {
             try {
-                indexItems(parsedItemUuids, indexTypes);
+                enqueueUploaded(parsedItemUuids, indexTypes, userWorkspaceOnly);
                 result.stream()
                         .filter(KbUploadResult::isParsed)
                         .forEach(item -> item.setIndexQueued(true));
@@ -482,50 +453,47 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         return result;
     }
 
-    public ZhiMeshFile uploadDoc(String kbUuid, Boolean indexAfterUpload, MultipartFile doc, List<String> indexTypes) {
-        KnowledgeBase knowledgeBase = ChainWrappers.lambdaQueryChain(baseMapper)
-                .eq(KnowledgeBase::getUuid, kbUuid)
-                
-                .oneOpt()
-                .orElseThrow(() -> new BaseException(A_DATA_NOT_FOUND));
-        return uploadDoc(knowledgeBase, doc, indexAfterUpload, indexTypes);
+    public ZhiMeshFile uploadDoc(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
+                                  List<String> indexTypes, boolean userWorkspaceOnly) {
+        knowledgeWritePort.checkUpload(kbUuid, userWorkspaceOnly);
+        try {
+            UploadedDocument uploaded = parseAndStore(kbUuid, doc, userWorkspaceOnly);
+            if (uploaded.itemUuid() != null && Boolean.TRUE.equals(indexAfterUpload)) {
+                enqueueUploaded(List.of(uploaded.itemUuid()), indexTypes, userWorkspaceOnly);
+            }
+            return uploaded.file();
+        } catch (Exception exception) {
+            log.warn("Upload failed for kbUuid:{}", kbUuid, exception);
+            throw new BaseException(A_UPLOAD_FAIL);
+        }
     }
 
-    private ZhiMeshFile uploadDoc(KnowledgeBase knowledgeBase, MultipartFile doc, Boolean indexAfterUpload, List<String> indexTypes) {
-        try {
-            String fileName = doc.getOriginalFilename();
-            ZhiMeshFile adiFile = fileService.saveFile(doc, false);
+    private record UploadedDocument(ZhiMeshFile file, String itemUuid) {}
 
-            //????????????
-            Document document = FileOperatorContext.loadDocument(adiFile);
-            if (null == document) {
-                log.warn("This file type:{} cannot be parsed, ignored", adiFile.getExt());
-                return adiFile;
-            }
-//Create knowledge base item
-            //?????????????????????
-            String uuid = UuidUtil.createShort();
-//PostgreSQL does not support \u0000
-            //postgresql?????????\u0000
-            String content = document.text().replace("\u0000", "");
-            KnowledgeBaseItem knowledgeBaseItem = new KnowledgeBaseItem();
-            knowledgeBaseItem.setUuid(uuid);
-            knowledgeBaseItem.setKbId(knowledgeBase.getId());
-            knowledgeBaseItem.setKbUuid(knowledgeBase.getUuid());
-            knowledgeBaseItem.setSourceFileId(adiFile.getId());
-            knowledgeBaseItem.setTitle(fileName);
-            knowledgeBaseItem.setBrief(StringUtils.substring(content, 0, 200));
-            knowledgeBaseItem.setRemark(content);
-            boolean success = knowledgeBaseItemService.save(knowledgeBaseItem);
-            if (success && Boolean.TRUE.equals(indexAfterUpload)) {
-                indexItems(List.of(uuid), indexTypes);
-            }
+    private UploadedDocument parseAndStore(String kbUuid, MultipartFile doc, boolean userWorkspaceOnly) throws Exception {
+        ZhiMeshFile file = fileService.saveFile(doc, false);
+        Document document = FileOperatorContext.loadDocument(file);
+        if (document == null) {
+            return new UploadedDocument(file, null);
+        }
+        String itemUuid = UuidUtil.createShort();
+        ParsedDocument parsed = new ParsedDocument(kbUuid, itemUuid, file.getId(), doc.getOriginalFilename(),
+                document.text().replace("\u0000", ""), userWorkspaceOnly);
+        knowledgeWritePort.storeDocument(parsed);
+        file.setPath(FileOperatorContext.getFileUrl(file));
+        return new UploadedDocument(file, itemUuid);
+    }
 
-            //Replace file path with url
-            adiFile.setPath(FileOperatorContext.getFileUrl(adiFile));
-            return adiFile;
-        } catch (Exception e) {
-            log.error("upload error", e);
+    private void enqueueUploaded(List<String> itemUuids, List<String> indexTypes, boolean userWorkspaceOnly) {
+        KnowledgeItemsIndexingCommand command = KnowledgeItemsIndexingCommand.builder()
+                .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
+                .itemUuids(itemUuids)
+                .indexTypes(indexTypes)
+                .userWorkspaceOnly(userWorkspaceOnly)
+                .traceId(TraceContext.current())
+                .idempotencyKey(itemUuids.get(0))
+                .build();
+        if (!indexingTaskPort.submitItems(command).submitted()) {
             throw new BaseException(A_UPLOAD_FAIL);
         }
     }
@@ -967,7 +935,9 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     public SseEmitter sseAsk(String qaRecordUuid) {
         checkRequestTimesOrThrow();
         User user = ThreadContext.getCurrentUser();
-        knowledgeBaseQaRecordService.getOwnedOrThrow(qaRecordUuid, user.getId());
+        KnowledgeBaseQa record = knowledgeBaseQaRecordService.getOwnedOrThrow(qaRecordUuid, user.getId());
+        Access access = ThreadContext.isExtApiRequest() ? Access.EXTERNAL_OWNER : Access.WORKSPACE;
+        KnowledgeBase kb = knowledgeRetrievalPort.catalog().detail(new Detail(record.getKbUuid(), access));
         String sseUuid = UuidUtil.createShort();
         SseEmitter sseEmitter = new SseEmitter(SSE_TIMEOUT);
         if (!sseManager.checkOrComplete(user, sseUuid, sseEmitter)) {
@@ -986,112 +956,13 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         }
         sseEmitter.onCompletion(() -> releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid));
         try {
-            self.retrieveAndPushToLLM(user, sseUuid, qaRecordUuid);
+            self.retrieveAndPushToLLM(user, sseUuid, qaRecordUuid, kb);
         } catch (TaskRejectedException exception) {
             releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseUuid);
             log.warn("Knowledge-base chat task rejected, userId:{}, sseUuid:{}", user.getId(), sseUuid);
             sseManager.sendErrorAndComplete(user.getId(), sseUuid, SpringUtil.getMessage("A_SYSTEM_BUSY"));
         }
         return sseEmitter;
-    }
-
-    /**
-     * Computes request-scoped route availability. BM25 is exposed only when every
-     * knowledge base in the authorized scope has an ACTIVE build for the current
-     * analyzer version; readiness failures degrade to the established V/G routes.
-     */
-    private Set<RetrievalRoute> availableKnowledgeRoutes(Collection<String> kbUuids) {
-        EnumSet<RetrievalRoute> routes = EnumSet.of(RetrievalRoute.VECTOR, RetrievalRoute.GRAPH);
-        LinkedHashSet<String> scope = new LinkedHashSet<>();
-        if (kbUuids != null) {
-            kbUuids.stream().filter(StringUtils::isNotBlank).map(String::trim).forEach(scope::add);
-        }
-        if (!scope.isEmpty() && adiProperties.getRetrieval().getBm25().isEnabled()) {
-            try {
-                if (bm25ReadinessService.readyKnowledgeBases(scope).containsAll(scope)) {
-                    routes.add(RetrievalRoute.BM25);
-                }
-            } catch (RuntimeException exception) {
-                log.warn("Unable to check BM25 readiness; continuing with vector/graph routes: {}",
-                        exception.getMessage());
-            }
-        }
-        return Set.copyOf(routes);
-    }
-
-    private KnowledgeQueryRoutingResult routeKnowledgeQuery(String rawQuery,
-                                                             ResolvedKnowledgeQuery resolvedQuery,
-                                                             KnowledgeBase knowledgeBase) {
-        KbInfoResp scopeInfo = new KbInfoResp();
-        BeanUtils.copyProperties(knowledgeBase, scopeInfo);
-        KnowledgeScopeDecision scopeDecision = knowledgeScopePreflightGate
-                .evaluateDedicatedKnowledgeBase(rawQuery, resolvedQuery.retrievalQuery(),
-                        resolvedQuery.scopeEmbeddings(), List.of(scopeInfo));
-        if (scopeDecision.skipKnowledgeBaseRouting()) {
-            log.info("Dedicated knowledge-base retrieval skipped by scope preflight, kbUuid:{}, reason:{}",
-                    knowledgeBase.getUuid(), scopeDecision.reason());
-            return new KnowledgeQueryRoutingResult(scopeDecision, Set.of());
-        }
-
-        Set<String> kbScope = Set.of(knowledgeBase.getUuid());
-        RetrievalPlan routingPlan = intentRoutingService.route(resolvedQuery.retrievalQuery(),
-                resolvedQuery.queryContext().embedding(), null,
-                Set.of(KnowledgeSourceType.DOCUMENT_KB), availableKnowledgeRoutes(kbScope));
-        return new KnowledgeQueryRoutingResult(scopeDecision,
-                intentRoutingService.effectiveRoutes(routingPlan));
-    }
-
-    private record KnowledgeQueryRoutingResult(KnowledgeScopeDecision scopeDecision,
-                                                 Set<RetrievalRoute> effectiveRoutes) {
-        private boolean skipRetrieval() {
-            return effectiveRoutes == null || effectiveRoutes.isEmpty();
-        }
-    }
-
-    private ResolvedKnowledgeQuery resolveKnowledgeQuery(String rawQuery, String memoryId,
-                                                          AbstractLLMService llmService) {
-        ContextualQueryRewriter.Result rewritten = contextualQueryRewriter.resolve(
-                rawQuery, memoryId, llmService);
-        RetrievalQueryContext queryContext = RetrievalQueryContext.create(
-                rewritten.retrievalQuery(), embeddingModel);
-        List<Embedding> scopeEmbeddings = new ArrayList<>();
-        scopeEmbeddings.add(queryContext.embedding());
-        if (rewritten.rewritten()) {
-            scopeEmbeddings.add(embeddingModel.embed(rawQuery).content());
-        }
-        return new ResolvedKnowledgeQuery(
-                rewritten.retrievalQuery(), queryContext, List.copyOf(scopeEmbeddings));
-    }
-
-    private record ResolvedKnowledgeQuery(String retrievalQuery,
-                                          RetrievalQueryContext queryContext,
-                                          List<Embedding> scopeEmbeddings) {
-    }
-
-    private GraphRoutePreparation prepareGraphRoute(KnowledgeBase knowledgeBase,
-                                                     Set<RetrievalRoute> requestedRoutes) {
-        if (!requestedRoutes.contains(RetrievalRoute.GRAPH)) {
-            return new GraphRoutePreparation(Set.copyOf(requestedRoutes), null);
-        }
-        try {
-            ChatModel model = LLMContext.getServiceById(knowledgeBase.getIngestModelId(), true)
-                    .buildChatLLM(ChatModelBuilderProperties.builder()
-                            .temperature(knowledgeBase.getQueryLlmTemperature())
-                            .build());
-            return new GraphRoutePreparation(Set.copyOf(requestedRoutes), model);
-        } catch (RuntimeException exception) {
-            EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(requestedRoutes);
-            fallback.remove(RetrievalRoute.GRAPH);
-            if (fallback.isEmpty()) {
-                throw exception;
-            }
-            log.warn("Unable to initialize graph retrieval; continuing with remaining routes, kbUuid:{}, routes:{}, reason:{}",
-                    knowledgeBase.getUuid(), fallback, exception.getMessage());
-            return new GraphRoutePreparation(Set.copyOf(fallback), null);
-        }
-    }
-
-    private record GraphRoutePreparation(Set<RetrievalRoute> routes, ChatModel chatModel) {
     }
 
     /**
@@ -1247,7 +1118,7 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
             log.warn("Admin retrieval evaluation denied: non-admin caller");
             throw new BaseException(A_USER_NOT_AUTH);
         }
-        KnowledgeBase knowledgeBase = getOrThrow(kbUuid);
+        KnowledgeBase knowledgeBase = knowledgeRetrievalPort.catalog().detail(new Detail(kbUuid, Access.ADMIN));
         AiModel answerModel = aiModelService.getByIdOrThrow(request.answerModelId());
         AbstractLLMService answerService = null;
         if (!request.effectiveRetrievalOnly()) {
@@ -1415,15 +1286,6 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         return Set.copyOf(mapped);
     }
 
-    private Map<String, String> getKnowledgeItemNames(List<String> itemUuids) {
-        if (itemUuids.isEmpty()) return Map.of();
-        return knowledgeBaseItemService.list(new LambdaQueryWrapper<KnowledgeBaseItem>()
-                        .in(KnowledgeBaseItem::getUuid, itemUuids)
-                        ).stream()
-                .collect(java.util.stream.Collectors.toMap(KnowledgeBaseItem::getUuid,
-                        KnowledgeBaseItem::getTitle, (left, right) -> left, LinkedHashMap::new));
-    }
-
     private Map<String, Integer> tokenUsage(ChatResponse response) {
         Map<String, Integer> usage = new LinkedHashMap<>();
         int input = 0;
@@ -1572,10 +1434,9 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
      * @param qaRecordUuid ?????????uuid
      */
     @Async("chatExecutor")
-    public void retrieveAndPushToLLM(User user, String sseUuid, String qaRecordUuid) {
+    public void retrieveAndPushToLLM(User user, String sseUuid, String qaRecordUuid, KnowledgeBase knowledgeBase) {
         log.info("retrieveAndPushToLLM,qaRecordUuid:{},userId:{}", qaRecordUuid, user.getId());
         KnowledgeBaseQa qaRecord = knowledgeBaseQaRecordService.getOwnedOrThrow(qaRecordUuid, user.getId());
-        KnowledgeBase knowledgeBase = getOrThrow(qaRecord.getKbUuid());
         AiModel aiModel = aiModelService.getByIdOrThrow(qaRecord.getAiModelId());
         AbstractLLMService answerLlmService = LLMContext.getServiceById(aiModel.getId(), true);
 
