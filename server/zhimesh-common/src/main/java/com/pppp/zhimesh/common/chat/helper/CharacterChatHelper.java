@@ -19,8 +19,8 @@ import com.pppp.zhimesh.common.knowledge.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeScopePreflightGate;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalMode;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalMode;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrievalPlan;
 import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
@@ -32,7 +32,7 @@ import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
 import com.pppp.zhimesh.common.knowledge.vo.RetrievalQueryContext;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.model.TokenCountEstimator;
@@ -204,8 +204,7 @@ public class CharacterChatHelper {
         RetrievalPlan routingPlan = kbUuids.isEmpty() || !knowledgeScopeAllowed
                 ? null : routingService.route(retrievalQuery, queryContext.embedding(), null,
                 Set.of(KnowledgeSourceType.DOCUMENT_KB), availableRoutes);
-        MemoryRetrievalMode memoryMode = memoryPolicy.decide(
-                queryText, routingPlan == null ? null : routingPlan.decision());
+        MemoryRetrievalMode memoryMode = memoryPolicy.decide(queryText);
         Set<RetrievalRoute> effectiveRoutes = routingPlan == null
                 ? Set.of() : routingService.effectiveRoutes(routingPlan);
         if (memoryMode == MemoryRetrievalMode.NONE && effectiveRoutes.isEmpty()) {
@@ -459,7 +458,7 @@ public class CharacterChatHelper {
         if (shouldSkipAllExternalSources(rawQuery, memoryPolicy)) {
             return List.of();
         }
-        MemoryRetrievalMode memoryMode = memoryPolicy.decide(rawQuery, null);
+        MemoryRetrievalMode memoryMode = memoryPolicy.decide(rawQuery);
         if (memoryMode == MemoryRetrievalMode.NONE) {
             return List.of();
         }

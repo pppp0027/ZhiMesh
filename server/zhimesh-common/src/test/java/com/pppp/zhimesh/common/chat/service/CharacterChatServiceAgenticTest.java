@@ -26,13 +26,13 @@ import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordina
 import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.ChatContext;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeInputConfig;

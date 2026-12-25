@@ -1,10 +1,8 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.common.chat.memory;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,7 +28,7 @@ class MemoryRetrievalPolicyTest {
     })
     void routesLongTermMemoryOnlyForExplicitPersonalRecall(
             String query, MemoryRetrievalMode expected) {
-        assertEquals(expected, policy.decide(query, null));
+        assertEquals(expected, policy.decide(query));
     }
 
     @ParameterizedTest
@@ -42,9 +40,6 @@ class MemoryRetrievalPolicyTest {
     @ParameterizedTest
     @ValueSource(strings = {"我之前让你抓取过哪个网站？", "你还记得我之前说过什么？"})
     void personalRecallSignalsOverrideDocumentNoRagDecision(String query) {
-        IntentDecision documentDecision = new IntentDecision(
-                QueryIntent.NO_RAG, 1D, 1D, Set.of(), Set.of(), "test", "not a document query");
-
-        assertNotEquals(MemoryRetrievalMode.NONE, policy.decide(query, documentDecision));
+        assertNotEquals(MemoryRetrievalMode.NONE, policy.decide(query));
     }
 }

@@ -12,7 +12,7 @@ import com.pppp.zhimesh.common.chat.entity.CharacterPreset;
 import com.pppp.zhimesh.common.chat.entity.CharacterPresetRel;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
 import com.pppp.zhimesh.common.chat.entity.UserMcp;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.entity.LLMCallRecord;
 import com.pppp.zhimesh.common.platform.entity.User;

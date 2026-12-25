@@ -1,5 +1,5 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;

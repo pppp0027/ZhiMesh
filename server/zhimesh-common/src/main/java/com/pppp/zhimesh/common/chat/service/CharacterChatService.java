@@ -9,7 +9,7 @@ import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import com.pppp.zhimesh.common.chat.vo.SuspensionMeta;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.platform.service.FileService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.SysConfigService;
@@ -85,7 +85,7 @@ import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriev
 import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.GraphStoreContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 
 import com.pppp.zhimesh.kernel.util.NumberUtil;
 

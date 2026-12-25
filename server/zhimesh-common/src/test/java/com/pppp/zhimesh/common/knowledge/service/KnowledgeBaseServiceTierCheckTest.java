@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.service;
+
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
 import com.pppp.zhimesh.common.platform.service.SpringMessageSourceStub;

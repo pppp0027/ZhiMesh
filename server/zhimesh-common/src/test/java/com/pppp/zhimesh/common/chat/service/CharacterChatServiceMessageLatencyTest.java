@@ -16,7 +16,7 @@ import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
-import com.pppp.zhimesh.common.knowledge.rag.intent.MemoryRetrievalPolicy;
+import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.ChatContext;

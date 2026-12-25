@@ -16,7 +16,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.trace.TraceContext;

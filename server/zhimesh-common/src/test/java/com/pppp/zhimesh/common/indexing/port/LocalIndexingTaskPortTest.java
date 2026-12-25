@@ -13,7 +13,7 @@ import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

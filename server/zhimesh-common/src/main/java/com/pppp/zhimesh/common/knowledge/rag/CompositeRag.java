@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25RagContext;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutedRetriever;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
-import com.pppp.zhimesh.common.knowledge.vo.RetrieverWrapper;
+import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;

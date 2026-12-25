@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.common.chat.memory;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -34,7 +34,7 @@ public class MemoryRetrievalPolicy {
                     + "my preference|what do i like|my name|about me|what do you know about me)",
             Pattern.CASE_INSENSITIVE);
 
-    public MemoryRetrievalMode decide(String rawQuery, IntentDecision intentDecision) {
+    public MemoryRetrievalMode decide(String rawQuery) {
         String query = normalize(rawQuery);
         if (StringUtils.isBlank(query) || isTrivialTurn(query)) {
             return MemoryRetrievalMode.NONE;

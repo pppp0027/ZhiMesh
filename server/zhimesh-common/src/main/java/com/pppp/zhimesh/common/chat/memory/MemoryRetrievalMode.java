@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag.intent;
+package com.pppp.zhimesh.common.chat.memory;
 
 /** Long-term memory channels allowed for one request. */
 public enum MemoryRetrievalMode {

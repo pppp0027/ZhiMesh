@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.vo;
+package com.pppp.zhimesh.common.platform.vo;
 
 import dev.langchain4j.rag.content.Content;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;

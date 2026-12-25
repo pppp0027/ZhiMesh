@@ -1,5 +1,4 @@
 package com.pppp.zhimesh.common.platform.service;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 
