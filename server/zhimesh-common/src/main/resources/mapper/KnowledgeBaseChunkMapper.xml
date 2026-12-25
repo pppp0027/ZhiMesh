@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.pppp.zhimesh.common.mapper.KnowledgeBaseChunkMapper">
     <select id="selectRouteProfileSamples"
-            resultType="com.pppp.zhimesh.common.entity.KnowledgeBaseChunk">
+            resultType="com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk">
         with ranked as (
             select c.*,
                    row_number() over (partition by c.kb_item_uuid order by c.chunk_index) as sample_rank,

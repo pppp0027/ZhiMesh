@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.TeamEditReq;
 import com.pppp.zhimesh.common.dto.TeamMemberAddReq;
 import com.pppp.zhimesh.common.dto.TeamMemberUpdateReq;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.Team;
 import com.pppp.zhimesh.common.entity.TeamMember;
 import com.pppp.zhimesh.common.entity.User;

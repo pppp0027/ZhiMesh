@@ -2,11 +2,11 @@ package com.pppp.zhimesh.common.service;
 
 import com.alibaba.dashscope.utils.JsonUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefGraph;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefGraphMapper;
-import com.pppp.zhimesh.common.vo.GraphEdge;
-import com.pppp.zhimesh.common.vo.GraphVertex;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;

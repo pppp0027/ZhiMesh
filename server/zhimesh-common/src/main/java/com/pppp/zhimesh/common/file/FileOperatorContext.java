@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.file;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.service.SysConfigService;
 import com.pppp.zhimesh.common.vo.SaveRemoteImageResult;
 import dev.langchain4j.data.document.Document;

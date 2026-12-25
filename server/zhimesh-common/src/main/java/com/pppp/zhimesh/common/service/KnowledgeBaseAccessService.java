@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.dto.KbInfoResp;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.TeamMember;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;

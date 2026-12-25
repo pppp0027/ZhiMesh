@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

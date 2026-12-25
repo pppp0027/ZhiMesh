@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.util;
 
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.rag.intent.ContextualQueryRewriter;
 import org.junit.jupiter.api.AfterEach;

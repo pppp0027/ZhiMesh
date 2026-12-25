@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.rag.intent;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileBundle;
 import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCache;
 import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCodec;

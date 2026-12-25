@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.dto.KeywordRefDto;
 import com.pppp.zhimesh.common.service.CharacterMessageRefEmbeddingService;
 import com.pppp.zhimesh.common.service.CharacterMessageRefGraphService;

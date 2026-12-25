@@ -1,11 +1,13 @@
 package com.pppp.zhimesh.common.knowledge.remote;
+import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.contract.knowledge.retrieval.CallerAwareKnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,7 @@ import org.springframework.stereotype.Service;
  */
 @Primary
 @Service
-public class RoutingKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
+public class RoutingKnowledgeRetrievalPort implements CallerAwareKnowledgeRetrievalPort {
 
     private final LocalKnowledgeRetrievalPort localPort;
     private final HttpKnowledgeRetrievalPort remotePort;

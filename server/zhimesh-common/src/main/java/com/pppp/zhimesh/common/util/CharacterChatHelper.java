@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.util;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.ModelPlatform;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.MemoryType;
 import com.pppp.zhimesh.common.helper.SseManager;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.rag.BgeReranker;
 import com.pppp.zhimesh.common.rag.CompositeRag;
@@ -584,7 +584,7 @@ public class CharacterChatHelper {
     }
 
     /**
-     * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
+     * Renders fragments returned by {@link com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort}
      * without trailing section padding or "None" placeholder (matches {@link LabeledEvidenceFormatter#format}).
      */
     public static String formatRawKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {
@@ -618,7 +618,7 @@ public class CharacterChatHelper {
     }
 
     /**
-     * Renders fragments returned by {@link com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort}
+     * Renders fragments returned by {@link com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort}
      * with the exact same labeling and separator format as {@link #buildMemoryAndKnowledge(List)}.
      */
     public static String formatKnowledgeFragments(boolean labelingEnabled, List<KnowledgeFragment> fragments) {

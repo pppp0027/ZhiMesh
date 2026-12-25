@@ -2,12 +2,12 @@ package com.pppp.zhimesh.common.knowledge.indexing.persistent;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.LocalIndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;

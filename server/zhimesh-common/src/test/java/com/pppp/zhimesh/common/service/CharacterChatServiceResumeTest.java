@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.dto.AskReq;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.AgentPendingCheckpoint;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;

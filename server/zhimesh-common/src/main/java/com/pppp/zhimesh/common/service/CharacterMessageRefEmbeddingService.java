@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefEmbedding;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefEmbeddingMapper;
 import com.pppp.zhimesh.common.util.EmbeddingUtil;
 import jakarta.annotation.Resource;

@@ -8,6 +8,7 @@ COPY settings.xml /root/.m2/settings.xml
 
 COPY pom.xml ./
 COPY zhimesh-kernel/pom.xml zhimesh-kernel/
+COPY zhimesh-contract/pom.xml zhimesh-contract/
 COPY zhimesh-common/pom.xml zhimesh-common/
 COPY zhimesh-chat/pom.xml zhimesh-chat/
 COPY zhimesh-admin/pom.xml zhimesh-admin/
@@ -20,6 +21,7 @@ RUN --mount=type=cache,target=/root/.m2/repository \
     mvn -B -ntp dependency:go-offline
 
 COPY zhimesh-kernel/src/ zhimesh-kernel/src/
+COPY zhimesh-contract/src/ zhimesh-contract/src/
 COPY zhimesh-common/src/ zhimesh-common/src/
 COPY zhimesh-chat/src/ zhimesh-chat/src/
 COPY zhimesh-admin/src/ zhimesh-admin/src/

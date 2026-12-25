@@ -1,16 +1,16 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseGraphSegment;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphSegmentService;
 import com.pppp.zhimesh.common.util.SpringUtil;
-import com.pppp.zhimesh.common.vo.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.common.vo.GraphEdgeSearch;
 import com.pppp.zhimesh.common.vo.GraphSearchCondition;
-import com.pppp.zhimesh.common.vo.GraphVertex;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import com.pppp.zhimesh.common.vo.GraphVertexSearch;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.data.document.Metadata;

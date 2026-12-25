@@ -10,7 +10,7 @@ import com.pppp.zhimesh.common.entity.CharacterPreset;
 import com.pppp.zhimesh.common.entity.CharacterPresetRel;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.CharacterPresetMapper;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.kernel.util.MPPageUtil;

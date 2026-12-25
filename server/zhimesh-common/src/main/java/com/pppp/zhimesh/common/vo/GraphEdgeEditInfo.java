@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.vo;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 
 import lombok.Data;
 

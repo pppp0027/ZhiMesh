@@ -15,7 +15,7 @@ import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.TeamMapper;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
 import com.pppp.zhimesh.kernel.util.UuidUtil;

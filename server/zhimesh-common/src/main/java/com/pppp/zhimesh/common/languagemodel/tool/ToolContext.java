@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.languagemodel.tool;
 
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;
 import com.pppp.zhimesh.common.vo.ToolCallTrace;
 import lombok.AllArgsConstructor;

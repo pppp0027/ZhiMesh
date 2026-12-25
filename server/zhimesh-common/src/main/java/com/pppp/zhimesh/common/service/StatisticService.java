@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.common.vo.*;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.file;
 
 import cn.hutool.core.img.ImgUtil;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;

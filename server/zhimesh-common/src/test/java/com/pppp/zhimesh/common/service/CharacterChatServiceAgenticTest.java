@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.dto.AskReq;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.common.entity.CharacterMessageToolCall;

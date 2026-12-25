@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Graph;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Graph;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;

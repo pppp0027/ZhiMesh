@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.rag.intent;
 
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import dev.langchain4j.data.embedding.Embedding;
 
 import java.util.List;

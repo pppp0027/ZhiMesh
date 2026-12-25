@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.service.KnowledgeBaseGraphElementSourceService;
-import com.pppp.zhimesh.common.vo.GraphEdge;
-import com.pppp.zhimesh.common.vo.GraphVertex;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow.node.documentextractor;
 
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.entity.WorkflowNode;
 import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;

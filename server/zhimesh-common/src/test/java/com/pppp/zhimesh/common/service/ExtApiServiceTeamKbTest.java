@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;

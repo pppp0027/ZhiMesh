@@ -4,6 +4,8 @@ import com.pppp.zhimesh.common.rag.GraphStore;
 import com.pppp.zhimesh.common.rag.GraphRelationshipSemantics;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.vo.*;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import dev.langchain4j.community.rag.content.retriever.neo4j.Neo4jGraph;
 import lombok.Builder;
 import org.apache.commons.collections4.CollectionUtils;

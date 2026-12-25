@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.Team;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;

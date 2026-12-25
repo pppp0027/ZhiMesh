@@ -1,13 +1,17 @@
 package com.pppp.zhimesh.common.knowledge.indexing;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;

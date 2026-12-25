@@ -3,8 +3,8 @@ package com.pppp.zhimesh.common.mapper;
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.KbItemDto;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemDto;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

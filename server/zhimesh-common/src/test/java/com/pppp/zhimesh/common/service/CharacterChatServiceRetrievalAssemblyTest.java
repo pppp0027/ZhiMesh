@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.util.CharacterChatHelper;
 import com.pppp.zhimesh.common.vo.RetrieverWrapper;

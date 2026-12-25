@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.CharacterMessage;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefEmbedding;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefGraph;

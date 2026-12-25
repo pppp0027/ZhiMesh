@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.dto.evaluation;
+import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationCandidateResp;
+import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;
 
 import lombok.Builder;
 import lombok.Data;

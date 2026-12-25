@@ -3,7 +3,7 @@ package com.pppp.zhimesh;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.model.DeleteObjectsRequest;
 import com.aliyun.oss.model.DeleteObjectsResult;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.file.AliyunOssFileHelper;
 import com.pppp.zhimesh.common.file.AliyunOssFileOperator;
 import com.pppp.zhimesh.common.file.FileOperatorContext;

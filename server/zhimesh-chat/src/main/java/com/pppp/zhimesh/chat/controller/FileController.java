@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.file.FileOperatorContext;
 import com.pppp.zhimesh.common.file.LocalFileUtil;

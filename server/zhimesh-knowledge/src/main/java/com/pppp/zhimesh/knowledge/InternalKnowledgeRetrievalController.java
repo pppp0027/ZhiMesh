@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.knowledge;
 
 import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;

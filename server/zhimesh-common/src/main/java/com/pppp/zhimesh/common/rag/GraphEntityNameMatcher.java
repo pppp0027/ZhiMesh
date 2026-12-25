@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.rag;
 
 import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
-import com.pppp.zhimesh.common.vo.GraphVertex;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Collection;

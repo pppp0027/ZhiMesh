@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.util;
 
-import com.pppp.zhimesh.common.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.rag.intent.MemoryRetrievalPolicy;
 import org.junit.jupiter.params.ParameterizedTest;

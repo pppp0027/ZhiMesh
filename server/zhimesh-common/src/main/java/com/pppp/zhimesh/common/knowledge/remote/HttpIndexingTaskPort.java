@@ -1,14 +1,15 @@
 package com.pppp.zhimesh.common.knowledge.remote;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingProgressResult;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

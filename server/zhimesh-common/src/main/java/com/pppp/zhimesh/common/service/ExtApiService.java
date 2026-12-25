@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
+import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.ApiKeyResp;

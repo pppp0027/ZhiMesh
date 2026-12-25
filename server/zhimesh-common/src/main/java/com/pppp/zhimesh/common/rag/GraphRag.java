@@ -128,9 +128,9 @@ public class GraphRag {
                         sourceService.aggregateExcludingDocument(
                                 KnowledgeBaseGraphElementSourceService.EDGE, edgeId, kbItemUuid);
                 if (!aggregate.isEmpty()) {
-                    com.pppp.zhimesh.common.vo.GraphEdge existing = graphStore.getEdges(List.of(edgeId))
+                    com.pppp.zhimesh.contract.knowledge.dto.GraphEdge existing = graphStore.getEdges(List.of(edgeId))
                             .stream().findFirst().map(Triple::getMiddle).orElse(null);
-                    graphStore.updateEdgeById(edgeId, com.pppp.zhimesh.common.vo.GraphEdge.builder()
+                    graphStore.updateEdgeById(edgeId, com.pppp.zhimesh.contract.knowledge.dto.GraphEdge.builder()
                             .textSegmentId(aggregate.textSegmentId())
                             .description(aggregate.description())
                             .weight(aggregate.weight())
@@ -152,11 +152,11 @@ public class GraphRag {
                         sourceService.aggregateExcludingDocument(
                                 KnowledgeBaseGraphElementSourceService.VERTEX, vertexId, kbItemUuid);
                 if (!aggregate.isEmpty()) {
-                    com.pppp.zhimesh.common.vo.GraphVertex existing = graphStore.getVertexById(vertexId);
+                    com.pppp.zhimesh.contract.knowledge.dto.GraphVertex existing = graphStore.getVertexById(vertexId);
                     String canonicalName = StringUtils.defaultIfBlank(aggregate.canonicalName(),
                             existing == null ? "" : existing.getName());
                     graphStore.updateVertexById(vertexId,
-                            com.pppp.zhimesh.common.vo.GraphVertex.builder()
+                            com.pppp.zhimesh.contract.knowledge.dto.GraphVertex.builder()
                                     .name(canonicalName)
                                     .canonicalName(canonicalName)
                                     .aliases(aggregate.aliases().isEmpty() && existing != null
@@ -274,9 +274,9 @@ public class GraphRag {
         if (aggregate.isEmpty()) {
             return;
         }
-        com.pppp.zhimesh.common.vo.GraphEdge existing = graphStore.getEdges(List.of(edgeId))
+        com.pppp.zhimesh.contract.knowledge.dto.GraphEdge existing = graphStore.getEdges(List.of(edgeId))
                 .stream().findFirst().map(Triple::getMiddle).orElse(null);
-        graphStore.updateEdgeById(edgeId, com.pppp.zhimesh.common.vo.GraphEdge.builder()
+        graphStore.updateEdgeById(edgeId, com.pppp.zhimesh.contract.knowledge.dto.GraphEdge.builder()
                 .textSegmentId(aggregate.textSegmentId())
                 .description(aggregate.description())
                 .weight(aggregate.weight())
@@ -298,11 +298,11 @@ public class GraphRag {
         if (aggregate.isEmpty()) {
             return;
         }
-        com.pppp.zhimesh.common.vo.GraphVertex existing = graphStore.getVertexById(vertexId);
+        com.pppp.zhimesh.contract.knowledge.dto.GraphVertex existing = graphStore.getVertexById(vertexId);
         String canonicalName = StringUtils.defaultIfBlank(aggregate.canonicalName(),
                 existing == null ? "" : existing.getName());
         graphStore.updateVertexById(vertexId,
-                com.pppp.zhimesh.common.vo.GraphVertex.builder()
+                com.pppp.zhimesh.contract.knowledge.dto.GraphVertex.builder()
                         .name(canonicalName)
                         .canonicalName(canonicalName)
                         .aliases(aggregate.aliases().isEmpty() && existing != null

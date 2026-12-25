@@ -8,9 +8,9 @@ import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.pppp.zhimesh.common.dto.AskReq;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.AgentPendingCheckpoint;
 import com.pppp.zhimesh.common.entity.AiModel;
 import com.pppp.zhimesh.common.entity.Character;
@@ -32,15 +32,15 @@ import com.pppp.zhimesh.common.helper.AsrModelContext;
 import com.pppp.zhimesh.common.helper.LLMContext;
 import com.pppp.zhimesh.common.helper.QuotaHelper;
 import com.pppp.zhimesh.common.helper.SseManager;
-import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeRetrievalCaller;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStatus;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
+import com.pppp.zhimesh.contract.knowledge.retrieval.AuthorizedKnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.languagemodel.data.LLMResponseContent;
@@ -1961,8 +1961,13 @@ public class CharacterChatService {
             characterMessageService.createGraphRefs(user, msgId, refs.graphRef().toRefGraphDto());
         }
         if (refs.hasBm25Refs()) {
+            List<Bm25ContentRetriever.Bm25RetrievedHit> bm25Hits = refs.bm25Ref().hits().stream()
+                    .map(hit -> new Bm25ContentRetriever.Bm25RetrievedHit(
+                            hit.chunkUuid(), hit.kbUuid(), hit.kbItemUuid(),
+                            hit.content(), hit.score(), hit.rank()))
+                    .toList();
             characterMessageService.createBm25Refs(user, msgId,
-                    refs.bm25Ref().queryTerms(), refs.bm25Ref().toBm25RetrievedHits());
+                    refs.bm25Ref().queryTerms(), bm25Hits);
         }
     }
 

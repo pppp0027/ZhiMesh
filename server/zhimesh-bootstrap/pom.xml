@@ -14,6 +14,11 @@
     <dependencies>
         <dependency>
             <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-contract</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.pppp</groupId>
             <artifactId>zhimesh-chat</artifactId>
             <version>${project.version}</version>
         </dependency>

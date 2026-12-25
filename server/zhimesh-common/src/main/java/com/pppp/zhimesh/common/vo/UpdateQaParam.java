@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.vo;
 
 import com.pppp.zhimesh.common.entity.KnowledgeBaseQa;
 import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import jakarta.annotation.Nullable;
 import lombok.Builder;

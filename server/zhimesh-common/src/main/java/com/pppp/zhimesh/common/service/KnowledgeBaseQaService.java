@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -7,7 +8,7 @@ import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbQaDto;
 import com.pppp.zhimesh.common.dto.QARecordReq;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.kernel.exception.BaseException;

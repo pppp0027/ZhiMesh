@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.service;
 
 import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseItemMapper;

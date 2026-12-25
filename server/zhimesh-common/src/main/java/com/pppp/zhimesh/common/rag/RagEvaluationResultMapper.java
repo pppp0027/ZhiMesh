@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.rag;
 
-import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationCandidateResp;
-import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationRouteResp;
+import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationCandidateResp;
+import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;
 import com.pppp.zhimesh.common.rag.intent.IntentDecision;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.common.rag.intent.RetrievalPlan;

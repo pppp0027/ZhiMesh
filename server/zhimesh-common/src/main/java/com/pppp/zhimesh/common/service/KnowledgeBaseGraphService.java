@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.rag.GraphStore;

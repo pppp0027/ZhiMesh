@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.dto.KbEditReq;
-import com.pppp.zhimesh.common.dto.KbItemEditReq;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;

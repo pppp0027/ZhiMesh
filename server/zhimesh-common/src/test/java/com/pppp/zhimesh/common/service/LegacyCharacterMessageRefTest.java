@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.dto.KeywordRefDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefBm25;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefEmbedding;
 import com.pppp.zhimesh.common.entity.CharacterMessageRefGraph;

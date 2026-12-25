@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service;
 
 import com.alibaba.dashscope.utils.JsonUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.dto.RefGraphDto;
+import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseQaRefGraph;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseQaRecordRefGraphMapper;
 import lombok.extern.slf4j.Slf4j;

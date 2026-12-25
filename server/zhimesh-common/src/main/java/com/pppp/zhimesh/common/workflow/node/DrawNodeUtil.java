@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.workflow.node;
 
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.Draw;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.file.FileOperatorContext;

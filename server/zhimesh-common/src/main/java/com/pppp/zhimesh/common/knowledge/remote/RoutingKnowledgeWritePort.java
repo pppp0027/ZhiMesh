@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
-import com.pppp.zhimesh.common.dto.KbEditReq;
-import com.pppp.zhimesh.common.dto.KbItemEditReq;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.dto.KbUploadResult;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
+import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;

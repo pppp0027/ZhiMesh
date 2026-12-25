@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.rag;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 
 import com.pppp.zhimesh.common.vo.*;
 import org.apache.commons.lang3.tuple.Triple;

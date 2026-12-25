@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.rag.bm25;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.service.CanonicalChunkSnapshot;
 import dev.langchain4j.data.segment.TextSegment;
 import org.junit.jupiter.api.BeforeEach;

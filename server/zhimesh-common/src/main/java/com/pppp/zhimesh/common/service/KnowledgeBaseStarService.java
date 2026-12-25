@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.dto.KbStarInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbStarInfoResp;
 import com.pppp.zhimesh.common.entity.KnowledgeBaseStar;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseStarMapper;

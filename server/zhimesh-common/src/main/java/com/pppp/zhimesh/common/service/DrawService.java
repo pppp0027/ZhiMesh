@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 
 import cn.hutool.core.img.Img;
 import cn.hutool.core.io.FileUtil;

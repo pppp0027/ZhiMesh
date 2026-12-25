@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.service.embedding;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 
 import java.util.List;
 

@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.service;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -9,7 +10,7 @@ import com.pppp.zhimesh.common.entity.*;
 import com.pppp.zhimesh.common.entity.Character;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageToolCallMapper;

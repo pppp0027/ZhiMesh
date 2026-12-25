@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.vo;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
 
 import dev.langchain4j.store.embedding.filter.Filter;
 import lombok.AllArgsConstructor;

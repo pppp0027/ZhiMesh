@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.service.embedding.pgvector;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.common.entity.CharacterMemoryEmbedding;
 import com.pppp.zhimesh.common.mapper.CharacterMemoryEmbeddingMapper;
 import com.pppp.zhimesh.common.service.embedding.ICharacterMemoryEmbeddingService;

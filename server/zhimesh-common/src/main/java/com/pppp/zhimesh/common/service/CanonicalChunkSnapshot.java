@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
 import dev.langchain4j.data.segment.TextSegment;
 
 import java.util.List;

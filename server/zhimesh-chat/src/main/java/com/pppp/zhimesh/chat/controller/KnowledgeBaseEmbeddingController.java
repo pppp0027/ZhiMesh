@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Embeddings;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Pagination;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Embeddings;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Pagination;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;

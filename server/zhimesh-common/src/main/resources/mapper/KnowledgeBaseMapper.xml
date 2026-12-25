@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper">
-    <select id="searchByAdmin" resultType="com.pppp.zhimesh.common.entity.KnowledgeBase">
+    <select id="searchByAdmin" resultType="com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase">
         select *
         from adi_knowledge_base
         <where>
@@ -12,7 +12,7 @@
         order by update_time desc
     </select>
 
-    <select id="searchByUser" resultType="com.pppp.zhimesh.common.dto.KbInfoResp">
+    <select id="searchByUser" resultType="com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp">
         select a.*, t.name as team_name
         from adi_knowledge_base a
                  left join adi_team t on t.id = a.team_id
@@ -50,7 +50,7 @@
     <!-- Team knowledge bases of the current user's teams, with team identity and
          the caller's team role. Membership is the access grant: the inner join
          on adi_team_member both scopes the rows and supplies my_role. -->
-    <select id="searchTeamKbByUser" resultType="com.pppp.zhimesh.common.dto.KbInfoResp">
+    <select id="searchTeamKbByUser" resultType="com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp">
         select a.*,
                t.uuid as team_uuid,
                t.name as team_name,
@@ -88,7 +88,7 @@
         where uuid = #{uuid}
     </update>
 
-    <select id="getByItemUuid" resultType="com.pppp.zhimesh.common.entity.KnowledgeBase">
+    <select id="getByItemUuid" resultType="com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase">
         select a.*
         from adi_knowledge_base a
                  inner join adi_knowledge_base_item b on a.id = b.kb_id

@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingProgressResult;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.LocalIndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 

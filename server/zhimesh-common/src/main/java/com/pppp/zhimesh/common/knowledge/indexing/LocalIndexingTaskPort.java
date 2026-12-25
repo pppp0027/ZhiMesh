@@ -1,18 +1,23 @@
 package com.pppp.zhimesh.common.knowledge.indexing;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexEnqueueResult;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskRepository;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;

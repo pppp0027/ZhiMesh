@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.entity;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -14,7 +15,7 @@ import java.time.LocalDateTime;
 @Data
 @TableName("adi_user")
 @Schema(title = "User对象")
-public class User extends BaseEntity {
+public class User extends BaseEntity implements KnowledgePrincipal.UserIdentity {
 
     @Schema(name = "用户名称 | Username")
     @TableField("name")

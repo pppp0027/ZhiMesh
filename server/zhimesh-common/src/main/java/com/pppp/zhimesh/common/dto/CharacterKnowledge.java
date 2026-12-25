@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.dto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 
 import lombok.Data;
 

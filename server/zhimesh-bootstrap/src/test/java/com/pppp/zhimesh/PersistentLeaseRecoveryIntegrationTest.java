@@ -2,14 +2,14 @@ package com.pppp.zhimesh;
 
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingSubmissionResult;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.IndexTaskStatus;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTask;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskRepository;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
