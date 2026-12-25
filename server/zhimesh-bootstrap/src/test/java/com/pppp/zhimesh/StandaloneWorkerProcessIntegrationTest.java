@@ -19,6 +19,7 @@ import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.common.util.TraceContext;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.output.Response;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,6 +87,7 @@ class StandaloneWorkerProcessIntegrationTest extends ApplicationIntegrationTest 
     Environment env;
 
     @Test
+    @Tag("packaged-service")
     void packagedWorkerProcessDrainsBackloggedFulltextAndApiServesBm25Hit() throws Exception {
         Path workerJar = Path.of("../zhimesh-indexing-worker/target/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar");
         assertThat(workerJar).exists();

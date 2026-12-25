@@ -108,11 +108,15 @@ Compose 默认提供用户端 `/`、管理端 `/admin/` 和后端 `/api/`。
 
 ## 测试与 CI
 
+在后端根目录执行与 CI 相同的完整验证。
+
 ```bash
 cd server
-mvn -B -ntp test
+mvn -B -ntp clean verify
 ```
 
+- `mvn test` 运行单元测试和不依赖服务 JAR 的集成测试。完整验证会按模块顺序构建 indexing-worker 和 knowledge，再由 bootstrap 的 Failsafe 启动独立 JVM，执行标记为 `packaged-service` 的测试。
+- 进程测试报告位于 `zhimesh-bootstrap/target/failsafe-reports/`，其余测试报告位于各模块的 `target/surefire-reports/`。
 - 需要 Docker：集成测试通过 Testcontainers 启动 `pgvector/pgvector:pg16` 与 `redis:7.4-alpine`，模型、embedding、邮件和图存储使用本地 stub/mock，不调用真实收费接口或真实 OSS。
 - CI 配置见 `.github/workflows/backend-ci.yml`（push/PR 触发全量测试并校验集成测试执行，不部署）。
 - 直连性能基线与多实例风险清单见 [`docs/tasks/S0-safety-net.md`](docs/tasks/S0-safety-net.md)。
