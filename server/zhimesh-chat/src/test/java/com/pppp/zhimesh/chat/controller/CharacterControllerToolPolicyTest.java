@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.CharacterAddReq;
-import com.pppp.zhimesh.common.dto.CharacterEditReq;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.service.CharacterService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.CharacterAddReq;
+import com.pppp.zhimesh.common.chat.dto.CharacterEditReq;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -15,6 +15,17 @@
     <description>Shared domain, persistence, integrations and RAG implementation</description>
 
     <dependencies>
+        <dependency>
+            <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-contract</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Spring infrastructure used by the shared application services. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

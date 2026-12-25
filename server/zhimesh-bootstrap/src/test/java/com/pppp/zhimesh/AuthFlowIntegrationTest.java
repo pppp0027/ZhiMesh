@@ -1,7 +1,7 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.cosntant.RedisKeyConstant;
-import com.pppp.zhimesh.common.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;

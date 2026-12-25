@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
-import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.dto.KbEditReq;
-import com.pppp.zhimesh.common.dto.KbItemEditReq;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.util.SpringUtil;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
+import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

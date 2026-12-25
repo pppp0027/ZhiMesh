@@ -1,6 +1,6 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.config.RequiredSecrets;
+import com.pppp.zhimesh.common.platform.config.RequiredSecrets;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.Test;

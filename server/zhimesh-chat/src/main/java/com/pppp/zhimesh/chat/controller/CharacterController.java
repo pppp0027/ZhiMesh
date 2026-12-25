@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.dto.CharacterAddReq;
-import com.pppp.zhimesh.common.dto.CharacterDto;
-import com.pppp.zhimesh.common.dto.CharacterEditReq;
-import com.pppp.zhimesh.common.dto.CharacterMsgListResp;
-import com.pppp.zhimesh.common.service.CharacterService;
+import com.pppp.zhimesh.common.chat.dto.CharacterAddReq;
+import com.pppp.zhimesh.common.chat.dto.CharacterDto;
+import com.pppp.zhimesh.common.chat.dto.CharacterEditReq;
+import com.pppp.zhimesh.common.chat.dto.CharacterMsgListResp;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

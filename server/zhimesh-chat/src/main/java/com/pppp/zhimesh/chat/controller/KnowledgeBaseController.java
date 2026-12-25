@@ -1,26 +1,26 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.KbEditReq;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
-import com.pppp.zhimesh.common.dto.KbItemIndexBatchReq;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.dto.KbUploadResult;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
-import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Pagination;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Scope;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Search;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemIndexBatchReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Access;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Detail;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Pagination;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Scope;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Search;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -40,7 +40,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.DOC_INDEX_TYPE_EMBEDDING;
 
 @RestController
 @RequestMapping("/knowledge-base")

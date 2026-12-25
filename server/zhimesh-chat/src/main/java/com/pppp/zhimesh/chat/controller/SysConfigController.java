@@ -2,16 +2,16 @@ package com.pppp.zhimesh.chat.controller;
 
 import com.aliyun.core.utils.StringUtils;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.entity.AiModel;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.service.AiModelService;
-import com.pppp.zhimesh.common.util.JsonUtil;
-import com.pppp.zhimesh.common.util.LocalCache;
-import com.pppp.zhimesh.common.vo.AsrSetting;
-import com.pppp.zhimesh.common.languagemodel.data.ModelVoice;
-import com.pppp.zhimesh.common.vo.SysConfigResp;
-import com.pppp.zhimesh.common.vo.TtsSetting;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
+import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.common.platform.vo.AsrSetting;
+import com.pppp.zhimesh.common.platform.languagemodel.data.ModelVoice;
+import com.pppp.zhimesh.common.platform.vo.SysConfigResp;
+import com.pppp.zhimesh.common.platform.vo.TtsSetting;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
 
 @Slf4j
 @RestController

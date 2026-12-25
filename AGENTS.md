@@ -15,7 +15,7 @@ ZhiMesh 是 Java 17 / Spring Boot 3.5.x / LangChain4j 的 AI 应用平台（聊�
 | `docs/tasks/` | 微服务拆分任务文档、验收记录与风险清单 |
 | `mcp-servers/`、`ragas-evaluation/`、`scripts/` | MCP 演示服务、RAGAS 评估、辅助脚本 |
 
-后端模块：`zhimesh-common`（共享业务内核）、`zhimesh-chat` / `zhimesh-admin`（公开控制器）、`zhimesh-bootstrap`（core 入口）、`zhimesh-knowledge`（knowledge 入口）、`zhimesh-indexing-worker`（worker 入口）。
+后端模块：`zhimesh-kernel`（共享非业务内核）、`zhimesh-contract`（服务间契约 Port/DTO/模型）、`zhimesh-common`（过渡业务层，内部按 `platform`/`chat`/`knowledge`/`indexing` 四域分组）、`zhimesh-chat` / `zhimesh-admin`（公开控制器）、`zhimesh-bootstrap`（core 入口与 ArchUnit/集成测试）、`zhimesh-knowledge`（knowledge 入口）、`zhimesh-indexing-worker`（worker 入口）。结构地图与包归属见 `docs/ARCHITECTURE.md`。
 
 ## 当前架构：2+1，不要按单体老习惯改
 
@@ -29,7 +29,8 @@ ZhiMesh 是 Java 17 / Spring Boot 3.5.x / LangChain4j 的 AI 应用平台（聊�
 
 ### 边界红线
 
-- core 访问知识库只能经三个 Port：`KnowledgeRetrievalPort`、`KnowledgeWritePort`、`IndexingTaskPort`（含各自 HTTP 实现与 Routing 开关）。禁止在 core 侧新增直查/直写知识库内部表（`adi_knowledge_base*` 家族）的代码路径。
+- core 访问知识库只能经三个 Port（位于 `zhimesh-contract`）：`KnowledgeRetrievalPort`、`KnowledgeWritePort`、`IndexingTaskPort`（含各自 HTTP 实现与 Routing 开关）。禁止在 core 侧新增直查/直写知识库内部表（`adi_knowledge_base*` 家族）的代码路径，且受 `ArchitectureBoundaryTest`（ArchUnit）约束。
+- `com.pppp.zhimesh.common` 顶层包仅允许 `platform`/`chat`/`knowledge`/`indexing`，新增顶层包须先在 `docs/ARCHITECTURE.md` 登记。
 - knowledge 对 core 的表（user、team、model_platform、file、ext_api_key、sys_config）只允许只读查询；禁止写用户、会话、消息、工作流、成本表。
 - 表归属与 DB 角色权限以 `server/db_migration/051_split_service_db_roles.sql` 为准：core 对知识库内部表零权限，worker 权限最窄。新增表必须先定归属，再同步更新 051 的角色授权清单。
 - 内部接口鉴权不许削弱：`InternalServiceAuthFilter` 的 token 常量时间比较、未配置 fail-closed、契约版本、请求预算、匿名身份不得冒充 admin，改动必须有对应测试。

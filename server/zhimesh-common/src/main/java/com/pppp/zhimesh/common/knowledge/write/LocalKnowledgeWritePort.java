@@ -1,30 +1,31 @@
 package com.pppp.zhimesh.common.knowledge.write;
+import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 
 import org.apache.commons.lang3.StringUtils;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
 import org.springframework.transaction.annotation.Transactional;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_API_KEY_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_PARAMS_ERROR;
-import com.pppp.zhimesh.common.dto.KbEditReq;
-import com.pppp.zhimesh.common.dto.KbItemEditReq;
-import com.pppp.zhimesh.common.dto.KbTransferReq;
-import com.pppp.zhimesh.common.dto.KbUploadResult;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_API_KEY_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
+import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 
 /**
  * In-process S2 implementation of {@link KnowledgeWritePort}.

@@ -1,13 +1,18 @@
 package com.pppp.zhimesh.chat.controller;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfAddReq;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfBaseInfoUpdateReq;
+import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowResp;
+import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowRunReq;
+import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowUpdateReq;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.workflow.*;
-import com.pppp.zhimesh.common.entity.WorkflowComponent;
-import com.pppp.zhimesh.common.service.WorkflowComponentService;
-import com.pppp.zhimesh.common.service.WorkflowService;
-import com.pppp.zhimesh.common.workflow.WorkflowStarter;
-import com.pppp.zhimesh.common.workflow.node.switcher.OperatorEnum;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+
+import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
+import com.pppp.zhimesh.common.chat.service.WorkflowComponentService;
+import com.pppp.zhimesh.common.chat.service.WorkflowService;
+import com.pppp.zhimesh.common.chat.workflow.WorkflowStarter;
+import com.pppp.zhimesh.common.chat.workflow.node.switcher.OperatorEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;

@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.knowledge.remote.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
-import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.util.TraceContext;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

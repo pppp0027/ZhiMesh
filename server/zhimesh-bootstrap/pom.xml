@@ -14,6 +14,11 @@
     <dependencies>
         <dependency>
             <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-contract</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.pppp</groupId>
             <artifactId>zhimesh-chat</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -30,6 +35,12 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.3.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

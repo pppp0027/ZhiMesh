@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.dto.conversation.ConversationDto;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.service.ConversationService;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.chat.dto.conversation.ConversationDto;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.chat.service.ConversationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

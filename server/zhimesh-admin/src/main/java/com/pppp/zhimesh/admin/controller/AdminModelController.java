@@ -1,13 +1,13 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.AiModelDto;
-import com.pppp.zhimesh.common.dto.AiModelSearchReq;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.interfaces.AiModelAddGroup;
-import com.pppp.zhimesh.common.interfaces.AiModelEditGroup;
-import com.pppp.zhimesh.common.service.AiModelService;
-import com.pppp.zhimesh.common.util.AiModelUtil;
+import com.pppp.zhimesh.common.platform.dto.AiModelDto;
+import com.pppp.zhimesh.common.platform.dto.AiModelSearchReq;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.platform.validation.AiModelAddGroup;
+import com.pppp.zhimesh.common.platform.validation.AiModelEditGroup;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.kernel.util.AiModelUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -17,7 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_PARAMS_ERROR;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
 
 @Tag(name = "AI模型管理 | AI Model Management", description = "AI模型管理 | AI Model Management")
 @RestController

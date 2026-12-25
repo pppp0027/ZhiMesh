@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.file.FileOperatorContext;
-import com.pppp.zhimesh.common.file.LocalFileUtil;
-import com.pppp.zhimesh.common.service.FileService;
-import com.pppp.zhimesh.common.util.UrlUtil;
+import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
+import com.pppp.zhimesh.common.platform.file.LocalFileUtil;
+import com.pppp.zhimesh.common.platform.service.FileService;
+import com.pppp.zhimesh.kernel.util.UrlUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -24,9 +24,9 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.IMAGE_EXTENSIONS;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_FILE_NOT_EXIST;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.B_IMAGE_LOAD_ERROR;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.IMAGE_EXTENSIONS;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_FILE_NOT_EXIST;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_IMAGE_LOAD_ERROR;
 import static org.springframework.http.HttpHeaders.CACHE_CONTROL;
 
 @Slf4j

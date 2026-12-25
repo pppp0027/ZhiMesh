@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.entity.AiModel;
-import com.pppp.zhimesh.common.entity.ModelPlatform;
-import com.pppp.zhimesh.common.helper.ImageModelContext;
-import com.pppp.zhimesh.common.helper.LLMContext;
-import com.pppp.zhimesh.common.languagemodel.data.ImageModelInfo;
-import com.pppp.zhimesh.common.languagemodel.data.LLMModelInfo;
-import com.pppp.zhimesh.common.languagemodel.data.ModelInfo;
-import com.pppp.zhimesh.common.service.AiModelService;
-import com.pppp.zhimesh.common.service.ModelHealthService;
-import com.pppp.zhimesh.common.service.ModelPlatformService;
+import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.common.platform.helper.ImageModelContext;
+import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.platform.languagemodel.data.ImageModelInfo;
+import com.pppp.zhimesh.common.platform.languagemodel.data.LLMModelInfo;
+import com.pppp.zhimesh.common.platform.languagemodel.data.ModelInfo;
+import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.common.platform.service.ModelHealthService;
+import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.ModelType.TEXT;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelType.TEXT;
 
 @RestController
 @RequestMapping("/model")

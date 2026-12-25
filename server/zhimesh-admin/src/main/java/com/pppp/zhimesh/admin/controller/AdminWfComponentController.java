@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.workflow.WfComponentReq;
-import com.pppp.zhimesh.common.dto.workflow.WfComponentSearchReq;
-import com.pppp.zhimesh.common.entity.WorkflowComponent;
-import com.pppp.zhimesh.common.service.WorkflowComponentService;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfComponentReq;
+import com.pppp.zhimesh.common.chat.dto.workflow.WfComponentSearchReq;
+import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
+import com.pppp.zhimesh.common.chat.service.WorkflowComponentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

@@ -1,29 +1,30 @@
 package com.pppp.zhimesh.common.knowledge.retrieval;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
-import com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.MetadataKey;
-import com.pppp.zhimesh.common.dto.KbInfoResp;
-import com.pppp.zhimesh.common.dto.KbItemDto;
-import com.pppp.zhimesh.common.dto.KbItemEmbeddingDto;
-import com.pppp.zhimesh.common.dto.KbStarInfoResp;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunk;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseChunkSet;
-import com.pppp.zhimesh.common.entity.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
-import com.pppp.zhimesh.common.service.CanonicalChunkQueryService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseGraphService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.service.KnowledgeBaseStarService;
-import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
-import com.pppp.zhimesh.common.vo.GraphEdge;
-import com.pppp.zhimesh.common.vo.GraphVertex;
-import com.pppp.zhimesh.common.vo.KbStatistic;
+import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey;
+import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemDto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
+import com.pppp.zhimesh.contract.knowledge.dto.KbStarInfoResp;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ReadinessService;
+import com.pppp.zhimesh.common.indexing.service.CanonicalChunkQueryService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
+import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseStarService;
+import com.pppp.zhimesh.common.knowledge.service.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
+import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
+import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
 import org.springframework.stereotype.Component;
@@ -37,8 +38,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.enums.ErrorEnum.A_USER_NOT_AUTH;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
 
 @Component
 public class LocalKnowledgeCatalog implements KnowledgeCatalog {

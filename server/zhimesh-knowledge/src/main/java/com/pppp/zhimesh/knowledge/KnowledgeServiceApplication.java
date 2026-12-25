@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.base.ResponseWrapper;
-import com.pppp.zhimesh.common.config.GlobalExceptionHandler;
-import com.pppp.zhimesh.common.config.SpringdocConfig;
-import com.pppp.zhimesh.common.config.WebMvcConfig;
-import com.pppp.zhimesh.common.filter.ExtApiAuthFilter;
-import com.pppp.zhimesh.common.filter.TokenFilter;
-import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
-import com.pppp.zhimesh.common.openrouter.OpenRouterModelSyncJob;
-import com.pppp.zhimesh.common.rag.IndexingRecoveryJob;
-import com.pppp.zhimesh.common.workflow.WorkflowRuntimeRecoveryJob;
+import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
+import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
+import com.pppp.zhimesh.common.platform.config.SpringdocConfig;
+import com.pppp.zhimesh.common.platform.config.WebMvcConfig;
+import com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter;
+import com.pppp.zhimesh.common.platform.filter.TokenFilter;
+import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskConsumer;
+import com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob;
+import com.pppp.zhimesh.common.indexing.service.IndexingRecoveryJob;
+import com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -27,7 +27,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * explicitly excluded.</p>
  */
 @SpringBootApplication
-@MapperScan("com.pppp.zhimesh.common.mapper")
+@MapperScan("com.pppp.zhimesh.common.*.mapper")
 @ComponentScan(
         basePackages = {"com.pppp.zhimesh.knowledge", "com.pppp.zhimesh.common"},
         excludeFilters = @ComponentScan.Filter(

@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.remote;
+import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

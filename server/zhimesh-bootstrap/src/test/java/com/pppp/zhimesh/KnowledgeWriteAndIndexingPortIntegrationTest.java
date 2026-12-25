@@ -1,8 +1,8 @@
 package com.pppp.zhimesh;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.rag.profile.KnowledgeRouteProfileCoordinator;
+import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
+import com.pppp.zhimesh.common.knowledge.rag.profile.KnowledgeRouteProfileCoordinator;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.output.Response;
@@ -21,9 +21,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
-import static com.pppp.zhimesh.common.cosntant.RedisKeyConstant.USER_INDEXING;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.KB_ROUTE_PROFILE_REBUILD_SIGNAL;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_ACTIVE_SSE_COUNT;
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.USER_INDEXING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyList;

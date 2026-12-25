@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.UserAddReq;
-import com.pppp.zhimesh.common.dto.UserEditReq;
-import com.pppp.zhimesh.common.dto.UserInfoDto;
-import com.pppp.zhimesh.common.dto.UserSearchReq;
-import com.pppp.zhimesh.common.entity.User;
-import com.pppp.zhimesh.common.service.UserService;
+import com.pppp.zhimesh.common.platform.dto.UserAddReq;
+import com.pppp.zhimesh.common.platform.dto.UserEditReq;
+import com.pppp.zhimesh.common.platform.dto.UserInfoDto;
+import com.pppp.zhimesh.common.platform.dto.UserSearchReq;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.common.platform.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
