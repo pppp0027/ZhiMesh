@@ -1,8 +1,10 @@
 package com.pppp.zhimesh;
 
+import com.zaxxer.hikari.HikariDataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -72,14 +74,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *   <li>Exercises external API path ({@code /ext/v1/knowledge}) with valid KB key,
  *       wrong resource-type key, and rotated (old) key replay.</li>
  *   <li>Verifies team membership revocation takes effect immediately on the live remote knowledge service.</li>
- *   <li>Smoke-tests a real restricted login account bound to {@code zhimesh_worker_app}.</li>
+ *   <li>Runs core and the packaged worker under separate restricted PostgreSQL logins.</li>
  * </ol>
  */
 class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegrationTest {
 
     private static final Path KNOWLEDGE_JAR = Path.of(
             "../zhimesh-knowledge/target/zhimesh-knowledge-0.0.1-SNAPSHOT.jar");
-    private static final String INTERNAL_TOKEN = "s5-channels-internal-token-01";
+    private static final Path WORKER_JAR = Path.of(
+            "../zhimesh-indexing-worker/target/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar");
+    private static final String INTERNAL_TOKEN = UUID.randomUUID().toString();
 
     @Autowired
     KnowledgeServiceProperties knowledgeProps;
@@ -91,7 +95,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
     KnowledgeRetrievalPort retrievalPort;
 
     @Autowired
-    PersistentIndexTaskDispatcher dispatcher;
+    HikariDataSource pool;
 
     @Autowired
     AiModelService models;
@@ -108,11 +112,15 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
         String roleSql = Files.readString(Path.of("../db_migration/051_split_service_db_roles.sql"));
         database.execute(roleSql);
 
+        String coreDbUser = "svc_core_it_" + uuid().substring(0, 6);
+        String coreDbPass = UUID.randomUUID().toString();
         String kbDbUser = "svc_kb_it_" + uuid().substring(0, 6);
         String kbDbPass = "Kb!" + UUID.randomUUID().toString().replace("-", "");
         String workerDbUser = "svc_wk_it_" + uuid().substring(0, 6);
         String workerDbPass = "Wk!" + UUID.randomUUID().toString().replace("-", "");
 
+        database.execute("CREATE ROLE " + coreDbUser + " LOGIN PASSWORD '" + coreDbPass + "'");
+        database.execute("GRANT zhimesh_core_app TO " + coreDbUser);
         database.execute("CREATE ROLE " + kbDbUser + " LOGIN PASSWORD '" + kbDbPass + "'");
         database.execute("GRANT zhimesh_knowledge_app TO " + kbDbUser);
         database.execute("CREATE ROLE " + workerDbUser + " LOGIN PASSWORD '" + workerDbPass + "'");
@@ -123,16 +131,30 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
         String prevWriteMode = knowledgeProps.getWriteMode();
         String prevBaseUrl = knowledgeProps.getBaseUrl();
         String prevToken = knowledgeProps.getInternalToken();
-        boolean prevConsumer = zhimeshProps.getIndexing().getPersistent().isConsumerEnabled();
+        long prevConnect = knowledgeProps.getConnectTimeoutMs();
+        long prevRead = knowledgeProps.getReadTimeoutMs();
+        long prevBudget = knowledgeProps.getCallBudgetMs();
+        var persistent = zhimeshProps.getIndexing().getPersistent();
+        boolean prevConsumer = persistent.isConsumerEnabled();
+        boolean prevRecovery = persistent.isRecoveryEnabled();
+        boolean prevReconcile = persistent.isReconcileEnabled();
+        boolean prevLegacy = persistent.isLegacyRecoveryEnabled();
+        boolean prevScheduler = zhimeshProps.getKnowledgeScopeGate().isSchedulerEnabled();
 
-        KnowledgeHandle kbProc = null;
+        String originalUser = pool.getUsername();
+        String originalPassword = pool.getPassword();
+        JdbcTemplate fixtures = new JdbcTemplate(new DriverManagerDataSource(
+                pool.getJdbcUrl(), originalUser, originalPassword));
+        ServiceHandle kbProc = null;
+        ServiceHandle worker = null;
         try (var model = new StreamingModelStub()) {
             registerModel(model);
             Long modelId = database.queryForObject(
                     "select id from adi_ai_model where name = 'local-test' and platform = 'stub'", Long.class);
 
             // Start standalone zhimesh-knowledge using the RESTRICTED login account.
-            kbProc = startKnowledgeProcess(kbDbUser, kbDbPass);
+            kbProc = startProcess(KNOWLEDGE_JAR, kbDbUser, kbDbPass);
+            worker = startProcess(WORKER_JAR, workerDbUser, workerDbPass);
 
             knowledgeProps.setBaseUrl(kbProc.baseUrl());
             knowledgeProps.setInternalToken(INTERNAL_TOKEN);
@@ -142,8 +164,21 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
             knowledgeProps.setMode("remote");
             knowledgeProps.setIndexingMode("remote");
             knowledgeProps.setWriteMode("remote");
-            zhimeshProps.getIndexing().getPersistent().setConsumerEnabled(false);
+            persistent.setConsumerEnabled(false);
+            persistent.setRecoveryEnabled(false);
+            persistent.setReconcileEnabled(false);
+            persistent.setLegacyRecoveryEnabled(false);
+            zhimeshProps.getKnowledgeScopeGate().setSchedulerEnabled(false);
 
+            switchLogin(coreDbUser, coreDbPass);
+            assertThat(database.queryForObject("select current_user", String.class)).isEqualTo(coreDbUser);
+            assertThatThrownBy(() -> database.queryForObject("select count(*) from adi_knowledge_base", Long.class))
+                    .hasRootCauseMessage("ERROR: permission denied for table adi_knowledge_base");
+            try (Connection conn = DriverManager.getConnection(pool.getJdbcUrl(), kbDbUser, kbDbPass);
+                 Statement stmt = conn.createStatement()) {
+                assertThatThrownBy(() -> stmt.executeUpdate("update adi_user set name = name where false"))
+                        .isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
+            }
             Session admin = loginWithRole(true);
             Session owner = loginWithRole(false);
             Session member = loginWithRole(false);
@@ -158,13 +193,13 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     "companyScope", "EXECUTIVE",
                     "ingestTokenEstimator", "openai",
                     "isStrict", false));
-            String execKbUuid = database.queryForObject(
+            String execKbUuid = fixtures.queryForObject(
                     "select uuid from adi_knowledge_base where title = ? order by id desc limit 1",
                     String.class, execKbTitle);
 
             String execItemUuid = uploadDoc(admin, "/admin/kb/uploadDocs/{uuid}", execKbUuid,
                     "exec.txt", "Restricted executive document marker " + execMarker + ".", "fulltext");
-            drainAllTasks("s5-channels-worker");
+            awaitIndexed(fixtures, execKbUuid);
 
             // Explicit manual re-indexing submit & progress check routed through zhimesh-knowledge.
             byte[] reindexResp = mvc.perform(post("/admin/kb/items/indexing-list")
@@ -176,7 +211,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     .andExpect(jsonPath("$.data").value(true))
                     .andReturn().getResponse().getContentAsByteArray();
             assertThat(json.readTree(reindexResp).path("data").asBoolean()).isTrue();
-            drainAllTasks("s5-channels-worker");
+            awaitIndexed(fixtures, execKbUuid);
 
             mvc.perform(get("/admin/kb/indexing/check")
                             .param("kbUuid", execKbUuid)
@@ -213,7 +248,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.success").value(true))
                     .andExpect(jsonPath("$.data").value(true));
-            Integer execRemaining = database.queryForObject(
+            Integer execRemaining = fixtures.queryForObject(
                     "select count(*) from adi_knowledge_base where uuid = ? and is_deleted = false",
                     Integer.class, execKbUuid);
             assertThat(execRemaining).isZero();
@@ -236,9 +271,21 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     "companyScope", "STAFF",
                     "ingestTokenEstimator", "openai",
                     "isStrict", false)).path("uuid").asText();
-            uploadDoc(owner, "/knowledge-base/uploadDocs/{uuid}", teamKbUuid,
+            String teamItem = uploadDoc(owner, "/knowledge-base/uploadDocs/{uuid}", teamKbUuid,
                     "team.txt", "Team scoped remote marker " + teamMarker + ".", "fulltext");
-            drainAllTasks("s5-channels-worker");
+            awaitIndexed(fixtures, teamKbUuid);
+
+            mvc.perform(get("/knowledge-base/team/search")
+                            .param("currentPage", "1").param("pageSize", "10")
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.data.records[0].uuid").value(teamKbUuid));
+            mvc.perform(get("/knowledge-base-item/search").param("kbUuid", teamKbUuid)
+                            .param("currentPage", "1").param("pageSize", "10")
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.data.records[0].uuid").value(teamItem));
+            mvc.perform(post("/knowledge-base/star/toggle").param("kbUuid", teamKbUuid)
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.success").value(true));
 
             KnowledgePrincipal memberPrincipal = principalOf(member);
             assertThat(retrieveBm25(memberPrincipal, teamKbUuid, teamMarker).status())
@@ -265,6 +312,9 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     teamId, member.userId());
             assertThat(retrieveBm25(memberPrincipal, teamKbUuid, teamMarker).status())
                     .isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+            mvc.perform(get("/knowledge-base-item/info/{uuid}", teamItem)
+                            .header(AUTHORIZATION, member.token()))
+                    .andExpect(jsonPath("$.success").value(false));
 
             assertThat(postForData(owner.token(), "/external-api-key/knowledge/" + teamKbUuid + "/reveal",
                     Map.of()).path("rawKey").asText()).isEqualTo(teamKey);
@@ -281,7 +331,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     "isStrict", false)).path("uuid").asText();
             uploadDoc(owner, "/knowledge-base/uploadDocs/{uuid}", personalKbUuid,
                     "ext.txt", "External API remote marker " + extMarker + ".", "fulltext");
-            drainAllTasks("s5-channels-worker");
+            awaitIndexed(fixtures, personalKbUuid);
 
             String kbKeyV1 = postForData(owner.token(), "/external-api-key/knowledge/" + personalKbUuid, Map.of())
                     .path("rawKey").asText();
@@ -346,25 +396,44 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
             }
             throw t;
         } finally {
+            switchLogin(originalUser, originalPassword);
             knowledgeProps.setMode(prevMode);
             knowledgeProps.setIndexingMode(prevIndexingMode);
             knowledgeProps.setWriteMode(prevWriteMode);
             knowledgeProps.setBaseUrl(prevBaseUrl);
             knowledgeProps.setInternalToken(prevToken);
-            zhimeshProps.getIndexing().getPersistent().setConsumerEnabled(prevConsumer);
+            knowledgeProps.setConnectTimeoutMs(prevConnect);
+            knowledgeProps.setReadTimeoutMs(prevRead);
+            knowledgeProps.setCallBudgetMs(prevBudget);
+            persistent.setConsumerEnabled(prevConsumer);
+            persistent.setRecoveryEnabled(prevRecovery);
+            persistent.setReconcileEnabled(prevReconcile);
+            persistent.setLegacyRecoveryEnabled(prevLegacy);
+            zhimeshProps.getKnowledgeScopeGate().setSchedulerEnabled(prevScheduler);
+            if (worker != null) {
+                stopProcess(worker);
+            }
             if (kbProc != null) {
                 stopProcess(kbProc);
             }
+            database.execute("DROP ROLE IF EXISTS " + coreDbUser);
             database.execute("DROP ROLE IF EXISTS " + kbDbUser);
             database.execute("DROP ROLE IF EXISTS " + workerDbUser);
         }
     }
 
-    private void drainAllTasks(String workerId) {
-        int safety = 0;
-        while (safety++ < 20 && dispatcher.claimAndExecuteNextFulltextTask(workerId)) {
-            // drain queued fulltext tasks
-        }
+    private void switchLogin(String username, String password) {
+        pool.getHikariConfigMXBean().setUsername(username);
+        pool.getHikariConfigMXBean().setPassword(password);
+        pool.getHikariPoolMXBean().softEvictConnections();
+    }
+
+    private void awaitIndexed(JdbcTemplate fixtures, String kbUuid) {
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(fixtures.queryForObject("""
+                        select status from adi_knowledge_base_index_batch
+                        where kb_uuid = ? order by id desc limit 1
+                        """, String.class, kbUuid)).isEqualTo("COMPLETED"));
     }
 
     private int costCount(long userId) {
@@ -436,17 +505,23 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
         return json.readTree(response).path("data");
     }
 
-    private KnowledgeHandle startKnowledgeProcess(String dbUser, String dbPass) throws Exception {
+    private ServiceHandle startProcess(Path jar, String dbUser, String dbPass) throws Exception {
         int port = freePort();
         String javaBin = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         String tempBase = Files.createTempDirectory("zhimesh-s5-kb-role").toString();
         ProcessBuilder pb = new ProcessBuilder(
                 javaBin, "-Xms128m", "-Xmx512m", "-XX:ActiveProcessorCount=2",
-                "-jar", KNOWLEDGE_JAR.toAbsolutePath().toString());
+                "-jar", jar.toAbsolutePath().toString());
         Map<String, String> childEnv = pb.environment();
-        childEnv.put("ZHIMESH_KNOWLEDGE_PORT", String.valueOf(port));
-        childEnv.put("ZHIMESH_KNOWLEDGE_DB_POOL_MAX", "4");
-        childEnv.put("ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN", INTERNAL_TOKEN);
+        childEnv.put("SERVER_PORT", String.valueOf(port));
+        childEnv.put("SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE", "4");
+        childEnv.put("ZHIMESH_VECTOR_STORE_AUTO_CREATE_TABLE", "false");
+        if (jar.equals(KNOWLEDGE_JAR)) {
+            childEnv.put("ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN", INTERNAL_TOKEN);
+        } else {
+            childEnv.put("ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES", "FULLTEXT");
+            childEnv.put("ZHIMESH_INDEXING_PERSISTENT_RECONCILE_ENABLED", "true");
+        }
         childEnv.put("SPRING_DATASOURCE_URL", env.getRequiredProperty("spring.datasource.url"));
         childEnv.put("SPRING_DATASOURCE_USERNAME", dbUser);
         childEnv.put("SPRING_DATASOURCE_PASSWORD", dbPass);
@@ -479,22 +554,30 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
 
         String baseUrl = "http://127.0.0.1:" + port;
         HttpClient http = HttpClient.newHttpClient();
-        await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
-                .ignoreExceptionsInstanceOf(IOException.class)
-                .untilAsserted(() -> {
-                    assertThat(proc.isAlive())
-                            .as("Knowledge (restricted role) exited early:\n%s",
-                                    String.join("\n", logs.subList(Math.max(0, logs.size() - 40), logs.size())))
-                            .isTrue();
-                    HttpResponse<String> resp = http.send(
-                            HttpRequest.newBuilder(URI.create(baseUrl + "/actuator/health/readiness")).GET().build(),
-                            HttpResponse.BodyHandlers.ofString());
-                    assertThat(resp.statusCode()).isEqualTo(200);
-                });
-        return new KnowledgeHandle(proc, baseUrl, logs);
+        try {
+            await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
+                    .ignoreExceptionsInstanceOf(IOException.class)
+                    .untilAsserted(() -> {
+                    List<String> snapshot = List.copyOf(logs);
+                    List<String> tail = snapshot.subList(
+                            Math.max(0, snapshot.size() - 40), snapshot.size());
+                        assertThat(proc.isAlive())
+                                .as("Restricted service exited early:\n%s",
+                                    String.join("\n", tail))
+                                .isTrue();
+                        HttpResponse<String> resp = http.send(
+                                HttpRequest.newBuilder(URI.create(baseUrl + "/actuator/health/readiness")).GET().build(),
+                                HttpResponse.BodyHandlers.ofString());
+                        assertThat(resp.statusCode()).isEqualTo(200);
+                    });
+            return new ServiceHandle(proc, baseUrl, logs);
+        } catch (Throwable failure) {
+            proc.destroyForcibly();
+            throw failure;
+        }
     }
 
-    private void stopProcess(KnowledgeHandle handle) throws InterruptedException {
+    private void stopProcess(ServiceHandle handle) throws InterruptedException {
         if (!handle.process().isAlive()) {
             return;
         }
@@ -536,6 +619,6 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
         }
     }
 
-    private record KnowledgeHandle(Process process, String baseUrl, List<String> logs) {
+    private record ServiceHandle(Process process, String baseUrl, List<String> logs) {
     }
 }

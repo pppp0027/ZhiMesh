@@ -273,6 +273,8 @@ zhimesh:
     route-prototype-resource: ${ZHIMESH_INTENT_ROUTING_ROUTE_PROTOTYPE_RESOURCE:classpath:rag/retrieval-route-prototypes.zh-CN.json}
     min-top-score: ${ZHIMESH_INTENT_ROUTING_MIN_TOP_SCORE:0.78}
     min-score-margin: ${ZHIMESH_INTENT_ROUTING_MIN_SCORE_MARGIN:0.05}
+  vector-store:
+    auto-create-table: ${ZHIMESH_VECTOR_AUTO_CREATE_TABLE:true}
   knowledge-scope-gate:
     scheduler-enabled: ${ZHIMESH_KB_SCOPE_GATE_SCHEDULER_ENABLED:true}
     enabled: ${ZHIMESH_KB_SCOPE_GATE_ENABLED:true}
