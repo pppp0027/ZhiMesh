@@ -1,31 +1,46 @@
 # ZhiMesh 后端架构与代码结构地图
 
-> 本文以仓库当前代码实测为准，记录 2+1 进程拓扑、Maven 模块与包分布、域归属映射、服务间调用契约、数据库表归属指针与回滚模式开关。结构重构完成后将同步更新为重构后现状。
+> 本文以 R1 结构重构完成后的仓库代码实测为准，记录 2+1 进程拓扑、8 个 Maven 模块、依赖方向、`zhimesh-common` 四域顶层包登记表、服务间调用契约、数据库表归属指针、回滚模式开关及 ArchUnit 边界守卫规则。
 
-## 1. Maven 模块总览（当前实测）
+## 1. Maven 模块总览（重构后实测）
 
-`server/` 下共 6 个 Maven 模块，合计 861 个主源码 Java 文件、203 个测试 Java 文件：
+`server/` 下共 8 个 Maven 模块，合计 862 个主源码 Java 文件、204 个测试 Java 文件：
 
 | 模块 | 主源码 | 测试源码 | 职责与定位 |
 | --- | ---: | ---: | --- |
-| `zhimesh-common` | 808 | 173 | 共享业务内核、实体/Mapper、RAG、工作流、模型适配、三类 Port 定义与实现、MyBatis XML（21 个） |
-| `zhimesh-chat` | 32 | 2 | 用户端公开控制器（27 个）与外部 API v1 控制器（5 个：`externalapi/v1`） |
-| `zhimesh-admin` | 13 | 0 | 管理后台控制器（用户、模型、知识库管理、工作流、MCP、统计、系统配置等） |
-| `zhimesh-bootstrap` | 1 | 26 | `core` 进程启动入口（`BootstrapApplication`）与全量集成测试 / `packaged-service` 进程测试 |
-| `zhimesh-knowledge` | 6 | 1 | `knowledge` 进程启动入口（`KnowledgeServiceApplication`）、内部鉴权过滤器与 4 个内部控制器 |
-| `zhimesh-indexing-worker` | 1 | 1 | `indexing-worker` 进程启动入口（`IndexingWorkerApplication`） |
+| `zhimesh-kernel` | 53 | 0 | 共享非业务内核：常量（`constant`）、枚举（`enums`）、异常（`exception`）、追踪上下文（`trace`）、基础实体/响应/通用 TypeHandler（`base`）、通用注解/校验器（`annotation`/`validator`）、纯工具（`util`）。零业务依赖 |
+| `zhimesh-contract` | 45 | 0 | 服务间契约：三大 Port 接口（`KnowledgeRetrievalPort`、`KnowledgeWritePort`、`IndexingTaskPort`）、`KnowledgeCatalog`、`InternalKnowledgeHeaders`、契约版本常量与纯 DTO/模型。仅依赖 `zhimesh-kernel`，零 Spring 组件 |
+| `zhimesh-common` | 711 | 173 | 过渡业务层：内部按四个顶层域分组（`platform` / `chat` / `knowledge` / `indexing`），只迁出不新增非登记顶层包；MyBatis XML（21 个）按域归入 `resources/mapper/{platform,chat,knowledge,indexing}/` |
+| `zhimesh-chat` | 32 | 2 | core 进程用户端公开控制器（27 个）与外部 API v1 控制器（5 个：`externalapi/v1`） |
+| `zhimesh-admin` | 13 | 0 | core 进程管理后台控制器（用户、模型、知识库管理、工作流、MCP、统计、系统配置等） |
+| `zhimesh-bootstrap` | 1 | 27 | core 进程启动入口（`BootstrapApplication`）、ArchUnit 架构守卫测试、全量集成测试与 `packaged-service` 进程测试 |
+| `zhimesh-knowledge` | 6 | 1 | knowledge 进程启动入口（`KnowledgeServiceApplication`）、内部鉴权过滤器与 4 个内部控制器 |
+| `zhimesh-indexing-worker` | 1 | 1 | indexing-worker 进程启动入口（`IndexingWorkerApplication`）与装配边界测试 |
 
-当前模块依赖关系：
+### 模块依赖方向（单向无环，`mvn dependency:tree -Dincludes=com.pppp:*` 实测）
 
-- `zhimesh-chat` → `zhimesh-common`
-- `zhimesh-admin` → `zhimesh-common`
-- `zhimesh-bootstrap` → `zhimesh-chat`, `zhimesh-admin`
-- `zhimesh-knowledge` → `zhimesh-common`
-- `zhimesh-indexing-worker` → `zhimesh-common`
+```text
+zhimesh-kernel
+  ↑
+zhimesh-contract
+  ↑
+zhimesh-common (also -> zhimesh-kernel)
+  ↑
+  ├── zhimesh-chat / zhimesh-admin -> zhimesh-bootstrap (core 进程)
+  ├── zhimesh-knowledge            (knowledge 进程)
+  └── zhimesh-indexing-worker      (worker 进程)
+```
+
+各模块内部依赖树实测：
+- `zhimesh-kernel`：无任何 `com.pppp:*` 依赖
+- `zhimesh-contract` → `zhimesh-kernel`
+- `zhimesh-common` → `zhimesh-kernel`, `zhimesh-contract`
+- `zhimesh-chat` / `zhimesh-admin` / `zhimesh-knowledge` / `zhimesh-indexing-worker` → `zhimesh-contract`, `zhimesh-common`
+- `zhimesh-bootstrap` → `zhimesh-contract`, `zhimesh-chat`, `zhimesh-admin`
 
 ## 2. 三个进程装配边界（2+1 拓扑）
 
-三个进程共享 `zhimesh-common` 依赖，通过各进程启动类的 `@ComponentScan` 排除清单与配置开关控制装配范围。
+三个进程共享 `zhimesh-common` 依赖，通过各进程启动类的 `@ComponentScan` 排除清单、`@MapperScan("com.pppp.zhimesh.common.*.mapper")` 与配置开关控制装配范围。
 
 | 进程 | 模块 / 入口类 | 默认端口 | HTTP 暴露面 | DB 组角色（051） | 装配排除 / 关闭项 |
 | --- | --- | ---: | --- | --- | --- |
@@ -35,76 +50,57 @@
 
 ### 进程内 `@Scheduled` 定时任务清单（实测）
 
-| 任务类 | 用途 | core | knowledge | worker |
-| --- | --- | :---: | :---: | :---: |
-| `Jobs` | 用户/会话侧周期任务 | 运行 | 运行 | 排除 |
-| `CacheRefresh` | Redis pub/sub 缓存对账（`zhimesh.cache.reconcile-ms`） | 运行 | 运行 | 运行 |
-| `UserMcpService` | MCP 空闲连接清理（`zhimesh.mcp.idle-sweep-enabled`） | 运行 | 配置关闭 | 配置关闭 |
-| `OpenRouterModelSyncJob` | OpenRouter 模型目录同步与健康探测 | 运行 | 排除+关闭 | 排除+关闭 |
-| `WorkflowRuntimeRecoveryJob` | 工作流运行时恢复 | 运行 | 排除 | 排除 |
-| `KnowledgeRouteProfileCoordinator` | 知识库路由画像生成/刷新（`zhimesh.knowledge-scope-gate.scheduler-enabled`） | Compose 关闭 | 运行 | 配置关闭 |
-| `IndexingRecoveryJob` | 索引异常任务恢复 | Compose 关闭 | 排除 | 按配置 |
-| `PersistentIndexTaskConsumer` | 持久化索引任务拉取与执行 | Compose 关闭 | 排除+关闭 | 运行 |
+| 任务类 | 所在域包 | 用途 | core | knowledge | worker |
+| --- | --- | --- | :---: | :---: | :---: |
+| `Jobs` | `common.platform.config` | 周期统计任务（remote write 下在 core 空转） | 运行 | 运行 | 排除 |
+| `CacheRefresh` | `common.platform.service` | Redis pub/sub 缓存对账（`zhimesh.cache.reconcile-ms`） | 运行 | 运行 | 运行 |
+| `UserMcpService` | `common.chat.service` | MCP 空闲连接清理（`zhimesh.mcp.idle-sweep-enabled`） | 运行 | 配置关闭 | 配置关闭 |
+| `OpenRouterModelSyncJob` | `common.platform.openrouter` | OpenRouter 模型目录同步与健康探测 | 运行 | 排除+关闭 | 排除+关闭 |
+| `WorkflowRuntimeRecoveryJob` | `common.chat.workflow` | 工作流运行时恢复 | 运行 | 排除 | 排除 |
+| `KnowledgeRouteProfileCoordinator` | `common.knowledge.rag.profile` | 知识库路由画像生成/刷新（`zhimesh.knowledge-scope-gate.scheduler-enabled`） | Compose 关闭 | 运行 | 配置关闭 |
+| `IndexingRecoveryJob` | `common.indexing.service` | 索引异常任务恢复 | Compose 关闭 | 排除 | 按配置 |
+| `PersistentIndexTaskConsumer` | `common.indexing.persistent` | 持久化索引任务拉取与执行 | Compose 关闭 | 排除+关闭 | 运行 |
 
-## 3. `zhimesh-common` 域顶层包登记表与包归属
+## 3. `zhimesh-common` 域顶层包登记表与包分布
 
 ### 已登记的 `zhimesh-common` 顶层域包（ArchUnit 强校验）
 
 `com.pppp.zhimesh.common` 顶层只允许以下四个域包，任何新增顶层包必须先在此表登记并通过 `ArchitectureBoundaryTest`：
 
-| 顶层域包 | 职责范围 |
-| --- | --- |
-| `com.pppp.zhimesh.common.platform` | 用户、团队、认证与过滤器、外部 API Key、模型目录与 OpenRouter 同步、成本/统计、系统配置、文件/OSS、Web/AOP/缓存基础设施 |
-| `com.pppp.zhimesh.common.chat` | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆、知识库问答（`adi_knowledge_base_qa*`）、工作流、绘图、提示词、MCP、搜索引擎、SSE |
-| `com.pppp.zhimesh.common.knowledge` | 知识库 CRUD/授权/收藏、图谱元数据、RAG（向量/BM25/图谱/意图路由/路由画像）、向量与图存储配置、检索与写 Port 的本地/HTTP/Routing 实现 |
-| `com.pppp.zhimesh.common.indexing` | 持久化索引批次与任务引擎（租约/围栏/消费/分发/图写锁）、规范切片、索引构建与恢复、`IndexingTaskPort` 本地/HTTP/Routing 实现 |
+| 顶层域包 | 主源码 | 单测 | MyBatis XML | 职责范围 |
+| --- | ---: | ---: | ---: | --- |
+| `com.pppp.zhimesh.common.platform` | 218 | 42 | 2 | 用户、团队、认证与过滤器、外部 API Key、模型目录（`languagemodel`）与 OpenRouter 同步、成本/统计、系统配置、文件/OSS、Web/AOP/缓存基础设施 |
+| `com.pppp.zhimesh.common.chat` | 318 | 49 | 15 | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆（`memory`）、知识库问答（`adi_knowledge_base_qa*`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
+| `com.pppp.zhimesh.common.knowledge` | 151 | 76 | 3 | 知识库 CRUD/授权/收藏、图谱元数据、RAG（`rag`：向量/BM25/图谱/意图路由/路由画像）、向量与图存储配置、检索与写 Port 的本地/HTTP/Routing 实现 |
+| `com.pppp.zhimesh.common.indexing` | 24 | 6 | 1 | 持久化索引批次与任务引擎（`persistent`：租约/围栏/消费/分发/图写锁）、规范切片、索引构建与恢复、`IndexingTaskPort` 本地/HTTP/Routing 实现 |
 
-### 重构前原技术分层包到域的映射记录
+### `zhimesh-kernel` 与 `zhimesh-contract` 包分布（实测）
 
-原 `com.pppp.zhimesh.common` 共 808 个主源码文件（含根目录下 `CodeGenerator.java` 1 个及 25 个子包），按技术分层分布及迁移归属如下：
+- **`com.pppp.zhimesh.kernel.*`（53 个主源码）**：`enums`(20)、`util`(19)、`base`(6)、`annotation`(3)、`constant`(2，原 `cosntant` 已更名清理)、`validator`(1)、`trace`(1)、`exception`(1)。
+- **`com.pppp.zhimesh.contract.knowledge.*`（45 个主源码）**：根目录 `InternalKnowledgeHeaders`/`KnowledgeRetrievalCaller`(2)、`retrieval`(16)、`dto`(16)、`model`(5)、`indexing`(5)、`write`(1)。
 
-| 当前包（`com.pppp.zhimesh.common.*`） | 实测文件数 | 当前内容摘要 | R1 目标归属 |
-| --- | ---: | --- | --- |
-| `dto` | 117 | 跨业务请求/响应 DTO（用户、模型、聊天、角色、工作流、绘图、MCP、知识库、问答） | 按域拆入 `platform` / `chat` / `knowledge`；内部契约 DTO 迁入 `zhimesh-contract` |
-| `rag` | 95 | 检索编排、切片、图谱、BM25（`bm25`）、意图识别（`intent`）、Neo4j（`neo4j`）、路由画像（`profile`） | `knowledge`（含 `indexing` 恢复/执行协作类） |
-| `workflow` | 89 | 工作流引擎、图编排、节点定义与执行器（`data`/`def`/`edge`/`metrics`/`node/*`） | `chat` |
-| `service` | 68 | 全量业务 Service 及 `embedding/{neo4j,pgvector}` | 按域拆入 `platform` / `chat` / `knowledge` / `indexing` |
-| `languagemodel` | 62 | LLM/Embedding/Image/ASR/TTS 模型工厂、工具与通义万相适配（`data`/`tool`/`wanx`） | `platform`（模型调用基础设施，S6 前保留在 common） |
-| `entity` | 54 | 全量数据库实体 + `BaseEntity` | `BaseEntity` 迁入 `kernel`；其余按表归属拆入 `platform` / `chat` / `knowledge` |
-| `mapper` | 53 | 全量 MyBatis-Plus Mapper 接口（对应 `resources/mapper/*.xml` 21 个） | 随实体按域拆入 `platform` / `chat` / `knowledge` |
-| `vo` | 50 | 视图对象与内部值对象（聊天元数据、成本统计、图谱节点/边、检索参数等） | 按域拆入 `platform` / `chat` / `knowledge`；跨服务值对象入 `contract` |
-| `knowledge` | 45 | 3 个 Port 及 local/remote/routing 实现（`retrieval` / `write` / `indexing` / `remote`）、持久化任务引擎（`indexing/persistent`） | Port 接口、内部 DTO、`InternalKnowledgeHeaders` 迁入 `zhimesh-contract`；`indexing/persistent` 归 `indexing`；实现与 routing 归 `knowledge` / `indexing` |
-| `util` | 37 | 通用工具（`TraceContext`、`JsonUtil`、`AesUtil`、`UuidUtil`、`LocalDateTimeUtil` 等）及部分业务辅助工具 | 无业务依赖的工具迁入 `zhimesh-kernel`；带业务实体/依赖的工具归入对应域 |
-| `config` | 23 | Spring/Web/MyBatis/TypeHandler/秘密校验、向量库（`embeddingstore`）与图库（`graphstore`）配置 | 基础 TypeHandler 与 `RequiredSecrets` 视依赖入 `kernel` 或 `platform`；向量/图存储配置归 `knowledge` |
-| `memory` | 20 | 角色短期记忆（`shortterm`）、长期记忆（`longterm`）及值对象（`vo`） | `chat` |
-| `enums` | 20 | 业务与错误码枚举（`BaseEnum`、`ErrorEnum`、各状态/类型枚举） | `zhimesh-kernel`（无业务类依赖的纯枚举） |
-| `openrouter` | 13 | OpenRouter 模型目录同步、资格判定、探活与定时任务（含 `data`） | `platform` |
-| `base` | 12 | `BaseResponse`、`ThreadContext`、`ResponseWrapper`、`Jobs`、通用 JSON/UUID/业务 TypeHandler | 无业务依赖的 `BaseResponse`/通用 TypeHandler 迁入 `zhimesh-kernel`；其余归 `platform` / `chat` |
-| `helper` | 9 | `LLMContext`、`ImageModelContext`、`AsrModelContext`、`TtsModelContext`、`QuotaHelper`、`RateLimitHelper`、`SseManager`、`HttpHelper`、`ZhiMeshMailSender` | `HttpHelper` 视依赖归 `kernel`/`platform`；模型上下文/配额/限流/邮件归 `platform`；`SseManager` 归 `chat` |
-| `interfaces` | 8 | `TriConsumer`、校验分组（`AiModelAddGroup`/`AiModelEditGroup`）、`IRAGService`、聊天助手接口、`AbstractSearchEngineService` | `TriConsumer` 入 `kernel`；模型分组归 `platform`；聊天/搜索接口归 `chat`；`IRAGService` 归 `knowledge` |
-| `searchengine` | 6 | Google Custom Search 客户端与封装 | `chat` |
-| `file` | 6 | 本地存储与阿里云 OSS 文件操作器（`IFileOperator`、`AliyunOssFileOperator`、`LocalFileOperator` 等） | `platform` |
-| `annotation` | 6 | 校验注解与分布式锁/参数日志注解 | 无业务依赖的注解迁入 `zhimesh-kernel`；业务校验注解随对应校验器归域 |
-| `validator` | 4 | 自定义 Bean Validation 校验器（`ElementInArrayValidator`、`NotAllFieldsNullValidator`、`AskReqValidator`、`CreateImageReqValidator`） | 通用校验器迁入 `zhimesh-kernel`；业务 DTO 校验器归 `chat` |
-| `filter` | 4 | `TraceFilter`、`TokenFilter`、`ExtApiAuthFilter`、`HttpServletRequestReplacedFilter` | `platform`（Web 认证与追踪过滤器） |
-| `aop` | 3 | `DistributeLockAspect`、`ParamsLogAspect`、`ControllerParamsLogAspect` | `platform` |
-| `cosntant` | 2 | `RedisKeyConstant`、`ZhiMeshConstant`（拼写错误包名） | 改名为 `constant` 迁入 `zhimesh-kernel` |
-| `exception` | 1 | `BaseException` | `zhimesh-kernel` |
-| （包根） | 1 | `CodeGenerator.java`（MyBatis 代码生成脚本） | `platform`（或开发辅助工具） |
+### 各域内部子包结构（实测）
+
+- **`platform`（218）**：`languagemodel`(64)、`dto`(29)、`config`(19)、`service`(18)、`vo`(17)、`openrouter`(13)、`mapper`(12)、`entity`(11)、`util`(10)、`helper`(8)、`file`(6)、`validation`(4)、`filter`(4)、`aop`(3)
+- **`chat`（318）**：`workflow`(91)、`dto`(71)、`service`(37)、`mapper`(29)、`entity`(29)、`memory`(20)、`vo`(17)、`searchengine`(9)、`helper`(8)、`validation`(4)、`config`(3)
+- **`knowledge`（151）**：`rag`(93)、`vo`(11)、`service`(10)、`mapper`(9)、`entity`(7)、`remote`(5)、`config`(5)、`util`(4)、`dto`(4)、`retrieval`(2)、`write`(1)
+- **`indexing`（24）**：`persistent`(11)、`service`(4)、`port`(3)、`mapper`(3)、`vo`(2)、`entity`(1)
+
+> 历史小包清理记录：`cosntant` 更名迁入 `kernel.constant`；`file`/`openrouter`/`filter`/`aop` 归入 `platform`；`memory`/`workflow`/`searchengine` 归入 `chat`；`helper`/`interfaces`/`base`/`util`/`annotation`/`validator`/`config` 已按业务归属拆入 `kernel` 或对应域，不再保留含义模糊的顶层包。
 
 ## 4. 服务间调用图与内部契约
 
-core 访问知识库能力必须且只能经由三个 Port（及对应的 `Routing*Port`）：
+core 访问知识库能力必须且只能经由 `zhimesh-contract` 中的三个 Port（及对应的 `Routing*Port`）：
 
 ```mermaid
 flowchart LR
     Client["用户端 / 管理端 / 外部 API"] --> Core["core (zhimesh-bootstrap :9999)<br/>zhimesh-chat + zhimesh-admin"]
 
-    subgraph Ports["core 侧知识库访问端口"]
+    subgraph Contract["zhimesh-contract (纯接口与数据类)"]
         RP["KnowledgeRetrievalPort<br/>(Routing -> Local / Http)"]
         WP["KnowledgeWritePort<br/>(Routing -> Local / Http)"]
         IP["IndexingTaskPort<br/>(Routing -> Local / Http)"]
-        Cat["KnowledgeCatalog<br/>(Local / Http detail queries)"]
+        Cat["KnowledgeCatalog"]
     end
 
     Core --> RP
@@ -124,7 +120,7 @@ flowchart LR
     Worker -.->|"只读 SELECT"| CoreTables
 ```
 
-### 内部接口鉴权与契约头（`InternalKnowledgeHeaders`）
+### 内部接口鉴权与契约头（`com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders`）
 
 `InternalServiceAuthFilter` 拦截所有 `/internal/**` 请求并执行以下强约束：
 
@@ -162,3 +158,17 @@ flowchart LR
 | `ZHIMESH_KNOWLEDGE_WRITE_MODE` | `zhimesh.knowledge.write-mode` | `local` | `remote` | 控制 `RoutingKnowledgeWritePort` 走本地写库还是 HTTP 调用 `knowledge` |
 
 另支持按调用方覆写检索模式：`zhimesh.knowledge.retrieval-callers.{character-chat,tool,workflow,qa,evaluation}`（留空继承 `mode`）。`local` 是保留的应急回滚通道，回滚操作见根目录 [`README.md`](../README.md)。
+
+## 7. ArchUnit 架构守卫规则
+
+[`ArchitectureBoundaryTest`](../server/zhimesh-bootstrap/src/test/java/com/pppp/zhimesh/ArchitectureBoundaryTest.java) 在每次 `mvn verify` 中强校验以下 9 条规则：
+
+1. `zhimesh-kernel` 不得依赖 `contract` 或任何业务模块/域包。
+2. `zhimesh-contract` 不得依赖任何实现包（`common` / `chat` / `admin` / `knowledge` / `worker`）。
+3. `zhimesh-contract` 不得包含任何 Spring `@Component`（含 `@Service`/`@Repository`/`@Controller`/`@Configuration`）。
+4. 公开控制器（`zhimesh-chat` / `zhimesh-admin`）不得绕过 Port 访问 `common.knowledge.{rag,mapper,entity,retrieval,write,remote,config,util}` 或 `common.indexing` 内部包。
+5. `common.platform` 与 `common.chat` 不得依赖 `common.indexing`（零豁免）。
+6. `common.indexing` 不得依赖 `common.chat`（零豁免）。
+7. `common.knowledge` 不得依赖 `common.chat`（仅冻结 5 个既有历史桥接类：`CompositeRag`、`EmbeddingRag`、`ContextualQueryRewriter`、`KnowledgeBaseService`、`EmbeddingUtil`，只减不增）。
+8. `common.platform` 与 `common.chat` 不得新增对 `common.knowledge` 的依赖（仅冻结 15 个既有角色记忆检索/Neo4j 共享存储/生命周期初始化桥接类，新交互必须走 `zhimesh-contract`）。
+9. `com.pppp.zhimesh.common` 下的所有顶层包（字节码与源码目录）必须在本文件第 3 节登记表中注册，防止未登记的模糊顶层包回流。

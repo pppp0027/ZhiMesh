@@ -6,14 +6,15 @@ ZhiMesh 是一个基于 Java 17、Spring Boot、LangChain4j 与 Vue 3 的 AI 应
 
 | 目录 | 内容 |
 | --- | --- |
-| [`server/`](server/) | Spring Boot 后端，多模块 Maven 工程 |
+| [`server/`](server/) | Spring Boot 后端，8 模块 Maven 工程：`zhimesh-kernel`（共享内核）、`zhimesh-contract`（服务间契约）、`zhimesh-common`（按 `platform`/`chat`/`knowledge`/`indexing` 域分组）、`zhimesh-chat`、`zhimesh-admin`、`zhimesh-bootstrap`（core 入口）、`zhimesh-knowledge`（knowledge 入口）、`zhimesh-indexing-worker`（worker 入口） |
 | [`admin-web/`](admin-web/) | 管理后台 |
 | [`user-web/`](user-web/) | 用户端 |
 | [`mcp-servers/`](mcp-servers/) | 领域 MCP 演示服务（stdio / Streamable HTTP）与种子数据 |
 | [`docker/`](docker/) | 本地 Docker Compose 与 Nginx 网关 |
 | [`deploy/`](deploy/) | 生产环境 Compose 编排与发版/回滚说明 |
 | [`scripts/`](scripts/) | 流程图生成脚本与角色级 eval 跑分器 |
-| [`docs/tasks/`](docs/tasks/README.md) | 微服务拆分任务、验收记录与风险清单 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 后端架构、2+1 进程边界、模块/域结构地图与 ArchUnit 守卫说明 |
+| [`docs/tasks/`](docs/tasks/README.md) | 微服务拆分与结构重构任务、验收记录与风险清单 |
 | [`ragas-evaluation/`](ragas-evaluation/) | RAGAS 实验、结果整理与 API 性能测试 |
 
 ## 技术栈

@@ -106,14 +106,72 @@ kernel ← contract ← bootstrap / knowledge / indexing-worker
 
 ## 验收标准
 
-- [ ] `docs/ARCHITECTURE.md` 与整理后代码实测一致：进程、域、包归属、调用图无虚构。
-- [ ] `zhimesh-kernel` 与 `zhimesh-contract` 为独立模块，依赖方向单向无环（`mvn dependency:tree` 记录）。
-- [ ] common 顶层包按域分组，`cosntant` 与含义模糊的顶层包清零；搬家前后类名/方法/SQL/配置键无变化（diff 抽查记录）。
-- [ ] ArchUnit 规则生效：故意违规能触发失败，移除后恢复全绿，过程有记录。
-- [ ] 每步 `mvn -B -ntp clean verify` 全绿，最终通过数不低于整理前基线（1080）。
-- [ ] 默认 remote、分 DB 账号、内部契约版本行为不变；Compose 冷启动冒烟通过。
-- [ ] README 与 AGENTS.md 模块清单与新结构一致。
+- [x] `docs/ARCHITECTURE.md` 与整理后代码实测一致：进程、域、包归属、调用图无虚构。
+- [x] `zhimesh-kernel` 与 `zhimesh-contract` 为独立模块，依赖方向单向无环（`mvn dependency:tree` 记录）。
+- [x] common 顶层包按域分组，`cosntant` 与含义模糊的顶层包清零；搬家前后类名/方法/SQL/配置键无变化（diff 抽查记录）。
+- [x] ArchUnit 规则生效：故意违规能触发失败，移除后恢复全绿，过程有记录。
+- [x] 每步 `mvn -B -ntp clean verify` 全绿，最终通过数不低于整理前基线（1080）。
+- [x] 默认 remote、分 DB 账号、内部契约版本行为不变；Compose 冷启动冒烟通过。
+- [x] README 与 AGENTS.md 模块清单与新结构一致。
 
 ## 回滚
 
 每步独立提交，任一步出问题 revert 该提交即可；不涉及数据与配置迁移。R1-04 搬家量最大，合并前确保前三步已单独验证。
+
+## 实施与验证记录
+
+- **分支**：`refactor/r1-structure-refactor`（基线 `dde8d1aa`，完成日期 `2026-12-25`）
+- **基线验证**：`cd server && mvn -B -ntp clean verify` → `1080 / 1080` 通过（0 失败、0 错误、0 跳过；Surefire 1075 + Failsafe 5）。
+
+### 分步提交与全量验证记录
+
+| 步骤 | 提交 | 核心变更 | 全量验证（`cd server && mvn -B -ntp clean verify`） |
+| --- | --- | --- | --- |
+| 文档修正 | `2b55a53e` | 明确 R1 本期保留 `bootstrap`/`chat`/`admin` 模块名并同步 `Dockerfile*`，修正 `searchengine` 笔误 | — |
+| R1-01 | `f6ab93c4` | 新增 `docs/ARCHITECTURE.md` 实测结构地图 | `1080 / 1080` 通过（4m46s） |
+| R1-02 | `d1dc266e` | 抽取 `zhimesh-kernel`（53 个纯内核类，`cosntant`→`constant`，`BaseException` 消息解析器回调解耦），同步 3 个 `Dockerfile*` | `1080 / 1080` 通过（4m39s） |
+| R1-03 | `4c13b64b` | 抽取 `zhimesh-contract`（44 个纯契约接口与数据类，零 Spring 组件），全模块接入依赖并同步 3 个 `Dockerfile*` | `1080 / 1080` 通过（4m49s） |
+| R1-04 | `dd91028d` | `zhimesh-common` 712 主源码 + 173 单测 + 21 MyBatis XML 按 `platform`/`chat`/`knowledge`/`indexing` 四域重组，更新 `@MapperScan` 与 `mapper-locations` | `1080 / 1080` 通过（4m32s） |
+| R1-05 | `2a00ce66` | 新增 `ArchitectureBoundaryTest`（9 条 ArchUnit 规则），并将捕获的纯 DTO `KbItemIndexBatchReq` 迁入 `zhimesh-contract` | `1089 / 1089` 通过（4m34s，Surefire 1084 + Failsafe 5） |
+| R1-06 | 收口提交 | 更新 `docs/ARCHITECTURE.md`、`README.md`、`AGENTS.md`、`docs/tasks/README.md` 与验收记录，完成 Compose 2+1 冷启动冒烟 | `1089 / 1089` 通过（4m30s，Surefire 1084 + Failsafe 5） |
+
+### 模块依赖树实测（`cd server && mvn -B -ntp dependency:tree -Dincludes=com.pppp:*`）
+
+```text
+zhimesh-kernel           -> (无内部依赖)
+zhimesh-contract         -> zhimesh-kernel
+zhimesh-common           -> zhimesh-kernel, zhimesh-contract
+zhimesh-chat             -> zhimesh-contract (-> zhimesh-kernel), zhimesh-common
+zhimesh-admin            -> zhimesh-contract (-> zhimesh-kernel), zhimesh-common
+zhimesh-indexing-worker  -> zhimesh-contract (-> zhimesh-kernel), zhimesh-common
+zhimesh-knowledge        -> zhimesh-contract (-> zhimesh-kernel), zhimesh-common
+zhimesh-bootstrap        -> zhimesh-contract (-> zhimesh-kernel), zhimesh-chat (-> zhimesh-common), zhimesh-admin
+```
+
+单向无环，依赖方向与设计完全一致。
+
+### R1-04 diff 抽查记录
+
+对提交 `dd91028d` 中全部 891 个重命名的 Java/XML 文件做自动化主体比对（剥离 `package`/`import` 与 XML 内全限定名后逐行对比）：
+- 867 个文件主体字节级完全一致；
+- 其余 24 个文件的差异均为代码内联全限定名更新（如 `com.pppp.zhimesh.common.chat.entity.Character`）、`BeanConfig.java` 的 `classpath*:/mapper/**/*.xml` 路径适配以及 2 个跨包单测辅助类（`MybatisTableInfoTestSupport`、`SpringMessageSourceStub`）放宽为 `public`；
+- 类名、业务方法体、SQL 语句与配置键均无变更；`com.pppp.zhimesh.common` 顶层仅剩 `chat`、`indexing`、`knowledge`、`platform` 四个域包，`cosntant` 与模糊顶层包已清零。
+
+### R1-05 ArchUnit 违规红→绿验证记录
+
+1. **首跑即发现真实越界**：首次运行 `ArchitectureBoundaryTest` 时，规则 `publicControllersMustNotBypassPortsIntoKnowledgeOrIndexingInternals` 捕获 `KnowledgeBaseController.indexItemsJson` 引用了 `common.indexing.dto.KbItemIndexBatchReq`；将该纯请求 DTO 迁入 `zhimesh-contract` 后，9/9 规则全部通过。
+2. **故意违规触发红灯**：临时新增 `com.pppp.zhimesh.common.chat.service._TempViolationProbe` 引用 `com.pppp.zhimesh.common.indexing.service.CanonicalChunkIndexService`，执行 `mvn -B -ntp -pl zhimesh-bootstrap -am test -Dtest=ArchitectureBoundaryTest -Dsurefire.failIfNoSpecifiedTests=false`，精确触发失败：
+   `ArchitectureBoundaryTest.coreDomainsMustNotDependOnIndexingDomain:148 Architecture Violation ... Method <com.pppp.zhimesh.common.chat.service._TempViolationProbe.forbidden()> references class object <com.pppp.zhimesh.common.indexing.service.CanonicalChunkIndexService> in (_TempViolationProbe.java:8)`。
+3. **移除恢复全绿**：删除 `_TempViolationProbe.java` 后，全量 `mvn -B -ntp clean verify` 恢复 `1089 / 1089` 全绿。
+
+### R1-06 Compose 2+1 冷启动冒烟记录
+
+- **镜像构建**：基于重构后的 `server/Dockerfile`、`server/Dockerfile.knowledge`、`server/Dockerfile.indexing-worker` 构建 `zhimesh-api:r1-smoke`、`zhimesh-knowledge:r1-smoke`、`zhimesh-indexing-worker:r1-smoke`（均包含 `zhimesh-kernel` 与 `zhimesh-contract`），耗时 2m10s，全部成功。
+- **隔离环境**：独立 `pgvector/pgvector:pg16`（按 README 顺序执行 `all_ddl.sql`、`all_dml.sql`、`all_dml_cn.sql`、`verify_schema.sql`、`docker/init-vector-tables.sql`、`051_split_service_db_roles.sql` 并创建 `svc_core`/`svc_knowledge`/`svc_worker` 最小权限登录账号），`docker compose -p zhimesh-r1-smoke` 默认 `remote` 模式启动（`ZHIMESH_GRAPH_DATABASE=none`，未调用真实收费模型或真实 OSS）。
+- **验证结果**：
+  - 最小权限校验：`svc_core` 直查 `adi_knowledge_base` 被 PostgreSQL 拒绝；
+  - 容器健康：`redis`、`api`、`knowledge`、`indexing-worker` 全部进入 `healthy`；
+  - 网关入口：`/`（200）、`/admin/`（200）、`/api/model/llms`（200）；
+  - 内部契约与鉴权：未带 token 调用 `knowledge` `/internal/v1/knowledge/retrieve` 返回 `401`，错误契约版本 `v999` 返回 `400`；
+  - 跨进程业务链路：管理员经 `/api/auth/login` 登录，调用 `/api/knowledge-base/saveOrUpdate` 通过 `api -> knowledge` 远端写入创建知识库 `836a3d7507a24553a0a56dd7395604b4`，随后经 `/api/knowledge-base/mine/search` 检出（`foundInSearch=True`）；
+  - 清理：冒烟完成后已销毁临时容器、卷、环境变量文件与临时镜像标签。
