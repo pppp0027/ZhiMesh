@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.KbStarInfoResp;
-import com.pppp.zhimesh.common.service.KnowledgeBaseStarService;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Pagination;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class KnowledgeBaseStarController {
 
     @Resource
-    private KnowledgeBaseStarService knowledgeBaseStarService;
+    private KnowledgeRetrievalPort retrieval;
 
     @GetMapping("/mine")
     public Page<KbStarInfoResp> stars(int currentPage, int pageSize) {
-        return knowledgeBaseStarService.listStarInfo(ThreadContext.getCurrentUser(), currentPage, pageSize);
+        return retrieval.catalog().stars(new Pagination(currentPage, pageSize));
     }
 }

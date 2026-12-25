@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.remote;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
@@ -50,5 +51,10 @@ public class RoutingKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
 
     private KnowledgeRetrievalPort delegateFor(KnowledgeRetrievalCaller caller) {
         return properties.isRemoteFor(caller) ? remotePort : localPort;
+    }
+
+    @Override
+    public KnowledgeCatalog catalog() {
+        return delegateFor(null).catalog();
     }
 }

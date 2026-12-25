@@ -9,13 +9,12 @@ import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.MemoryType;
 import com.pppp.zhimesh.common.helper.SseManager;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.rag.ZhiMeshEmbeddingStoreContentRetriever;
 import com.pppp.zhimesh.common.rag.BgeReranker;
 import com.pppp.zhimesh.common.rag.CompositeRag;
 import com.pppp.zhimesh.common.rag.EmbeddingRagContext;
 import com.pppp.zhimesh.common.rag.LabeledEvidenceFormatter;
-import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.intent.ContextualQueryRewriter;
 import com.pppp.zhimesh.common.rag.intent.IntentRoutingService;
 import com.pppp.zhimesh.common.rag.intent.KnowledgeScopeDecision;
@@ -30,7 +29,6 @@ import com.pppp.zhimesh.common.service.CharacterService;
 import com.pppp.zhimesh.common.service.ModelPlatformService;
 import com.pppp.zhimesh.common.service.UserMcpService;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.util.SpringUtil;
 import com.pppp.zhimesh.common.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.vo.RetrieverCreateParam;
@@ -190,8 +188,8 @@ public class CharacterChatHelper {
             log.info("Preparing to search related knowledge bases, kbCount:{},questionChars:{}",
                     kbUuids.size(), StringUtils.length(queryText));
             try {
-                Bm25ReadinessService readinessService = SpringUtil.getBean(Bm25ReadinessService.class);
-                if (readinessService.readyKnowledgeBases(kbUuids).containsAll(kbUuids)) {
+                KnowledgeRetrievalPort retrievalPort = SpringUtil.getBean(KnowledgeRetrievalPort.class);
+                if (retrievalPort.catalog().readyKnowledgeBases(kbUuids).containsAll(kbUuids)) {
                     availableRoutes.add(RetrievalRoute.BM25);
                 }
             } catch (RuntimeException exception) {

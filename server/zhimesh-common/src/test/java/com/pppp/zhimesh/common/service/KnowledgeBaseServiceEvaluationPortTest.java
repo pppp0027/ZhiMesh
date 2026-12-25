@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationAskReq;
 import com.pppp.zhimesh.common.dto.evaluation.RagEvaluationAskResp;
@@ -35,7 +36,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -105,7 +105,9 @@ class KnowledgeBaseServiceEvaluationPortTest {
         answerModel.setMaxInputTokens(8192);
         answerModel.setIsFree(true);
 
-        doReturn(kb).when(service).getOrThrow("kb-eval-1");
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
+        when(retrievalPort.catalog()).thenReturn(catalog);
+        when(catalog.detail(new KnowledgeCatalog.Detail("kb-eval-1", KnowledgeCatalog.Access.ADMIN))).thenReturn(kb);
         when(aiModelService.getByIdOrThrow(1L)).thenReturn(answerModel);
     }
 

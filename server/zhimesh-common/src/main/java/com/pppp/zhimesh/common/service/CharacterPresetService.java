@@ -10,6 +10,7 @@ import com.pppp.zhimesh.common.entity.CharacterPreset;
 import com.pppp.zhimesh.common.entity.CharacterPresetRel;
 import com.pppp.zhimesh.common.enums.ErrorEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.CharacterPresetMapper;
 import com.pppp.zhimesh.common.util.UuidUtil;
 import com.pppp.zhimesh.common.util.MPPageUtil;
@@ -18,7 +19,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -31,7 +31,8 @@ import static com.pppp.zhimesh.common.enums.ErrorEnum.A_CHARACTER_KB_MAX_LIMIT;
 @Service
 public class CharacterPresetService extends ServiceImpl<CharacterPresetMapper, CharacterPreset> {
     @jakarta.annotation.Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    @org.springframework.context.annotation.Lazy
+    private KnowledgeRetrievalPort retrieval;
 
     @jakarta.annotation.Resource
     private CharacterPresetRelService characterPresetRelService;
@@ -117,7 +118,7 @@ public class CharacterPresetService extends ServiceImpl<CharacterPresetMapper, C
 
     private List<Long> filterSystemKnowledgeBaseIds(List<Long> requestedIds) {
         LinkedHashSet<Long> ids = new LinkedHashSet<>(
-                knowledgeBaseService.filterEnabledSystemIds(requestedIds).stream()
+                retrieval.catalog().filterEnabledSystemIds(requestedIds).stream()
                         .filter(Objects::nonNull).collect(Collectors.toList()));
         if (ids.size() > MAX_KNOWLEDGE_BASES) {
             throw new BaseException(A_CHARACTER_KB_MAX_LIMIT, String.valueOf(MAX_KNOWLEDGE_BASES));

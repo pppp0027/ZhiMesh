@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.dto.KeywordRefDto;
 import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
 import com.pppp.zhimesh.common.dto.RefGraphDto;
@@ -9,7 +11,6 @@ import com.pppp.zhimesh.common.entity.CharacterMessageRefGraph;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefBm25Mapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefEmbeddingMapper;
 import com.pppp.zhimesh.common.mapper.CharacterMessageRefGraphMapper;
-import com.pppp.zhimesh.common.service.embedding.IKnowledgeEmbeddingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -94,10 +95,12 @@ class LegacyCharacterMessageRefTest {
     @Test
     void embeddingRefHandlesBlankIdsAndDeletedDocumentsCleanly() {
         CharacterMessageRefEmbeddingMapper mapper = mock(CharacterMessageRefEmbeddingMapper.class);
-        IKnowledgeEmbeddingService embeddingService = mock(IKnowledgeEmbeddingService.class);
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
         CharacterMessageRefEmbeddingService service = new CharacterMessageRefEmbeddingService();
         ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "knowledgeEmbeddingService", embeddingService);
+        KnowledgeRetrievalPort retrieval = mock(KnowledgeRetrievalPort.class);
+        when(retrieval.catalog()).thenReturn(catalog);
+        ReflectionTestUtils.setField(service, "retrieval", retrieval);
 
         CharacterMessageRefEmbedding blankRow = new CharacterMessageRefEmbedding();
         blankRow.setEmbeddingId("   ");
@@ -105,12 +108,12 @@ class LegacyCharacterMessageRefTest {
 
         List<RefEmbeddingDto> blankResult = service.listRefEmbeddings("legacy-blank");
         assertThat(blankResult).isEmpty();
-        verifyNoInteractions(embeddingService);
+        verifyNoInteractions(catalog);
 
         CharacterMessageRefEmbedding deletedDocRow = new CharacterMessageRefEmbedding();
         deletedDocRow.setEmbeddingId("11111111-1111-1111-1111-111111111111");
         when(mapper.listByMsgUuid("deleted-doc-msg")).thenReturn(List.of(deletedDocRow));
-        when(embeddingService.listByEmbeddingIds(List.of("11111111-1111-1111-1111-111111111111")))
+        when(catalog.listByEmbeddingIds(List.of("11111111-1111-1111-1111-111111111111")))
                 .thenReturn(List.of());
 
         List<RefEmbeddingDto> deletedResult = service.listRefEmbeddings("deleted-doc-msg");

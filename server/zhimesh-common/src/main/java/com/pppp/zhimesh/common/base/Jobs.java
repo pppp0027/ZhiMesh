@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.base;
 
+import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.service.KnowledgeBaseService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -13,8 +14,13 @@ public class Jobs {
     @Resource
     private KnowledgeBaseService knowledgeBaseService;
 
+    @Resource
+    private KnowledgeServiceProperties knowledge;
+
     @Scheduled(fixedDelay = 60 * 1000)
     public void run() {
-        knowledgeBaseService.updateStatistic();
+        if (!knowledge.isRemoteWrite()) {
+            knowledgeBaseService.updateStatistic();
+        }
     }
 }

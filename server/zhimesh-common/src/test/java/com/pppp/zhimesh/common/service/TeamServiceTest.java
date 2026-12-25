@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.TeamEditReq;
@@ -12,7 +14,6 @@ import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.TeamRoleEnum;
 import com.pppp.zhimesh.common.enums.UserStatusEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.mapper.TeamMapper;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +54,7 @@ class TeamServiceTest {
     private TeamService service;
     private TeamMapper teamMapper;
     private TeamMemberMapper teamMemberMapper;
-    private KnowledgeBaseMapper knowledgeBaseMapper;
+    private KnowledgeCatalog catalog;
     private UserService userService;
 
     private User actor;
@@ -71,14 +72,16 @@ class TeamServiceTest {
         service = new TeamService();
         teamMapper = mock(TeamMapper.class);
         teamMemberMapper = mock(TeamMemberMapper.class);
-        knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
+        catalog = mock(KnowledgeCatalog.class);
         userService = mock(UserService.class);
         ReflectionTestUtils.setField(service, "baseMapper", teamMapper);
         // TeamService 内部 lambdaQuery() 走 getEntityClass 缓存，预置实体类
         // 即可绕开对 mock mapper 的代理反射
         ReflectionTestUtils.setField(service, "entityClass", Team.class);
         ReflectionTestUtils.setField(service, "teamMemberMapper", teamMemberMapper);
-        ReflectionTestUtils.setField(service, "knowledgeBaseMapper", knowledgeBaseMapper);
+        KnowledgeRetrievalPort retrieval = mock(KnowledgeRetrievalPort.class);
+        when(retrieval.catalog()).thenReturn(catalog);
+        ReflectionTestUtils.setField(service, "retrieval", retrieval);
         ReflectionTestUtils.setField(service, "userService", userService);
 
         actor = user(1L, "owner@zhimesh.dev");
@@ -193,7 +196,7 @@ class TeamServiceTest {
     @Test
     void deleteTeamBlockedWhileKnowledgeBasesExist() {
         stubMyRole(TeamRoleEnum.OWNER);
-        when(knowledgeBaseMapper.selectCount(any())).thenReturn(2L);
+        when(catalog.countForTeam(any())).thenReturn(2L);
 
         BaseException e = assertThrows(BaseException.class, () -> service.delete("team-uuid"));
         assertEquals(A_TEAM_HAS_KB.getCode(), e.getCode());
@@ -202,7 +205,7 @@ class TeamServiceTest {
     @Test
     void deleteTeamRemovesMembersThenTeam() {
         stubMyRole(TeamRoleEnum.OWNER);
-        when(knowledgeBaseMapper.selectCount(any())).thenReturn(0L);
+        when(catalog.countForTeam(any())).thenReturn(0L);
 
         service.delete("team-uuid");
 
@@ -213,7 +216,7 @@ class TeamServiceTest {
     @Test
     void deleteTeamRejectsNonOwner() {
         stubMyRole(TeamRoleEnum.READER);
-        when(knowledgeBaseMapper.selectCount(any())).thenReturn(0L);
+        when(catalog.countForTeam(any())).thenReturn(0L);
 
         BaseException e = assertThrows(BaseException.class, () -> service.delete("team-uuid"));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
@@ -223,7 +226,7 @@ class TeamServiceTest {
     @SuppressWarnings("unchecked")
     void deleteTeamLocksTeamRowForUpdate() {
         stubMyRole(TeamRoleEnum.OWNER);
-        when(knowledgeBaseMapper.selectCount(any())).thenReturn(0L);
+        when(catalog.countForTeam(any())).thenReturn(0L);
 
         service.delete("team-uuid");
 

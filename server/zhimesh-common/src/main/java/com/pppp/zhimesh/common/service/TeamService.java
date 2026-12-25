@@ -9,14 +9,13 @@ import com.pppp.zhimesh.common.dto.TeamInfoResp;
 import com.pppp.zhimesh.common.dto.TeamMemberAddReq;
 import com.pppp.zhimesh.common.dto.TeamMemberResp;
 import com.pppp.zhimesh.common.dto.TeamMemberUpdateReq;
-import com.pppp.zhimesh.common.entity.KnowledgeBase;
 import com.pppp.zhimesh.common.entity.Team;
 import com.pppp.zhimesh.common.entity.TeamMember;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.enums.TeamRoleEnum;
 import com.pppp.zhimesh.common.enums.UserStatusEnum;
 import com.pppp.zhimesh.common.exception.BaseException;
-import com.pppp.zhimesh.common.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.mapper.TeamMapper;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
 import com.pppp.zhimesh.common.util.UuidUtil;
@@ -43,8 +42,7 @@ import static com.pppp.zhimesh.common.enums.ErrorEnum.*;
  * 企业知识库）。团队知识库的访问控制不在此层，统一走
  * {@link KnowledgeBaseAccessService} 从成员关系推导。
  *
- * <p>依赖注入只用 mapper（KnowledgeBaseMapper 而非 KnowledgeBaseService），
- * 避免与知识库侧形成服务循环依赖。
+ * <p>删除时持有团队行锁，knowledge 的建库和转移在同一行上串行化。
  */
 @Slf4j
 @Service
@@ -54,7 +52,7 @@ public class TeamService extends ServiceImpl<TeamMapper, Team> {
     private TeamMemberMapper teamMemberMapper;
 
     @Resource
-    private KnowledgeBaseMapper knowledgeBaseMapper;
+    private KnowledgeRetrievalPort retrieval;
 
     @Resource
     private UserService userService;
@@ -141,9 +139,7 @@ public class TeamService extends ServiceImpl<TeamMapper, Team> {
         User user = currentUser();
         Team team = lockOrThrow(uuid);
         requireOwner(team, user);
-        Long kbCount = knowledgeBaseMapper.selectCount(Wrappers.<KnowledgeBase>lambdaQuery()
-                .eq(KnowledgeBase::getTeamId, team.getId()));
-        if (kbCount != null && kbCount > 0) {
+        if (retrieval.catalog().countForTeam(team.getId()) > 0) {
             throw new BaseException(A_TEAM_HAS_KB);
         }
         teamMemberMapper.delete(Wrappers.<TeamMember>lambdaQuery()

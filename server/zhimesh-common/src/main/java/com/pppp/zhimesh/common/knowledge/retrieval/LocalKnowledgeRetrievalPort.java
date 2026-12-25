@@ -56,7 +56,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -985,5 +984,13 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         } catch (NumberFormatException ignored) {
             return null;
         }
+    }
+
+    @Autowired
+    private LocalKnowledgeCatalog catalog;
+
+    @Override
+    public KnowledgeCatalog catalog() {
+        return catalog;
     }
 }

@@ -44,13 +44,13 @@ public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
-        return localPort.uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
+        return delegate().uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
-        return localPort.uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
+        return delegate().uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
     }
 
     @Override
@@ -90,5 +90,20 @@ public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public KeyState keyState(String kbUuid, boolean requireManage) {
         return delegate().keyState(kbUuid, requireManage);
+    }
+
+    @Override
+    public void checkUpload(String kbUuid, boolean userWorkspaceOnly) {
+        delegate().checkUpload(kbUuid, userWorkspaceOnly);
+    }
+
+    @Override
+    public void storeDocument(ParsedDocument document) {
+        delegate().storeDocument(document);
+    }
+
+    @Override
+    public boolean toggleStar(String kbUuid) {
+        return delegate().toggleStar(kbUuid);
     }
 }

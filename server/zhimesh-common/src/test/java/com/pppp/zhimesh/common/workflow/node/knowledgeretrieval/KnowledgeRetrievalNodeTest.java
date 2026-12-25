@@ -12,13 +12,13 @@ import com.pppp.zhimesh.common.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeFragmentScores;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeSourceRef;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.mapper.TeamMemberMapper;
-import com.pppp.zhimesh.common.rag.bm25.Bm25ReadinessService;
 import com.pppp.zhimesh.common.rag.intent.RetrievalRoute;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.util.JsonUtil;
@@ -109,37 +109,37 @@ class KnowledgeRetrievalNodeTest {
     @Test
     void addsBm25OnlyWhenTheEntireAuthorizedScopeIsReady() {
         Set<String> authorizedScope = Set.of("kb-1", "kb-2");
-        Bm25ReadinessService readinessService = mock(Bm25ReadinessService.class);
-        when(readinessService.readyKnowledgeBases(authorizedScope)).thenReturn(authorizedScope);
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
+        when(catalog.readyKnowledgeBases(authorizedScope)).thenReturn(authorizedScope);
 
         Set<RetrievalRoute> routes = KnowledgeRetrievalNode.availableRoutes(
-                authorizedScope, true, true, readinessService);
+                authorizedScope, true, true, catalog);
 
         assertEquals(Set.of(RetrievalRoute.VECTOR, RetrievalRoute.GRAPH, RetrievalRoute.BM25), routes);
-        verify(readinessService).readyKnowledgeBases(authorizedScope);
+        verify(catalog).readyKnowledgeBases(authorizedScope);
     }
 
     @Test
     void fallsBackToEstablishedRoutesWhenBm25IsNotReady() {
         Set<String> authorizedScope = Set.of("kb-1", "kb-2");
-        Bm25ReadinessService readinessService = mock(Bm25ReadinessService.class);
-        when(readinessService.readyKnowledgeBases(authorizedScope)).thenReturn(Set.of("kb-1"));
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
+        when(catalog.readyKnowledgeBases(authorizedScope)).thenReturn(Set.of("kb-1"));
 
         Set<RetrievalRoute> routes = KnowledgeRetrievalNode.availableRoutes(
-                authorizedScope, true, true, readinessService);
+                authorizedScope, true, true, catalog);
 
         assertEquals(Set.of(RetrievalRoute.VECTOR, RetrievalRoute.GRAPH), routes);
     }
 
     @Test
     void doesNotCheckReadinessWhenBm25RetrieverIsNotConfigured() {
-        Bm25ReadinessService readinessService = mock(Bm25ReadinessService.class);
+        KnowledgeCatalog catalog = mock(KnowledgeCatalog.class);
 
         Set<RetrievalRoute> routes = KnowledgeRetrievalNode.availableRoutes(
-                Set.of("kb-1"), false, false, readinessService);
+                Set.of("kb-1"), false, false, catalog);
 
         assertEquals(Set.of(RetrievalRoute.VECTOR), routes);
-        verifyNoInteractions(readinessService);
+        verifyNoInteractions(catalog);
     }
 
     @Test

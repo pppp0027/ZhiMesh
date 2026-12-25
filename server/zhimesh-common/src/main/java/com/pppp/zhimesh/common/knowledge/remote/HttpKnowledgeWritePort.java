@@ -36,10 +36,8 @@ import static com.pppp.zhimesh.common.enums.ErrorEnum.B_SERVER_EXCEPTION;
 /**
  * S5-02 internal HTTP adapter for JSON knowledge-base and document lifecycle writes.
  *
- * <p>Attaches an {@code X-Operation-Id} header on every mutation for auditability
- * and timeout-safe replay. Multipart file parsing/uploads remain delegated to
- * {@link LocalKnowledgeWritePort} until the core-to-knowledge object-reference
- * transfer contract is enabled in the next batch.</p>
+ * <p>Core saves and parses multipart files. The upload coordinator calls back
+ * through the routed port for authorization and persistence of each parsed item.</p>
  */
 @Slf4j
 @Component
@@ -52,15 +50,15 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
     public static final String TRANSFER_KB_PATH = "/internal/v1/knowledge/write/kb/transfer";
 
     private final KnowledgeServiceProperties properties;
-    private final LocalKnowledgeWritePort localFallbackForUploads;
+    private final LocalKnowledgeWritePort uploadCoordinator;
     private final ObjectMapper objectMapper;
     private volatile HttpClient httpClient;
 
     public HttpKnowledgeWritePort(KnowledgeServiceProperties properties,
-                                  LocalKnowledgeWritePort localFallbackForUploads,
+                                  LocalKnowledgeWritePort uploadCoordinator,
                                   ObjectMapper objectMapper) {
         this.properties = properties;
-        this.localFallbackForUploads = localFallbackForUploads;
+        this.uploadCoordinator = uploadCoordinator;
         this.objectMapper = objectMapper.copy()
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
@@ -74,13 +72,13 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
-        return localFallbackForUploads.uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
+        return uploadCoordinator.uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
-        return localFallbackForUploads.uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
+        return uploadCoordinator.uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
     }
 
     @Override
@@ -211,5 +209,28 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
     public KeyState keyState(String kbUuid, boolean requireManage) {
         String path = KEY_PATH + (requireManage ? "reveal" : "info");
         return send("POST", path, new KeyRequest(kbUuid, null), KeyState.class);
+    }
+
+    public static final String UPLOAD_CHECK = "/internal/v1/knowledge/write/upload/check";
+    public static final String STORE_DOCUMENT = "/internal/v1/knowledge/write/upload/document";
+    public static final String TOGGLE_STAR = "/internal/v1/knowledge/write/star";
+
+    public record StarRequest(String kbUuid) {}
+
+    public record UploadCheck(String kbUuid, boolean userWorkspaceOnly) {}
+
+    @Override
+    public void checkUpload(String kbUuid, boolean userWorkspaceOnly) {
+        send("POST", UPLOAD_CHECK, new UploadCheck(kbUuid, userWorkspaceOnly), BooleanResult.class);
+    }
+
+    @Override
+    public void storeDocument(ParsedDocument document) {
+        send("POST", STORE_DOCUMENT, document, BooleanResult.class);
+    }
+
+    @Override
+    public boolean toggleStar(String kbUuid) {
+        return send("POST", TOGGLE_STAR, new StarRequest(kbUuid), BooleanResult.class).ok();
     }
 }

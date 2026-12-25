@@ -7,14 +7,19 @@ import com.pppp.zhimesh.common.dto.KbInfoResp;
 import com.pppp.zhimesh.common.dto.KbItemIndexBatchReq;
 import com.pppp.zhimesh.common.dto.KbTransferReq;
 import com.pppp.zhimesh.common.dto.KbUploadResult;
-import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.entity.ZhiMeshFile;
 import com.pppp.zhimesh.common.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.common.knowledge.indexing.KnowledgeItemsIndexingCommand;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Pagination;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Scope;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.service.KnowledgeBaseService;
 import com.pppp.zhimesh.common.util.TraceContext;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;
@@ -22,7 +27,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
@@ -37,7 +48,7 @@ import static com.pppp.zhimesh.common.cosntant.ZhiMeshConstant.DOC_INDEX_TYPE_EM
 public class KnowledgeBaseController {
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeRetrievalPort retrieval;
 
     @Resource
     private KnowledgeWritePort knowledgeWritePort;
@@ -93,7 +104,8 @@ public class KnowledgeBaseController {
                                        @RequestParam(defaultValue = "false") Boolean includeVisible,
                                        @NotNull @Min(1) Integer currentPage,
                                        @NotNull @Min(10) Integer pageSize) {
-        return knowledgeBaseService.searchMine(keyword, includeVisible, currentPage, pageSize);
+        return retrieval.catalog().search(new Search(Scope.MINE, keyword, includeVisible, null,
+                new Pagination(currentPage, pageSize)));
     }
 
     /**
@@ -109,7 +121,8 @@ public class KnowledgeBaseController {
     public Page<KbInfoResp> searchTeam(@RequestParam(defaultValue = "") String keyword,
                                        @NotNull @Min(1) Integer currentPage,
                                        @NotNull @Min(10) Integer pageSize) {
-        return knowledgeBaseService.searchTeamForUser(keyword, currentPage, pageSize);
+        return retrieval.catalog().search(new Search(Scope.TEAM, keyword, false, null,
+                new Pagination(currentPage, pageSize)));
     }
 
     /**
@@ -125,7 +138,8 @@ public class KnowledgeBaseController {
     public Page<KbInfoResp> searchCompany(@RequestParam(defaultValue = "") String keyword,
                                           @NotNull @Min(1) Integer currentPage,
                                           @NotNull @Min(10) Integer pageSize) {
-        return knowledgeBaseService.searchCompanyForUserWorkspace(keyword, currentPage, pageSize);
+        return retrieval.catalog().search(new Search(Scope.COMPANY, keyword, false, null,
+                new Pagination(currentPage, pageSize)));
     }
 
     /**
@@ -145,12 +159,8 @@ public class KnowledgeBaseController {
      * @return 知识库详情
      */
     @GetMapping("/info/{uuid}")
-   public KnowledgeBase info(@PathVariable String uuid) {
-       knowledgeBaseService.checkReadPrivilege(uuid);
-       return knowledgeBaseService.lambdaQuery()
-                .eq(KnowledgeBase::getUuid, uuid)
-                
-                .one();
+    public KnowledgeBase info(@PathVariable String uuid) {
+        return retrieval.catalog().detail(new Detail(uuid, Access.WORKSPACE));
     }
 
     /**
@@ -246,7 +256,7 @@ public class KnowledgeBaseController {
      */
     @PostMapping("/star/toggle")
     public boolean star(@RequestParam @NotBlank String kbUuid) {
-        return knowledgeBaseService.toggleStarForUserWorkspace(ThreadContext.getCurrentUser(), kbUuid);
+        return knowledgeWritePort.toggleStar(kbUuid);
     }
 
     private List<String> normalizeUploadIndexTypes(Boolean indexAfterUpload, String indexTypes) {

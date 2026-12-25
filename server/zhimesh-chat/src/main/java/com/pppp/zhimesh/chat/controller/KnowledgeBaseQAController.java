@@ -1,8 +1,14 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.dto.*;
+import com.pppp.zhimesh.common.dto.KbQaDto;
+import com.pppp.zhimesh.common.dto.QARecordReq;
+import com.pppp.zhimesh.common.dto.RefEmbeddingDto;
+import com.pppp.zhimesh.common.dto.RefGraphDto;
 import com.pppp.zhimesh.common.entity.KnowledgeBase;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Access;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog.Detail;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.common.service.KnowledgeBaseQaRecordReferenceService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseQaRefGraphService;
 import com.pppp.zhimesh.common.service.KnowledgeBaseQaService;
@@ -14,7 +20,12 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
@@ -28,6 +39,9 @@ public class KnowledgeBaseQAController {
     private KnowledgeBaseService knowledgeBaseService;
 
     @Resource
+    private KnowledgeRetrievalPort retrieval;
+
+    @Resource
     private KnowledgeBaseQaService knowledgeBaseQaService;
 
     @Resource
@@ -38,8 +52,7 @@ public class KnowledgeBaseQAController {
 
     @PostMapping("/add/{kbUuid}")
     public KbQaDto add(@PathVariable String kbUuid, @RequestBody @Validated QARecordReq req) {
-        knowledgeBaseService.checkReadPrivilege(kbUuid);
-        KnowledgeBase knowledgeBase = knowledgeBaseService.getOrThrow(kbUuid);
+        KnowledgeBase knowledgeBase = retrieval.catalog().detail(new Detail(kbUuid, Access.WORKSPACE));
         return knowledgeBaseQaService.add(knowledgeBase, req);
     }
 
@@ -51,7 +64,7 @@ public class KnowledgeBaseQAController {
 
     @GetMapping("/search")
     public Page<KbQaDto> list(String kbUuid, String keyword, @NotNull @Min(1) Integer currentPage, @NotNull @Min(10) Integer pageSize) {
-        knowledgeBaseService.checkReadPrivilege(kbUuid);
+        retrieval.catalog().detail(new Detail(kbUuid, Access.WORKSPACE));
         return knowledgeBaseQaService.search(kbUuid, keyword, currentPage, pageSize);
     }
 
@@ -74,8 +87,7 @@ public class KnowledgeBaseQAController {
 
     @PostMapping("/clear/{kbUuid}")
     public void recordClear(@PathVariable String kbUuid) {
-        knowledgeBaseService.checkReadPrivilege(kbUuid);
-        KnowledgeBase knowledgeBase = knowledgeBaseService.getOrThrow(kbUuid);
+        KnowledgeBase knowledgeBase = retrieval.catalog().detail(new Detail(kbUuid, Access.WORKSPACE));
         knowledgeBaseQaService.clearByCurrentUser(knowledgeBase);
     }
 }

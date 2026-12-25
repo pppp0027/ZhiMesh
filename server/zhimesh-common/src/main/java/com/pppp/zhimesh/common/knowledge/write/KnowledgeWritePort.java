@@ -51,4 +51,13 @@ public interface KnowledgeWritePort {
             return "KeyState[canManage=" + canManage + "]";
         }
     }
+
+    void checkUpload(String kbUuid, boolean userWorkspaceOnly);
+
+    void storeDocument(ParsedDocument document);
+
+    boolean toggleStar(String kbUuid);
+
+    record ParsedDocument(String kbUuid, String itemUuid, Long fileId, String title,
+                          String content, boolean userWorkspaceOnly) {}
 }

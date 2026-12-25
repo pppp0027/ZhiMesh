@@ -109,14 +109,13 @@ class LocalKnowledgeWritePortTest {
     }
 
     @Test
-    void checksPrivilegeBeforeSingleAndBatchDocumentUploads() {
+    void passesWorkspaceRestrictionToSingleAndBatchDocumentUploads() {
         MockMultipartFile file = new MockMultipartFile("file", "a.txt", "text/plain", "hello".getBytes());
         port.uploadDocument("kb-1", true, file, List.of("embedding"), true);
-        verify(knowledgeBaseService).checkUserWorkspaceWritePrivilege("kb-1");
-        verify(knowledgeBaseService).uploadDoc("kb-1", true, file, List.of("embedding"));
+        verify(knowledgeBaseService).uploadDoc("kb-1", true, file, List.of("embedding"), true);
 
         MultipartFile[] files = new MultipartFile[]{file};
         port.uploadDocuments("kb-1", true, files, List.of("embedding"), true);
-        verify(knowledgeBaseService).uploadDocs("kb-1", true, files, List.of("embedding"));
+        verify(knowledgeBaseService).uploadDocs("kb-1", true, files, List.of("embedding"), true);
     }
 }

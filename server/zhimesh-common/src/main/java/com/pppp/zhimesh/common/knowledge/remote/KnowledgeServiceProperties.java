@@ -49,6 +49,10 @@ public class KnowledgeServiceProperties {
         private String evaluation = "";
     }
 
+    public boolean isRemote() {
+        return "remote".equalsIgnoreCase(mode == null ? "" : mode.trim());
+    }
+
     public boolean isRemoteFor(KnowledgeRetrievalCaller caller) {
         String effective = mode;
         if (caller != null && retrievalCallers != null) {

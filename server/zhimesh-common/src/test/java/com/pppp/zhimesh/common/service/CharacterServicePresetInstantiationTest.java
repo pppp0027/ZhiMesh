@@ -1,5 +1,7 @@
 package com.pppp.zhimesh.common.service;
 
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.dto.CharacterAddReq;
 import com.pppp.zhimesh.common.dto.CharacterDto;
@@ -55,7 +57,7 @@ class CharacterServicePresetInstantiationTest {
     private CharacterPresetMapper presetMapper;
     private CharacterPresetRelMapper relMapper;
     private UserMcpService userMcpService;
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeCatalog catalog;
 
     @BeforeAll
     static void initTableInfo() {
@@ -85,14 +87,16 @@ class CharacterServicePresetInstantiationTest {
         ReflectionTestUtils.setField(characterPresetRelService, "baseMapper", relMapper);
 
         userMcpService = mock(UserMcpService.class);
-        knowledgeBaseService = mock(KnowledgeBaseService.class);
+        catalog = mock(KnowledgeCatalog.class);
 
         self = mock(CharacterService.class);
         ReflectionTestUtils.setField(characterService, "self", self);
         ReflectionTestUtils.setField(characterService, "characterPresetService", characterPresetService);
         ReflectionTestUtils.setField(characterService, "characterPresetRelService", characterPresetRelService);
         ReflectionTestUtils.setField(characterService, "userMcpService", userMcpService);
-        ReflectionTestUtils.setField(characterService, "knowledgeBaseService", knowledgeBaseService);
+        KnowledgeRetrievalPort retrieval = mock(KnowledgeRetrievalPort.class);
+        when(retrieval.catalog()).thenReturn(catalog);
+        ReflectionTestUtils.setField(characterService, "retrieval", retrieval);
 
         User user = new User();
         user.setId(7L);

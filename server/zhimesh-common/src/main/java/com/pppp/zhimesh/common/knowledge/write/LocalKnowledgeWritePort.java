@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.write;
 
+import org.apache.commons.lang3.StringUtils;
 import com.pppp.zhimesh.common.base.ThreadContext;
 import com.pppp.zhimesh.common.entity.User;
 import com.pppp.zhimesh.common.service.KnowledgeBaseAccessService;
@@ -58,21 +59,57 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
-        if (userWorkspaceOnly) {
-            knowledgeBaseService.checkUserWorkspaceWritePrivilege(kbUuid);
-        } else {
-            knowledgeBaseService.checkWritePrivilege(null, kbUuid);
-        }
-        return knowledgeBaseService.uploadDoc(kbUuid, indexAfterUpload, doc, indexTypes);
+        return knowledgeBaseService.uploadDoc(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
+        return knowledgeBaseService.uploadDocs(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
+    }
+
+    @Override
+    public void checkUpload(String kbUuid, boolean userWorkspaceOnly) {
         if (userWorkspaceOnly) {
             knowledgeBaseService.checkUserWorkspaceWritePrivilege(kbUuid);
+        } else if (!Boolean.TRUE.equals(ThreadContext.getExistCurrentUser().getIsAdmin())) {
+            throw new BaseException(A_USER_NOT_AUTH);
+        } else {
+            knowledgeBaseService.getOrThrow(kbUuid);
         }
-        return knowledgeBaseService.uploadDocs(kbUuid, indexAfterUpload, docs, indexTypes);
+    }
+
+    @Override
+    @Transactional
+    public void storeDocument(ParsedDocument document) {
+        KnowledgeBase kb = knowledgeBaseService.lambdaQuery()
+                .eq(KnowledgeBase::getUuid, document.kbUuid()).last("FOR UPDATE")
+                .oneOpt().orElseThrow(() -> new BaseException(A_DATA_NOT_FOUND));
+        checkUpload(kb.getUuid(), document.userWorkspaceOnly());
+        // A replay of the same parsed upload must not create a second item.
+        KnowledgeBaseItem existing = knowledgeBaseItemService.getEnable(document.itemUuid());
+        if (existing != null) {
+            if (!kb.getId().equals(existing.getKbId()) || !document.fileId().equals(existing.getSourceFileId())) {
+                throw new BaseException(A_PARAMS_ERROR);
+            }
+            return;
+        }
+        KnowledgeBaseItem item = new KnowledgeBaseItem();
+        item.setUuid(document.itemUuid());
+        item.setKbId(kb.getId());
+        item.setKbUuid(kb.getUuid());
+        item.setSourceFileId(document.fileId());
+        item.setTitle(document.title());
+        item.setBrief(StringUtils.substring(document.content(), 0, 200));
+        item.setRemark(document.content());
+        if (!knowledgeBaseItemService.save(item)) {
+            throw new BaseException(A_DATA_NOT_FOUND);
+        }
+    }
+
+    @Override
+    public boolean toggleStar(String kbUuid) {
+        return knowledgeBaseService.toggleStarForUserWorkspace(ThreadContext.getExistCurrentUser(), kbUuid);
     }
 
     @Override
