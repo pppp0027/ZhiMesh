@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.indexing.dto;
+package com.pppp.zhimesh.contract.knowledge.dto;
 
 import lombok.Data;
 

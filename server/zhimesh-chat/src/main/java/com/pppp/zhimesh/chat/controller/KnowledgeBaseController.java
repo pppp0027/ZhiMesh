@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.common.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
-import com.pppp.zhimesh.common.indexing.dto.KbItemIndexBatchReq;
+import com.pppp.zhimesh.contract.knowledge.dto.KbItemIndexBatchReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;

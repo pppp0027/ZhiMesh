@@ -46,9 +46,22 @@
 | `IndexingRecoveryJob` | 索引异常任务恢复 | Compose 关闭 | 排除 | 按配置 |
 | `PersistentIndexTaskConsumer` | 持久化索引任务拉取与执行 | Compose 关闭 | 排除+关闭 | 运行 |
 
-## 3. `zhimesh-common` 包清点与域归属映射
+## 3. `zhimesh-common` 域顶层包登记表与包归属
 
-`com.pppp.zhimesh.common` 当前共 808 个主源码文件（含根目录下 `CodeGenerator.java` 1 个及 25 个子包），按技术分层分布如下。下表列出实测文件数与 R1 重构目标归属（`kernel` / `contract` / `platform` / `chat` / `knowledge` / `indexing`）：
+### 已登记的 `zhimesh-common` 顶层域包（ArchUnit 强校验）
+
+`com.pppp.zhimesh.common` 顶层只允许以下四个域包，任何新增顶层包必须先在此表登记并通过 `ArchitectureBoundaryTest`：
+
+| 顶层域包 | 职责范围 |
+| --- | --- |
+| `com.pppp.zhimesh.common.platform` | 用户、团队、认证与过滤器、外部 API Key、模型目录与 OpenRouter 同步、成本/统计、系统配置、文件/OSS、Web/AOP/缓存基础设施 |
+| `com.pppp.zhimesh.common.chat` | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆、知识库问答（`adi_knowledge_base_qa*`）、工作流、绘图、提示词、MCP、搜索引擎、SSE |
+| `com.pppp.zhimesh.common.knowledge` | 知识库 CRUD/授权/收藏、图谱元数据、RAG（向量/BM25/图谱/意图路由/路由画像）、向量与图存储配置、检索与写 Port 的本地/HTTP/Routing 实现 |
+| `com.pppp.zhimesh.common.indexing` | 持久化索引批次与任务引擎（租约/围栏/消费/分发/图写锁）、规范切片、索引构建与恢复、`IndexingTaskPort` 本地/HTTP/Routing 实现 |
+
+### 重构前原技术分层包到域的映射记录
+
+原 `com.pppp.zhimesh.common` 共 808 个主源码文件（含根目录下 `CodeGenerator.java` 1 个及 25 个子包），按技术分层分布及迁移归属如下：
 
 | 当前包（`com.pppp.zhimesh.common.*`） | 实测文件数 | 当前内容摘要 | R1 目标归属 |
 | --- | ---: | --- | --- |
