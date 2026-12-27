@@ -1,0 +1,4 @@
+services:
+  gateway:
+    volumes:
+      - ./nginx/api-argusgate.conf:/etc/nginx/api.conf:ro

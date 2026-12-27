@@ -247,6 +247,7 @@ services:
       - "${HTTP_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/api-direct.conf:/etc/nginx/api.conf:ro
     depends_on:
       - api
       - user-web

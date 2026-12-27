@@ -1,6 +1,9 @@
 # S1 ArgusGate 接入（修订版，2026-12-26）
 
-状态：待实施
+状态：S1-A 已合并，S1-B 隔离演练完成，待 Muse 评审，S1-C 待实施
+第 6.6 节例外已确认：旧 ext 客户端保留原直连入口，双凭证仅用于隔离演练。
+网关固定提交：`86c20dffbe80a6f6fe0a95cb6e84ed043a268b79`（ArgusGate PR #53）。
+业务入口见 [S1-B 路由与切换](S1-B-argusgate-routes.md) 和 [隔离验收记录](S1-B-argusgate-verification.md)。
 前置：S5.1 收口（2+1 默认 remote）、R1/R2 结构整理完成（main `ac939a8a`）
 后置：S6 联合验收；platform 拆分决策等 S6 数据，不在本任务内。
 执行方式：本地 AI 按本文档实施，Muse 评审。开工前先回报拟修改文件清单、

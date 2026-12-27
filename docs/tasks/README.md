@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | [S0 安全网](S0-safety-net.md) | 可立即开始 | 从空库跑通五条链路，记录直连 SSE、索引和并发基线 |
 | [S1-A 网关能力](S1-argusgate-integration.md#s1-a) | S0 通过 | 普通 HTTP 路由实时传递 SSE，断开后释放上游连接 |
-| [S1-B 业务入口](S1-argusgate-integration.md#s1-b) | S1-A 通过 | 同一前端可切换直连和网关，鉴权、上传、流式行为可对比 |
+| [S1-B 业务入口](S1-B-argusgate-routes.md) | S1-A 固定 `86c20dff` | [隔离演练完成](S1-B-argusgate-verification.md)，旧 ext 客户端保留原直连入口，待 Muse 评审 |
 | [S1-C 模型代理](S1-argusgate-integration.md#s1-c) | S0 通过 | 单个测试模型可独立切换代理，完成用量对账与 429 验证 |
 | [S2 单体内划界](S2-module-boundaries.md) | S0 通过 | 聊天、工具、工作流经同一知识检索接口获得有权限的引用 |
 | [S3 持久化索引任务](S3-indexing-jobs.md) | S2 通过 | 请求已返回后进程退出，重启能接管任务，过期执行者无法覆盖新结果 |
