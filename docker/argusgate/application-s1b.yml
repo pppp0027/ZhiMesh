@@ -1,0 +1,56 @@
+argusgate:
+  server:
+    trusted-proxies: ["${S1B_TRUSTED_PROXY}"]
+    large-request-budget: 128MB
+  upstream:
+    response-timeout: 600s
+    sse-idle-timeout: 600s
+  redis:
+    enabled: true
+    host: redis
+    password: ${ZHIMESH_REDIS_PASSWORD}
+    database: 1
+    failure-mode: FAIL_CLOSED
+  routes:
+    - route-id: zhimesh-ext
+      path-pattern: /api/ext/v1/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: API_KEY
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: API_KEY
+        capacity: 12
+        refill-tokens: 2
+        refill-period: 1s
+    - route-id: zhimesh-admin
+      path-pattern: /api/admin/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: NONE
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: CLIENT_IP
+        capacity: 10
+        refill-tokens: 2
+        refill-period: 1s
+    - route-id: zhimesh-user
+      path-pattern: /api/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: NONE
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: CLIENT_IP
+        capacity: 100
+        refill-tokens: 30
+        refill-period: 1s
+  api-keys:
+    - key-id: s1b-ext
+      owner: s1b
+      key-hash: ${S1B_KEY_HASH}
+      status: ACTIVE
+      allowed-routes: [zhimesh-ext]
