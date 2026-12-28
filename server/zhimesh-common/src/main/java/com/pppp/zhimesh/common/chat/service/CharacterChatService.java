@@ -628,6 +628,7 @@ public class CharacterChatService {
             long llmStartTime = System.currentTimeMillis();
             // 13.发起流式LLM调用
             sseManager.call(llmService, sseAskParam, chatExecutor, (response, questionMeta, answerMeta) -> {
+                response.setCallId(sseAskParam.getModelProperties().getCallId());
                 turnLease.requireValid();
                 answerMeta.setDuration(NumberUtil.saturatedCastToInt(System.currentTimeMillis() - llmStartTime));
 
@@ -1574,7 +1575,7 @@ public class CharacterChatService {
 
         //Save LLM call record
         LLMCallRecord callRecord = new LLMCallRecord();
-        callRecord.setUuid(UuidUtil.createShort());
+        callRecord.setUuid(response.getCallId() != null ? response.getCallId() : UuidUtil.createShort());
         callRecord.setSourceType(LLMCallRecordSourceType.CHARACTER_CHAT.getValue());
         callRecord.setSourceId(aiAnswer.getId());
         callRecord.setUserId(user.getId());

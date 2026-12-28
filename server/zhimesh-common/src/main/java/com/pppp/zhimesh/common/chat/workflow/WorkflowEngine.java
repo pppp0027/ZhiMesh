@@ -16,6 +16,7 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeNodeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeService;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIOData;
@@ -845,7 +846,12 @@ public class WorkflowEngine {
         }
         log.info("addNodeToStateGraph,node uuid:{}", stateGraphNodeUuid);
         WorkflowNode wfNode = getNodeByUuid(stateGraphNodeUuid);
-        stateGraph.addNode(stateGraphNodeUuid, node_async((state) -> runNode(wfNode, state)));
+        String traceId = TraceContext.current();
+        stateGraph.addNode(stateGraphNodeUuid, node_async(state -> {
+            try (var ignored = TraceContext.open(traceId)) {
+                return runNode(wfNode, state);
+            }
+        }));
         stateGraphList.add(stateGraph);
 
         //记录人机交互节点

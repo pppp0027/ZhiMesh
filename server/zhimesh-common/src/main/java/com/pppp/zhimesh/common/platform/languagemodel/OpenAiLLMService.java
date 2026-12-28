@@ -8,8 +8,14 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import dev.langchain4j.http.client.HttpRequest;
+import dev.langchain4j.http.client.SuccessfulHttpResponse;
 import dev.langchain4j.http.client.jdk.JdkHttpClient;
+import dev.langchain4j.http.client.jdk.JdkHttpClientBuilder;
+import dev.langchain4j.http.client.sse.ServerSentEventListener;
+import dev.langchain4j.http.client.sse.ServerSentEventParser;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
@@ -25,7 +31,10 @@ import org.apache.commons.lang3.StringUtils;
 import java.net.ProxySelector;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * OpenAi LLM service
@@ -71,16 +80,14 @@ public class OpenAiLLMService extends AbstractLLMService {
                 .baseUrl(platform.getBaseUrl())
                 .modelName(aiModel.getName())
                 .temperature(properties.getTemperature())
-                .maxRetries(properties.getMaxRetriesWithDefault(1))
+                // ArgusGate owns failover. SDK retries would replay quota rejections and billable calls.
+                .maxRetries(isArgusGate() ? 0 : properties.getMaxRetriesWithDefault(1))
                 .timeout(properties.getTimeoutWithDefault(Duration.ofSeconds(60)))
                 .apiKey(platform.getApiKey());
         if (StringUtils.isNotBlank(platform.getBaseUrl())) {
             builder.baseUrl(platform.getBaseUrl());
         }
-        if (null != proxyAddress && platform.getIsProxyEnable()) {
-            HttpClient.Builder httpClientBuilder = HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress));
-            builder.httpClientBuilder(JdkHttpClient.builder().httpClientBuilder(httpClientBuilder));
-        }
+        configureTransport(properties, builder::httpClientBuilder);
         builder.customHeaders(TraceContext.headers(customHeaders));
         return builder.build();
     }
@@ -99,12 +106,65 @@ public class OpenAiLLMService extends AbstractLLMService {
                 .temperature(temperature)
                 .apiKey(platform.getApiKey())
                 .timeout(properties.getTimeoutWithDefault(Duration.ofSeconds(60)));
-        if (null != proxyAddress && platform.getIsProxyEnable()) {
-            HttpClient.Builder httpClientBuilder = HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress));
-            builder.httpClientBuilder(JdkHttpClient.builder().httpClientBuilder(httpClientBuilder));
-        }
+        configureTransport(properties, builder::httpClientBuilder);
         builder.customHeaders(TraceContext.headers(customHeaders));
         return builder.build();
+    }
+
+    private boolean isArgusGate() {
+        return "argusgate".equals(platform.getName());
+    }
+
+    private void configureTransport(ChatModelBuilderProperties properties,
+                                    java.util.function.Consumer<JdkHttpClientBuilder> configure) {
+        boolean proxy = proxyAddress != null && Boolean.TRUE.equals(platform.getIsProxyEnable());
+        if (!proxy && !isArgusGate()) {
+            return;
+        }
+        var transport = isArgusGate() ? new ArgusGateClientBuilder(properties.getCallId()) : JdkHttpClient.builder();
+        if (proxy) {
+            transport.httpClientBuilder(HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress)));
+        }
+        configure.accept(transport);
+    }
+
+    // LangChain4j may evaluate a header supplier more than once per request.
+    // Allocate exactly one child trace at the HTTP boundary, including on model reuse.
+    private static final class ArgusGateClientBuilder extends JdkHttpClientBuilder {
+        private final String businessTrace = TraceContext.current();
+        private final AtomicBoolean first = new AtomicBoolean(true);
+        private final String recordUuid;
+
+        private ArgusGateClientBuilder(String recordUuid) {
+            this.recordUuid = recordUuid;
+        }
+
+        @Override
+        public JdkHttpClient build() {
+            return new JdkHttpClient(this) {
+                @Override
+                public SuccessfulHttpResponse execute(HttpRequest request) {
+                    return super.execute(traced(request));
+                }
+
+                @Override
+                public void execute(HttpRequest request, ServerSentEventParser parser, ServerSentEventListener listener) {
+                    super.execute(traced(request), parser, listener);
+                }
+            };
+        }
+
+        private HttpRequest traced(HttpRequest request) {
+            String callId = first.getAndSet(false) ? recordUuid : UuidUtil.createShort();
+            String gatewayTrace = "llm_" + callId;
+            var headers = new TreeMap<String, List<String>>(String.CASE_INSENSITIVE_ORDER);
+            headers.putAll(request.headers());
+            headers.put(TraceContext.HEADER, List.of(gatewayTrace));
+            log.info("ArgusGate businessTrace={} callId={} gatewayTrace={} recordUuid={}",
+                    businessTrace, callId, gatewayTrace, recordUuid);
+            return HttpRequest.builder().method(request.method()).url(request.url())
+                    .headers(headers).body(request.body()).build();
+        }
     }
 
     /**

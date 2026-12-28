@@ -2,6 +2,7 @@ package com.pppp.zhimesh.common.platform.vo;
 
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,9 @@ import java.util.Objects;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ChatModelBuilderProperties {
+    /** One accounting record per turn or workflow node, allocated before sending the request. */
+    private final String callId = UuidUtil.createShort();
+
     private Double temperature;
 
     /**
