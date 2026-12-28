@@ -3,13 +3,16 @@ package com.pppp.zhimesh.common.platform.vo;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Data
 @Builder
@@ -18,6 +21,14 @@ import java.util.Objects;
 public class ChatModelBuilderProperties {
     /** One accounting record per turn or workflow node, allocated before sending the request. */
     private final String callId = UuidUtil.createShort();
+
+    @Getter(AccessLevel.NONE)
+    private final AtomicBoolean firstCall = new AtomicBoolean(true);
+
+    /** Tool rounds and verdict clients can share one turn's accounting properties. */
+    public String nextCallId() {
+        return firstCall.getAndSet(false) ? callId : UuidUtil.createShort();
+    }
 
     private Double temperature;
 

@@ -291,6 +291,7 @@ public class CharacterChatService {
                 .build();
         LLMResponseContent responseContent = new LLMResponseContent(
                 result.getThinking(), result.getAnswer(), null);
+        responseContent.setCallId(result.getCallId());
         self.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(), responseContent,
                 questionMeta, answerMeta, null, llmService, result.getMemoryWindowMaxTokens(), null);
 

@@ -878,12 +878,26 @@ public abstract class AbstractLLMService extends CommonModelService {
             @Override
             public void onError(Throwable error) {
                 try (var scope = TraceContext.open(traceId)) {
-                    recordInvocationFailure(error);
+                    if (isGatewayQuotaRejection(error)) {
+                        // A daily key limit says nothing about the health of the model.
+                        error = new IllegalStateException(SpringUtil.getMessage("LLM_GATEWAY_QUOTA_EXCEEDED"));
+                    } else {
+                        recordInvocationFailure(error);
+                    }
                     SseManager.errorAndShutdown(error, params.getSseUuid());
                     closeMcpClients(params.getMcpClients());
                 }
             }
         });
+    }
+
+    private boolean isGatewayQuotaRejection(Throwable error) {
+        if (!"argusgate".equals(aiModel.getPlatform())
+                || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
+            return false;
+        }
+        var body = JsonUtil.toJsonNode(error.getMessage());
+        return body != null && "LLM_QUOTA_EXCEEDED".equals(body.at("/error/code").asText());
     }
 
     /**

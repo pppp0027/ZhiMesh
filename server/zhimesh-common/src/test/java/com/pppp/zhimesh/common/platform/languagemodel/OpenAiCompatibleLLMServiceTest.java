@@ -83,6 +83,18 @@ class OpenAiCompatibleLLMServiceTest {
     }
 
     @Test
+    void separateClientsForTheSameTurnDoNotReuseCallIds() {
+        try (var ignored = TraceContext.open("shared-turn")) {
+            var properties = new ChatModelBuilderProperties();
+            var answer = service.buildChatLLM(properties);
+            var verdict = service.buildChatLLM(properties);
+            assertThatThrownBy(() -> answer.chat("answer")).hasMessageContaining("quota");
+            assertThatThrownBy(() -> verdict.chat("verdict")).hasMessageContaining("quota");
+            assertThat(traces).hasSize(2).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
     void quotaRejectionDoesNotMultiplyRequests() {
         try (var ignored = TraceContext.open("business")) {
             var properties = new ChatModelBuilderProperties();

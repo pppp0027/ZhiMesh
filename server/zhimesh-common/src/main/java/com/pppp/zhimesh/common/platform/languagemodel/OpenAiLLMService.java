@@ -8,7 +8,6 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
-import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.http.client.HttpRequest;
 import dev.langchain4j.http.client.SuccessfulHttpResponse;
@@ -34,7 +33,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * OpenAi LLM service
@@ -116,12 +115,12 @@ public class OpenAiLLMService extends AbstractLLMService {
     }
 
     private void configureTransport(ChatModelBuilderProperties properties,
-                                    java.util.function.Consumer<JdkHttpClientBuilder> configure) {
+                                    Consumer<JdkHttpClientBuilder> configure) {
         boolean proxy = proxyAddress != null && Boolean.TRUE.equals(platform.getIsProxyEnable());
         if (!proxy && !isArgusGate()) {
             return;
         }
-        var transport = isArgusGate() ? new ArgusGateClientBuilder(properties.getCallId()) : JdkHttpClient.builder();
+        var transport = isArgusGate() ? new ArgusGateClientBuilder(properties) : JdkHttpClient.builder();
         if (proxy) {
             transport.httpClientBuilder(HttpClient.newBuilder().proxy(ProxySelector.of(proxyAddress)));
         }
@@ -132,11 +131,10 @@ public class OpenAiLLMService extends AbstractLLMService {
     // Allocate exactly one child trace at the HTTP boundary, including on model reuse.
     private static final class ArgusGateClientBuilder extends JdkHttpClientBuilder {
         private final String businessTrace = TraceContext.current();
-        private final AtomicBoolean first = new AtomicBoolean(true);
-        private final String recordUuid;
+        private final ChatModelBuilderProperties properties;
 
-        private ArgusGateClientBuilder(String recordUuid) {
-            this.recordUuid = recordUuid;
+        private ArgusGateClientBuilder(ChatModelBuilderProperties properties) {
+            this.properties = properties;
         }
 
         @Override
@@ -155,13 +153,13 @@ public class OpenAiLLMService extends AbstractLLMService {
         }
 
         private HttpRequest traced(HttpRequest request) {
-            String callId = first.getAndSet(false) ? recordUuid : UuidUtil.createShort();
+            String callId = properties.nextCallId();
             String gatewayTrace = "llm_" + callId;
             var headers = new TreeMap<String, List<String>>(String.CASE_INSENSITIVE_ORDER);
             headers.putAll(request.headers());
             headers.put(TraceContext.HEADER, List.of(gatewayTrace));
             log.info("ArgusGate businessTrace={} callId={} gatewayTrace={} recordUuid={}",
-                    businessTrace, callId, gatewayTrace, recordUuid);
+                    businessTrace, callId, gatewayTrace, properties.getCallId());
             return HttpRequest.builder().method(request.method()).url(request.url())
                     .headers(headers).body(request.body()).build();
         }

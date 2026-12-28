@@ -23,7 +23,7 @@ class Provider(BaseHTTPRequestHandler):
         status = 200
         if "S1C_ERROR" in messages:
             status = 400
-        if "S1C_FAILOVER" in messages and model == "stub-chat-v1":
+        if "thanks" in messages and model == "stub-chat-v1":
             status = 503
         stream = body.get("stream", False)
         include_usage = body.get("stream_options", {}).get("include_usage", False)
