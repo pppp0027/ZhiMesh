@@ -16,7 +16,7 @@
 | [S0 安全网](S0-safety-net.md) | 可立即开始 | 从空库跑通五条链路，记录直连 SSE、索引和并发基线 |
 | [S1-A 网关能力](S1-argusgate-integration.md#s1-a) | S0 通过 | 普通 HTTP 路由实时传递 SSE，断开后释放上游连接 |
 | [S1-B 业务入口](S1-B-argusgate-routes.md) | S1-A 固定 `86c20dff` | [隔离演练完成](S1-B-argusgate-verification.md)，旧 ext 客户端保留原直连入口，待 Muse 评审 |
-| [S1-C 模型代理](S1-argusgate-integration.md#s1-c) | S0 通过 | 单个测试模型可独立切换代理，完成用量对账与 429 验证 |
+| [S1-C 模型代理](S1-argusgate-integration.md#s1-c) | S0 通过 | [隔离演练完成](S1-C-argusgate-verification.md)，逐笔对账、429 与回滚通过，待 Muse 评审 |
 | [S2 单体内划界](S2-module-boundaries.md) | S0 通过 | 聊天、工具、工作流经同一知识检索接口获得有权限的引用 |
 | [S3 持久化索引任务](S3-indexing-jobs.md) | S2 通过 | 请求已返回后进程退出，重启能接管任务，过期执行者无法覆盖新结果 |
 | [S4 独立 worker](S4-indexing-worker.md) | S3 通过 | 停掉 worker 仍可聊天、入队，重启后积压任务完成 |
@@ -24,7 +24,7 @@
 | [S6 联合验收](S6-verification.md) | S1-A/B/C 和 S5 通过 | 复测 2+1 性能、故障隔离、数据一致性、升级与回退 |
 | [S7 拆分决策](S6-verification.md#s7) | S6 有实测数据 | 根据独立扩容、故障或发布需求决定是否拆出 platform |
 
-S0 后可以并行做网关和业务划界。S1-C 使用现有 LLM 路由，可直接从单体发请求。S5 先在内网验证，S6 再联合验证入口。单人推进时优先做 S2 → S3 → S4，尽早验证索引负载隔离的收益。
+S0 后可以并行做网关和业务划界。S1-C 由 core 通过现有 LLM 路由发起灰度模型请求。S5 先在内网验证，S6 再联合验证入口。单人推进时优先做 S2 → S3 → S4，尽早验证索引负载隔离的收益。
 
 ## 2+1 的职责和调用方向
 

@@ -1,5 +1,6 @@
 package com.pppp.zhimesh.common.chat.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,6 +14,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AgentResult {
+
+    @JsonIgnore
+    private String callId;
 
     /** The agent's text response. */
     private String answer;

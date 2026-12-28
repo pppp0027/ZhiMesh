@@ -1,0 +1,22 @@
+# Layer over docker-compose.yml and docker-compose.s1b-test.yml in a fresh project.
+services:
+  argusgate:
+    command: ["java", "-jar", "/gateway.jar", "--spring.config.additional-location=file:/application-s1c.yml"]
+    environment:
+      S1C_PROVIDER_KEY: ${S1C_PROVIDER_KEY:?}
+      S1C_LIMIT: ${S1C_LIMIT:-1000000}
+    volumes: !override
+      - ${S1B_DIR}/gateway-core/target/gateway-core-0.1.0-SNAPSHOT.jar:/gateway.jar:ro
+      - ./argusgate/application-s1c.yml:/application-s1c.yml:ro
+  stub:
+    environment:
+      S1C_PROVIDER_KEY: ${S1C_PROVIDER_KEY:?}
+    volumes:
+      - ../scripts/s1c/model_stub.py:/stub.py:ro
+  postgres:
+    volumes:
+      - ../scripts/s1b/init.sql:/baseline.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "zhimesh"]
+      interval: 2s
+      retries: 30

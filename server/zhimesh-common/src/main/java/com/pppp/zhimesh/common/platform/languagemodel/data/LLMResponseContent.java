@@ -1,13 +1,19 @@
 package com.pppp.zhimesh.common.platform.languagemodel.data;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
 public class LLMResponseContent {
+
+    public LLMResponseContent(String thinkingContent, String content, String audioPath) {
+        this.thinkingContent = thinkingContent;
+        this.content = content;
+        this.audioPath = audioPath;
+    }
+
+    private String callId;
 
     private String thinkingContent;
 

@@ -10,7 +10,7 @@ import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
-import com.pppp.zhimesh.kernel.util.UuidUtil;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
@@ -75,6 +75,8 @@ public class WorkflowUtil {
                                           Function<String, List<NodeIOData>> additionalOutputFactory) {
         log.info("stream invoke");
         AbstractLLMService llmService = LLMContext.getServiceOrDefault(modelPlatform, modelName);
+        var properties = new ChatModelBuilderProperties();
+        String traceId = TraceContext.current();
         StreamingChatGenerator<AgentState> streamingGenerator = StreamingChatGenerator.builder()
                 .mapResult(response -> {
                     String responseTxt = response.aiMessage().text();
@@ -94,7 +96,9 @@ public class WorkflowUtil {
                         log.warn("streamingInvokeLLM: metrics is not LLMMetrics, skipping token recording for node {}", node.getUuid());
                     }
                     //Save LLM call record
-                    saveLLMCallRecord(wfState, node, modelPlatform, modelName, tokenUsage);
+                    try (var ignored = TraceContext.open(traceId)) {
+                        saveLLMCallRecord(wfState, node, modelPlatform, modelName, tokenUsage, properties.getCallId());
+                    }
                     //工作流内 LLM 消耗计入发起用户日成本（设计验收标准 4）
                     //Charge the in-workflow LLM consumption to the initiating user's daily cost
                     appendWorkflowLlmCost(wfState, llmService, tokenUsage);
@@ -119,11 +123,7 @@ public class WorkflowUtil {
                 .startingNode(node.getUuid())
                 .startingState(state)
                 .build();
-        StreamingChatModel streamingLLM = llmService.buildStreamingChatModel(
-                ChatModelBuilderProperties
-                        .builder()
-                        .build()
-        );
+        StreamingChatModel streamingLLM = llmService.buildStreamingChatModel(properties);
         ChatRequest request = ChatRequest.builder()
                 .messages(msgs)
                 .build();
@@ -147,6 +147,7 @@ public class WorkflowUtil {
         AbstractLLMService llmService = LLMContext.getServiceOrDefault(modelPlatform, modelName);
         SseAskParam sseAskParam = new SseAskParam();
         sseAskParam.setUuid(wfState.getUuid());
+        sseAskParam.setModelProperties(new ChatModelBuilderProperties());
         sseAskParam.setHttpRequestParams(ChatModelRequest.builder().systemMessage(StringUtils.EMPTY).userMessage(prompt).build());
         sseAskParam.setModelName(llmService.getAiModel().getName());
         sseAskParam.setUser(wfState.getUser());
@@ -163,7 +164,8 @@ public class WorkflowUtil {
             nodeMetrics.setModelName(modelName);
             nodeMetrics.setModelPlatform(modelPlatform);
             //Save LLM call record
-            saveLLMCallRecord(wfState, null, modelPlatform, modelName, tokenUsage);
+            saveLLMCallRecord(wfState, null, modelPlatform, modelName, tokenUsage,
+                    sseAskParam.getModelProperties().getCallId());
             //工作流内 LLM 消耗计入发起用户日成本（设计验收标准 4）
             //Charge the in-workflow LLM consumption to the initiating user's daily cost
             appendWorkflowLlmCost(wfState, llmService, tokenUsage);
@@ -182,11 +184,12 @@ public class WorkflowUtil {
     /**
      * 异步保存 LLM 调用记录 | Save LLM call record asynchronously
      */
-    private static void saveLLMCallRecord(WfState wfState, WorkflowNode node, String modelPlatform, String modelName, TokenUsage tokenUsage) {
+    private static void saveLLMCallRecord(WfState wfState, WorkflowNode node, String modelPlatform, String modelName,
+                                          TokenUsage tokenUsage, String callId) {
         try {
             Long sourceId = node != null ? node.getId() : 0L;
             LLMCallRecord record = new LLMCallRecord();
-            record.setUuid(UuidUtil.createShort());
+            record.setUuid(callId);
             record.setSourceType(LLMCallRecordSourceType.WORKFLOW_NODE.getValue());
             record.setSourceId(sourceId);
             record.setUserId(wfState.getUser().getId());
@@ -196,7 +199,7 @@ public class WorkflowUtil {
                 record.setInputTokens(tokenUsage.inputTokenCount());
                 record.setOutputTokens(tokenUsage.outputTokenCount());
             }
-        SpringUtil.getBean(LLMCallRecordService.class).saveRecord(record);
+            SpringUtil.getBean(LLMCallRecordService.class).saveRecord(record);
         } catch (Exception e) {
             log.error("Failed to save LLM call record for workflow node", e);
         }

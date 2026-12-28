@@ -244,6 +244,7 @@ public class LocalAgentService implements AgentService {
             appendLlmCostToUserSafely(user, llmService, chatResponse.metadata().tokenUsage());
         }
         return AgentResult.builder()
+                .callId(sseAskParam.getModelProperties().getCallId())
                 .answer(chatResponse.aiMessage().text())
                 .thinking(chatResponse.aiMessage().thinking())
                 .inputTokens(inputTokens)

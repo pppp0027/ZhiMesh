@@ -289,7 +289,7 @@ public class KnowledgeBaseQaAskService {
                 userDayCostService.appendCostToUser(user, allToken, false);
             }
             LLMCallRecord callRecord = new LLMCallRecord();
-            callRecord.setUuid(UuidUtil.createShort());
+            callRecord.setUuid(modelProperties.getCallId());
             callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
             callRecord.setSourceId(qaRecord.getId());
             callRecord.setUserId(user.getId());
@@ -759,7 +759,7 @@ public class KnowledgeBaseQaAskService {
         knowledgeBaseQaRecordService.updateById(updateRecord);
 
         LLMCallRecord callRecord = new LLMCallRecord();
-        callRecord.setUuid(UuidUtil.createShort());
+        callRecord.setUuid(updateQaParam.getSseAskParam().getModelProperties().getCallId());
         callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
         callRecord.setSourceId(qaRecord.getId());
         callRecord.setUserId(user.getId());

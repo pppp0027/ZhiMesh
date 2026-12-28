@@ -16,6 +16,7 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeNodeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeService;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIOData;
@@ -66,6 +67,7 @@ public class WorkflowEngine {
     private final Map<String, GraphCompileNode> nodeToParallelBranch = new HashMap<>();
 
     private String sseUuid;
+    private volatile String executionTraceId;
     private User user;
     private WfState wfState;
     private WfRuntimeResp wfRuntimeResp;
@@ -155,6 +157,7 @@ public class WorkflowEngine {
         throwIfCancellationRequested();
 //Do not use langgraph4j state update methods, no need to pass input
         //不使用langgraph4j state的update相关方法，无需传入input
+        executionTraceId = TraceContext.current();
         AsyncGenerator<NodeOutput<WfNodeState>> outputs = app.stream(resume ? null : Map.of(), invokeConfig);
         streamingResult(wfState, outputs, sseUuid);
         throwIfCancellationRequested();
@@ -275,6 +278,7 @@ public class WorkflowEngine {
             RunnableConfig invokeConfig = RunnableConfig.builder().build();
 
             // Synchronous invoke instead of streaming
+            executionTraceId = TraceContext.current();
             app.invoke(Map.of(), invokeConfig);
 
             //Consume any streaming generators to ensure mapResult callbacks fire (e.g. token recording)
@@ -845,7 +849,11 @@ public class WorkflowEngine {
         }
         log.info("addNodeToStateGraph,node uuid:{}", stateGraphNodeUuid);
         WorkflowNode wfNode = getNodeByUuid(stateGraphNodeUuid);
-        stateGraph.addNode(stateGraphNodeUuid, node_async((state) -> runNode(wfNode, state)));
+        stateGraph.addNode(stateGraphNodeUuid, node_async(state -> {
+            try (var ignored = TraceContext.open(executionTraceId)) {
+                return runNode(wfNode, state);
+            }
+        }));
         stateGraphList.add(stateGraph);
 
         //记录人机交互节点

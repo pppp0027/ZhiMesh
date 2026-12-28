@@ -1,6 +1,6 @@
 # S1 ArgusGate 接入（修订版，2026-12-26）
 
-状态：S1-A 已合并，S1-B 隔离演练完成，待 Muse 评审，S1-C 待实施
+状态：S1-A 已合并，S1-B、S1-C 隔离演练完成，待 Muse 评审
 第 6.6 节例外已确认：旧 ext 客户端保留原直连入口，双凭证仅用于隔离演练。
 网关固定提交：`86c20dffbe80a6f6fe0a95cb6e84ed043a268b79`（ArgusGate PR #53）。
 业务入口见 [S1-B 路由与切换](S1-B-argusgate-routes.md) 和 [隔离验收记录](S1-B-argusgate-verification.md)。
@@ -169,6 +169,8 @@
 - 前端零改动：用户端、管理端 baseURL 仍为 `/api`。
 
 ## 3. S1-C 模型代理灰度（ZhiMesh 仓库，可与 S1-A 并行）
+
+2026-12-28 [S1-C 隔离验收记录](S1-C-argusgate-verification.md) 包含逐笔用量对账、配额拒绝和回滚实测。
 
 - 登记：在 ZhiMesh 模型平台新增 ArgusGate 平台，baseUrl 指向网关 LLM 路由，
   apiKey 用网关签发的测试 Key，走环境变量/后台配置，不进仓库、不进文档。
