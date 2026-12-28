@@ -1,0 +1,45 @@
+argusgate:
+  redis:
+    enabled: true
+    host: redis
+    password: ${ZHIMESH_REDIS_PASSWORD}
+    database: 1
+    failure-mode: FAIL_CLOSED
+  llm:
+    enabled: true
+    providers:
+      primary: &fake
+        base-url: http://stub:8000
+        api-key: ${S1C_PROVIDER_KEY}
+        connect-timeout: 5s
+        first-byte-timeout: 15s
+        idle-timeout: 30s
+        max-duration: 5m
+        input-price-microunits-per-million: 150000
+        output-price-microunits-per-million: 600000
+      backup:
+        <<: *fake
+  routes:
+    - route-id: s1c-chat
+      path-pattern: /v1/chat/completions
+      methods: [POST]
+      auth-policy: API_KEY
+      llm:
+        models:
+          - name: s1c-chat
+            primary: {provider: primary, model: stub-chat-v1}
+            fallback: {provider: backup, model: stub-chat-v2}
+            quota:
+              dimension: API_KEY_ID
+              window: DAILY
+              token-limit: ${S1C_LIMIT}
+              max-output-tokens: 512
+            failover:
+              enabled: true
+              statuses: [503]
+  api-keys:
+    - key-id: s1c-client
+      owner: s1c
+      key-hash: ${S1B_KEY_HASH}
+      status: ACTIVE
+      allowed-routes: [s1c-chat]
