@@ -12,11 +12,11 @@ import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskConsume
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskRepository;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseItemMapper;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.knowledge.rag.bm25.Bm25IndexService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemMapper;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.retrieval.bm25.Bm25IndexService;
 import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkIndexService;
-import com.pppp.zhimesh.knowledge.service.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import org.junit.jupiter.api.Test;
 import org.mindrot.jbcrypt.BCrypt;

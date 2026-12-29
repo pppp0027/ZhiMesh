@@ -3,7 +3,7 @@ package com.pppp.zhimesh.knowledge.indexing.service;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

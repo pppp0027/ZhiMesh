@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.knowledge.config.graphstore;
 
-import com.pppp.zhimesh.knowledge.rag.GraphStore;
+import com.pppp.zhimesh.knowledge.graph.GraphStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.knowledge.config;
 
-import com.pppp.zhimesh.knowledge.rag.EmbeddingRag;
-import com.pppp.zhimesh.knowledge.rag.EmbeddingRagContext;
-import com.pppp.zhimesh.knowledge.rag.GraphRag;
-import com.pppp.zhimesh.knowledge.rag.GraphRagContext;
-import com.pppp.zhimesh.knowledge.rag.GraphStore;
+import com.pppp.zhimesh.knowledge.retrieval.EmbeddingRag;
+import com.pppp.zhimesh.knowledge.retrieval.EmbeddingRagContext;
+import com.pppp.zhimesh.knowledge.graph.GraphRag;
+import com.pppp.zhimesh.knowledge.graph.GraphRagContext;
+import com.pppp.zhimesh.knowledge.graph.GraphStore;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;

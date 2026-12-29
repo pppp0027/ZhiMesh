@@ -1,5 +1,4 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaAskService;
 import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 

@@ -1,4 +1,8 @@
 package com.pppp.zhimesh.knowledge;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeDetailController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeIndexingController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeRetrievalController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeWriteController;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -25,14 +29,14 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
 import com.pppp.zhimesh.knowledge.config.Jobs;
-import com.pppp.zhimesh.knowledge.entity.KnowledgeBaseEmbedding;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseEmbedding;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.knowledge.indexing.service.IndexingRecoveryJob;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseEmbeddingMapper;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseEmbeddingMapper;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.knowledge.retrieval.LocalKnowledgeRetrievalPort;
-import com.pppp.zhimesh.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.knowledge.kb.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.platform.mapper.UserMapper;

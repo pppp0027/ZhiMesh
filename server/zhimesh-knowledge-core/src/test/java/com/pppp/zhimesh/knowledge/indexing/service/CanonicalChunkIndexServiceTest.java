@@ -10,7 +10,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.knowledge.indexing.mapper.KnowledgeBaseChunkMapper;
 import com.pppp.zhimesh.knowledge.indexing.mapper.KnowledgeBaseChunkSetMapper;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseItemMapper;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemMapper;
 import dev.langchain4j.data.segment.TextSegment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;

@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.knowledge.config.graphstore;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.knowledge.rag.GraphStore;
-import com.pppp.zhimesh.knowledge.rag.neo4j.Neo4jGraphStore;
+import com.pppp.zhimesh.knowledge.graph.GraphStore;
+import com.pppp.zhimesh.knowledge.graph.neo4j.Neo4jGraphStore;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

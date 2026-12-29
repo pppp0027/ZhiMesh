@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.knowledge.config.graphstore;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.knowledge.rag.ApacheAgeGraphStore;
-import com.pppp.zhimesh.knowledge.rag.GraphStore;
+import com.pppp.zhimesh.knowledge.graph.ApacheAgeGraphStore;
+import com.pppp.zhimesh.knowledge.graph.GraphStore;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;

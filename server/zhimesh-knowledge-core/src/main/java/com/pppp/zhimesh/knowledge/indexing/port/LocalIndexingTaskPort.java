@@ -18,9 +18,9 @@ import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexEnqueueResu
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskRepository;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import com.pppp.zhimesh.platform.util.BizPager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;

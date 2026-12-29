@@ -1,14 +1,10 @@
 package com.pppp.zhimesh.knowledge.retrieval;
 
-import com.pppp.zhimesh.knowledge.rag.CompositeRag;
-import com.pppp.zhimesh.knowledge.rag.EmbeddingRagContext;
-import com.pppp.zhimesh.knowledge.rag.intent.IntentRoutingService;
-import com.pppp.zhimesh.knowledge.rag.intent.KnowledgeScopeDecision;
-import com.pppp.zhimesh.knowledge.rag.intent.KnowledgeScopePreflightGate;
-import com.pppp.zhimesh.knowledge.rag.intent.KnowledgeSourceType;
-import com.pppp.zhimesh.knowledge.rag.intent.RetrievalPlan;
-import com.pppp.zhimesh.knowledge.vo.RetrievalQueryContext;
-import com.pppp.zhimesh.knowledge.vo.RetrieverCreateParam;
+import com.pppp.zhimesh.knowledge.retrieval.intent.IntentRoutingService;
+import com.pppp.zhimesh.knowledge.retrieval.intent.KnowledgeScopeDecision;
+import com.pppp.zhimesh.knowledge.retrieval.intent.KnowledgeScopePreflightGate;
+import com.pppp.zhimesh.knowledge.retrieval.intent.KnowledgeSourceType;
+import com.pppp.zhimesh.knowledge.retrieval.intent.RetrievalPlan;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;

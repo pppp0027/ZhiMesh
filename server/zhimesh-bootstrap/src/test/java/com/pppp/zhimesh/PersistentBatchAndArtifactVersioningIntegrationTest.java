@@ -26,7 +26,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.knowledge.service.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;

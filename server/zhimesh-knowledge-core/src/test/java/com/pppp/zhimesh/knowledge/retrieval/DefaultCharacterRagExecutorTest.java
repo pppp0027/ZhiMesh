@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.knowledge.retrieval;
 
-import com.pppp.zhimesh.knowledge.rag.intent.KnowledgeScopeDecision;
+import com.pppp.zhimesh.knowledge.retrieval.intent.KnowledgeScopeDecision;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import org.junit.jupiter.api.Test;
 

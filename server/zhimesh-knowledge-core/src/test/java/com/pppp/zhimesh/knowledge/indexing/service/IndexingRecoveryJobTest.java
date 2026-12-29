@@ -2,7 +2,7 @@ package com.pppp.zhimesh.knowledge.indexing.service;
 
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

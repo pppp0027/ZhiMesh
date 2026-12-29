@@ -2,6 +2,7 @@ package com.pppp.zhimesh.knowledge;
 
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
 import com.pppp.zhimesh.knowledge.indexing.service.IndexingRecoveryJob;
+import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -19,7 +20,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * this process's classpath; only worker-owned indexing consumers/recovery jobs are excluded.</p>
  */
 @SpringBootApplication
-@MapperScan({"com.pppp.zhimesh.platform.mapper", "com.pppp.zhimesh.knowledge.**.mapper"})
+@MapperScan(basePackages = {"com.pppp.zhimesh.platform", "com.pppp.zhimesh.knowledge"}, annotationClass = Mapper.class)
 @ComponentScan(
         basePackages = {"com.pppp.zhimesh.knowledge", "com.pppp.zhimesh.platform"},
         excludeFilters = @ComponentScan.Filter(
