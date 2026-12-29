@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.helper;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

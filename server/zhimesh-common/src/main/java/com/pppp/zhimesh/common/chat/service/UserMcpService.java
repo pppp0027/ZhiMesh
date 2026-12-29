@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.chat.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.chat.dto.UserMcpDto;
 import com.pppp.zhimesh.common.chat.dto.mcp.McpCommonParam;
@@ -15,7 +15,7 @@ import com.pppp.zhimesh.common.chat.entity.UserMcp;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.UserMcpMapper;
 import com.pppp.zhimesh.kernel.util.AesUtil;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.chat.vo.McpValidationResult;
@@ -73,7 +73,7 @@ public class UserMcpService extends ServiceImpl<UserMcpMapper, UserMcp> {
     private McpRuntimeConfigValidator mcpRuntimeConfigValidator;
 
     @Resource
-    private com.pppp.zhimesh.common.platform.config.ZhiMeshProperties zhimeshProperties;
+    private com.pppp.zhimesh.platform.config.ZhiMeshProperties zhimeshProperties;
 
     public List<UserMcp> searchEnableByUserId(Long userId) {
         return this.lambdaQuery()

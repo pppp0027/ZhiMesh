@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;

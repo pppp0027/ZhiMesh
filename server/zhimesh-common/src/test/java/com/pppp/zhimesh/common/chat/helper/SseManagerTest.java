@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.chat.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -144,13 +144,13 @@ class SseManagerTest {
         // getEntry without touching any emitter
         org.springframework.context.ApplicationContext context = mock(org.springframework.context.ApplicationContext.class);
         org.mockito.Mockito.when(context.getBean(SseManager.class)).thenReturn(new SseManager());
-        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext");
-        ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", context);
+        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext");
+        ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", context);
         try {
             SseManager.sendToolCall("never-registered", "search_knowledge", 5L, false,
                     "{\"query\":\"x\"}", "miss");
         } finally {
-            ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", previous);
+            ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", previous);
         }
     }
 
@@ -204,8 +204,8 @@ class SseManagerTest {
                 .thenReturn(java.util.List.of("100", "20", "150", "30"));
         org.mockito.Mockito.when(context.getBean(org.mockito.ArgumentMatchers.eq(org.springframework.data.redis.core.StringRedisTemplate.class)))
                 .thenReturn(redisTemplate);
-        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext");
-        ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", context);
+        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext");
+        ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", context);
         try {
             dev.langchain4j.model.chat.response.ChatResponse response =
                     dev.langchain4j.model.chat.response.ChatResponse.builder()
@@ -222,7 +222,7 @@ class SseManagerTest {
             assertThat(pair.getRight().getInputTokens()).isEqualTo(250);
             assertThat(pair.getRight().getOutputTokens()).isEqualTo(50);
         } finally {
-            ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", previous);
+            ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", previous);
         }
     }
 
@@ -243,8 +243,8 @@ class SseManagerTest {
                 .thenThrow(new RuntimeException("redis down"));
         org.mockito.Mockito.when(context.getBean(org.mockito.ArgumentMatchers.eq(org.springframework.data.redis.core.StringRedisTemplate.class)))
                 .thenReturn(redisTemplate);
-        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext");
-        ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", context);
+        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext");
+        ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", context);
         try {
             dev.langchain4j.model.chat.response.ChatResponse response =
                     dev.langchain4j.model.chat.response.ChatResponse.builder()
@@ -261,7 +261,7 @@ class SseManagerTest {
             assertThat(pair.getRight().getInputTokens()).isEqualTo(150);
             assertThat(pair.getRight().getOutputTokens()).isEqualTo(30);
         } finally {
-            ReflectionTestUtils.setField(com.pppp.zhimesh.common.platform.util.SpringUtil.class, "applicationContext", previous);
+            ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", previous);
         }
     }
 

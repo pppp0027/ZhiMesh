@@ -6,9 +6,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStarInfoResp;
 import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseStar;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseStarMapper;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

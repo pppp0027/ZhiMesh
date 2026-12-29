@@ -8,7 +8,7 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.util.HtmlTextUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphElementSourceService;
 
 import dev.langchain4j.data.document.Document;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterModelState;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
 import com.pppp.zhimesh.kernel.exception.BaseException;

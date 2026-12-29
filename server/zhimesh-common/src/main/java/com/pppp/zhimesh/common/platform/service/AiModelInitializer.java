@@ -1,4 +1,6 @@
 package com.pppp.zhimesh.common.platform.service;
+import com.pppp.zhimesh.platform.service.ModelCatalogRefreshHook;
+import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractAsrModelService;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractImageModelService;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
@@ -19,10 +21,10 @@ import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowImageModelServi
 import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowTtsService;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.helper.AsrModelContext;
 import com.pppp.zhimesh.common.platform.helper.ImageModelContext;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
@@ -31,7 +33,7 @@ import com.pppp.zhimesh.common.platform.helper.TtsModelContext;
 import com.pppp.zhimesh.common.chat.searchengine.GoogleSearchEngineService;
 import com.pppp.zhimesh.common.chat.searchengine.SearchEngineServiceContext;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.common.chat.vo.GoogleSetting;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

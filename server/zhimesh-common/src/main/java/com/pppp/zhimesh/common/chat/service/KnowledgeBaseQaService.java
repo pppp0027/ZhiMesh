@@ -2,10 +2,10 @@ package com.pppp.zhimesh.common.chat.service;
 import com.pppp.zhimesh.common.chat.entity.KnowledgeBaseQa;
 import com.pppp.zhimesh.common.chat.entity.KnowledgeBaseQaRefEmbedding;
 import com.pppp.zhimesh.common.chat.entity.KnowledgeBaseQaRefGraph;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.entity.LLMCallRecord;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 
@@ -13,7 +13,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.KbQaDto;
 import com.pppp.zhimesh.common.chat.dto.QARecordReq;
 import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
@@ -21,9 +21,9 @@ import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.KnowledgeBaseQaRecordMapper;
-import com.pppp.zhimesh.common.platform.util.EntityRefreshUtil;
+import com.pppp.zhimesh.platform.util.EntityRefreshUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +42,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
-import static com.pppp.zhimesh.common.platform.util.LocalCache.MODEL_ID_TO_OBJ;
+import static com.pppp.zhimesh.platform.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j
 @Service

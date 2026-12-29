@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.helper.ImageModelContext;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.platform.languagemodel.data.ImageModelInfo;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMModelInfo;
 import com.pppp.zhimesh.common.platform.languagemodel.data.ModelInfo;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.ModelHealthService;
-import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.ModelHealthService;
+import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;

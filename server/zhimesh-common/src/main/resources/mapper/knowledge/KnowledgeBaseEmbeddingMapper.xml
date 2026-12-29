@@ -5,10 +5,10 @@
                type="com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseEmbedding">
         <id column="embedding_id" property="embeddingId"/>
         <result column="embedding" property="embedding"
-                typeHandler="com.pppp.zhimesh.common.platform.config.PostgresVectorTypeHandler"/>
+                typeHandler="com.pppp.zhimesh.platform.config.PostgresVectorTypeHandler"/>
         <result column="text" property="text"/>
         <result column="metadata" property="metadata"
-                typeHandler="com.pppp.zhimesh.common.platform.typehandler.JsonNodeTypeHandler"/>
+                typeHandler="com.pppp.zhimesh.platform.typehandler.JsonNodeTypeHandler"/>
     </resultMap>
 
     <select id="countByKbUuid" resultType="java.lang.Integer">

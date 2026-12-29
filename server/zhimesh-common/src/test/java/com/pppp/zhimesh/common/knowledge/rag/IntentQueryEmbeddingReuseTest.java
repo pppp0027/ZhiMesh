@@ -10,7 +10,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RetrieverCapabilityRegistry;
 import com.pppp.zhimesh.common.knowledge.rag.intent.RoutingCapability;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 
 import com.pppp.zhimesh.common.knowledge.vo.RetrievalQueryContext;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;

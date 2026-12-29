@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.chat.vo;
 
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 
 public record ChatContext(
         User user,

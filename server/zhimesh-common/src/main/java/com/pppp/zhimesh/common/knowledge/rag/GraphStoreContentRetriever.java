@@ -1,5 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.rag;
-import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
+import com.pppp.zhimesh.platform.rag.RetrievedCandidate;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
@@ -7,8 +7,8 @@ import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseGraphSegment;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphElementSourceService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphSegmentService;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
-import com.pppp.zhimesh.common.platform.rag.GraphEvidenceRetriever;
+import com.pppp.zhimesh.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.rag.GraphEvidenceRetriever;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.common.knowledge.vo.GraphEdgeSearch;
 import com.pppp.zhimesh.common.knowledge.vo.GraphSearchCondition;
@@ -159,7 +159,7 @@ public class GraphStoreContentRetriever implements GraphEvidenceRetriever {
         kbQaRecordRefGraphDto.setVertices(new ArrayList<>(vertices.values()));
         kbQaRecordRefGraphDto.setEdges(new ArrayList<>(edges.values()));
 
-        int descriptionLimit = Math.max(0, SpringUtil.getBean(com.pppp.zhimesh.common.platform.config.ZhiMeshProperties.class)
+        int descriptionLimit = Math.max(0, SpringUtil.getBean(com.pppp.zhimesh.platform.config.ZhiMeshProperties.class)
                 .getRetrieval().getGraphDescriptionLimit());
         List<Content> sourceContents = resolveSourceEvidence(
                 vertices.values(), edges.values(), query.text(), maxResults);

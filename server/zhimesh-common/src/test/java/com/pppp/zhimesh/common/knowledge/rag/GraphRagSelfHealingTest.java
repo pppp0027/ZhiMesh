@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.service.GraphExtractionQuotaCostHook;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.service.GraphExtractionQuotaCostHook;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.indexing.vo.GraphIngestParam;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;

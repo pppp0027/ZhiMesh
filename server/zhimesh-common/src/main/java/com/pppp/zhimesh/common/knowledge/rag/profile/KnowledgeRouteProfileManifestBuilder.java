@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag.profile;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import org.apache.commons.lang3.StringUtils;

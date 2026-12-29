@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.knowledge;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemDto;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
@@ -10,7 +10,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
@@ -25,7 +25,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.platform.mapper.UserMapper;
+import com.pppp.zhimesh.platform.mapper.UserMapper;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 import jakarta.servlet.http.HttpServletRequest;

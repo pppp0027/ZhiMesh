@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.service;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.rag.GraphRag;
 import com.pppp.zhimesh.common.knowledge.rag.GraphStore;
 import org.junit.jupiter.api.Test;

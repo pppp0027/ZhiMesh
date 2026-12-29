@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.chat.config;
 
 import com.pppp.zhimesh.common.chat.dto.SearchEngineResp;
 import com.pppp.zhimesh.common.chat.searchengine.SearchEngineRespTypeHandler;
-import com.pppp.zhimesh.common.platform.config.MybatisTypeHandlerCustomizer;
+import com.pppp.zhimesh.platform.config.MybatisTypeHandlerCustomizer;
 import org.apache.ibatis.type.TypeHandlerRegistry;
 import org.springframework.stereotype.Component;
 

@@ -2,13 +2,13 @@ package com.pppp.zhimesh.common.knowledge.rag.profile;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseRouteProfile;
 import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseRouteProfileSet;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.platform.mapper.AiModelMapper;
+import com.pppp.zhimesh.platform.mapper.AiModelMapper;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseRouteProfileMapper;

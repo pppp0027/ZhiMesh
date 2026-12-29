@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.file.LocalFileUtil;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.file.LocalFileUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.vo;
 
 import com.pppp.zhimesh.common.chat.entity.KnowledgeBaseQa;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import jakarta.annotation.Nullable;

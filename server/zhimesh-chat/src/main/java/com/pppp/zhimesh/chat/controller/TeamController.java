@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.platform.dto.TeamInfoResp;
 import com.pppp.zhimesh.common.platform.dto.TeamMemberAddReq;
 import com.pppp.zhimesh.common.platform.dto.TeamMemberResp;
 import com.pppp.zhimesh.common.platform.dto.TeamMemberUpdateReq;
-import com.pppp.zhimesh.common.platform.entity.Team;
+import com.pppp.zhimesh.platform.entity.Team;
 import com.pppp.zhimesh.common.platform.service.TeamService;
 import jakarta.annotation.Resource;
 import jakarta.validation.constraints.Min;

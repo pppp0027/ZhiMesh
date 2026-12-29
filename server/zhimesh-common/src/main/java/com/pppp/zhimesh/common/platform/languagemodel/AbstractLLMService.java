@@ -1,12 +1,15 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
+import com.pppp.zhimesh.platform.languagemodel.CommonModelService;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorThreadLocal;
 import com.pppp.zhimesh.common.chat.helper.ImageUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.platform.vo.TtsJobInfo;
 import com.pppp.zhimesh.common.platform.vo.TtsSetting;
@@ -16,11 +19,11 @@ import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import com.pppp.zhimesh.kernel.exception.BaseException;
@@ -47,7 +50,7 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolExecutor;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTokenBudget;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryWindow;
-import com.pppp.zhimesh.common.platform.service.ModelHealthService;
+import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 
 

@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;

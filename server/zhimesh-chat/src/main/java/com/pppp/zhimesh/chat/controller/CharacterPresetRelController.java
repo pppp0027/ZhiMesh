@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.CharacterPresetRelDto;
 import com.pppp.zhimesh.common.chat.service.CharacterPresetRelService;
 import io.swagger.v3.oas.annotations.Operation;

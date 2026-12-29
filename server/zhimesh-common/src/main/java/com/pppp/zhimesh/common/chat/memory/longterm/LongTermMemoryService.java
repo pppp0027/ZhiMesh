@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.chat.memory.longterm;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.platform.entity.LLMCallRecord;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.chat.memory.vo.BatchActionMemories;

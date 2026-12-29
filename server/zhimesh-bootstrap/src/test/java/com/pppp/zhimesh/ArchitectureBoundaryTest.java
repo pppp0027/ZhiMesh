@@ -50,6 +50,7 @@ class ArchitectureBoundaryTest {
                 .that().resideInAPackage("com.pppp.zhimesh.kernel..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "com.pppp.zhimesh.contract..",
+                        "com.pppp.zhimesh.platform..",
                         "com.pppp.zhimesh.common..",
                         "com.pppp.zhimesh.chat..",
                         "com.pppp.zhimesh.admin..",
@@ -65,6 +66,7 @@ class ArchitectureBoundaryTest {
         noClasses()
                 .that().resideInAPackage("com.pppp.zhimesh.contract..")
                 .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.platform..",
                         "com.pppp.zhimesh.common..",
                         "com.pppp.zhimesh.chat..",
                         "com.pppp.zhimesh.admin..",
@@ -106,7 +108,7 @@ class ArchitectureBoundaryTest {
     @Test
     void coreDomainsMustNotDependOnIndexingDomain() {
         noClasses()
-                .that().resideInAnyPackage("com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
+                .that().resideInAnyPackage("com.pppp.zhimesh.platform..", "com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
                 .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.indexing..")
                 .because("Core domains must submit/query indexing work only through IndexingTaskPort in zhimesh-contract")
                 .check(productionClasses);
@@ -133,7 +135,7 @@ class ArchitectureBoundaryTest {
     @Test
     void coreDomainsMustNotDependOnKnowledgeDomain() {
         noClasses()
-                .that().resideInAnyPackage("com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
+                .that().resideInAnyPackage("com.pppp.zhimesh.platform..", "com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
                 .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.knowledge..")
                 .because("Core domains must access knowledge only through zhimesh-contract Ports or shared platform abstractions (zero exemptions)")
                 .check(productionClasses);

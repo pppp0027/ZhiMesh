@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.entity.DrawStar;
 import com.pppp.zhimesh.common.chat.mapper.DrawStarMapper;
 import lombok.extern.slf4j.Slf4j;

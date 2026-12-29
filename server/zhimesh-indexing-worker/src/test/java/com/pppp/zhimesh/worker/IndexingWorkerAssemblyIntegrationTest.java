@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
 import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
 import com.pppp.zhimesh.common.platform.config.SpringdocConfig;
 import com.pppp.zhimesh.common.platform.config.WebMvcConfig;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter;

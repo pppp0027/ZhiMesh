@@ -12,19 +12,19 @@ import com.pppp.zhimesh.common.chat.entity.CharacterPreset;
 import com.pppp.zhimesh.common.chat.entity.CharacterPresetRel;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
 import com.pppp.zhimesh.common.chat.entity.UserMcp;
-import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.entity.LLMCallRecord;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.FileService;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.FileService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
-import com.pppp.zhimesh.common.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 
 
@@ -35,7 +35,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import java.util.Objects;
@@ -54,7 +54,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
-import static com.pppp.zhimesh.common.platform.util.LocalCache.MODEL_ID_TO_OBJ;
+import static com.pppp.zhimesh.platform.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j
 @Service

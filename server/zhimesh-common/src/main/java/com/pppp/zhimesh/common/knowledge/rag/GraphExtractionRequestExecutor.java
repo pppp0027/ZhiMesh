@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import dev.langchain4j.exception.RetriableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

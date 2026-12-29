@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.entity.Workflow;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowMapper;
 import org.junit.jupiter.api.BeforeAll;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
-import com.pppp.zhimesh.common.platform.util.QueryContextRules;
-import com.pppp.zhimesh.common.platform.util.QueryInformationAnalyzer;
+import com.pppp.zhimesh.platform.util.QueryContextRules;
+import com.pppp.zhimesh.platform.util.QueryInformationAnalyzer;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 

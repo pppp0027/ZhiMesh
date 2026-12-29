@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.util.DashscopeUtil;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.util.DashscopeUtil;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import dev.langchain4j.community.model.dashscope.QwenChatModel;

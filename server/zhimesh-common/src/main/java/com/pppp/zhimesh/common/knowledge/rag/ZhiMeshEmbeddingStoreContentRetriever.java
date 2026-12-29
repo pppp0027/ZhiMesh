@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.knowledge.rag;
-import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
+import com.pppp.zhimesh.platform.rag.RetrievedCandidate;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
+import com.pppp.zhimesh.platform.rag.VectorEvidenceRetriever;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.indexing.persistent.PublishedIndexBuildLookup;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;

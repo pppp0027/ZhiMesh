@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.config.graphstore;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.rag.GraphStore;
 import com.pppp.zhimesh.common.knowledge.rag.neo4j.Neo4jGraphStore;
 import jakarta.annotation.Resource;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag.bm25;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;

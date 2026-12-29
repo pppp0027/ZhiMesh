@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.chat.workflow;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.MessageSource;

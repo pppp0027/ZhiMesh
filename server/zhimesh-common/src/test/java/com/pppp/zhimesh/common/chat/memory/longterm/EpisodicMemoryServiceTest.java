@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.chat.memory.longterm;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.chat.memory.vo.ExtractedEpisodicEvent;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;

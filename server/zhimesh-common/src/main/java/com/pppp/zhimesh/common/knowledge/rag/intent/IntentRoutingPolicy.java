@@ -4,7 +4,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.LegacyRetrievalModeAdapter;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;

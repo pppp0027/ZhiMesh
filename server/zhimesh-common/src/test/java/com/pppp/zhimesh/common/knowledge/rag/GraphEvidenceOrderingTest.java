@@ -1,5 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.rag;
-import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
+import com.pppp.zhimesh.platform.rag.RetrievedCandidate;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.document.Metadata;

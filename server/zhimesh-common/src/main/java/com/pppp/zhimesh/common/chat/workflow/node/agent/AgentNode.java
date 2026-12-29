@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.common.chat.service.AgentService;
 import com.pppp.zhimesh.common.chat.service.LocalAgentService;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.vo.AgentRequest;
 import com.pppp.zhimesh.common.chat.vo.AgentResult;
 import com.pppp.zhimesh.common.chat.workflow.NodeProcessResult;

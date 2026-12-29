@@ -2,11 +2,11 @@ package com.pppp.zhimesh.common.chat.workflow.node;
 
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.common.chat.entity.Draw;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.file.FileOperatorContext;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractImageModelService;
-import com.pppp.zhimesh.common.platform.service.FileService;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.service.FileService;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIODataFilesContent;

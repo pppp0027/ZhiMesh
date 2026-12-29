@@ -6,12 +6,12 @@ import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.indexing.persistent.IndexTaskType;
 import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexEnqueueResult;
@@ -19,9 +19,9 @@ import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher
 import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskRepository;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.platform.util.BizPager;
+import com.pppp.zhimesh.platform.util.BizPager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;

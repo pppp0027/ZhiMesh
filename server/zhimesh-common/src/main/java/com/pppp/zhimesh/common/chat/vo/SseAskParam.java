@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.chat.vo;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

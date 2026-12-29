@@ -1,14 +1,14 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.CharacterAddReq;
 import com.pppp.zhimesh.common.chat.dto.CharacterDto;
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.chat.entity.CharacterPreset;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterPresetMapper;
 import com.pppp.zhimesh.common.chat.mapper.CharacterPresetRelMapper;

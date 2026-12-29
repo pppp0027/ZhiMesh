@@ -12,7 +12,7 @@ import com.pppp.zhimesh.common.indexing.mapper.KnowledgeBaseChunkMapper;
 import com.pppp.zhimesh.common.indexing.mapper.KnowledgeBaseChunkSetMapper;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.knowledge.rag.DocumentSplitterFactory;
-import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import dev.langchain4j.data.document.DefaultDocument;
 import dev.langchain4j.data.document.Document;

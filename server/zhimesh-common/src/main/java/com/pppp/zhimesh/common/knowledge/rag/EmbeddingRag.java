@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag;
-import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
 
-import com.pppp.zhimesh.common.platform.helper.InputAdaptor;
+import com.pppp.zhimesh.platform.helper.InputAdaptor;
 import com.pppp.zhimesh.common.indexing.vo.EmbeddingIngestParam;
 import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
 import dev.langchain4j.data.document.Document;

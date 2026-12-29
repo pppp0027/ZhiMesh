@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.chat.dto.PromptsSaveReq;
 import com.pppp.zhimesh.common.chat.dto.SearchReq;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 
 import com.pppp.zhimesh.common.chat.service.PromptService;
 import io.swagger.v3.oas.annotations.Operation;

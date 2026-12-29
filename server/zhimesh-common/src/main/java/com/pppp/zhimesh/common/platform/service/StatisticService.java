@@ -8,7 +8,7 @@ import com.pppp.zhimesh.common.platform.vo.UserStatistic;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 
 import jakarta.annotation.Resource;

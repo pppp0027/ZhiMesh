@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.knowledge.rag.profile;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
+import com.pppp.zhimesh.platform.util.RedisTemplateUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;

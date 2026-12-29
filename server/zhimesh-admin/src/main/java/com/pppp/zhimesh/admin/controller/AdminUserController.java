@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.platform.dto.UserAddReq;
 import com.pppp.zhimesh.common.platform.dto.UserEditReq;
 import com.pppp.zhimesh.common.platform.dto.UserInfoDto;
 import com.pppp.zhimesh.common.platform.dto.UserSearchReq;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;

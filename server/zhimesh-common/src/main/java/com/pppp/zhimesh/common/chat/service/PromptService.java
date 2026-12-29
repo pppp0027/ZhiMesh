@@ -2,13 +2,13 @@ package com.pppp.zhimesh.common.chat.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.pppp.zhimesh.common.chat.dto.PromptsSaveReq;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.PromptDto;
 import com.pppp.zhimesh.common.chat.dto.PromptListResp;
 import com.pppp.zhimesh.common.chat.entity.Prompt;
 import com.pppp.zhimesh.common.chat.mapper.PromptMapper;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

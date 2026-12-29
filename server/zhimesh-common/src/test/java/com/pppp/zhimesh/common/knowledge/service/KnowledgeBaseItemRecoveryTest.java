@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.knowledge.service;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;

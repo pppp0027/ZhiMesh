@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractTtsModelService;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;

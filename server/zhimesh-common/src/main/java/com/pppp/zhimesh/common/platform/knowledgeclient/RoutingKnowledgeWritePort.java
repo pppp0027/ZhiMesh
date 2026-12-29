@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.knowledgeclient;
 
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;

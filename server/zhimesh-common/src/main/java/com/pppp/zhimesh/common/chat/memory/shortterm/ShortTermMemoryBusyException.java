@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.memory.shortterm;
 
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_BUSY;
 

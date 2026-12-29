@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.dto.AiModelDto;
-import com.pppp.zhimesh.common.platform.dto.AiModelSearchReq;
+import com.pppp.zhimesh.platform.dto.AiModelDto;
+import com.pppp.zhimesh.platform.dto.AiModelSearchReq;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.validation.AiModelAddGroup;
-import com.pppp.zhimesh.common.platform.validation.AiModelEditGroup;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.validation.AiModelAddGroup;
+import com.pppp.zhimesh.platform.validation.AiModelEditGroup;
+import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.kernel.util.AiModelUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

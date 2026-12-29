@@ -26,9 +26,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * background jobs are explicitly excluded from this process.
  */
 @SpringBootApplication(scanBasePackages = "com.pppp.zhimesh.worker")
-@MapperScan("com.pppp.zhimesh.common.*.mapper")
+@MapperScan({"com.pppp.zhimesh.platform.mapper", "com.pppp.zhimesh.common.*.mapper"})
 @ComponentScan(
-        basePackages = "com.pppp.zhimesh.common",
+        basePackages = {"com.pppp.zhimesh.platform", "com.pppp.zhimesh.common"},
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = {

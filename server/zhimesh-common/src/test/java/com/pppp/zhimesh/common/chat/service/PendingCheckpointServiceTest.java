@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.chat.entity.AgentPendingCheckpoint;
 import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import com.pppp.zhimesh.kernel.enums.PendingCheckpointStatus;

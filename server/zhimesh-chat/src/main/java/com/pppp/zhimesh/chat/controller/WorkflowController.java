@@ -6,7 +6,7 @@ import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowRunReq;
 import com.pppp.zhimesh.common.chat.dto.workflow.WorkflowUpdateReq;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 
 import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.chat.service.WorkflowComponentService;

@@ -10,14 +10,14 @@ import com.pppp.zhimesh.common.chat.service.WorkflowNodeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeNodeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowService;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeSummaryResp;
 
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

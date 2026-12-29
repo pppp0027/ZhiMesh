@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.indexing.vo;
 
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.model.chat.ChatModel;
 import lombok.Builder;

@@ -2,10 +2,10 @@ package com.pppp.zhimesh.common.platform.languagemodel;
 
 import com.alibaba.dashscope.exception.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.chat.entity.Draw;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.JsonUtil;

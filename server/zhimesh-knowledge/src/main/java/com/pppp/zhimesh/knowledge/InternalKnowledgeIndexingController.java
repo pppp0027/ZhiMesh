@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
@@ -11,7 +11,7 @@ import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.OwnerActiveResponse;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.platform.mapper.UserMapper;
+import com.pppp.zhimesh.platform.mapper.UserMapper;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;

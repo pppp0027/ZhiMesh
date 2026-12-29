@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.service;
 
 import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeMetricsSummary;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.entity.WorkflowRuntime;
 import com.pppp.zhimesh.common.chat.entity.WorkflowRuntimeNode;
 import com.pppp.zhimesh.common.chat.mapper.WorkflowRunMapper;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.filter;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ExtApiResourceType;
 import com.pppp.zhimesh.common.platform.service.ExtApiService;
 import jakarta.annotation.Resource;

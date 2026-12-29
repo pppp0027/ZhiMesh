@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.knowledge.service;
-import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
-import com.pppp.zhimesh.common.platform.service.SpringMessageSourceStub;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;

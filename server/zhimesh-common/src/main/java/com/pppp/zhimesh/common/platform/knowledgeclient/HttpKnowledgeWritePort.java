@@ -2,9 +2,9 @@ package com.pppp.zhimesh.common.platform.knowledgeclient;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.BooleanResult;

@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.platform.knowledgeclient;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
-import com.pppp.zhimesh.common.platform.file.IFileOperator;
-import com.pppp.zhimesh.common.platform.service.FileService;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.file.FileOperatorContext;
+import com.pppp.zhimesh.platform.file.IFileOperator;
+import com.pppp.zhimesh.platform.service.FileService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
@@ -94,7 +94,7 @@ class KnowledgeDocumentUploadCoordinatorTest {
                 mock(KnowledgeWritePort.class),
                 mock(HttpKnowledgeWritePort.class),
                 mockCoordinator,
-                new com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties());
+                new com.pppp.zhimesh.platform.config.KnowledgeServiceProperties());
 
         router.uploadDocument("kb-1", true, file, List.of("embedding"), true);
         verify(mockCoordinator).uploadDocument("kb-1", true, file, List.of("embedding"), true);

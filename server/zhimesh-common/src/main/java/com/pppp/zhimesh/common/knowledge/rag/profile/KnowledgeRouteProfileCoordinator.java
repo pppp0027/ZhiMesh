@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.knowledge.rag.profile;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
+import com.pppp.zhimesh.platform.util.RedisTemplateUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.config;
 
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

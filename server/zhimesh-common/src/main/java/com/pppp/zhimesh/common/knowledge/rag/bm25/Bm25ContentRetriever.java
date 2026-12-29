@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag.bm25;
 
-import com.pppp.zhimesh.common.platform.rag.Bm25EvidenceRetriever;
+import com.pppp.zhimesh.platform.rag.Bm25EvidenceRetriever;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;

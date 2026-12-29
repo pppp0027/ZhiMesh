@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.chat.service;
 import com.pppp.zhimesh.common.chat.dto.AskReq;
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.chat.vo.ChatContext;

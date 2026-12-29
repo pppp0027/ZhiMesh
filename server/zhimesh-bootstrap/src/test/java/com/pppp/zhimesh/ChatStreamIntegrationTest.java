@@ -5,7 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import dev.langchain4j.data.embedding.Embedding;

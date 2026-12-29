@@ -1,8 +1,8 @@
 package com.pppp.zhimesh.common.platform.knowledgeclient;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
-import com.pppp.zhimesh.common.platform.service.FileService;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.file.FileOperatorContext;
+import com.pppp.zhimesh.platform.service.FileService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;

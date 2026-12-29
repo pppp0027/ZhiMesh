@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.platform.filter;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import io.micrometer.common.util.StringUtils;
 import jakarta.annotation.Resource;

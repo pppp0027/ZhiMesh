@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller.externalapi.v1;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.CreateImageDto;
 import com.pppp.zhimesh.common.chat.dto.DrawDto;
 import com.pppp.zhimesh.common.chat.dto.extapi.ExtApiDrawReq;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.service.DrawService;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.knowledgeclient;
 
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.contract.knowledge.retrieval.CallerAwareKnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;

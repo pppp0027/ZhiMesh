@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.knowledge.service;
 
-import com.pppp.zhimesh.common.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.common.platform.entity.TeamMember;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.TeamMember;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
-import com.pppp.zhimesh.common.platform.mapper.TeamMemberMapper;
+import com.pppp.zhimesh.platform.mapper.TeamMemberMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;

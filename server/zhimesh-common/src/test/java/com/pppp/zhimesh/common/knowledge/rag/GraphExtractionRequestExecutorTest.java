@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.exception.InternalServerException;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;

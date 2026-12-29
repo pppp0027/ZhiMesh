@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.sun.net.httpserver.HttpServer;

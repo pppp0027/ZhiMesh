@@ -1,14 +1,14 @@
 package com.pppp.zhimesh.common.knowledge.rag;
-import com.pppp.zhimesh.common.platform.rag.EpisodicRecencyRanker;
-import com.pppp.zhimesh.common.platform.rag.RetrievalRelevanceGate;
-import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
-import com.pppp.zhimesh.common.platform.rag.RerankResult;
-import com.pppp.zhimesh.common.platform.rag.BgeReranker;
-import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
-import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorThreadLocal;
+import com.pppp.zhimesh.platform.rag.EpisodicRecencyRanker;
+import com.pppp.zhimesh.platform.rag.RetrievalRelevanceGate;
+import com.pppp.zhimesh.platform.rag.RetrievedCandidate;
+import com.pppp.zhimesh.platform.rag.RerankResult;
+import com.pppp.zhimesh.platform.rag.BgeReranker;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
+import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorThreadLocal;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.rag.CompositeContentRetriever;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;

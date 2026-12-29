@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.indexing.persistent;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

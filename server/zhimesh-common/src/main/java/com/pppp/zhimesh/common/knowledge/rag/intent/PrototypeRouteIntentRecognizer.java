@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.rag.intent;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

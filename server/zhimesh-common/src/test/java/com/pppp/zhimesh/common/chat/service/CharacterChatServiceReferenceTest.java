@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.chat.service;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.enums.MemoryType;
-import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
-import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
-import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
+import com.pppp.zhimesh.platform.rag.CompositeContentRetriever;
+import com.pppp.zhimesh.platform.rag.VectorEvidenceRetriever;
+import com.pppp.zhimesh.platform.vo.RetrieverWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 

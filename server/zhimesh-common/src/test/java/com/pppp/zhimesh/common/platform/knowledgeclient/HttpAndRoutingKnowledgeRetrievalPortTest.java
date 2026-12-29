@@ -3,7 +3,7 @@ import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;

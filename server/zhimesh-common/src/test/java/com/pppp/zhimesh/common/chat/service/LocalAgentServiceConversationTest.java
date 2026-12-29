@@ -4,12 +4,12 @@ import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.chat.entity.Conversation;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMapper;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryKeyResolver;
 import com.pppp.zhimesh.common.chat.vo.AgentRequest;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,7 +126,7 @@ class LocalAgentServiceConversationTest {
     private com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService llmService(boolean isFree) {
         com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService llmService =
                 mock(com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService.class);
-        com.pppp.zhimesh.common.platform.entity.AiModel aiModel = new com.pppp.zhimesh.common.platform.entity.AiModel();
+        com.pppp.zhimesh.platform.entity.AiModel aiModel = new com.pppp.zhimesh.platform.entity.AiModel();
         aiModel.setIsFree(isFree);
         when(llmService.getAiModel()).thenReturn(aiModel);
         return llmService;

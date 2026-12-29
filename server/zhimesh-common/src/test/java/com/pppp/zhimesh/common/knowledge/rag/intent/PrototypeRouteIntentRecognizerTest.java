@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.rag.intent;
 
 import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import dev.langchain4j.data.embedding.Embedding;
 import org.junit.jupiter.api.Test;
 
