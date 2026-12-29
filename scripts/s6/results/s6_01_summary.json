@@ -1,0 +1,1519 @@
+{
+  "A": {
+    "label": "A",
+    "column": "A",
+    "name": "A 单体直连",
+    "timestamp": "2026-12-28T18:03:34.386985+08:00",
+    "project": "zhimesh-s601-a-6fbed5",
+    "db_account_mode": "single",
+    "resource_budget": {
+      "S6_API_CPUS": "4.0",
+      "S6_API_MEM_LIMIT": "3584m",
+      "S6_API_JAVA_OPTS": "-Xms512m -Xmx2048m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags"
+    },
+    "corpus": {
+      "seed": 20261228,
+      "base_docs": 12,
+      "base_chunks": 24,
+      "base_vectors": 24,
+      "batch_docs": 24,
+      "batch_chunks": 48,
+      "batch_vectors": 48
+    },
+    "idle_sse": {
+      "samples": 56,
+      "ok": 56,
+      "first_body_ms": {
+        "count": 56,
+        "p50": 81.7,
+        "p95": 105.9,
+        "max": 112.2,
+        "mean": 82.5
+      },
+      "first_event_ms": {
+        "count": 56,
+        "p50": 9.2,
+        "p95": 14.4,
+        "max": 44.6,
+        "mean": 10.5
+      },
+      "last_event_ms": {
+        "count": 56,
+        "p50": 329.6,
+        "p95": 379.5,
+        "max": 382.0,
+        "mean": 341.7
+      },
+      "by_concurrency": {
+        "1": {
+          "ok": 6,
+          "total": 6,
+          "first_body_ms": {
+            "count": 6,
+            "p50": 72.5,
+            "p95": 112.2,
+            "max": 112.2,
+            "mean": 81.2
+          }
+        },
+        "5": {
+          "ok": 10,
+          "total": 10,
+          "first_body_ms": {
+            "count": 10,
+            "p50": 73.8,
+            "p95": 82.9,
+            "max": 82.9,
+            "mean": 74.8
+          }
+        },
+        "10": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 82.0,
+            "p95": 96.7,
+            "max": 104.7,
+            "mean": 84.0
+          }
+        },
+        "20": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 82.9,
+            "p95": 105.9,
+            "max": 111.1,
+            "mean": 85.3
+          }
+        }
+      },
+      "disconnect_release": {
+        "trace": "af70101dd555499f95f20e0e1fec7eed",
+        "redis_release_ms": 84.7,
+        "stub_cancel_ms": 218.5,
+        "release_complete_ms": 218.5
+      }
+    },
+    "parallel_indexing_sse": {
+      "upload_parse_ms": 268.4,
+      "indexing_enqueue_to_done_s": 14.93,
+      "indexing_total_s": 15.2,
+      "throughput_docs_per_min": 96.5,
+      "throughput_docs_per_min_incl_upload": 94.8,
+      "backlog_peak_tasks": 48,
+      "overlap_sse_samples": 80,
+      "total_phase3_sse_samples": 80,
+      "ok": 80,
+      "first_body_ms": {
+        "count": 80,
+        "p50": 371.0,
+        "p95": 868.2,
+        "max": 980.3,
+        "mean": 412.3
+      },
+      "first_event_ms": {
+        "count": 80,
+        "p50": 149.0,
+        "p95": 268.1,
+        "max": 280.6,
+        "mean": 117.6
+      },
+      "last_event_ms": {
+        "count": 80,
+        "p50": 675.5,
+        "p95": 1076.5,
+        "max": 1366.9,
+        "mean": 714.9
+      }
+    },
+    "retrieval": {
+      "queries": 24,
+      "hits": 24,
+      "core_total_ms": {
+        "count": 24,
+        "p50": 28.0,
+        "p95": 35.0,
+        "max": 40.0,
+        "mean": 28.4
+      },
+      "knowledge_internal_ms": {
+        "count": 24,
+        "p50": 18.0,
+        "p95": 22.0,
+        "max": 33.0,
+        "mean": 18.1
+      },
+      "client_rtt_ms": {
+        "count": 24,
+        "p50": 36.3,
+        "p95": 47.2,
+        "max": 48.6,
+        "mean": 36.0
+      }
+    },
+    "sse_overall": {
+      "ok": 236,
+      "total": 236,
+      "failures_sample": [],
+      "client_concurrency_peak": 20,
+      "redis_active_sse_peak": 20,
+      "full_load_phase_ok": 100,
+      "full_load_phase_total": 100,
+      "full_load_first_body_ms": {
+        "count": 100,
+        "p50": 85.3,
+        "p95": 245.2,
+        "max": 367.7,
+        "mean": 115.2
+      }
+    },
+    "core_jvm": {
+      "idle_phase": {
+        "gc_events": 2,
+        "gc_pause_p50_ms": 4.66,
+        "gc_pause_p95_ms": 5.63,
+        "gc_pause_max_ms": 5.63,
+        "gc_pause_total_ms": 10.29,
+        "heap_peak_mb": 355,
+        "heap_after_gc_max_mb": 149,
+        "total_lines": 408
+      },
+      "busy_phase": {
+        "gc_events": 2,
+        "gc_pause_p50_ms": 2.56,
+        "gc_pause_p95_ms": 92.53,
+        "gc_pause_max_ms": 92.53,
+        "gc_pause_total_ms": 95.08,
+        "heap_peak_mb": 392,
+        "heap_after_gc_max_mb": 148,
+        "total_lines": 438
+      },
+      "benchmark_window": {
+        "gc_events": 6,
+        "gc_pause_p50_ms": 4.66,
+        "gc_pause_p95_ms": 92.53,
+        "gc_pause_max_ms": 92.53,
+        "gc_pause_total_ms": 114.89,
+        "heap_peak_mb": 411,
+        "heap_after_gc_max_mb": 151,
+        "total_lines": 468
+      },
+      "full_jvm_since_start": {
+        "gc_events": 31,
+        "gc_pause_p50_ms": 5.63,
+        "gc_pause_p95_ms": 33.48,
+        "gc_pause_max_ms": 92.53,
+        "gc_pause_total_ms": 300.4,
+        "heap_peak_mb": 411,
+        "heap_after_gc_max_mb": 169,
+        "total_lines": 468
+      }
+    },
+    "resources": {
+      "db_peak_by_user": {
+        "svc_single": 8
+      },
+      "db_peak_total_app": 8,
+      "docker_mem_peak_mib": {
+        "admin-web-1": 12.2,
+        "api-1": 1380.4,
+        "gateway-1": 16.6,
+        "postgres-1": 88.5,
+        "redis-1": 13.0,
+        "stub-1": 17.6,
+        "user-web-1": 12.2
+      },
+      "docker_cpu_peak_pct": {
+        "admin-web-1": 0.0,
+        "api-1": 411.9,
+        "gateway-1": 2.6,
+        "postgres-1": 38.1,
+        "redis-1": 31.7,
+        "stub-1": 14.7,
+        "user-web-1": 0.0
+      }
+    },
+    "login_admin": {
+      "idle_L0": {
+        "probes": 8,
+        "login_ms": {
+          "count": 8,
+          "p50": 62.0,
+          "p95": 97.8,
+          "max": 97.8,
+          "mean": 75.4
+        },
+        "admin_ms": {
+          "count": 8,
+          "p50": 9.5,
+          "p95": 9.9,
+          "max": 9.9,
+          "mean": 9.6
+        },
+        "combined_ms": {
+          "count": 16,
+          "p50": 9.9,
+          "p95": 97.8,
+          "max": 97.8,
+          "mean": 42.5
+        }
+      },
+      "loaded_20sse_L20": {
+        "probes": 10,
+        "errors": 0,
+        "login_ms": {
+          "count": 10,
+          "p50": 55.3,
+          "p95": 78.3,
+          "max": 78.3,
+          "mean": 61.3
+        },
+        "admin_ms": {
+          "count": 10,
+          "p50": 7.5,
+          "p95": 85.7,
+          "max": 85.7,
+          "mean": 16.6
+        },
+        "combined_ms": {
+          "count": 20,
+          "p50": 54.1,
+          "p95": 78.3,
+          "max": 85.7,
+          "mean": 38.9
+        },
+        "in_flight_range": [
+          5,
+          20
+        ]
+      }
+    },
+    "credential_scan_clean": true
+  },
+  "B": {
+    "label": "B",
+    "column": "B",
+    "name": "B 独立 worker",
+    "timestamp": "2026-12-28T18:05:58.349221+08:00",
+    "project": "zhimesh-s601-b-25a5e4",
+    "db_account_mode": "mixed_b",
+    "resource_budget": {
+      "S6_API_CPUS": "2.5",
+      "S6_API_MEM_LIMIT": "2560m",
+      "S6_API_JAVA_OPTS": "-Xms512m -Xmx1408m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags",
+      "S6_WORKER_CPUS": "1.5",
+      "S6_WORKER_MEM_LIMIT": "1024m",
+      "S6_WORKER_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-worker.log:time,uptime,level,tags"
+    },
+    "corpus": {
+      "seed": 20261228,
+      "base_docs": 12,
+      "base_chunks": 24,
+      "base_vectors": 24,
+      "batch_docs": 24,
+      "batch_chunks": 48,
+      "batch_vectors": 48
+    },
+    "idle_sse": {
+      "samples": 56,
+      "ok": 56,
+      "first_body_ms": {
+        "count": 56,
+        "p50": 93.5,
+        "p95": 158.9,
+        "max": 177.8,
+        "mean": 103.1
+      },
+      "first_event_ms": {
+        "count": 56,
+        "p50": 10.4,
+        "p95": 22.1,
+        "max": 29.7,
+        "mean": 12.3
+      },
+      "last_event_ms": {
+        "count": 56,
+        "p50": 330.0,
+        "p95": 404.1,
+        "max": 422.6,
+        "mean": 344.0
+      },
+      "by_concurrency": {
+        "1": {
+          "ok": 6,
+          "total": 6,
+          "first_body_ms": {
+            "count": 6,
+            "p50": 72.5,
+            "p95": 96.6,
+            "max": 96.6,
+            "mean": 76.8
+          }
+        },
+        "5": {
+          "ok": 10,
+          "total": 10,
+          "first_body_ms": {
+            "count": 10,
+            "p50": 74.2,
+            "p95": 88.0,
+            "max": 88.0,
+            "mean": 75.8
+          }
+        },
+        "10": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 89.6,
+            "p95": 139.7,
+            "max": 141.2,
+            "mean": 93.2
+          }
+        },
+        "20": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 147.9,
+            "p95": 161.1,
+            "max": 177.8,
+            "mean": 134.5
+          }
+        }
+      },
+      "disconnect_release": {
+        "trace": "29c31e8d43a94ca88364f0c318b98aac",
+        "redis_release_ms": 85.0,
+        "stub_cancel_ms": 219.6,
+        "release_complete_ms": 219.6
+      }
+    },
+    "parallel_indexing_sse": {
+      "upload_parse_ms": 290.0,
+      "indexing_enqueue_to_done_s": 28.42,
+      "indexing_total_s": 28.71,
+      "throughput_docs_per_min": 50.7,
+      "throughput_docs_per_min_incl_upload": 50.2,
+      "backlog_peak_tasks": 48,
+      "overlap_sse_samples": 230,
+      "total_phase3_sse_samples": 230,
+      "ok": 230,
+      "first_body_ms": {
+        "count": 230,
+        "p50": 80.5,
+        "p95": 113.2,
+        "max": 128.6,
+        "mean": 83.6
+      },
+      "first_event_ms": {
+        "count": 230,
+        "p50": 9.8,
+        "p95": 43.7,
+        "max": 51.7,
+        "mean": 14.2
+      },
+      "last_event_ms": {
+        "count": 230,
+        "p50": 327.8,
+        "p95": 363.1,
+        "max": 414.1,
+        "mean": 332.9
+      }
+    },
+    "retrieval": {
+      "queries": 24,
+      "hits": 24,
+      "core_total_ms": {
+        "count": 24,
+        "p50": 41.0,
+        "p95": 61.0,
+        "max": 98.0,
+        "mean": 43.8
+      },
+      "knowledge_internal_ms": {
+        "count": 24,
+        "p50": 31.0,
+        "p95": 48.0,
+        "max": 91.0,
+        "mean": 31.9
+      },
+      "client_rtt_ms": {
+        "count": 24,
+        "p50": 49.0,
+        "p95": 69.9,
+        "max": 106.0,
+        "mean": 51.9
+      }
+    },
+    "sse_overall": {
+      "ok": 386,
+      "total": 386,
+      "failures_sample": [],
+      "client_concurrency_peak": 20,
+      "redis_active_sse_peak": 20,
+      "full_load_phase_ok": 100,
+      "full_load_phase_total": 100,
+      "full_load_first_body_ms": {
+        "count": 100,
+        "p50": 1212.3,
+        "p95": 1916.5,
+        "max": 2215.3,
+        "mean": 1190.5
+      }
+    },
+    "core_jvm": {
+      "idle_phase": {
+        "gc_events": 1,
+        "gc_pause_p50_ms": 6.58,
+        "gc_pause_p95_ms": 6.58,
+        "gc_pause_max_ms": 6.58,
+        "gc_pause_total_ms": 6.58,
+        "heap_peak_mb": 364,
+        "heap_after_gc_max_mb": 160,
+        "total_lines": 408
+      },
+      "busy_phase": {
+        "gc_events": 3,
+        "gc_pause_p50_ms": 5.79,
+        "gc_pause_p95_ms": 7.38,
+        "gc_pause_max_ms": 7.38,
+        "gc_pause_total_ms": 18.15,
+        "heap_peak_mb": 411,
+        "heap_after_gc_max_mb": 163,
+        "total_lines": 468
+      },
+      "benchmark_window": {
+        "gc_events": 6,
+        "gc_pause_p50_ms": 5.79,
+        "gc_pause_p95_ms": 98.57,
+        "gc_pause_max_ms": 98.57,
+        "gc_pause_total_ms": 128.64,
+        "heap_peak_mb": 417,
+        "heap_after_gc_max_mb": 165,
+        "total_lines": 483
+      },
+      "full_jvm_since_start": {
+        "gc_events": 32,
+        "gc_pause_p50_ms": 5.34,
+        "gc_pause_p95_ms": 61.24,
+        "gc_pause_max_ms": 98.57,
+        "gc_pause_total_ms": 362.43,
+        "heap_peak_mb": 443,
+        "heap_after_gc_max_mb": 170,
+        "total_lines": 483
+      }
+    },
+    "resources": {
+      "db_peak_by_user": {
+        "svc_single": 7,
+        "svc_worker": 4
+      },
+      "db_peak_total_app": 11,
+      "docker_mem_peak_mib": {
+        "admin-web-1": 12.2,
+        "api-1": 1202.2,
+        "gateway-1": 16.9,
+        "indexing-worker-1": 942.4,
+        "postgres-1": 93.4,
+        "redis-1": 15.2,
+        "stub-1": 28.7,
+        "user-web-1": 12.2
+      },
+      "docker_cpu_peak_pct": {
+        "admin-web-1": 0.0,
+        "api-1": 265.0,
+        "gateway-1": 2.5,
+        "indexing-worker-1": 163.1,
+        "postgres-1": 37.9,
+        "redis-1": 34.2,
+        "stub-1": 14.8,
+        "user-web-1": 0.0
+      }
+    },
+    "login_admin": {
+      "idle_L0": {
+        "probes": 8,
+        "login_ms": {
+          "count": 8,
+          "p50": 56.9,
+          "p95": 96.0,
+          "max": 96.0,
+          "mean": 74.8
+        },
+        "admin_ms": {
+          "count": 8,
+          "p50": 9.9,
+          "p95": 11.3,
+          "max": 11.3,
+          "mean": 9.9
+        },
+        "combined_ms": {
+          "count": 16,
+          "p50": 11.3,
+          "p95": 96.0,
+          "max": 96.0,
+          "mean": 42.4
+        }
+      },
+      "loaded_20sse_L20": {
+        "probes": 10,
+        "errors": 0,
+        "login_ms": {
+          "count": 10,
+          "p50": 846.9,
+          "p95": 1239.4,
+          "max": 1239.4,
+          "mean": 816.3
+        },
+        "admin_ms": {
+          "count": 10,
+          "p50": 107.1,
+          "p95": 304.1,
+          "max": 304.1,
+          "mean": 143.9
+        },
+        "combined_ms": {
+          "count": 20,
+          "p50": 292.2,
+          "p95": 1220.1,
+          "max": 1239.4,
+          "mean": 480.1
+        },
+        "in_flight_range": [
+          14,
+          20
+        ]
+      }
+    },
+    "credential_scan_clean": true
+  },
+  "C": {
+    "label": "C",
+    "column": "C",
+    "name": "C 2+1 直连",
+    "timestamp": "2026-12-28T18:08:40.246393+08:00",
+    "project": "zhimesh-s601-c-ed0d6a",
+    "db_account_mode": "split",
+    "resource_budget": {
+      "S6_API_CPUS": "1.5",
+      "S6_API_MEM_LIMIT": "1536m",
+      "S6_API_JAVA_OPTS": "-Xms512m -Xmx1024m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags",
+      "S6_KNOWLEDGE_CPUS": "1.25",
+      "S6_KNOWLEDGE_MEM_LIMIT": "1024m",
+      "S6_KNOWLEDGE_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-knowledge.log:time,uptime,level,tags",
+      "S6_WORKER_CPUS": "1.25",
+      "S6_WORKER_MEM_LIMIT": "1024m",
+      "S6_WORKER_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-worker.log:time,uptime,level,tags"
+    },
+    "corpus": {
+      "seed": 20261228,
+      "base_docs": 12,
+      "base_chunks": 24,
+      "base_vectors": 24,
+      "batch_docs": 24,
+      "batch_chunks": 48,
+      "batch_vectors": 48
+    },
+    "idle_sse": {
+      "samples": 56,
+      "ok": 56,
+      "first_body_ms": {
+        "count": 56,
+        "p50": 99.5,
+        "p95": 322.0,
+        "max": 329.8,
+        "mean": 131.0
+      },
+      "first_event_ms": {
+        "count": 56,
+        "p50": 10.6,
+        "p95": 35.4,
+        "max": 37.8,
+        "mean": 14.2
+      },
+      "last_event_ms": {
+        "count": 56,
+        "p50": 347.7,
+        "p95": 539.1,
+        "max": 622.9,
+        "mean": 379.7
+      },
+      "by_concurrency": {
+        "1": {
+          "ok": 6,
+          "total": 6,
+          "first_body_ms": {
+            "count": 6,
+            "p50": 75.4,
+            "p95": 81.5,
+            "max": 81.5,
+            "mean": 75.9
+          }
+        },
+        "5": {
+          "ok": 10,
+          "total": 10,
+          "first_body_ms": {
+            "count": 10,
+            "p50": 75.6,
+            "p95": 131.9,
+            "max": 131.9,
+            "mean": 82.8
+          }
+        },
+        "10": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 91.5,
+            "p95": 111.6,
+            "max": 112.9,
+            "mean": 92.2
+          }
+        },
+        "20": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 226.1,
+            "p95": 324.9,
+            "max": 329.8,
+            "mean": 210.5
+          }
+        }
+      },
+      "disconnect_release": {
+        "trace": "938ce6944ed74eb8b279b309431eb651",
+        "redis_release_ms": 83.8,
+        "stub_cancel_ms": 223.1,
+        "release_complete_ms": 223.1
+      }
+    },
+    "parallel_indexing_sse": {
+      "upload_parse_ms": 679.6,
+      "indexing_enqueue_to_done_s": 30.2,
+      "indexing_total_s": 30.88,
+      "throughput_docs_per_min": 47.7,
+      "throughput_docs_per_min_incl_upload": 46.6,
+      "backlog_peak_tasks": 48,
+      "overlap_sse_samples": 240,
+      "total_phase3_sse_samples": 240,
+      "ok": 240,
+      "first_body_ms": {
+        "count": 240,
+        "p50": 95.2,
+        "p95": 156.2,
+        "max": 194.4,
+        "mean": 101.2
+      },
+      "first_event_ms": {
+        "count": 240,
+        "p50": 10.1,
+        "p95": 49.7,
+        "max": 56.6,
+        "mean": 17.4
+      },
+      "last_event_ms": {
+        "count": 240,
+        "p50": 328.7,
+        "p95": 405.2,
+        "max": 416.7,
+        "mean": 343.1
+      }
+    },
+    "retrieval": {
+      "queries": 24,
+      "hits": 24,
+      "core_total_ms": {
+        "count": 24,
+        "p50": 137.0,
+        "p95": 239.0,
+        "max": 310.0,
+        "mean": 158.6
+      },
+      "knowledge_internal_ms": {
+        "count": 24,
+        "p50": 119.0,
+        "p95": 205.0,
+        "max": 218.0,
+        "mean": 127.2
+      },
+      "client_rtt_ms": {
+        "count": 24,
+        "p50": 150.3,
+        "p95": 254.1,
+        "max": 358.5,
+        "mean": 175.7
+      }
+    },
+    "sse_overall": {
+      "ok": 396,
+      "total": 396,
+      "failures_sample": [],
+      "client_concurrency_peak": 20,
+      "redis_active_sse_peak": 20,
+      "full_load_phase_ok": 100,
+      "full_load_phase_total": 100,
+      "full_load_first_body_ms": {
+        "count": 100,
+        "p50": 151.7,
+        "p95": 295.9,
+        "max": 446.7,
+        "mean": 169.4
+      }
+    },
+    "core_jvm": {
+      "idle_phase": {
+        "gc_events": 3,
+        "gc_pause_p50_ms": 8.1,
+        "gc_pause_p95_ms": 11.63,
+        "gc_pause_max_ms": 11.63,
+        "gc_pause_total_ms": 19.89,
+        "heap_peak_mb": 364,
+        "heap_after_gc_max_mb": 193,
+        "total_lines": 416
+      },
+      "busy_phase": {
+        "gc_events": 6,
+        "gc_pause_p50_ms": 4.54,
+        "gc_pause_p95_ms": 70.06,
+        "gc_pause_max_ms": 70.06,
+        "gc_pause_total_ms": 97.51,
+        "heap_peak_mb": 403,
+        "heap_after_gc_max_mb": 148,
+        "total_lines": 499
+      },
+      "benchmark_window": {
+        "gc_events": 11,
+        "gc_pause_p50_ms": 6.79,
+        "gc_pause_p95_ms": 70.06,
+        "gc_pause_max_ms": 70.06,
+        "gc_pause_total_ms": 133.14,
+        "heap_peak_mb": 411,
+        "heap_after_gc_max_mb": 193,
+        "total_lines": 529
+      },
+      "full_jvm_since_start": {
+        "gc_events": 36,
+        "gc_pause_p50_ms": 8.1,
+        "gc_pause_p95_ms": 77.82,
+        "gc_pause_max_ms": 80.47,
+        "gc_pause_total_ms": 544.49,
+        "heap_peak_mb": 448,
+        "heap_after_gc_max_mb": 193,
+        "total_lines": 529
+      }
+    },
+    "resources": {
+      "db_peak_by_user": {
+        "svc_core": 8,
+        "svc_knowledge": 4,
+        "svc_worker": 4
+      },
+      "db_peak_total_app": 16,
+      "docker_mem_peak_mib": {
+        "admin-web-1": 12.2,
+        "api-1": 1104.9,
+        "gateway-1": 16.4,
+        "indexing-worker-1": 998.3,
+        "knowledge-1": 856.5,
+        "postgres-1": 104.8,
+        "redis-1": 46.1,
+        "stub-1": 23.6,
+        "user-web-1": 12.1
+      },
+      "docker_cpu_peak_pct": {
+        "admin-web-1": 0.0,
+        "api-1": 118.2,
+        "gateway-1": 2.9,
+        "indexing-worker-1": 133.9,
+        "knowledge-1": 137.4,
+        "postgres-1": 33.8,
+        "redis-1": 56.7,
+        "stub-1": 22.6,
+        "user-web-1": 0.0
+      }
+    },
+    "login_admin": {
+      "idle_L0": {
+        "probes": 8,
+        "login_ms": {
+          "count": 8,
+          "p50": 93.2,
+          "p95": 118.8,
+          "max": 118.8,
+          "mean": 86.3
+        },
+        "admin_ms": {
+          "count": 8,
+          "p50": 10.1,
+          "p95": 11.3,
+          "max": 11.3,
+          "mean": 10.2
+        },
+        "combined_ms": {
+          "count": 16,
+          "p50": 11.3,
+          "p95": 118.8,
+          "max": 118.8,
+          "mean": 48.3
+        }
+      },
+      "loaded_20sse_L20": {
+        "probes": 12,
+        "errors": 0,
+        "login_ms": {
+          "count": 12,
+          "p50": 59.6,
+          "p95": 210.7,
+          "max": 210.7,
+          "mean": 87.4
+        },
+        "admin_ms": {
+          "count": 12,
+          "p50": 7.4,
+          "p95": 75.7,
+          "max": 75.7,
+          "mean": 14.3
+        },
+        "combined_ms": {
+          "count": 24,
+          "p50": 54.1,
+          "p95": 194.5,
+          "max": 210.7,
+          "mean": 50.9
+        },
+        "in_flight_range": [
+          9,
+          20
+        ]
+      }
+    },
+    "credential_scan_clean": true
+  },
+  "D": {
+    "label": "D",
+    "column": "D",
+    "name": "D 2+1 经网关",
+    "timestamp": "2026-12-28T18:11:49.888086+08:00",
+    "project": "zhimesh-s601-d-1b957e",
+    "db_account_mode": "split",
+    "resource_budget": {
+      "S6_API_CPUS": "1.5",
+      "S6_API_MEM_LIMIT": "1536m",
+      "S6_API_JAVA_OPTS": "-Xms512m -Xmx1024m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags",
+      "S6_KNOWLEDGE_CPUS": "1.25",
+      "S6_KNOWLEDGE_MEM_LIMIT": "1024m",
+      "S6_KNOWLEDGE_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-knowledge.log:time,uptime,level,tags",
+      "S6_WORKER_CPUS": "1.25",
+      "S6_WORKER_MEM_LIMIT": "1024m",
+      "S6_WORKER_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-worker.log:time,uptime,level,tags",
+      "S6_ARGUSGATE_CPUS": "1.0",
+      "S6_ARGUSGATE_MEM_LIMIT": "512m",
+      "S6_ARGUSGATE_JAVA_OPTS": "-Xms256m -Xmx384m -XX:+UseG1GC"
+    },
+    "corpus": {
+      "seed": 20261228,
+      "base_docs": 12,
+      "base_chunks": 24,
+      "base_vectors": 24,
+      "batch_docs": 24,
+      "batch_chunks": 48,
+      "batch_vectors": 48
+    },
+    "idle_sse": {
+      "samples": 56,
+      "ok": 56,
+      "first_body_ms": {
+        "count": 56,
+        "p50": 127.7,
+        "p95": 248.3,
+        "max": 248.9,
+        "mean": 154.8
+      },
+      "first_event_ms": {
+        "count": 56,
+        "p50": 16.0,
+        "p95": 187.5,
+        "max": 190.8,
+        "mean": 38.8
+      },
+      "last_event_ms": {
+        "count": 56,
+        "p50": 372.1,
+        "p95": 535.1,
+        "max": 544.4,
+        "mean": 392.6
+      },
+      "by_concurrency": {
+        "1": {
+          "ok": 6,
+          "total": 6,
+          "first_body_ms": {
+            "count": 6,
+            "p50": 85.2,
+            "p95": 94.9,
+            "max": 94.9,
+            "mean": 86.5
+          }
+        },
+        "5": {
+          "ok": 10,
+          "total": 10,
+          "first_body_ms": {
+            "count": 10,
+            "p50": 86.0,
+            "p95": 128.8,
+            "max": 128.8,
+            "mean": 103.3
+          }
+        },
+        "10": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 125.5,
+            "p95": 177.7,
+            "max": 179.6,
+            "mean": 125.4
+          }
+        },
+        "20": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 242.7,
+            "p95": 248.7,
+            "max": 248.9,
+            "mean": 230.4
+          }
+        }
+      },
+      "disconnect_release": {
+        "trace": "de598f2b93a04f18b93886e2d7b7cd1e",
+        "redis_release_ms": 86.7,
+        "stub_cancel_ms": 229.1,
+        "release_complete_ms": 229.1
+      }
+    },
+    "parallel_indexing_sse": {
+      "upload_parse_ms": 637.1,
+      "indexing_enqueue_to_done_s": 35.59,
+      "indexing_total_s": 36.23,
+      "throughput_docs_per_min": 40.5,
+      "throughput_docs_per_min_incl_upload": 39.8,
+      "backlog_peak_tasks": 48,
+      "overlap_sse_samples": 250,
+      "total_phase3_sse_samples": 250,
+      "ok": 250,
+      "first_body_ms": {
+        "count": 250,
+        "p50": 111.0,
+        "p95": 162.2,
+        "max": 189.1,
+        "mean": 117.8
+      },
+      "first_event_ms": {
+        "count": 250,
+        "p50": 13.4,
+        "p95": 50.2,
+        "max": 63.2,
+        "mean": 20.4
+      },
+      "last_event_ms": {
+        "count": 250,
+        "p50": 356.9,
+        "p95": 419.1,
+        "max": 435.2,
+        "mean": 357.8
+      }
+    },
+    "retrieval": {
+      "queries": 24,
+      "hits": 24,
+      "core_total_ms": {
+        "count": 24,
+        "p50": 135.0,
+        "p95": 291.0,
+        "max": 302.0,
+        "mean": 161.5
+      },
+      "knowledge_internal_ms": {
+        "count": 24,
+        "p50": 120.0,
+        "p95": 206.0,
+        "max": 207.0,
+        "mean": 135.2
+      },
+      "client_rtt_ms": {
+        "count": 24,
+        "p50": 151.8,
+        "p95": 351.1,
+        "max": 357.5,
+        "mean": 187.2
+      }
+    },
+    "sse_overall": {
+      "ok": 406,
+      "total": 406,
+      "failures_sample": [],
+      "client_concurrency_peak": 20,
+      "redis_active_sse_peak": 20,
+      "full_load_phase_ok": 100,
+      "full_load_phase_total": 100,
+      "full_load_first_body_ms": {
+        "count": 100,
+        "p50": 169.1,
+        "p95": 431.1,
+        "max": 596.7,
+        "mean": 187.7
+      }
+    },
+    "core_jvm": {
+      "idle_phase": {
+        "gc_events": 2,
+        "gc_pause_p50_ms": 15.22,
+        "gc_pause_p95_ms": 41.23,
+        "gc_pause_max_ms": 41.23,
+        "gc_pause_total_ms": 56.46,
+        "heap_peak_mb": 268,
+        "heap_after_gc_max_mb": 160,
+        "total_lines": 438
+      },
+      "busy_phase": {
+        "gc_events": 3,
+        "gc_pause_p50_ms": 7.22,
+        "gc_pause_p95_ms": 27.82,
+        "gc_pause_max_ms": 27.82,
+        "gc_pause_total_ms": 40.49,
+        "heap_peak_mb": 400,
+        "heap_after_gc_max_mb": 162,
+        "total_lines": 483
+      },
+      "benchmark_window": {
+        "gc_events": 6,
+        "gc_pause_p50_ms": 15.22,
+        "gc_pause_p95_ms": 48.41,
+        "gc_pause_max_ms": 48.41,
+        "gc_pause_total_ms": 145.36,
+        "heap_peak_mb": 409,
+        "heap_after_gc_max_mb": 166,
+        "total_lines": 498
+      },
+      "full_jvm_since_start": {
+        "gc_events": 33,
+        "gc_pause_p50_ms": 8.82,
+        "gc_pause_p95_ms": 54.88,
+        "gc_pause_max_ms": 58.98,
+        "gc_pause_total_ms": 649.55,
+        "heap_peak_mb": 425,
+        "heap_after_gc_max_mb": 171,
+        "total_lines": 498
+      }
+    },
+    "resources": {
+      "db_peak_by_user": {
+        "svc_core": 8,
+        "svc_knowledge": 4,
+        "svc_worker": 4
+      },
+      "db_peak_total_app": 16,
+      "docker_mem_peak_mib": {
+        "admin-web-1": 12.2,
+        "api-1": 1078.3,
+        "argusgate-1": 395.0,
+        "gateway-1": 16.7,
+        "indexing-worker-1": 1009.0,
+        "knowledge-1": 767.3,
+        "postgres-1": 96.9,
+        "redis-1": 11.2,
+        "stub-1": 27.8,
+        "user-web-1": 12.2
+      },
+      "docker_cpu_peak_pct": {
+        "admin-web-1": 0.0,
+        "api-1": 129.7,
+        "argusgate-1": 64.6,
+        "gateway-1": 2.5,
+        "indexing-worker-1": 136.0,
+        "knowledge-1": 132.9,
+        "postgres-1": 35.3,
+        "redis-1": 65.5,
+        "stub-1": 15.2,
+        "user-web-1": 0.0
+      }
+    },
+    "login_admin": {
+      "idle_L0": {
+        "probes": 8,
+        "login_ms": {
+          "count": 8,
+          "p50": 60.8,
+          "p95": 103.8,
+          "max": 103.8,
+          "mean": 67.4
+        },
+        "admin_ms": {
+          "count": 8,
+          "p50": 14.2,
+          "p95": 50.7,
+          "max": 50.7,
+          "mean": 18.7
+        },
+        "combined_ms": {
+          "count": 16,
+          "p50": 50.7,
+          "p95": 103.8,
+          "max": 103.8,
+          "mean": 43.1
+        }
+      },
+      "loaded_20sse_L20": {
+        "probes": 12,
+        "errors": 0,
+        "login_ms": {
+          "count": 12,
+          "p50": 66.4,
+          "p95": 324.3,
+          "max": 324.3,
+          "mean": 118.3
+        },
+        "admin_ms": {
+          "count": 12,
+          "p50": 10.0,
+          "p95": 81.8,
+          "max": 81.8,
+          "mean": 17.5
+        },
+        "combined_ms": {
+          "count": 24,
+          "p50": 56.3,
+          "p95": 198.3,
+          "max": 324.3,
+          "mean": 67.9
+        },
+        "in_flight_range": [
+          11,
+          20
+        ]
+      }
+    },
+    "credential_scan_clean": true
+  },
+  "C_rerun": {
+    "label": "C_rerun",
+    "column": "C",
+    "name": "C 2+1 直连",
+    "timestamp": "2026-12-28T18:14:48.451739+08:00",
+    "project": "zhimesh-s601-c-rerun-ff636a",
+    "db_account_mode": "split",
+    "resource_budget": {
+      "S6_API_CPUS": "1.5",
+      "S6_API_MEM_LIMIT": "1536m",
+      "S6_API_JAVA_OPTS": "-Xms512m -Xmx1024m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags",
+      "S6_KNOWLEDGE_CPUS": "1.25",
+      "S6_KNOWLEDGE_MEM_LIMIT": "1024m",
+      "S6_KNOWLEDGE_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-knowledge.log:time,uptime,level,tags",
+      "S6_WORKER_CPUS": "1.25",
+      "S6_WORKER_MEM_LIMIT": "1024m",
+      "S6_WORKER_JAVA_OPTS": "-Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-worker.log:time,uptime,level,tags"
+    },
+    "corpus": {
+      "seed": 20261228,
+      "base_docs": 12,
+      "base_chunks": 24,
+      "base_vectors": 24,
+      "batch_docs": 24,
+      "batch_chunks": 48,
+      "batch_vectors": 48
+    },
+    "idle_sse": {
+      "samples": 56,
+      "ok": 56,
+      "first_body_ms": {
+        "count": 56,
+        "p50": 107.1,
+        "p95": 230.1,
+        "max": 272.4,
+        "mean": 129.3
+      },
+      "first_event_ms": {
+        "count": 56,
+        "p50": 10.4,
+        "p95": 33.8,
+        "max": 44.3,
+        "mean": 13.5
+      },
+      "last_event_ms": {
+        "count": 56,
+        "p50": 357.4,
+        "p95": 444.3,
+        "max": 518.4,
+        "mean": 370.5
+      },
+      "by_concurrency": {
+        "1": {
+          "ok": 6,
+          "total": 6,
+          "first_body_ms": {
+            "count": 6,
+            "p50": 74.7,
+            "p95": 198.6,
+            "max": 198.6,
+            "mean": 95.0
+          }
+        },
+        "5": {
+          "ok": 10,
+          "total": 10,
+          "first_body_ms": {
+            "count": 10,
+            "p50": 83.7,
+            "p95": 101.1,
+            "max": 101.1,
+            "mean": 83.9
+          }
+        },
+        "10": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 107.1,
+            "p95": 180.2,
+            "max": 182.8,
+            "mean": 117.4
+          }
+        },
+        "20": {
+          "ok": 20,
+          "total": 20,
+          "first_body_ms": {
+            "count": 20,
+            "p50": 144.9,
+            "p95": 237.4,
+            "max": 272.4,
+            "mean": 174.1
+          }
+        }
+      },
+      "disconnect_release": {
+        "trace": "f36ed53278fa483d87a0c803e34fd9e6",
+        "redis_release_ms": 85.1,
+        "stub_cancel_ms": 223.3,
+        "release_complete_ms": 223.3
+      }
+    },
+    "parallel_indexing_sse": {
+      "upload_parse_ms": 709.3,
+      "indexing_enqueue_to_done_s": 32.16,
+      "indexing_total_s": 32.87,
+      "throughput_docs_per_min": 44.8,
+      "throughput_docs_per_min_incl_upload": 43.8,
+      "backlog_peak_tasks": 48,
+      "overlap_sse_samples": 250,
+      "total_phase3_sse_samples": 250,
+      "ok": 250,
+      "first_body_ms": {
+        "count": 250,
+        "p50": 105.1,
+        "p95": 166.0,
+        "max": 201.3,
+        "mean": 110.8
+      },
+      "first_event_ms": {
+        "count": 250,
+        "p50": 9.9,
+        "p95": 43.8,
+        "max": 46.1,
+        "mean": 18.3
+      },
+      "last_event_ms": {
+        "count": 250,
+        "p50": 350.9,
+        "p95": 415.2,
+        "max": 452.4,
+        "mean": 354.9
+      }
+    },
+    "retrieval": {
+      "queries": 24,
+      "hits": 24,
+      "core_total_ms": {
+        "count": 24,
+        "p50": 138.0,
+        "p95": 238.0,
+        "max": 340.0,
+        "mean": 161.7
+      },
+      "knowledge_internal_ms": {
+        "count": 24,
+        "p50": 123.0,
+        "p95": 211.0,
+        "max": 305.0,
+        "mean": 135.2
+      },
+      "client_rtt_ms": {
+        "count": 24,
+        "p50": 152.1,
+        "p95": 253.4,
+        "max": 355.5,
+        "mean": 177.2
+      }
+    },
+    "sse_overall": {
+      "ok": 406,
+      "total": 406,
+      "failures_sample": [],
+      "client_concurrency_peak": 20,
+      "redis_active_sse_peak": 20,
+      "full_load_phase_ok": 100,
+      "full_load_phase_total": 100,
+      "full_load_first_body_ms": {
+        "count": 100,
+        "p50": 100.4,
+        "p95": 259.6,
+        "max": 415.4,
+        "mean": 126.0
+      }
+    },
+    "core_jvm": {
+      "idle_phase": {
+        "gc_events": 2,
+        "gc_pause_p50_ms": 32.25,
+        "gc_pause_p95_ms": 84.03,
+        "gc_pause_max_ms": 84.03,
+        "gc_pause_total_ms": 116.27,
+        "heap_peak_mb": 369,
+        "heap_after_gc_max_mb": 156,
+        "total_lines": 393
+      },
+      "busy_phase": {
+        "gc_events": 4,
+        "gc_pause_p50_ms": 4.94,
+        "gc_pause_p95_ms": 5.72,
+        "gc_pause_max_ms": 5.72,
+        "gc_pause_total_ms": 20.49,
+        "heap_peak_mb": 404,
+        "heap_after_gc_max_mb": 161,
+        "total_lines": 453
+      },
+      "benchmark_window": {
+        "gc_events": 7,
+        "gc_pause_p50_ms": 5.72,
+        "gc_pause_p95_ms": 84.03,
+        "gc_pause_max_ms": 84.03,
+        "gc_pause_total_ms": 143.43,
+        "heap_peak_mb": 413,
+        "heap_after_gc_max_mb": 163,
+        "total_lines": 468
+      },
+      "full_jvm_since_start": {
+        "gc_events": 31,
+        "gc_pause_p50_ms": 5.62,
+        "gc_pause_p95_ms": 54.48,
+        "gc_pause_max_ms": 84.03,
+        "gc_pause_total_ms": 402.69,
+        "heap_peak_mb": 444,
+        "heap_after_gc_max_mb": 170,
+        "total_lines": 468
+      }
+    },
+    "resources": {
+      "db_peak_by_user": {
+        "svc_core": 7,
+        "svc_knowledge": 4,
+        "svc_worker": 4
+      },
+      "db_peak_total_app": 15,
+      "docker_mem_peak_mib": {
+        "admin-web-1": 12.2,
+        "api-1": 1088.5,
+        "gateway-1": 16.2,
+        "indexing-worker-1": 1024.0,
+        "knowledge-1": 836.0,
+        "postgres-1": 100.4,
+        "redis-1": 42.2,
+        "stub-1": 24.1,
+        "user-web-1": 12.1
+      },
+      "docker_cpu_peak_pct": {
+        "admin-web-1": 0.0,
+        "api-1": 126.0,
+        "gateway-1": 2.9,
+        "indexing-worker-1": 138.6,
+        "knowledge-1": 135.2,
+        "postgres-1": 35.6,
+        "redis-1": 60.4,
+        "stub-1": 22.1,
+        "user-web-1": 0.0
+      }
+    },
+    "login_admin": {
+      "idle_L0": {
+        "probes": 8,
+        "login_ms": {
+          "count": 8,
+          "p50": 91.4,
+          "p95": 93.8,
+          "max": 93.8,
+          "mean": 79.3
+        },
+        "admin_ms": {
+          "count": 8,
+          "p50": 10.2,
+          "p95": 11.3,
+          "max": 11.3,
+          "mean": 10.1
+        },
+        "combined_ms": {
+          "count": 16,
+          "p50": 11.3,
+          "p95": 93.8,
+          "max": 93.8,
+          "mean": 44.7
+        }
+      },
+      "loaded_20sse_L20": {
+        "probes": 12,
+        "errors": 0,
+        "login_ms": {
+          "count": 12,
+          "p50": 59.7,
+          "p95": 201.1,
+          "max": 201.1,
+          "mean": 88.2
+        },
+        "admin_ms": {
+          "count": 12,
+          "p50": 7.3,
+          "p95": 18.6,
+          "max": 18.6,
+          "mean": 9.3
+        },
+        "combined_ms": {
+          "count": 24,
+          "p50": 18.6,
+          "p95": 152.2,
+          "max": 201.1,
+          "mean": 48.7
+        },
+        "in_flight_range": [
+          6,
+          20
+        ]
+      }
+    },
+    "credential_scan_clean": true
+  }
+}

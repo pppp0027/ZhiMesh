@@ -1,0 +1,294 @@
+{
+  "label": "A",
+  "column": "A",
+  "name": "A 单体直连",
+  "timestamp": "2026-12-28T18:03:34.386985+08:00",
+  "project": "zhimesh-s601-a-6fbed5",
+  "db_account_mode": "single",
+  "resource_budget": {
+    "S6_API_CPUS": "4.0",
+    "S6_API_MEM_LIMIT": "3584m",
+    "S6_API_JAVA_OPTS": "-Xms512m -Xmx2048m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags"
+  },
+  "corpus": {
+    "seed": 20261228,
+    "base_docs": 12,
+    "base_chunks": 24,
+    "base_vectors": 24,
+    "batch_docs": 24,
+    "batch_chunks": 48,
+    "batch_vectors": 48
+  },
+  "idle_sse": {
+    "samples": 56,
+    "ok": 56,
+    "first_body_ms": {
+      "count": 56,
+      "p50": 81.7,
+      "p95": 105.9,
+      "max": 112.2,
+      "mean": 82.5
+    },
+    "first_event_ms": {
+      "count": 56,
+      "p50": 9.2,
+      "p95": 14.4,
+      "max": 44.6,
+      "mean": 10.5
+    },
+    "last_event_ms": {
+      "count": 56,
+      "p50": 329.6,
+      "p95": 379.5,
+      "max": 382.0,
+      "mean": 341.7
+    },
+    "by_concurrency": {
+      "1": {
+        "ok": 6,
+        "total": 6,
+        "first_body_ms": {
+          "count": 6,
+          "p50": 72.5,
+          "p95": 112.2,
+          "max": 112.2,
+          "mean": 81.2
+        }
+      },
+      "5": {
+        "ok": 10,
+        "total": 10,
+        "first_body_ms": {
+          "count": 10,
+          "p50": 73.8,
+          "p95": 82.9,
+          "max": 82.9,
+          "mean": 74.8
+        }
+      },
+      "10": {
+        "ok": 20,
+        "total": 20,
+        "first_body_ms": {
+          "count": 20,
+          "p50": 82.0,
+          "p95": 96.7,
+          "max": 104.7,
+          "mean": 84.0
+        }
+      },
+      "20": {
+        "ok": 20,
+        "total": 20,
+        "first_body_ms": {
+          "count": 20,
+          "p50": 82.9,
+          "p95": 105.9,
+          "max": 111.1,
+          "mean": 85.3
+        }
+      }
+    },
+    "disconnect_release": {
+      "trace": "af70101dd555499f95f20e0e1fec7eed",
+      "redis_release_ms": 84.7,
+      "stub_cancel_ms": 218.5,
+      "release_complete_ms": 218.5
+    }
+  },
+  "parallel_indexing_sse": {
+    "upload_parse_ms": 268.4,
+    "indexing_enqueue_to_done_s": 14.93,
+    "indexing_total_s": 15.2,
+    "throughput_docs_per_min": 96.5,
+    "throughput_docs_per_min_incl_upload": 94.8,
+    "backlog_peak_tasks": 48,
+    "overlap_sse_samples": 80,
+    "total_phase3_sse_samples": 80,
+    "ok": 80,
+    "first_body_ms": {
+      "count": 80,
+      "p50": 371.0,
+      "p95": 868.2,
+      "max": 980.3,
+      "mean": 412.3
+    },
+    "first_event_ms": {
+      "count": 80,
+      "p50": 149.0,
+      "p95": 268.1,
+      "max": 280.6,
+      "mean": 117.6
+    },
+    "last_event_ms": {
+      "count": 80,
+      "p50": 675.5,
+      "p95": 1076.5,
+      "max": 1366.9,
+      "mean": 714.9
+    }
+  },
+  "retrieval": {
+    "queries": 24,
+    "hits": 24,
+    "core_total_ms": {
+      "count": 24,
+      "p50": 28.0,
+      "p95": 35.0,
+      "max": 40.0,
+      "mean": 28.4
+    },
+    "knowledge_internal_ms": {
+      "count": 24,
+      "p50": 18.0,
+      "p95": 22.0,
+      "max": 33.0,
+      "mean": 18.1
+    },
+    "client_rtt_ms": {
+      "count": 24,
+      "p50": 36.3,
+      "p95": 47.2,
+      "max": 48.6,
+      "mean": 36.0
+    }
+  },
+  "sse_overall": {
+    "ok": 236,
+    "total": 236,
+    "failures_sample": [],
+    "client_concurrency_peak": 20,
+    "redis_active_sse_peak": 20,
+    "full_load_phase_ok": 100,
+    "full_load_phase_total": 100,
+    "full_load_first_body_ms": {
+      "count": 100,
+      "p50": 85.3,
+      "p95": 245.2,
+      "max": 367.7,
+      "mean": 115.2
+    }
+  },
+  "core_jvm": {
+    "idle_phase": {
+      "gc_events": 2,
+      "gc_pause_p50_ms": 4.66,
+      "gc_pause_p95_ms": 5.63,
+      "gc_pause_max_ms": 5.63,
+      "gc_pause_total_ms": 10.29,
+      "heap_peak_mb": 355,
+      "heap_after_gc_max_mb": 149,
+      "total_lines": 408
+    },
+    "busy_phase": {
+      "gc_events": 2,
+      "gc_pause_p50_ms": 2.56,
+      "gc_pause_p95_ms": 92.53,
+      "gc_pause_max_ms": 92.53,
+      "gc_pause_total_ms": 95.08,
+      "heap_peak_mb": 392,
+      "heap_after_gc_max_mb": 148,
+      "total_lines": 438
+    },
+    "benchmark_window": {
+      "gc_events": 6,
+      "gc_pause_p50_ms": 4.66,
+      "gc_pause_p95_ms": 92.53,
+      "gc_pause_max_ms": 92.53,
+      "gc_pause_total_ms": 114.89,
+      "heap_peak_mb": 411,
+      "heap_after_gc_max_mb": 151,
+      "total_lines": 468
+    },
+    "full_jvm_since_start": {
+      "gc_events": 31,
+      "gc_pause_p50_ms": 5.63,
+      "gc_pause_p95_ms": 33.48,
+      "gc_pause_max_ms": 92.53,
+      "gc_pause_total_ms": 300.4,
+      "heap_peak_mb": 411,
+      "heap_after_gc_max_mb": 169,
+      "total_lines": 468
+    }
+  },
+  "resources": {
+    "db_peak_by_user": {
+      "svc_single": 8
+    },
+    "db_peak_total_app": 8,
+    "docker_mem_peak_mib": {
+      "admin-web-1": 12.2,
+      "api-1": 1380.4,
+      "gateway-1": 16.6,
+      "postgres-1": 88.5,
+      "redis-1": 13.0,
+      "stub-1": 17.6,
+      "user-web-1": 12.2
+    },
+    "docker_cpu_peak_pct": {
+      "admin-web-1": 0.0,
+      "api-1": 411.9,
+      "gateway-1": 2.6,
+      "postgres-1": 38.1,
+      "redis-1": 31.7,
+      "stub-1": 14.7,
+      "user-web-1": 0.0
+    }
+  },
+  "login_admin": {
+    "idle_L0": {
+      "probes": 8,
+      "login_ms": {
+        "count": 8,
+        "p50": 62.0,
+        "p95": 97.8,
+        "max": 97.8,
+        "mean": 75.4
+      },
+      "admin_ms": {
+        "count": 8,
+        "p50": 9.5,
+        "p95": 9.9,
+        "max": 9.9,
+        "mean": 9.6
+      },
+      "combined_ms": {
+        "count": 16,
+        "p50": 9.9,
+        "p95": 97.8,
+        "max": 97.8,
+        "mean": 42.5
+      }
+    },
+    "loaded_20sse_L20": {
+      "probes": 10,
+      "errors": 0,
+      "login_ms": {
+        "count": 10,
+        "p50": 55.3,
+        "p95": 78.3,
+        "max": 78.3,
+        "mean": 61.3
+      },
+      "admin_ms": {
+        "count": 10,
+        "p50": 7.5,
+        "p95": 85.7,
+        "max": 85.7,
+        "mean": 16.6
+      },
+      "combined_ms": {
+        "count": 20,
+        "p50": 54.1,
+        "p95": 78.3,
+        "max": 85.7,
+        "mean": 38.9
+      },
+      "in_flight_range": [
+        5,
+        20
+      ]
+    }
+  },
+  "credential_scan_clean": true
+}
