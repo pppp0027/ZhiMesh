@@ -12,6 +12,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
@@ -66,8 +67,17 @@ public class Initializer {
         SysConfig config = new SysConfig();
         config.setName(key);
         config.setValue(defaultLocale);
-        sysConfigService.save(config);
-        sysConfigService.loadAndCache();
+        try {
+            sysConfigService.save(config);
+            sysConfigService.loadAndCache();
+        } catch (DataAccessException exception) {
+            // knowledge and indexing-worker hold read-only privileges on adi_sys_config (051)
+            // and may start ahead of core on a fresh DB; concurrent core replicas can also
+            // race on the initial insert. Reload cache and continue cleanly.
+            log.info("Skipping default_locale persistence on read-only or contended startup; "
+                    + "core owns adi_sys_config writes (reason: {})", exception.getMostSpecificCause().getMessage());
+            sysConfigService.loadAndCache();
+        }
     }
 
     public void checkAndInitFileOperator() {
