@@ -1,0 +1,92 @@
+argusgate:
+  server:
+    trusted-proxies: ["${S6_TRUSTED_PROXY:127.0.0.1}"]
+    large-request-budget: 128MB
+  upstream:
+    response-timeout: 600s
+    sse-idle-timeout: 600s
+  redis:
+    enabled: true
+    host: redis
+    password: ${ZHIMESH_REDIS_PASSWORD}
+    database: 1
+    failure-mode: FAIL_CLOSED
+  llm:
+    enabled: true
+    providers:
+      primary: &fake
+        base-url: http://stub:8000
+        api-key: ${S6_PROVIDER_KEY}
+        connect-timeout: 5s
+        first-byte-timeout: ${S6_LLM_FIRST_BYTE_TIMEOUT:15s}
+        idle-timeout: 30s
+        max-duration: 5m
+        input-price-microunits-per-million: 150000
+        output-price-microunits-per-million: 600000
+      backup:
+        <<: *fake
+  routes:
+    - route-id: s6-chat
+      path-pattern: /v1/chat/completions
+      methods: [POST]
+      auth-policy: API_KEY
+      llm:
+        models:
+          - name: s6-chat
+            primary: {provider: primary, model: stub-chat-v1}
+            fallback: {provider: backup, model: stub-chat-v2}
+            quota:
+              dimension: API_KEY_ID
+              window: DAILY
+              token-limit: ${S6_LLM_LIMIT:10000000}
+              max-output-tokens: 512
+            failover:
+              enabled: true
+              statuses: [503]
+    - route-id: zhimesh-ext
+      path-pattern: /api/ext/v1/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: API_KEY
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: API_KEY
+        capacity: 12
+        refill-tokens: 2
+        refill-period: 1s
+    - route-id: zhimesh-admin
+      path-pattern: /api/admin/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: NONE
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: CLIENT_IP
+        capacity: 10
+        refill-tokens: 2
+        refill-period: 1s
+    - route-id: zhimesh-user
+      path-pattern: /api/**
+      methods: [GET, POST]
+      upstream-uri: http://api:9999
+      strip-prefix: 1
+      auth-policy: NONE
+      max-request-size-bytes: 23068672
+      rate-limit:
+        dimension: CLIENT_IP
+        capacity: 100
+        refill-tokens: 30
+        refill-period: 1s
+  api-keys:
+    - key-id: s6-ext
+      owner: s6-ext
+      key-hash: ${S6_EXT_KEY_HASH}
+      status: ACTIVE
+      allowed-routes: [zhimesh-ext]
+    - key-id: s6-llm
+      owner: s6-llm
+      key-hash: ${S6_LLM_KEY_HASH}
+      status: ACTIVE
+      allowed-routes: [s6-chat]

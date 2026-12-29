@@ -1,0 +1,253 @@
+{
+  "1": {
+    "drill": 1,
+    "name": "流式回答中客户端断开",
+    "injection": "2+1 经 ArgusGate 发起 /chat/process(s6-abort)，收到首段 4KiB 数据块且确认 Redis SCARD=1 及 ArgusGate->core ESTABLISHED 连接后主动关闭客户端 TCP",
+    "trace": "ba6cdbfbcdd64373a0e86e4f0234ed59",
+    "result": {
+      "socket_closed_ms": 0.0,
+      "closed_local_sockets": [
+        "0000000000000000FFFF00000B0018AC:97DC"
+      ],
+      "redis_released_ms": 0.0,
+      "stub_cancelled_ms": 0.0
+    },
+    "follow_up_ok": true,
+    "recovery_ms": 303.3,
+    "credential_scan_clean": true,
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 48.15,
+    "timestamp": "2026-12-28T18:16:58.243918+08:00"
+  },
+  "2": {
+    "drill": 2,
+    "name": "knowledge 超时/停止",
+    "injection": "子场景A: docker compose stop knowledge；子场景B: docker compose pause knowledge（core 读超时/预算 3000ms）",
+    "result": {
+      "stop_login_status": 200,
+      "stop_chat_ok": true,
+      "stop_kb_fail_ms": 1519.7,
+      "stop_kb_response": "{\"success\":false,\"code\":\"B0020\",\"message\":\"Server exception\",\"data\":\"B0020:Server exception\"}",
+      "stop_unauth_status": 401,
+      "pause_chat_ok": true,
+      "pause_kb_fail_ms": 3011.7,
+      "pause_kb_response": "{\"success\":false,\"code\":\"B0020\",\"message\":\"Server exception\",\"data\":\"B0020:Server exception\"}",
+      "pause_unauth_status": 401
+    },
+    "recovery": {
+      "start_recovery_s": 22.09,
+      "unpause_recovery_ms": 123.5
+    },
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 68.42,
+    "timestamp": "2026-12-29T12:20:47.788374+08:00"
+  },
+  "3": {
+    "drill": 3,
+    "name": "worker 领取后、外部写入后分别退出",
+    "injection": "子场景A(Compose双worker黑盒): 短租约(6s)下在 worker 领取 RUNNING EMBEDDING 任务后对其 SIGKILL；子场景B(真实PG受控故障点): 运行 PersistentBatchAndArtifactVersioningIntegrationTest#unpublishedVectorVersionIsHiddenAndStaleWorkerCannotDeletePublishedBuild 验证外部向量写入后崩溃未发布隔离与过期 epoch 围栏",
+    "result": {
+      "subcase_a_compose_sigkill": {
+        "killed_container": "zhimesh-s602-d3-49f199-indexing-worker-1",
+        "killed_task_uuid": "7fecc94cdcd948689367be3c8c070a67",
+        "killed_worker_id": "ebb9645bc607-1-e93d927f",
+        "survivor_worker_id": "f3082ea30eec-1-f3df3ae9",
+        "final_status": "SUCCEEDED",
+        "final_epoch": 2,
+        "final_attempt": 2,
+        "batch_status": "COMPLETED",
+        "published_items": 10,
+        "duplicate_published_builds": 0,
+        "orphan_vectors": 0,
+        "takeover_and_batch_done_s": 63.95,
+        "ok": true
+      },
+      "subcase_b_post_external_write_fencing_it": {
+        "ok": true,
+        "elapsed_s": 36.76
+      }
+    },
+    "recovery_s": 63.95,
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 144.89,
+    "timestamp": "2026-12-29T12:27:44.681123+08:00"
+  },
+  "4": {
+    "drill": 4,
+    "name": "core 滚动重启 + Redis 订阅断线重连",
+    "injection": "索引进行中强制重建 api+gateway；对 Redis 执行 CLIENT KILL TYPE pubsub 后经 api 新增模型，观测 api-peer 自动重连与缓存收敛",
+    "result": {
+      "batch_status_after_core_restart": "COMPLETED",
+      "core_restart_s": 17.94,
+      "redis_killed_pubsub_clients": "4",
+      "api_peer_model_converged_s": 0.48,
+      "api_consumer_disabled": true,
+      "worker_consumer_enabled": true,
+      "knowledge_logs_present": true
+    },
+    "recovery_s": 17.94,
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 77.67,
+    "timestamp": "2026-12-29T12:29:02.355729+08:00"
+  },
+  "5": {
+    "drill": 5,
+    "name": "多实例同时调度后台作业",
+    "injection": "隔离环境拉起双 api + 双 knowledge + 单 worker；分别测试路由画像双 knowledge 构建、统计信号、OpenRouter 同步在途 run 下重启 api-peer 启动补偿",
+    "result": {
+      "route_profile_status": "READY",
+      "route_profile_active_releases": 1,
+      "statistic_kb_counts": "0|0",
+      "openrouter_seeded_run_after_peer_restart": "FAILED|STALE_RUN_RECOVERED|OpenRouter task was recovered after its execution lease expired",
+      "openrouter_false_expired_by_peer": true,
+      "workflow_recovery_excluded_on_knowledge": true,
+      "mcp_cache_ownership": "进程内本地缓存，仅 core 开启 60s 空闲清理；knowledge/worker 配置关闭",
+      "minimal_remediation": "1) OpenRouterModelSyncJob 需去掉多实例下按新进程启动时间误过期其它实例活跃 run 的逻辑，改为基于租约/心跳或单所有者开关；2) Jobs.updateStatistic 需用 SPOP 或分布式锁替代 SMEMBERS+finally SREM 防止双 knowledge 误删并发新信号。"
+    },
+    "recovery_s": 0,
+    "conclusion": "待决（多实例遗留：路由画像/工作流/MCP 隔离正常，实测复现 OpenRouter 启动补偿误杀在途 run；当前生产形态为单 core+单 knowledge，附最小改造方案）",
+    "total_drill_elapsed_s": 157.2,
+    "timestamp": "2026-12-29T12:31:39.553722+08:00"
+  },
+  "6": {
+    "drill": 6,
+    "name": "跨节点暂停/恢复工作流与取消",
+    "injection": "双 api 实例下，在 api 发起含 HumanFeedback 节点的工作流至 WAITING_INPUT(5)，先向 api-peer 发起 resume/cancel，再验证持有节点恢复与取消收敛",
+    "result": {
+      "rt1_wrong_node_resume_response": "{\"success\":false,\"code\":\"A00048\",\"message\":\"Failed to resume workflow execution\",\"data\":\"A00048:Failed to resume workflow execution\"}",
+      "rt1_status_after_wrong_resume": 5,
+      "rt1_owner_resume_final_status": 3,
+      "rt2_cross_node_cancel_immediate_status": 6,
+      "rt2_final_status_after_recovery_job": 7,
+      "rt2_recovery_job_converge_s": 15.78,
+      "rt3_owner_cancel_final_status": 7,
+      "rt3_owner_cancel_ms": 146.8,
+      "note": "InterruptedFlow 仍为进程内 Guava 缓存；双节点需按 runtimeUuid 粘性路由或将暂停状态持久化至 DB/Redis 方可支持任意节点恢复"
+    },
+    "recovery_ms": 146.8,
+    "conclusion": "通过（符合单持有者显式报错与库态收敛条件；多节点任意恢复能力标待决并附最小方案）",
+    "total_drill_elapsed_s": 71.44,
+    "timestamp": "2026-12-29T12:35:49.340034+08:00"
+  },
+  "7": {
+    "drill": 7,
+    "name": "多实例删文档/知识库并同时重建图索引",
+    "injection": "隔离环境默认 ZHIMESH_GRAPH_DATABASE=none（未批真实 AGE/Neo4j）；执行真实 PostgreSQL 跨进程图写锁集成测试 GraphWriteLockCoordinator(FULL_WIPE vs DOC_BUILD 互斥与 fencing 接管)，并核对删库/删文档代码路径",
+    "result": {
+      "graph_database_in_lab": "none（真实 AGE/Neo4j 属第 4 节可选联调，默认未启用）",
+      "graph_write_lock_pg_it_ok": true,
+      "graph_write_lock_pg_it_s": 18.58,
+      "code_audit_finding": "KnowledgeBaseItemService.cleanupKnowledgeBaseGraph（全库图重建）已获取 GraphWriteLockCoordinator(MODE_FULL_WIPE)，worker executeGraphTask 已获取 MODE_DOC_BUILD 并做发布前存在性/epoch 校验；但 KnowledgeBaseService.softDelete -> cleanupKnowledgeBaseGraph 与 KnowledgeBaseItemService.softDelete -> cleanupDeletedItemGraphQuietly 仅先 cancelActiveTasks，未获取 GraphWriteLockCoordinator 跨进程锁",
+      "minimal_remediation": "1) 在删库/删文档触发图清理时统一经 GraphWriteLockCoordinator 获取库级锁或交由持久化清理任务串行化；2) 待用户批准真实 Apache AGE/Neo4j 联调后在双进程形态复测"
+    },
+    "recovery_s": 18.58,
+    "conclusion": "待决（环境形态未启用真实图存储，且代码审计发现删库/删文档图清理未持跨进程图锁；已有跨进程图写锁测试通过，登记阻塞说明与最小改造方案交用户决策）",
+    "total_drill_elapsed_s": 18.58,
+    "timestamp": "2026-12-29T12:36:07.918268+08:00"
+  },
+  "8": {
+    "drill": 8,
+    "name": "配额耗尽、模型超时、重复请求",
+    "injection": "ArgusGate 每日配额降为 1；首字节超时 3s + stub 阻塞 7s；主部署 503 failover；同用户并发重复 /chat/process 与同 qaRecordUuid 并发 /qa/process",
+    "result": {
+      "quota_probe": {
+        "code": 429,
+        "error_code": "LLM_QUOTA_EXCEEDED",
+        "retry_after": "69607"
+      },
+      "quota_chat_error": "data:The daily token quota for this model gateway is exhausted. Try again after the quota resets.",
+      "quota_cost_by_source_type": {},
+      "quota_stub_delta": 0,
+      "quota_recovery_s": 10.1,
+      "timeout_ms": 6071.4,
+      "timeout_error": "data:{\"code\":\"GATEWAY_TIMEOUT\",\"message\":\"gateway timeout\",\"traceId\":\"llm_1578b450956d4fba9244f5b46377304f\",\"error\":{\"message\":\"gateway timeout\",\"type\":\"server_error\",\"code\":\"GATEWAY_TIMEOUT\"}}",
+      "timeout_cost_by_source_type": {},
+      "timeout_stub_attempts": [
+        [
+          "stub-chat-v1",
+          504
+        ],
+        [
+          "stub-chat-v2",
+          504
+        ]
+      ],
+      "failover_ok": true,
+      "failover_stub_attempts": [
+        [
+          "stub-chat-v1",
+          503
+        ],
+        [
+          "stub-chat-v2",
+          200
+        ]
+      ],
+      "failover_cost_by_source_type": {
+        "1": 1
+      },
+      "dup_chat_second_response": "event:[ERROR]\ndata:Responding...\n\n",
+      "dup_chat_cost_by_source_type": {
+        "1": 1,
+        "6": 1
+      },
+      "dup_chat_stub_stream_vs_nonstream": [
+        [
+          "stub-chat-v1",
+          true,
+          503
+        ],
+        [
+          "stub-chat-v2",
+          true,
+          200
+        ],
+        [
+          "stub-chat-v1",
+          false,
+          200
+        ]
+      ],
+      "dup_qa_second_response": "event:[ERROR]\ndata:Responding...\n\n",
+      "dup_qa_cost_by_source_type": {
+        "2": 1
+      },
+      "dup_qa_stub_calls": 1,
+      "credential_scan_clean": true
+    },
+    "recovery_s": 10.1,
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 91.25,
+    "timestamp": "2026-12-29T12:40:35.738445+08:00"
+  },
+  "9": {
+    "drill": 9,
+    "name": "团队撤权、文档删除、旧 ext Key 重放",
+    "injection": "2+1 分账号模式下：移除团队成员后复测检索/详情/QA/引用回看；删除文档后复测检索层(vector+bm25)、外部 API 与库内残余；轮换知识库 ext Key 后立即重放旧 Key",
+    "result": {
+      "revocation_ms": 129.2,
+      "revoked_detail_denied": true,
+      "revoked_items_denied": true,
+      "revoked_qa_add_denied": true,
+      "revoked_item_info_denied": true,
+      "revoked_chunk_sets_denied": true,
+      "delete_ms": 146.0,
+      "leftover_bm25_chunks_vecs": [
+        0,
+        0,
+        0
+      ],
+      "deleted_doc_still_in_retrieval": false,
+      "ext_answer_after_delete": "S6_REVOKED_99",
+      "rotate_and_verify_ms": 294.0,
+      "old_key_replay_status": 401,
+      "new_key_answer": "S6_REVOKED_99",
+      "short_term_memory_observation": "文档删除后 BM25/切片/pgvector 与检索层均立即清零；注意 /ext/v1/knowledge 复用 kbUuid_ownerUuid 短期会话记忆，删除文档不清理既有对话历史（登记为非阻塞观察项）",
+      "credential_scan_clean": true
+    },
+    "recovery_ms": 294.0,
+    "conclusion": "通过",
+    "total_drill_elapsed_s": 58.06,
+    "timestamp": "2026-12-29T12:45:03.446407+08:00"
+  }
+}

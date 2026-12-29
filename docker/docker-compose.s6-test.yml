@@ -1,0 +1,318 @@
+# Isolated S6 verification overlay layered over docker-compose.yml.
+# Keeps all services on an internal network and publishes Nginx only on 127.0.0.1.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    cpus: 2.0
+    mem_limit: 1536m
+    environment:
+      POSTGRES_DB: zhimesh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      ZHIMESH_DB_NAME: zhimesh
+      ZHIMESH_DB_ADMIN_USERNAME: postgres
+      ZHIMESH_CORE_DB_PASSWORD: ${ZHIMESH_CORE_DB_PASSWORD:?Set ZHIMESH_CORE_DB_PASSWORD}
+      ZHIMESH_KNOWLEDGE_DB_PASSWORD: ${ZHIMESH_KNOWLEDGE_DB_PASSWORD:?Set ZHIMESH_KNOWLEDGE_DB_PASSWORD}
+      ZHIMESH_WORKER_DB_PASSWORD: ${ZHIMESH_WORKER_DB_PASSWORD:?Set ZHIMESH_WORKER_DB_PASSWORD}
+      S6_ADMIN_EMAIL: ${S6_ADMIN_EMAIL:-admin@s6.invalid}
+      S6_PASS_HASH: ${S6_PASS_HASH:?Set S6_PASS_HASH}
+    volumes:
+      - ../server/db_migration:/sql:ro
+      - ./init-vector-tables.sql:/vector.sql:ro
+      - ./init-db-roles.sh:/roles.sh:ro
+      - ../scripts/s6:/s6:ro
+      - pg-s6:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "zhimesh"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    cpus: 1.0
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  stub:
+    image: python:3.12-alpine
+    cpus: 1.0
+    mem_limit: 256m
+    command: ["python", "-u", "/stub.py"]
+    environment:
+      S6_PROVIDER_KEY: ${S6_PROVIDER_KEY:?Set S6_PROVIDER_KEY}
+      S6_FIRST_CHUNK_MS: ${S6_FIRST_CHUNK_MS:-50}
+      S6_CHUNK_INTERVAL_MS: ${S6_CHUNK_INTERVAL_MS:-60}
+      S6_CHUNK_COUNT: ${S6_CHUNK_COUNT:-5}
+    volumes:
+      - ../scripts/s6/model_stub.py:/stub.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  argusgate:
+    image: eclipse-temurin:17-jre
+    cpus: ${S6_ARGUSGATE_CPUS:-1.0}
+    mem_limit: ${S6_ARGUSGATE_MEM_LIMIT:-512m}
+    command:
+      - sh
+      - -c
+      - "exec java ${S6_ARGUSGATE_JAVA_OPTS:--Xms256m -Xmx384m -XX:+UseG1GC} -jar /gateway.jar --spring.config.additional-location=file:/application-s6.yml"
+    environment:
+      S6_TRUSTED_PROXY: ${S6_TRUSTED_PROXY:-127.0.0.1}
+      S6_EXT_KEY_HASH: ${S6_EXT_KEY_HASH:?Set S6_EXT_KEY_HASH}
+      S6_LLM_KEY_HASH: ${S6_LLM_KEY_HASH:?Set S6_LLM_KEY_HASH}
+      S6_PROVIDER_KEY: ${S6_PROVIDER_KEY:?Set S6_PROVIDER_KEY}
+      S6_LLM_LIMIT: ${S6_LLM_LIMIT:-10000000}
+      S6_LLM_FIRST_BYTE_TIMEOUT: ${S6_LLM_FIRST_BYTE_TIMEOUT:-15s}
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
+    volumes:
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/argusgate-gateway-core.jar:/gateway.jar:ro
+      - ./argusgate/application-s6.yml:/application-s6.yml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18081/actuator/health/readiness"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    cpus: ${S6_API_CPUS:-1.5}
+    mem_limit: ${S6_API_MEM_LIMIT:-1536m}
+    environment:
+      JAVA_OPTS: ${S6_API_JAVA_OPTS:--Xms512m -Xmx1024m -XX:+UseG1GC -Xlog:gc*,gc+heap=info:file=/data/zhimesh-logs/gc-api.log:time,uptime,level,tags}
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_DEMO_REGISTER_ENABLED: "true"
+      SERVER_TOMCAT_MAX_SWALLOW_SIZE: 22MB
+      ZHIMESH_OPENROUTER_SYNC_ENABLED: ${S6_OPENROUTER_SYNC_ENABLED:-false}
+      ZHIMESH_CACHE_RECONCILE_MS: ${ZHIMESH_CACHE_RECONCILE_MS:-60000}
+      ZHIMESH_KNOWLEDGE_CONNECT_TIMEOUT_MS: ${ZHIMESH_KNOWLEDGE_CONNECT_TIMEOUT_MS:-2000}
+      ZHIMESH_KNOWLEDGE_READ_TIMEOUT_MS: ${ZHIMESH_KNOWLEDGE_READ_TIMEOUT_MS:-10000}
+      ZHIMESH_KNOWLEDGE_CALL_BUDGET_MS: ${ZHIMESH_KNOWLEDGE_CALL_BUDGET_MS:-10000}
+      ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS:-250}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS:-60}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS:-20000}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS:-2}
+    volumes:
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-bootstrap-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-api.jar:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9999/model/llms"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  knowledge:
+    cpus: ${S6_KNOWLEDGE_CPUS:-1.25}
+    mem_limit: ${S6_KNOWLEDGE_MEM_LIMIT:-1024m}
+    environment:
+      JAVA_OPTS: ${S6_KNOWLEDGE_JAVA_OPTS:--Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-knowledge.log:time,uptime,level,tags}
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_CACHE_RECONCILE_MS: ${ZHIMESH_CACHE_RECONCILE_MS:-60000}
+    volumes:
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-knowledge-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-knowledge.jar:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9997/actuator/health/readiness"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  indexing-worker:
+    cpus: ${S6_WORKER_CPUS:-1.25}
+    mem_limit: ${S6_WORKER_MEM_LIMIT:-1024m}
+    environment:
+      JAVA_OPTS: ${S6_WORKER_JAVA_OPTS:--Xms256m -Xmx640m -XX:+UseG1GC -Xlog:gc*:file=/data/zhimesh-logs/gc-worker.log:time,uptime,level,tags}
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES: ${ZHIMESH_WORKER_CLAIM_TYPES:-FULLTEXT,EMBEDDING}
+      ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS:-250}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS:-60}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS:-20000}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS:-2}
+    volumes:
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-indexing-worker.jar:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9998/actuator/health/readiness || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  # Peer replicas used only by S6-02 multi-instance / failover drills.
+  api-peer:
+    profiles: ["multi-api"]
+    image: zhimesh-api:${IMAGE_VERSION:-s51}
+    cpus: 1.0
+    mem_limit: 1024m
+    environment:
+      TZ: Asia/Shanghai
+      APP_PROFILE: prod
+      JAVA_OPTS: "-Xms256m -Xmx768m -XX:+UseG1GC"
+      ZHIMESH_API_DB_POOL_MAX: 8
+      ZHIMESH_DB_HOST: postgres
+      ZHIMESH_DB_PORT: 5432
+      ZHIMESH_DB_NAME: zhimesh
+      ZHIMESH_DB_USERNAME: ${ZHIMESH_CORE_DB_USERNAME:-svc_core}
+      ZHIMESH_DB_PASSWORD: ${ZHIMESH_CORE_DB_PASSWORD:?Set ZHIMESH_CORE_DB_PASSWORD}
+      ZHIMESH_REDIS_HOST: redis
+      ZHIMESH_REDIS_PORT: 6379
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
+      ZHIMESH_ENCRYPT_AES_KEY: ${ZHIMESH_ENCRYPT_AES_KEY:?Set ZHIMESH_ENCRYPT_AES_KEY}
+      ZHIMESH_LOCAL_BASE_DATA_PATH: /data/zhimesh
+      ZHIMESH_HOST: localhost
+      ZHIMESH_FRONTEND_URL: http://localhost
+      ZHIMESH_BACKEND_URL: http://localhost/api
+      ZHIMESH_EMBEDDING_MODEL: local:bge-small-zh-v1.5
+      ZHIMESH_VECTOR_DATABASE: pgvector
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_CANONICAL_CHUNK_ENABLED: "true"
+      ZHIMESH_BM25_ENABLED: "true"
+      ZHIMESH_BM25_AUTO_INDEX: "true"
+      ZHIMESH_INDEXING_PERSISTENT_CONSUMER_ENABLED: "false"
+      ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES: ""
+      ZHIMESH_INDEXING_PERSISTENT_RECOVERY_ENABLED: "false"
+      ZHIMESH_INDEXING_PERSISTENT_RECONCILE_ENABLED: "false"
+      ZHIMESH_INDEXING_PERSISTENT_LEGACY_RECOVERY_ENABLED: "false"
+      ZHIMESH_KB_SCOPE_GATE_SCHEDULER_ENABLED: "false"
+      ZHIMESH_KNOWLEDGE_MODE: remote
+      ZHIMESH_KNOWLEDGE_INDEXING_MODE: remote
+      ZHIMESH_KNOWLEDGE_WRITE_MODE: remote
+      ZHIMESH_KNOWLEDGE_BASE_URL: http://knowledge:9997
+      ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:?Set ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN}
+      ZHIMESH_OPENROUTER_SYNC_ENABLED: ${S6_OPENROUTER_SYNC_ENABLED:-false}
+      ZHIMESH_CACHE_RECONCILE_MS: ${ZHIMESH_CACHE_RECONCILE_MS:-60000}
+    volumes:
+      - app-data:/data/zhimesh
+      - app-logs:/data/zhimesh-logs
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-bootstrap-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-api.jar:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - "9999"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9999/model/llms"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  knowledge-peer:
+    profiles: ["multi-knowledge"]
+    image: zhimesh-knowledge:${IMAGE_VERSION:-s51}
+    cpus: 1.0
+    mem_limit: 1024m
+    environment:
+      TZ: Asia/Shanghai
+      APP_PROFILE: prod
+      JAVA_OPTS: "-Xms256m -Xmx640m -XX:+UseG1GC"
+      ZHIMESH_KNOWLEDGE_PORT: 9997
+      ZHIMESH_KB_SCOPE_GATE_SCHEDULER_ENABLED: "true"
+      ZHIMESH_KNOWLEDGE_DB_POOL_MAX: 6
+      ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN: ${ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN:?Set ZHIMESH_KNOWLEDGE_INTERNAL_TOKEN}
+      ZHIMESH_DB_HOST: postgres
+      ZHIMESH_DB_PORT: 5432
+      ZHIMESH_DB_NAME: zhimesh
+      ZHIMESH_DB_USERNAME: ${ZHIMESH_KNOWLEDGE_DB_USERNAME:-svc_knowledge}
+      ZHIMESH_DB_PASSWORD: ${ZHIMESH_KNOWLEDGE_DB_PASSWORD:?Set ZHIMESH_KNOWLEDGE_DB_PASSWORD}
+      ZHIMESH_REDIS_HOST: redis
+      ZHIMESH_REDIS_PORT: 6379
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
+      ZHIMESH_ENCRYPT_AES_KEY: ${ZHIMESH_ENCRYPT_AES_KEY:?Set ZHIMESH_ENCRYPT_AES_KEY}
+      ZHIMESH_LOCAL_BASE_DATA_PATH: /data/zhimesh
+      ZHIMESH_EMBEDDING_MODEL: local:bge-small-zh-v1.5
+      ZHIMESH_VECTOR_DATABASE: pgvector
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_CANONICAL_CHUNK_ENABLED: "true"
+      ZHIMESH_BM25_ENABLED: "true"
+      ZHIMESH_BM25_AUTO_INDEX: "false"
+    volumes:
+      - app-data:/data/zhimesh
+      - app-logs:/data/zhimesh-logs
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-knowledge-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-knowledge.jar:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - "9997"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9997/actuator/health/readiness"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  indexing-worker-peer:
+    profiles: ["multi-worker"]
+    image: zhimesh-indexing-worker:${IMAGE_VERSION:-s51}
+    cpus: 1.0
+    mem_limit: 1024m
+    environment:
+      TZ: Asia/Shanghai
+      APP_PROFILE: prod
+      JAVA_OPTS: "-Xms256m -Xmx640m -XX:+UseG1GC"
+      ZHIMESH_WORKER_PORT: 9998
+      ZHIMESH_WORKER_DB_POOL_MAX: 6
+      ZHIMESH_DB_HOST: postgres
+      ZHIMESH_DB_PORT: 5432
+      ZHIMESH_DB_NAME: zhimesh
+      ZHIMESH_DB_USERNAME: ${ZHIMESH_WORKER_DB_USERNAME:-svc_worker}
+      ZHIMESH_DB_PASSWORD: ${ZHIMESH_WORKER_DB_PASSWORD:?Set ZHIMESH_WORKER_DB_PASSWORD}
+      ZHIMESH_REDIS_HOST: redis
+      ZHIMESH_REDIS_PORT: 6379
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?Set ZHIMESH_REDIS_PASSWORD}
+      ZHIMESH_ENCRYPT_AES_KEY: ${ZHIMESH_ENCRYPT_AES_KEY:?Set ZHIMESH_ENCRYPT_AES_KEY}
+      ZHIMESH_LOCAL_BASE_DATA_PATH: /data/zhimesh
+      ZHIMESH_EMBEDDING_MODEL: local:bge-small-zh-v1.5
+      ZHIMESH_VECTOR_DATABASE: pgvector
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_CANONICAL_CHUNK_ENABLED: "true"
+      ZHIMESH_BM25_ENABLED: "true"
+      ZHIMESH_BM25_AUTO_INDEX: "true"
+      ZHIMESH_INDEXING_PERSISTENT_CONSUMER_ENABLED: "true"
+      ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES: ${ZHIMESH_WORKER_CLAIM_TYPES:-FULLTEXT,EMBEDDING}
+      ZHIMESH_INDEXING_PERSISTENT_RECOVERY_ENABLED: "true"
+      ZHIMESH_INDEXING_PERSISTENT_RECONCILE_ENABLED: "true"
+      ZHIMESH_INDEXING_PERSISTENT_LEGACY_RECOVERY_ENABLED: "false"
+      ZHIMESH_KB_SCOPE_GATE_SCHEDULER_ENABLED: "false"
+      ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_POLL_INTERVAL_MS:-250}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_SECONDS:-60}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_RENEW_INTERVAL_MS:-20000}
+      ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS: ${ZHIMESH_INDEXING_PERSISTENT_LEASE_EXPIRED_RETRY_DELAY_SECONDS:-2}
+    volumes:
+      - app-data:/data/zhimesh
+      - app-logs:/data/zhimesh-logs
+      - ${S6_ARTIFACTS_DIR:?Set S6_ARTIFACTS_DIR}/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-indexing-worker.jar:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - "9998"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9998/actuator/health/readiness || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 45s
+
+  gateway:
+    ports: !override
+      - "127.0.0.1:${HTTP_PORT:?Set HTTP_PORT}:80"
+    networks: [default, ingress]
+
+volumes:
+  pg-s6:
+
+networks:
+  default:
+    internal: true
+  ingress: {}

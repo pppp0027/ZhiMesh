@@ -1,13 +1,14 @@
 # ZhiMesh 微服务拆分执行计划
 
-**S0、S2 至 S5、S5.1（默认 remote + 分 DB 账号）及 R1 结构重构均已合入 `main`；R2 结构优化（`zhimesh-kernel` 瘦身与 20 个冻结桥接清零、ArchUnit 零豁免守卫）已在分支 `refactor/r2-kernel-and-bridges-cleanup` 完成本地收口。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖零豁免 ArchUnit 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1089 / 1089` 通过）。
+**S0、S1-A/B/C、S2 至 S5、S5.1（默认 remote + 分 DB 账号）、R1/R2 结构重构均已合入 `main`；S6 联合验收与 S7 决策（结论：暂不拆 platform，维持 2+1）已在分支 `feat/s6-verification` 完成隔离验收与报告交付。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖零豁免 ArchUnit 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1092 / 1092` 通过：Surefire `1087` + Failsafe `5`）。
 
 - 架构与模块/域结构地图见 [ARCHITECTURE.md](../ARCHITECTURE.md)
 - R1 结构重构记录见 [R1 项目结构重构](R1-structure-refactor.md)
 - R2 kernel 瘦身与冻结桥接清零记录见 [R2 结构优化](R2-kernel-and-bridges-cleanup.md)
 - S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)
+- S6 联合验收报告与 S7 决策见 [S6 联合验收报告](S6-verification-report.md)
 
-后续工作包括 [S5 遗留边界](S5-knowledge-service.md#s5-遗留边界记录供-s6--分库切换前处理)、[S1 ArgusGate 网关接入](S1-argusgate-integration.md) 和 [S6 联合验收与 S7 决策](S6-verification.md)。
+后续遗留与按需联调项见 [S5 遗留边界](S5-knowledge-service.md#s5-遗留边界记录供-s6--分库切换前处理) 及 [S6 分级问题清单与可选联调登记](S6-verification-report.md#4-分级问题清单与可选联调登记)。
 
 ## 交付顺序
 
@@ -15,14 +16,14 @@
 | --- | --- | --- |
 | [S0 安全网](S0-safety-net.md) | 可立即开始 | 从空库跑通五条链路，记录直连 SSE、索引和并发基线 |
 | [S1-A 网关能力](S1-argusgate-integration.md#s1-a) | S0 通过 | 普通 HTTP 路由实时传递 SSE，断开后释放上游连接 |
-| [S1-B 业务入口](S1-B-argusgate-routes.md) | S1-A 固定 `86c20dff` | [隔离演练完成](S1-B-argusgate-verification.md)，旧 ext 客户端保留原直连入口，待 Muse 评审 |
-| [S1-C 模型代理](S1-argusgate-integration.md#s1-c) | S0 通过 | [隔离演练完成](S1-C-argusgate-verification.md)，逐笔对账、429 与回滚通过，待 Muse 评审 |
+| [S1-B 业务入口](S1-B-argusgate-routes.md) | S1-A 固定 `86c20dff` | [隔离演练完成](S1-B-argusgate-verification.md)，旧 ext 客户端保留原直连入口，已合入 `main`（PR #14） |
+| [S1-C 模型代理](S1-argusgate-integration.md#s1-c) | S0 通过 | [隔离演练完成](S1-C-argusgate-verification.md)，逐笔对账、429 与回滚通过，已合入 `main`（PR #15） |
 | [S2 单体内划界](S2-module-boundaries.md) | S0 通过 | 聊天、工具、工作流经同一知识检索接口获得有权限的引用 |
 | [S3 持久化索引任务](S3-indexing-jobs.md) | S2 通过 | 请求已返回后进程退出，重启能接管任务，过期执行者无法覆盖新结果 |
 | [S4 独立 worker](S4-indexing-worker.md) | S3 通过 | 停掉 worker 仍可聊天、入队，重启后积压任务完成 |
 | [S5 独立 knowledge](S5-knowledge-service.md) | S4 通过 | core 通过内部接口检索，知识库由 knowledge 独立管理 |
-| [S6 联合验收](S6-verification.md) | S1-A/B/C 和 S5 通过 | 复测 2+1 性能、故障隔离、数据一致性、升级与回退 |
-| [S7 拆分决策](S6-verification.md#s7) | S6 有实测数据 | 根据独立扩容、故障或发布需求决定是否拆出 platform |
+| [S6 联合验收](S6-verification.md) | S1-A/B/C 和 S5 通过 | [联合验收报告已完成](S6-verification-report.md)：四列性能对比+复跑、九项故障演练、冷启动/升级/四项回退全绿 |
+| [S7 拆分决策](S6-verification.md#5-s7-决策用数据说话) | S6 有实测数据 | **决策完成：暂不拆 platform，维持 2+1**（依据数字与重开触发条件见 [验收报告](S6-verification-report.md#5-s7-决策结论用数据说话)） |
 
 S0 后可以并行做网关和业务划界。S1-C 由 core 通过现有 LLM 路由发起灰度模型请求。S5 先在内网验证，S6 再联合验证入口。单人推进时优先做 S2 → S3 → S4，尽早验证索引负载隔离的收益。
 
