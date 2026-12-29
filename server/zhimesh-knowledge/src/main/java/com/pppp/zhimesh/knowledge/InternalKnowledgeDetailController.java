@@ -25,7 +25,8 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeCatalog;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
-import com.pppp.zhimesh.common.platform.service.UserService;
+import com.pppp.zhimesh.common.platform.mapper.UserMapper;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -51,19 +52,19 @@ import java.util.function.Supplier;
 @RestController
 public class InternalKnowledgeDetailController {
 
-    public static final String GRAPH_LIST_PATH = "/internal/v1/knowledge/graph/list/";
-    public static final String EMBEDDING_LIST_PATH = "/internal/v1/knowledge/embedding/list/";
-    public static final String EXT_KEY_VERIFY_PATH = "/internal/v1/knowledge/ext-key/verify";
+    public static final String GRAPH_LIST_PATH = InternalKnowledgePaths.GRAPH_LIST_PATH;
+    public static final String EMBEDDING_LIST_PATH = InternalKnowledgePaths.EMBEDDING_LIST_PATH;
+    public static final String EXT_KEY_VERIFY_PATH = InternalKnowledgePaths.EXT_KEY_VERIFY_PATH;
 
     private final LocalKnowledgeCatalog catalog;
     private final KnowledgeBaseService kbService;
-    private final UserService userService;
+    private final UserMapper userMapper;
 
     public InternalKnowledgeDetailController(LocalKnowledgeCatalog catalog,
-                                             KnowledgeBaseService kbService, UserService userService) {
+                                             KnowledgeBaseService kbService, UserMapper userMapper) {
         this.catalog = catalog;
         this.kbService = kbService;
-        this.userService = userService;
+        this.userMapper = userMapper;
     }
 
     @GetMapping(GRAPH_LIST_PATH + "{kbItemUuid}")
@@ -208,7 +209,7 @@ public class InternalKnowledgeDetailController {
         if (!(attr instanceof KnowledgePrincipal principal) || !principal.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        User user = userService.getById(principal.userId());
+        User user = userMapper.selectById(principal.userId());
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

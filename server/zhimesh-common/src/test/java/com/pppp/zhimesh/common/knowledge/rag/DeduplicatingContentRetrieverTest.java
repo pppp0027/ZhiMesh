@@ -1,4 +1,7 @@
 package com.pppp.zhimesh.common.knowledge.rag;
+import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
+import com.pppp.zhimesh.common.platform.rag.RerankResult;
+import com.pppp.zhimesh.common.platform.rag.BgeReranker;
 import com.pppp.zhimesh.common.platform.languagemodel.TokenEstimatorFactory;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;

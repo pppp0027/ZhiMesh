@@ -1,6 +1,7 @@
-package com.pppp.zhimesh.common.knowledge.remote;
-import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 import com.pppp.zhimesh.contract.knowledge.retrieval.CallerAwareKnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
@@ -8,28 +9,31 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 /**
  * Primary {@link KnowledgeRetrievalPort} router (S5-01).
  *
- * <p>Defaults to {@link LocalKnowledgeRetrievalPort} so monolith deployments and
- * instant rollback require only flipping {@code zhimesh.knowledge.mode=local}
- * (or per-caller overrides under {@code zhimesh.knowledge.retrieval-callers.*}).</p>
+ * <p>Uses optional injection for the in-process local port so core code remains
+ * compile-time decoupled from {@code zhimesh-knowledge-core} while still supporting
+ * instant {@code local} rollback when {@code zhimesh-bootstrap} assembles the local port.</p>
  */
 @Primary
 @Service
 public class RoutingKnowledgeRetrievalPort implements CallerAwareKnowledgeRetrievalPort {
 
-    private final LocalKnowledgeRetrievalPort localPort;
+    private final KnowledgeRetrievalPort localPort;
     private final HttpKnowledgeRetrievalPort remotePort;
     private final KnowledgeServiceProperties properties;
 
-    public RoutingKnowledgeRetrievalPort(LocalKnowledgeRetrievalPort localPort,
-                                         HttpKnowledgeRetrievalPort remotePort,
-                                         KnowledgeServiceProperties properties) {
+    @Autowired
+    public RoutingKnowledgeRetrievalPort(
+            @Autowired(required = false) @Qualifier("localKnowledgeRetrievalPort") KnowledgeRetrievalPort localPort,
+            HttpKnowledgeRetrievalPort remotePort,
+            KnowledgeServiceProperties properties) {
         this.localPort = localPort;
         this.remotePort = remotePort;
         this.properties = properties;
@@ -52,7 +56,14 @@ public class RoutingKnowledgeRetrievalPort implements CallerAwareKnowledgeRetrie
     }
 
     private KnowledgeRetrievalPort delegateFor(KnowledgeRetrievalCaller caller) {
-        return properties.isRemoteFor(caller) ? remotePort : localPort;
+        if (properties.isRemoteFor(caller)) {
+            return remotePort;
+        }
+        if (localPort == null) {
+            throw new IllegalStateException(
+                    "Local KnowledgeRetrievalPort is not assembled on classpath; set zhimesh.knowledge.mode=remote");
+        }
+        return localPort;
     }
 
     @Override

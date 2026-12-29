@@ -1,19 +1,20 @@
-package com.pppp.zhimesh.common.knowledge.remote;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeFragment;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeSourceRef;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class HttpAndRoutingKnowledgeRetrievalPortTest {
 
     @Test
     void routingPortSwitchesPerCallerAndSupportsGlobalRollback() {
-        LocalKnowledgeRetrievalPort local = mock(LocalKnowledgeRetrievalPort.class);
+        KnowledgeRetrievalPort local = mock(KnowledgeRetrievalPort.class);
         HttpKnowledgeRetrievalPort remote = mock(HttpKnowledgeRetrievalPort.class);
         KnowledgeServiceProperties props = new KnowledgeServiceProperties();
         props.setMode("local");

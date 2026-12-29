@@ -11,10 +11,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.pppp.zhimesh.common.chat.searchengine.SearchEngineRespTypeHandler;
 import com.pppp.zhimesh.common.platform.typehandler.UUIDTypeHandler;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.chat.dto.SearchEngineResp;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.common.platform.languagemodel.DashScopeEmbeddingModelService;
@@ -29,6 +27,7 @@ import dev.langchain4j.model.embedding.onnx.bgesmallzhv15.BgeSmallZhV15Embedding
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.session.SqlSessionFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
@@ -79,7 +78,8 @@ public class BeanConfig {
 
     @Bean
     @Primary
-    public SqlSessionFactory sqlSessionFactory(DataSource dataSource)
+    public SqlSessionFactory sqlSessionFactory(DataSource dataSource,
+                                               ObjectProvider<MybatisTypeHandlerCustomizer> customizers)
             throws Exception {
         MybatisSqlSessionFactoryBean bean = new MybatisSqlSessionFactoryBean();
         bean.setDataSource(dataSource);
@@ -106,8 +106,9 @@ public class BeanConfig {
             bean.setConfiguration(configuration);
         }
         bean.getConfiguration().getTypeHandlerRegistry().register(PGvector.class, PostgresVectorTypeHandler.class);
-        bean.getConfiguration().getTypeHandlerRegistry().register(SearchEngineResp.class, SearchEngineRespTypeHandler.class);
         bean.getConfiguration().getTypeHandlerRegistry().register(UUID.class, UUIDTypeHandler.class);
+        customizers.orderedStream().forEach(customizer ->
+                customizer.customize(bean.getConfiguration().getTypeHandlerRegistry()));
         return bean.getObject();
     }
 

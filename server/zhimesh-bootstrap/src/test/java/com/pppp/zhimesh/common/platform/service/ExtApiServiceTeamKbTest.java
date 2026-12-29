@@ -9,18 +9,28 @@ import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.util.AesUtil;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.MessageSource;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Locale;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_API_KEY_NOT_FOUND;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -44,11 +54,13 @@ class ExtApiServiceTeamKbTest {
     private User admin;
     private KnowledgeBase teamKb;
     private User creator;
-    private SpringMessageSourceStub messageSourceStub;
+    private ApplicationContext previousContext;
 
     @BeforeAll
     static void initializeLambdaColumnCache() {
-        MybatisTableInfoTestSupport.init(KnowledgeBase.class);
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "test");
+        assistant.setCurrentNamespace(KnowledgeBase.class.getName());
+        TableInfoHelper.initTableInfo(assistant, KnowledgeBase.class);
         AesUtil.AES_KEY = AES_KEY;
     }
 
@@ -70,7 +82,12 @@ class ExtApiServiceTeamKbTest {
         admin = user(9L);
         admin.setIsAdmin(true);
         ThreadContext.setCurrentUser(teamOwner);
-        messageSourceStub = SpringMessageSourceStub.install();
+        previousContext = (ApplicationContext) ReflectionTestUtils.getField(SpringUtil.class, "applicationContext");
+        ApplicationContext ctx = mock(ApplicationContext.class);
+        MessageSource messageSource = mock(MessageSource.class);
+        when(ctx.getBean(MessageSource.class)).thenReturn(messageSource);
+        when(messageSource.getMessage(anyString(), isNull(), any(Locale.class))).thenReturn("stub-message");
+        ReflectionTestUtils.setField(SpringUtil.class, "applicationContext", ctx);
 
         teamKb = new KnowledgeBase();
         teamKb.setId(100L);
@@ -89,7 +106,7 @@ class ExtApiServiceTeamKbTest {
     @AfterEach
     void tearDown() {
         ThreadContext.unload();
-        messageSourceStub.close();
+        ReflectionTestUtils.setField(SpringUtil.class, "applicationContext", previousContext);
     }
 
     private User user(Long id) {

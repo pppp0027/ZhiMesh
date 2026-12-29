@@ -7,10 +7,11 @@ import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.indexing.port.LocalIndexingTaskPort;
-import com.pppp.zhimesh.common.indexing.port.HttpIndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.OwnerActiveResponse;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.platform.service.UserService;
+import com.pppp.zhimesh.common.platform.mapper.UserMapper;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -35,15 +36,15 @@ import java.util.Objects;
 public class InternalKnowledgeIndexingController {
 
     private final LocalIndexingTaskPort localIndexingPort;
-    private final UserService userService;
+    private final UserMapper userMapper;
 
     public InternalKnowledgeIndexingController(LocalIndexingTaskPort localIndexingPort,
-                                               UserService userService) {
+                                               UserMapper userMapper) {
         this.localIndexingPort = localIndexingPort;
-        this.userService = userService;
+        this.userMapper = userMapper;
     }
 
-    @PostMapping(HttpIndexingTaskPort.SUBMIT_KB_PATH)
+    @PostMapping(InternalKnowledgePaths.SUBMIT_KB_PATH)
     public ResponseEntity<IndexingSubmissionResult> submitKnowledgeBase(
             @RequestBody KnowledgeBaseIndexingCommand command,
             HttpServletRequest httpRequest) {
@@ -61,7 +62,7 @@ public class InternalKnowledgeIndexingController {
         return withVerifiedUser(verified, () -> ResponseEntity.ok(localIndexingPort.submitKnowledgeBase(bound)));
     }
 
-    @PostMapping(HttpIndexingTaskPort.SUBMIT_ITEMS_PATH)
+    @PostMapping(InternalKnowledgePaths.SUBMIT_ITEMS_PATH)
     public ResponseEntity<IndexingSubmissionResult> submitItems(
             @RequestBody KnowledgeItemsIndexingCommand command,
             HttpServletRequest httpRequest) {
@@ -82,7 +83,7 @@ public class InternalKnowledgeIndexingController {
         return withVerifiedUser(verified, () -> ResponseEntity.ok(localIndexingPort.submitItems(bound)));
     }
 
-    @GetMapping(HttpIndexingTaskPort.PROGRESS_KB_PATH_PREFIX + "{kbUuid}")
+    @GetMapping(InternalKnowledgePaths.PROGRESS_KB_PATH_PREFIX + "{kbUuid}")
     public ResponseEntity<IndexingProgressResult> checkKnowledgeBaseProgress(
             @PathVariable String kbUuid,
             HttpServletRequest httpRequest) {
@@ -91,16 +92,16 @@ public class InternalKnowledgeIndexingController {
                 () -> ResponseEntity.ok(localIndexingPort.checkKnowledgeBaseProgress(verified, kbUuid)));
     }
 
-    @GetMapping(HttpIndexingTaskPort.PROGRESS_USER_PATH)
+    @GetMapping(InternalKnowledgePaths.PROGRESS_USER_PATH)
     public ResponseEntity<IndexingProgressResult> checkUserProgress(HttpServletRequest httpRequest) {
         KnowledgePrincipal verified = verifiedPrincipal(httpRequest);
         return withVerifiedUser(verified,
                 () -> ResponseEntity.ok(localIndexingPort.checkUserProgress(verified)));
     }
 
-    @GetMapping(HttpIndexingTaskPort.OWNER_ACTIVE_PATH_PREFIX + "{ownerId}/active")
-    public ResponseEntity<HttpIndexingTaskPort.OwnerActiveResponse> isOwnerIndexing(@PathVariable Long ownerId) {
-        return ResponseEntity.ok(new HttpIndexingTaskPort.OwnerActiveResponse(localIndexingPort.isOwnerIndexing(ownerId)));
+    @GetMapping(InternalKnowledgePaths.OWNER_ACTIVE_PATH_PREFIX + "{ownerId}/active")
+    public ResponseEntity<OwnerActiveResponse> isOwnerIndexing(@PathVariable Long ownerId) {
+        return ResponseEntity.ok(new OwnerActiveResponse(localIndexingPort.isOwnerIndexing(ownerId)));
     }
 
     private <T> ResponseEntity<T> withVerifiedUser(KnowledgePrincipal verified,
@@ -108,7 +109,7 @@ public class InternalKnowledgeIndexingController {
         if (verified == null || !verified.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        User user = userService.getById(verified.userId());
+        User user = userMapper.selectById(verified.userId());
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

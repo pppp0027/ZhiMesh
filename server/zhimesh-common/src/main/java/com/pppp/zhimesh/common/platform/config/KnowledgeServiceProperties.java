@@ -1,13 +1,13 @@
-package com.pppp.zhimesh.common.knowledge.remote;
-import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
+package com.pppp.zhimesh.common.platform.config;
 
+import com.pppp.zhimesh.contract.knowledge.KnowledgeRetrievalCaller;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * S5-01 configuration controlling local vs remote {@code zhimesh-knowledge}
- * retrieval routing, internal authentication, timeouts, and per-caller overrides.
+ * retrieval/write/indexing routing, internal authentication, timeouts, and per-caller overrides.
  */
 @Data
 @Configuration

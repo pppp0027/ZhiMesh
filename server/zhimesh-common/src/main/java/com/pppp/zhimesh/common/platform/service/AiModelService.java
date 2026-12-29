@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
+import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.dto.AiModelDto;
 import com.pppp.zhimesh.common.platform.dto.AiModelSearchReq;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.mapper.AiModelMapper;
@@ -15,10 +17,15 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -28,7 +35,16 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
     private ApplicationEventPublisher events;
 
     @Resource
-    private AiModelInitializer aiModelInitializer;
+    private ModelPlatformService modelPlatformService;
+
+    @Resource
+    private ZhiMeshProperties adiProperties;
+
+    @Resource
+    private ObjectProvider<ModelCatalogRefreshHook> refreshHooks;
+
+    private List<AiModel> lastLoadedModels = List.of();
+    private Map<String, ModelPlatform> lastLoadedPlatforms;
 
     public void catalogChanged(long id) {
         events.publishEvent(new CacheChange(CacheChange.Kind.MODEL, id));
@@ -41,7 +57,33 @@ public class AiModelService extends ServiceImpl<AiModelMapper, AiModel> {
     public synchronized void init() {
         log.info("Initializing AI model...");
         List<AiModel> aiModels = ChainWrappers.lambdaQueryChain(baseMapper).list();
-        aiModelInitializer.init(aiModels);
+        Map<String, ModelPlatform> nameToPlatform = modelPlatformService.listAll().stream()
+                .collect(Collectors.toMap(ModelPlatform::getName, Function.identity(), (first, other) -> first));
+        List<AiModel> enabled = aiModels.stream()
+                .filter(model -> Boolean.TRUE.equals(model.getIsEnable())
+                        && nameToPlatform.containsKey(model.getPlatform()))
+                .toList();
+        if (enabled.equals(lastLoadedModels) && nameToPlatform.equals(lastLoadedPlatforms)) {
+            return;
+        }
+        InetSocketAddress proxyAddress = resolveProxyAddress();
+        long enabledPlatformCount = enabled.stream().map(AiModel::getPlatform).distinct().count();
+        log.info("Loaded {} enabled AI models across {} configured platforms", enabled.size(), enabledPlatformCount);
+        refreshHooks.orderedStream().forEach(hook -> hook.onModelsLoaded(enabled, nameToPlatform, proxyAddress));
+        lastLoadedModels = enabled;
+        lastLoadedPlatforms = nameToPlatform;
+    }
+
+    private InetSocketAddress resolveProxyAddress() {
+        ZhiMeshProperties.Proxy proxy = adiProperties == null ? null : adiProperties.getProxy();
+        if (proxy != null && proxy.isEnable() && StringUtils.isNotBlank(proxy.getHost()) && proxy.getHttpPort() > 0) {
+            log.info("Global HTTP proxy configured for platforms that explicitly enable proxy routing");
+            return new InetSocketAddress(proxy.getHost(), proxy.getHttpPort());
+        }
+        if (proxy != null && proxy.isEnable()) {
+            log.warn("Global HTTP proxy is enabled but host or port is invalid; platforms that require a proxy will fail their health check instead of falling back to direct routing");
+        }
+        return null;
     }
 
     public List<AiModel> listBy(String platform, String type) {

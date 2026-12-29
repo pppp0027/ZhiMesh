@@ -60,13 +60,15 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
-        return knowledgeBaseService.uploadDoc(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
+        throw new UnsupportedOperationException(
+                "Multipart document upload is coordinated in core via KnowledgeDocumentUploadCoordinator");
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
-        return knowledgeBaseService.uploadDocs(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
+        throw new UnsupportedOperationException(
+                "Multipart document upload is coordinated in core via KnowledgeDocumentUploadCoordinator");
     }
 
     @Override

@@ -1,25 +1,31 @@
-package com.pppp.zhimesh.common.knowledge.remote;
-import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
-import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.BooleanResult;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.KeyRequest;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.StarRequest;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.UploadCheck;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
-import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -37,26 +43,35 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_SERVER_EXCEPTION;
 /**
  * S5-02 internal HTTP adapter for JSON knowledge-base and document lifecycle writes.
  *
- * <p>Core saves and parses multipart files. The upload coordinator calls back
- * through the routed port for authorization and persistence of each parsed item.</p>
+ * <p>Multipart uploads are coordinated in core via {@link KnowledgeDocumentUploadCoordinator},
+ * keeping this adapter completely decoupled from {@code zhimesh-knowledge-core}.</p>
  */
 @Slf4j
 @Component
 public class HttpKnowledgeWritePort implements KnowledgeWritePort {
 
-    public static final String SAVE_KB_PATH = "/internal/v1/knowledge/write/kb";
-    public static final String SAVE_ITEM_PATH = "/internal/v1/knowledge/write/item";
-    public static final String DELETE_KB_PATH_PREFIX = "/internal/v1/knowledge/write/kb/";
-    public static final String DELETE_ITEM_PATH_PREFIX = "/internal/v1/knowledge/write/item/";
-    public static final String TRANSFER_KB_PATH = "/internal/v1/knowledge/write/kb/transfer";
+    public static final String SAVE_KB_PATH = InternalKnowledgePaths.SAVE_KB_PATH;
+    public static final String SAVE_ITEM_PATH = InternalKnowledgePaths.SAVE_ITEM_PATH;
+    public static final String DELETE_KB_PATH_PREFIX = InternalKnowledgePaths.DELETE_KB_PATH_PREFIX;
+    public static final String DELETE_ITEM_PATH_PREFIX = InternalKnowledgePaths.DELETE_ITEM_PATH_PREFIX;
+    public static final String TRANSFER_KB_PATH = InternalKnowledgePaths.TRANSFER_KB_PATH;
+    public static final String KEY_PATH = InternalKnowledgePaths.KEY_PATH;
+    public static final String UPLOAD_CHECK = InternalKnowledgePaths.UPLOAD_CHECK;
+    public static final String STORE_DOCUMENT = InternalKnowledgePaths.STORE_DOCUMENT;
+    public static final String TOGGLE_STAR = InternalKnowledgePaths.TOGGLE_STAR;
 
     private final KnowledgeServiceProperties properties;
-    private final LocalKnowledgeWritePort uploadCoordinator;
+    private final KnowledgeDocumentUploadCoordinator uploadCoordinator;
     private final ObjectMapper objectMapper;
     private volatile HttpClient httpClient;
 
+    public HttpKnowledgeWritePort(KnowledgeServiceProperties properties, ObjectMapper objectMapper) {
+        this(properties, null, objectMapper);
+    }
+
+    @Autowired
     public HttpKnowledgeWritePort(KnowledgeServiceProperties properties,
-                                  LocalKnowledgeWritePort uploadCoordinator,
+                                  @Autowired(required = false) KnowledgeDocumentUploadCoordinator uploadCoordinator,
                                   ObjectMapper objectMapper) {
         this.properties = properties;
         this.uploadCoordinator = uploadCoordinator;
@@ -73,12 +88,18 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
+        if (uploadCoordinator == null) {
+            throw new IllegalStateException("KnowledgeDocumentUploadCoordinator is not configured");
+        }
         return uploadCoordinator.uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
+        if (uploadCoordinator == null) {
+            throw new IllegalStateException("KnowledgeDocumentUploadCoordinator is not configured");
+        }
         return uploadCoordinator.uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
     }
 
@@ -184,18 +205,6 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
         }
     }
 
-    public record BooleanResult(boolean ok) {
-    }
-
-    public static final String KEY_PATH = "/internal/v1/knowledge/ext-key/";
-
-    public record KeyRequest(String kbUuid, String encryptedKey) {
-        @Override
-        public String toString() {
-            return "KeyRequest[kbUuid=" + kbUuid + "]";
-        }
-    }
-
     @Override
     public void rotateKey(String kbUuid, String encryptedKey) {
         send("POST", KEY_PATH + "rotate", new KeyRequest(kbUuid, encryptedKey), BooleanResult.class);
@@ -211,14 +220,6 @@ public class HttpKnowledgeWritePort implements KnowledgeWritePort {
         String path = KEY_PATH + (requireManage ? "reveal" : "info");
         return send("POST", path, new KeyRequest(kbUuid, null), KeyState.class);
     }
-
-    public static final String UPLOAD_CHECK = "/internal/v1/knowledge/write/upload/check";
-    public static final String STORE_DOCUMENT = "/internal/v1/knowledge/write/upload/document";
-    public static final String TOGGLE_STAR = "/internal/v1/knowledge/write/star";
-
-    public record StarRequest(String kbUuid) {}
-
-    public record UploadCheck(String kbUuid, boolean userWorkspaceOnly) {}
 
     @Override
     public void checkUpload(String kbUuid, boolean userWorkspaceOnly) {

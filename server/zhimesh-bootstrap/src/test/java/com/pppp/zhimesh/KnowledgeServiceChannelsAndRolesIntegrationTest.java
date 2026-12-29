@@ -5,7 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;

@@ -1,11 +1,10 @@
 package com.pppp.zhimesh.common.chat.service;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.common.chat.enums.MemoryType;
-import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
+import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
+import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
 import com.pppp.zhimesh.common.platform.vo.RetrieverWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -44,12 +43,10 @@ class CharacterChatServiceReferenceTest {
     }
 
     private static RetrieverWrapper memoryWrapper(String contentFrom, Map<String, Double> refs) {
-        ZhiMeshEmbeddingStoreContentRetriever source =
-                mock(ZhiMeshEmbeddingStoreContentRetriever.class);
+        VectorEvidenceRetriever source = mock(VectorEvidenceRetriever.class);
         when(source.getRetrievedEmbeddingToScore()).thenReturn(refs);
-        DeduplicatingContentRetriever merged = new DeduplicatingContentRetriever(
-                List.of(source), null, 1, false, null,
-                new ZhiMeshProperties.Retrieval());
+        CompositeContentRetriever merged = mock(CompositeContentRetriever.class);
+        when(merged.getSourceRetrievers()).thenReturn(List.of(source));
         return RetrieverWrapper.builder()
                 .contentFrom(contentFrom)
                 .retriever(merged)

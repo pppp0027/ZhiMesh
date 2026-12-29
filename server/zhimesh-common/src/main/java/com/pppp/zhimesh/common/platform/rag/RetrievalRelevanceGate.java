@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.rag;
 
 import com.pppp.zhimesh.common.platform.util.QueryInformationAnalyzer;
 
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Request-level gate that can reject every retrieval candidate. */
-final class RetrievalRelevanceGate {
+public final class RetrievalRelevanceGate {
 
     private RetrievalRelevanceGate() {
     }
@@ -19,7 +19,7 @@ final class RetrievalRelevanceGate {
      * single-route, low-score vector candidate with no informative lexical
      * overlap; graph and corroborated hybrid evidence are preserved.
      */
-    static List<RetrievedCandidate> preFilter(String rawQuery, List<RetrievedCandidate> candidates,
+    public static List<RetrievedCandidate> preFilter(String rawQuery, List<RetrievedCandidate> candidates,
                                                ZhiMeshProperties.Retrieval properties) {
         if (candidates.isEmpty() || !properties.isPreRerankGateEnabled()) return candidates;
         Set<String> terms = informativeTerms(rawQuery);
@@ -36,7 +36,7 @@ final class RetrievalRelevanceGate {
         }).toList();
     }
 
-    static List<RetrievedCandidate> filter(String rawQuery, List<RetrievedCandidate> ranked,
+    public static List<RetrievedCandidate> filter(String rawQuery, List<RetrievedCandidate> ranked,
                                            boolean rerankSuccessful, boolean rerankerConfigured,
                                            ZhiMeshProperties.Retrieval properties) {
         if (ranked.isEmpty()) return ranked;
@@ -79,7 +79,7 @@ final class RetrievalRelevanceGate {
         return retained;
     }
 
-    static Set<String> informativeTerms(String rawQuery) {
+    public static Set<String> informativeTerms(String rawQuery) {
         return QueryInformationAnalyzer.informativeTerms(rawQuery);
     }
 }

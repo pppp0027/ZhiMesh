@@ -21,11 +21,11 @@ import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskConsumer;
 import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher;
-import com.pppp.zhimesh.common.indexing.port.HttpIndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
+import com.pppp.zhimesh.common.platform.knowledgeclient.HttpIndexingTaskPort;
+import com.pppp.zhimesh.common.platform.knowledgeclient.HttpKnowledgeRetrievalPort;
+import com.pppp.zhimesh.common.platform.knowledgeclient.HttpKnowledgeWritePort;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
@@ -390,7 +390,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
         remoteProps.setReadTimeoutMs(5000);
         remoteProps.setCallBudgetMs(5000);
 
-        HttpKnowledgeWritePort writePort = new HttpKnowledgeWritePort(remoteProps, localWritePort, objectMapper);
+        HttpKnowledgeWritePort writePort = new HttpKnowledgeWritePort(remoteProps, objectMapper);
         HttpIndexingTaskPort indexingPort = new HttpIndexingTaskPort(remoteProps, objectMapper);
 
         try {

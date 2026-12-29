@@ -26,9 +26,9 @@ import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.knowledge.rag.BgeReranker;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
+import com.pppp.zhimesh.common.platform.rag.BgeReranker;
 import com.pppp.zhimesh.common.knowledge.rag.CompositeRag;
 import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
 import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRagContext;
@@ -229,12 +229,12 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             List<KbInfoResp> activeKbs = authorizedKbs.stream()
                     .filter(kb -> activeKbUuids.contains(kb.getUuid()))
                     .toList();
-            AbstractLLMService llmService = resolveLlmService(strategy);
-            TokenCountEstimator tokenEstimator = llmService == null ? null : llmService.resolveTokenCountEstimator();
+            SyncChatModelHandle modelHandle = resolveModelHandle(strategy);
+            TokenCountEstimator tokenEstimator = modelHandle == null ? null : modelHandle.resolveTokenCountEstimator();
             ChatModel graphQueryModel = null;
             if (effectiveRoutes.contains(RetrievalRoute.GRAPH)) {
                 try {
-                    graphQueryModel = buildGraphQueryModel(llmService, activeKbs);
+                    graphQueryModel = buildGraphQueryModel(modelHandle, activeKbs);
                 } catch (RuntimeException exception) {
                     EnumSet<RetrievalRoute> fallback = EnumSet.copyOf(effectiveRoutes);
                     fallback.remove(RetrievalRoute.GRAPH);
@@ -273,9 +273,9 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                     .orElse(1);
             int maxInputTokens = strategy.maxInputTokens() != null && strategy.maxInputTokens() > 0
                     ? strategy.maxInputTokens()
-                    : (llmService != null && llmService.getAiModel() != null
-                    && llmService.getAiModel().getMaxInputTokens() != null
-                    ? llmService.getAiModel().getMaxInputTokens() : 0);
+                    : (modelHandle != null && modelHandle.getAiModel() != null
+                    && modelHandle.getAiModel().getMaxInputTokens() != null
+                    ? modelHandle.getAiModel().getMaxInputTokens() : 0);
 
             RetrieverCreateParam retrieveParam = RetrieverCreateParam.builder()
                     .retrievalRoutes(effectiveRoutes)
@@ -378,7 +378,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                 : request.useReranker();
         BgeReranker effectiveReranker = useReranker ? requireEvaluationReranker(kb) : null;
         ChatModel graphQueryModel = retrievalRoutes.contains(RetrievalRoute.GRAPH)
-                ? LLMContext.getServiceById(kb.getIngestModelId(), true)
+                ? SyncChatModelRegistry.getHandleById(kb.getIngestModelId(), true)
                         .buildChatLLM(ChatModelBuilderProperties.builder()
                                 .temperature(kb.getQueryLlmTemperature())
                                 .build())
@@ -694,15 +694,15 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         return availableRoutes;
     }
 
-    private ChatModel buildGraphQueryModel(AbstractLLMService llmService, List<KbInfoResp> activeKbs) {
-        if (llmService != null) {
-            return llmService.buildChatLLM(ChatModelBuilderProperties.builder()
+    private ChatModel buildGraphQueryModel(SyncChatModelHandle modelHandle, List<KbInfoResp> activeKbs) {
+        if (modelHandle != null) {
+            return modelHandle.buildChatLLM(ChatModelBuilderProperties.builder()
                     .temperature(ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT)
                     .build());
         }
         KbInfoResp primaryKb = activeKbs.isEmpty() ? null : activeKbs.get(0);
         if (primaryKb != null && primaryKb.getIngestModelId() != null && primaryKb.getIngestModelId() > 0) {
-            return LLMContext.getServiceById(primaryKb.getIngestModelId(), true)
+            return SyncChatModelRegistry.getHandleById(primaryKb.getIngestModelId(), true)
                     .buildChatLLM(ChatModelBuilderProperties.builder()
                             .temperature(primaryKb.getQueryLlmTemperature() == null
                                     ? ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT
@@ -712,12 +712,12 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         return null;
     }
 
-    private AbstractLLMService resolveLlmService(KnowledgeRetrievalStrategy strategy) {
+    private SyncChatModelHandle resolveModelHandle(KnowledgeRetrievalStrategy strategy) {
         if (StringUtils.isBlank(strategy.modelPlatform()) && StringUtils.isBlank(strategy.modelName())) {
             return null;
         }
         try {
-            return LLMContext.getServiceOrDefault(strategy.modelPlatform(), strategy.modelName());
+            return SyncChatModelRegistry.getHandleOrDefault(strategy.modelPlatform(), strategy.modelName());
         } catch (RuntimeException ignored) {
             return null;
         }

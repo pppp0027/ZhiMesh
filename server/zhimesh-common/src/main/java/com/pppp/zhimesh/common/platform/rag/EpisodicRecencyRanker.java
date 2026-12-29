@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.rag;
 
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 
@@ -15,7 +15,7 @@ import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.OCCUR
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MetadataKey.TIME_PRECISION;
 
 /** Adds bounded recency preference after episodic candidates pass relevance checks. */
-final class EpisodicRecencyRanker {
+public final class EpisodicRecencyRanker {
 
     private static final Pattern RECENCY_QUERY = Pattern.compile(
             "(上次|上回|最近|刚才|刚刚|前一次|最新|前几天|昨天|last time|recently|latest|just now)",
@@ -24,19 +24,19 @@ final class EpisodicRecencyRanker {
     private EpisodicRecencyRanker() {
     }
 
-    static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
+    public static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
                                          double configuredWeight, double configuredHalfLifeDays) {
         return rank(query, candidates, configuredWeight, configuredHalfLifeDays,
                 0D, LocalDateTime.now());
     }
 
-    static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
+    public static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
                                          double configuredWeight, double configuredHalfLifeDays,
                                          LocalDateTime now) {
         return rank(query, candidates, configuredWeight, configuredHalfLifeDays, 0D, now);
     }
 
-    static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
+    public static List<RetrievedCandidate> rank(String query, List<RetrievedCandidate> candidates,
                                          double configuredWeight, double configuredHalfLifeDays,
                                          double configuredImportanceWeight, LocalDateTime now) {
         if (candidates.size() < 2 || query == null

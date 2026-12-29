@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.rag;
+import com.pppp.zhimesh.common.platform.rag.RerankResult;
 
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationCandidateResp;
 import com.pppp.zhimesh.contract.knowledge.dto.RagEvaluationRouteResp;

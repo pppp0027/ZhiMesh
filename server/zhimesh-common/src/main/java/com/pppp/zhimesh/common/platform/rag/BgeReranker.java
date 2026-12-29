@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

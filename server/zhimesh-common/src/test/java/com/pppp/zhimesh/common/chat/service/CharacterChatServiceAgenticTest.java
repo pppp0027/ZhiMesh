@@ -23,8 +23,9 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolRagContext;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageToolCallMapper;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordinator;
-import com.pppp.zhimesh.common.knowledge.rag.DeduplicatingContentRetriever;
-import com.pppp.zhimesh.common.knowledge.rag.ZhiMeshEmbeddingStoreContentRetriever;
+import com.pppp.zhimesh.common.platform.rag.Bm25EvidenceRetriever;
+import com.pppp.zhimesh.common.platform.rag.CompositeContentRetriever;
+import com.pppp.zhimesh.common.platform.rag.VectorEvidenceRetriever;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
@@ -847,14 +848,12 @@ class CharacterChatServiceAgenticTest {
         Map<String, Double> semanticHits = new HashMap<>(Map.of("mem-emb-1", 0.9D));
         RetrieverWrapper semantic = RetrieverWrapper.builder()
                 .contentFrom(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY)
-                .retriever(new DeduplicatingContentRetriever(List.of(embeddingSource(semanticHits)),
-                        null, 1, false, null, new ZhiMeshProperties.Retrieval()))
+                .retriever(compositeOf(embeddingSource(semanticHits)))
                 .build();
         Map<String, Double> episodicToolHits = new HashMap<>(Map.of("mem-emb-1", 0.8D));
         RetrieverWrapper episodicTool = RetrieverWrapper.builder()
                 .contentFrom(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC)
-                .retriever(new DeduplicatingContentRetriever(List.of(embeddingSource(episodicToolHits)),
-                        null, 1, false, null, new ZhiMeshProperties.Retrieval()))
+                .retriever(compositeOf(embeddingSource(episodicToolHits)))
                 .build();
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(episodicTool))).build();
@@ -962,8 +961,7 @@ class CharacterChatServiceAgenticTest {
     private RetrieverWrapper kbWrapper(Map<String, Double> hits) {
         return RetrieverWrapper.builder()
                 .contentFrom(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE)
-                .retriever(new DeduplicatingContentRetriever(List.of(embeddingSource(hits)),
-                        null, 1, false, null, new ZhiMeshProperties.Retrieval()))
+                .retriever(compositeOf(embeddingSource(hits)))
                 .build();
     }
 
@@ -971,9 +969,14 @@ class CharacterChatServiceAgenticTest {
     private RetrieverWrapper bm25Wrapper(List<KnowledgeTypedReferences.Bm25HitReference> hits) {
         return RetrieverWrapper.builder()
                 .contentFrom(ZhiMeshConstant.RetrieveContentFrom.KNOWLEDGE_BASE)
-                .retriever(new DeduplicatingContentRetriever(List.of(bm25Source(hits)),
-                        null, 1, false, null, new ZhiMeshProperties.Retrieval()))
+                .retriever(compositeOf(bm25Source(hits)))
                 .build();
+    }
+
+    private static CompositeContentRetriever compositeOf(dev.langchain4j.rag.content.retriever.ContentRetriever source) {
+        CompositeContentRetriever merged = mock(CompositeContentRetriever.class);
+        when(merged.getSourceRetrievers()).thenReturn(List.of(source));
+        return merged;
     }
 
     /**
@@ -983,8 +986,8 @@ class CharacterChatServiceAgenticTest {
      * retainRetrievedEmbeddings semantics identical to the real implementation
      * (retain the intersection; an empty set clears).
      */
-    private static ZhiMeshEmbeddingStoreContentRetriever embeddingSource(Map<String, Double> hits) {
-        ZhiMeshEmbeddingStoreContentRetriever source = mock(ZhiMeshEmbeddingStoreContentRetriever.class);
+    private static VectorEvidenceRetriever embeddingSource(Map<String, Double> hits) {
+        VectorEvidenceRetriever source = mock(VectorEvidenceRetriever.class);
         when(source.getRetrievedEmbeddingToScore()).thenReturn(hits);
         doAnswer(invocation -> {
             Set<String> keep = invocation.getArgument(0);
@@ -995,8 +998,8 @@ class CharacterChatServiceAgenticTest {
     }
 
     /** 桩一个 BM25 源检索器（retain 语义同真实实现）/ Stub a BM25 source retriever (real retain semantics) */
-    private static com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever bm25Source(List<KnowledgeTypedReferences.Bm25HitReference> hits) {
-        com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever source = mock(com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25ContentRetriever.class);
+    private static Bm25EvidenceRetriever bm25Source(List<KnowledgeTypedReferences.Bm25HitReference> hits) {
+        Bm25EvidenceRetriever source = mock(Bm25EvidenceRetriever.class);
         when(source.getRetrievedTerms()).thenReturn(List.of("term"));
         when(source.getRetrievedHits()).thenReturn(hits);
         doAnswer(invocation -> {

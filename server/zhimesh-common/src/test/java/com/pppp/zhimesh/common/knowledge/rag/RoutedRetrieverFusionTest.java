@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.rag;
+import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.knowledge.rag.intent.KnowledgeSourceType;

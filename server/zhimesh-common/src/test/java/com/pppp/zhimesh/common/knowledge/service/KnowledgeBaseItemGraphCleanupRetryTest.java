@@ -12,8 +12,8 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.knowledge.rag.GraphRag;
 import com.pppp.zhimesh.common.knowledge.rag.GraphRagContext;
@@ -195,15 +195,15 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
         messageSourceStub = SpringMessageSourceStub.install();
         // Capture the statics this test may touch so @AfterEach restores the
         // exact pre-test state instead of clobbering it with empty values.
-        savedLlmServices = ReflectionTestUtils.getField(LLMContext.class, "LLM_SERVICES");
-        savedHealthService = ReflectionTestUtils.getField(LLMContext.class, "healthService");
+        savedLlmServices = ReflectionTestUtils.getField(SyncChatModelRegistry.class, "HANDLES");
+        savedHealthService = ReflectionTestUtils.getField(SyncChatModelRegistry.class, "healthService");
     }
 
     @AfterEach
     void resetStatics() {
         messageSourceStub.close();
-        ReflectionTestUtils.setField(LLMContext.class, "LLM_SERVICES", savedLlmServices);
-        ReflectionTestUtils.setField(LLMContext.class, "healthService", savedHealthService);
+        ReflectionTestUtils.setField(SyncChatModelRegistry.class, "HANDLES", savedLlmServices);
+        ReflectionTestUtils.setField(SyncChatModelRegistry.class, "healthService", savedHealthService);
         for (GraphRagRegistration registration : graphRagRegistrations) {
             if (registration.previous() == null) {
                 removeGraphRagRegistration(registration.name());
@@ -368,14 +368,14 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
         aiModel.setIsFree(true);
         ModelPlatform platform = new ModelPlatform();
         platform.setName("stub-platform");
-        AbstractLLMService llmService = mock(AbstractLLMService.class);
-        when(llmService.getAiModel()).thenReturn(aiModel);
-        when(llmService.getPlatform()).thenReturn(platform);
-        when(llmService.buildChatLLM(any(ChatModelBuilderProperties.class))).thenReturn(mock(ChatModel.class));
-        LLMContext.addLLMService(llmService);
+        SyncChatModelHandle modelHandle = mock(SyncChatModelHandle.class);
+        when(modelHandle.getAiModel()).thenReturn(aiModel);
+        when(modelHandle.getPlatform()).thenReturn(platform);
+        when(modelHandle.buildChatLLM(any(ChatModelBuilderProperties.class))).thenReturn(mock(ChatModel.class));
+        SyncChatModelRegistry.addHandle(modelHandle);
         ModelHealthService healthService = mock(ModelHealthService.class);
         when(healthService.isHealthy(anyString(), anyString())).thenReturn(true);
-        ReflectionTestUtils.setField(LLMContext.class, "healthService", healthService);
+        ReflectionTestUtils.setField(SyncChatModelRegistry.class, "healthService", healthService);
     }
 
     /** The second mapper update is the terminal status write (DOING start came first). */

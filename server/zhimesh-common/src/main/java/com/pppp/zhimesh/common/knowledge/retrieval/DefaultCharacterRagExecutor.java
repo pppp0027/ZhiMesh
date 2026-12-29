@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.retrieval;
 
-import com.pppp.zhimesh.common.knowledge.rag.BgeReranker;
 import com.pppp.zhimesh.common.knowledge.rag.CompositeRag;
 import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRagContext;
 import com.pppp.zhimesh.common.knowledge.rag.intent.IntentRoutingService;
@@ -13,7 +12,8 @@ import com.pppp.zhimesh.common.knowledge.vo.RetrieverCreateParam;
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.rag.BgeReranker;
 import com.pppp.zhimesh.common.platform.rag.CharacterRagExecutor;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
@@ -67,83 +67,9 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
     private static final String MEMORY_TYPE_EPISODIC_DESC = "episodic";
 
     @Override
-    public List<RetrieverWrapper> retrieveMemory(Long characterId,
-                                                 AbstractLLMService llmService,
-                                                 EmbeddingModel embeddingModel,
-                                                 String retrievalQuery,
-                                                 MemoryChannelRequest memoryRequest) {
-        if (memoryRequest == null || memoryRequest.isEmpty()) {
-            return List.of();
-        }
-        boolean hasSemantic = memoryRequest.includeSemantic()
-                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY) != null;
-        boolean hasEpisodic = memoryRequest.includeEpisodic()
-                && EmbeddingRagContext.get(ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC) != null;
-        if (!hasSemantic && !hasEpisodic) {
-            return List.of();
-        }
-
-        RetrievalQueryContext queryContext = RetrievalQueryContext.create(retrievalQuery, embeddingModel);
-        TokenCountEstimator tokenEstimator = llmService.resolveTokenCountEstimator();
-        ZhiMeshProperties properties = SpringUtil.getBean(ZhiMeshProperties.class);
-        BgeReranker reranker = resolveReranker(List.of());
-        int memoryCandidateResults = memoryRequest.autoProbe()
-                ? Math.max(1, properties.getMemory().getAutoProbeCandidateResults())
-                : Math.max(1, properties.getMemory().getExplicitCandidateResults());
-        int memoryMaxResults = memoryRequest.autoProbe()
-                ? Math.max(1, properties.getMemory().getAutoProbeMaxResults())
-                : Math.max(1, properties.getMemory().getExplicitMaxResults());
-        memoryMaxResults = Math.min(memoryMaxResults, memoryCandidateResults);
-        double memoryMinScore = memoryRequest.autoProbe()
-                ? clampScore(properties.getMemory().getAutoProbeMinScore())
-                : clampScore(properties.getMemory().getRetrieveMinScore());
-
-        List<RetrieverWrapper> memoryWrappers = new ArrayList<>();
-        if (hasSemantic) {
-            Filter semanticFilter = new And(
-                    new IsEqualTo(CHARACTER_ID, characterId),
-                    new IsNotEqualTo(MEMORY_TYPE, MEMORY_TYPE_EPISODIC_DESC));
-            RetrieverCreateParam memoryRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(semanticFilter)
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    .build();
-            memoryWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY).createRetriever(memoryRetrieveParam));
-        }
-        if (hasEpisodic) {
-            RetrieverCreateParam episodicRetrieveParam = RetrieverCreateParam.builder()
-                    .retrievalRoutes(Set.of(RetrievalRoute.VECTOR))
-                    .queryEmbedding(queryContext.embedding())
-                    .tokenEstimator(tokenEstimator)
-                    .filter(new IsEqualTo(CHARACTER_ID, characterId))
-                    .maxResults(memoryCandidateResults)
-                    .minScore(memoryMinScore)
-                    .breakIfSearchMissed(false)
-                    .reranker(reranker)
-                    .rerankTopN(memoryMaxResults)
-                    .relevanceGateEnabled(true)
-                    .build();
-            memoryWrappers.addAll(new CompositeRag(
-                    ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC)
-                    .createRetriever(episodicRetrieveParam));
-        }
-
-        executeRetrieverWrappers(memoryWrappers, retrievalQuery, properties);
-        return memoryWrappers;
-    }
-
-    @Override
     public List<RetrieverWrapper> retrieveCombinedLegacy(Long characterId,
                                                          List<KbInfoResp> filteredKb,
-                                                         AbstractLLMService llmService,
+                                                         SyncChatModelHandle modelHandle,
                                                          EmbeddingModel embeddingModel,
                                                          String rawQuery,
                                                          String retrievalQuery,
@@ -156,7 +82,7 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
         if (queryRewritten) {
             scopeEmbeddings.add(embeddingModel.embed(rawQuery).content());
         }
-        TokenCountEstimator tokenEstimator = llmService.resolveTokenCountEstimator();
+        TokenCountEstimator tokenEstimator = modelHandle == null ? null : modelHandle.resolveTokenCountEstimator();
 
         List<RetrieverWrapper> retrieverWrappers = new ArrayList<>();
         Set<String> attachedKbUuids = new LinkedHashSet<>(
@@ -263,7 +189,7 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
                 ChatModel graphQueryModel = null;
                 if (effectiveRoutes.contains(RetrievalRoute.GRAPH)) {
                     try {
-                        graphQueryModel = llmService.buildChatLLM(
+                        graphQueryModel = modelHandle == null ? null : modelHandle.buildChatLLM(
                                 ChatModelBuilderProperties.builder()
                                         .temperature(ZhiMeshConstant.LLM_TEMPERATURE_DEFAULT)
                                         .build());
@@ -293,7 +219,8 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
                         .reranker(reranker)
                         .rerankTopN(rerankTopN)
                         .rerankSingleCandidate(true)
-                        .maxInputTokens(llmService.getAiModel().getMaxInputTokens())
+                        .maxInputTokens(modelHandle != null && modelHandle.getAiModel() != null
+                                ? modelHandle.getAiModel().getMaxInputTokens() : 0)
                         .relevanceGateEnabled(true)
                         .build();
                 List<RetrieverWrapper> kbRetrievers = new CompositeRag(

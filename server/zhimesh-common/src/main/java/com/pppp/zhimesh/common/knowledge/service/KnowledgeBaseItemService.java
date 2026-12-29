@@ -21,7 +21,8 @@ import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.common.indexing.persistent.GraphWriteLockCoordinator;
 import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
@@ -32,7 +33,6 @@ import com.pppp.zhimesh.common.knowledge.rag.GraphRagContext;
 import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25IndexService;
 import com.pppp.zhimesh.common.knowledge.rag.profile.KnowledgeRouteProfileCoordinator;
 import com.pppp.zhimesh.common.knowledge.service.embedding.IKnowledgeEmbeddingService;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.indexing.vo.EmbeddingIngestParam;
@@ -641,8 +641,8 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
             // A retry starts from a clean document contribution. Elements shared
             // with other documents are preserved by cleanupDocument().
             graphRag.cleanupDocument(kbItem.getKbUuid(), kbItem.getUuid());
-            AbstractLLMService llmService = LLMContext.getServiceById(knowledgeBase.getIngestModelId(), true);
-            ChatModel ChatModel = llmService.buildChatLLM(
+            SyncChatModelHandle modelHandle = SyncChatModelRegistry.getHandleById(knowledgeBase.getIngestModelId(), true);
+            ChatModel ChatModel = modelHandle.buildChatLLM(
                     ChatModelBuilderProperties.builder()
                             .temperature(knowledgeBase.getQueryLlmTemperature())
                             .timeout(Duration.ofSeconds(Math.max(1L,
@@ -671,7 +671,7 @@ public class KnowledgeBaseItemService extends ServiceImpl<KnowledgeBaseItemMappe
                             .chunkSetUuid(snapshot == null ? "" : snapshot.chunkSet().getUuid())
                             .graphModelId(knowledgeBase.getIngestModelId())
                             .graphIndexVersionUuid(graphIndexVersionUuid)
-                            .isFreeToken(llmService.getAiModel().getIsFree())
+                            .isFreeToken(modelHandle.getAiModel().getIsFree())
                             .build(),
                     snapshot == null ? null : snapshot.segments()
             );

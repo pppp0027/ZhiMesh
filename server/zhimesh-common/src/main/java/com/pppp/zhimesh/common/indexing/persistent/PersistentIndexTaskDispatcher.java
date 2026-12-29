@@ -11,9 +11,9 @@ import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
 import com.pppp.zhimesh.kernel.enums.GraphicalStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.knowledge.rag.EmbeddingRag;
@@ -573,8 +573,8 @@ public class PersistentIndexTaskDispatcher {
                 throw new StaleClaimEpochException(task.uuid(), task.claimEpoch());
             }
 
-            AbstractLLMService llmService = LLMContext.getServiceById(kb.getIngestModelId(), true);
-            ChatModel chatModel = llmService.buildChatLLM(ChatModelBuilderProperties.builder()
+            SyncChatModelHandle modelHandle = SyncChatModelRegistry.getHandleById(kb.getIngestModelId(), true);
+            ChatModel chatModel = modelHandle.buildChatLLM(ChatModelBuilderProperties.builder()
                     .temperature(kb.getQueryLlmTemperature())
                     .timeout(Duration.ofSeconds(Math.max(1L,
                             properties.getIndexing().getGraphRequestTimeoutSeconds())))
@@ -604,7 +604,7 @@ public class PersistentIndexTaskDispatcher {
                             .chunkSetUuid(snapshot.chunkSet().getUuid())
                             .graphModelId(modelId)
                             .graphIndexVersionUuid(buildUuid)
-                            .isFreeToken(llmService.getAiModel().getIsFree())
+                            .isFreeToken(modelHandle.getAiModel().getIsFree())
                             .build(),
                     snapshot.segments());
 

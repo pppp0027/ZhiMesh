@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.knowledge.rag;
+import com.pppp.zhimesh.common.platform.rag.RetrievedCandidate;
 
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;

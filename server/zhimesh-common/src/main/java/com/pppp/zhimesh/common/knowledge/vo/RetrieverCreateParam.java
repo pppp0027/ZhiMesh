@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.knowledge.vo;
 
-import com.pppp.zhimesh.common.knowledge.rag.BgeReranker;
+import com.pppp.zhimesh.common.platform.rag.BgeReranker;
 import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RetrievalMode;
 import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import dev.langchain4j.data.embedding.Embedding;

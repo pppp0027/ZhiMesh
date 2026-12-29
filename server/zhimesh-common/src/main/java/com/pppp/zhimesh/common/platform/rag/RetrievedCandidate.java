@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.knowledge.rag;
+package com.pppp.zhimesh.common.platform.rag;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import dev.langchain4j.data.document.Metadata;
@@ -12,31 +12,31 @@ import java.util.Map;
 import java.util.Set;
 
 /** A route-neutral retrieval candidate with evidence provenance and scores. */
-final class RetrievedCandidate {
+public final class RetrievedCandidate {
 
-    static final String ROUTE = "retrieval_route";
-    static final String ROUTES = "retrieval_routes";
-    static final String CONTENT_TYPE = "content_type";
-    static final String ORIGINAL_SEGMENT = "original_segment";
-    static final String GRAPH_RELATION = "graph_relation";
-    static final String GRAPH_SEGMENT_UUID = "graph_segment_uuid";
-    static final String SEGMENT_UUID = "segment_uuid";
-    static final String GRAPH_ELEMENT_ID = "graph_element_id";
-    static final String GRAPH_ELEMENT_IDS = "graph_element_ids";
-    static final String SOURCE_DOCUMENT_IDS = "source_document_ids";
-    static final String SOURCE_SEGMENT_IDS = "source_segment_ids";
-    static final String VECTOR_SCORE = "vector_score";
-    static final String BM25_SCORE = "bm25_score";
-    static final String VECTOR_RANK = "vector_rank";
-    static final String GRAPH_RANK = "graph_rank";
-    static final String BM25_RANK = "bm25_rank";
-    static final String ROUTE_RANK = "route_rank";
-    static final String ROUTE_RANKS = "route_ranks";
-    static final String SOURCE_TYPE = "source_type";
-    static final String ROUTE_TYPE = "route_type";
-    static final String SOURCE_INSTANCE_ID = "source_instance_id";
-    static final String RRF_SCORE = "rrf_score";
-    static final String RERANK_SCORE = "rerank_score";
+    public static final String ROUTE = "retrieval_route";
+    public static final String ROUTES = "retrieval_routes";
+    public static final String CONTENT_TYPE = "content_type";
+    public static final String ORIGINAL_SEGMENT = "original_segment";
+    public static final String GRAPH_RELATION = "graph_relation";
+    public static final String GRAPH_SEGMENT_UUID = "graph_segment_uuid";
+    public static final String SEGMENT_UUID = "segment_uuid";
+    public static final String GRAPH_ELEMENT_ID = "graph_element_id";
+    public static final String GRAPH_ELEMENT_IDS = "graph_element_ids";
+    public static final String SOURCE_DOCUMENT_IDS = "source_document_ids";
+    public static final String SOURCE_SEGMENT_IDS = "source_segment_ids";
+    public static final String VECTOR_SCORE = "vector_score";
+    public static final String BM25_SCORE = "bm25_score";
+    public static final String VECTOR_RANK = "vector_rank";
+    public static final String GRAPH_RANK = "graph_rank";
+    public static final String BM25_RANK = "bm25_rank";
+    public static final String ROUTE_RANK = "route_rank";
+    public static final String ROUTE_RANKS = "route_ranks";
+    public static final String SOURCE_TYPE = "source_type";
+    public static final String ROUTE_TYPE = "route_type";
+    public static final String SOURCE_INSTANCE_ID = "source_instance_id";
+    public static final String RRF_SCORE = "rrf_score";
+    public static final String RERANK_SCORE = "rerank_score";
 
     private final String text;
     private final Map<String, Object> metadata;
@@ -76,14 +76,14 @@ final class RetrievedCandidate {
         if (legacyBm25Rank != null) routeRanks.put("bm25", legacyBm25Rank);
     }
 
-    static RetrievedCandidate from(Content content, String route, int rank) {
+    public static RetrievedCandidate from(Content content, String route, int rank) {
         RetrievedCandidate candidate = new RetrievedCandidate(content);
         candidate.routes.add(route);
         candidate.routeRanks.merge(route, rank, Math::min);
         return candidate;
     }
 
-    void merge(RetrievedCandidate other) {
+    public void merge(RetrievedCandidate other) {
         routes.addAll(other.routes);
         graphElementIds.addAll(other.graphElementIds);
         sourceDocumentIds.addAll(other.sourceDocumentIds);
@@ -101,30 +101,30 @@ final class RetrievedCandidate {
         }
     }
 
-    void calculateRrfScore() {
+    public void calculateRrfScore() {
         double score = 0D;
         for (Integer rank : routeRanks.values()) score += 1D / (60D + rank);
         rrfScore = score;
     }
 
-    void setRerankScore(double score) {
+    public void setRerankScore(double score) {
         rerankScore = score;
     }
 
-    String text() { return text; }
-    String documentId() { return sourceDocumentIds.stream().findFirst().orElse(null); }
-    String contentType() { return StringUtils.defaultIfBlank(stringValue(metadata.get(CONTENT_TYPE)), ORIGINAL_SEGMENT); }
+    public String text() { return text; }
+    public String documentId() { return sourceDocumentIds.stream().findFirst().orElse(null); }
+    public String contentType() { return StringUtils.defaultIfBlank(stringValue(metadata.get(CONTENT_TYPE)), ORIGINAL_SEGMENT); }
     /** Canonical chunk uuid shared with the vector/BM25 branches, when aligned. */
-    String chunkUuid() { return chunkUuid; }
-    Integer vectorRank() { return routeRanks.get("vector"); }
-    Double vectorScore() { return vectorScore; }
-    Double bm25Score() { return bm25Score; }
-    Object metadataValue(String key) { return metadata.get(key); }
-    Map<String, Integer> routeRanks() { return Map.copyOf(routeRanks); }
-    Double rrfScore() { return rrfScore; }
-    Double rerankScore() { return rerankScore; }
+    public String chunkUuid() { return chunkUuid; }
+    public Integer vectorRank() { return routeRanks.get("vector"); }
+    public Double vectorScore() { return vectorScore; }
+    public Double bm25Score() { return bm25Score; }
+    public Object metadataValue(String key) { return metadata.get(key); }
+    public Map<String, Integer> routeRanks() { return Map.copyOf(routeRanks); }
+    public Double rrfScore() { return rrfScore; }
+    public Double rerankScore() { return rerankScore; }
 
-    Content toContent() {
+    public Content toContent() {
         Map<String, Object> output = new LinkedHashMap<>(metadata);
         output.remove(ROUTE);
         output.put(ROUTES, String.join(",", routes));
@@ -149,7 +149,7 @@ final class RetrievedCandidate {
         return Content.from(TextSegment.from(text, new Metadata(output)));
     }
 
-    RetrievedCandidate withText(String replacement) {
+    public RetrievedCandidate withText(String replacement) {
         Content replacementContent = Content.from(TextSegment.from(replacement, new Metadata(metadata)));
         RetrievedCandidate candidate = new RetrievedCandidate(replacementContent);
         candidate.routes.addAll(routes);

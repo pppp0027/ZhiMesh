@@ -109,13 +109,13 @@ class LocalKnowledgeWritePortTest {
     }
 
     @Test
-    void passesWorkspaceRestrictionToSingleAndBatchDocumentUploads() {
+    void rejectsDirectMultipartUploadsBecauseCoreCoordinatesUploads() {
         MockMultipartFile file = new MockMultipartFile("file", "a.txt", "text/plain", "hello".getBytes());
-        port.uploadDocument("kb-1", true, file, List.of("embedding"), true);
-        verify(knowledgeBaseService).uploadDoc("kb-1", true, file, List.of("embedding"), true);
+        assertThatThrownBy(() -> port.uploadDocument("kb-1", true, file, List.of("embedding"), true))
+                .isInstanceOf(UnsupportedOperationException.class);
 
         MultipartFile[] files = new MultipartFile[]{file};
-        port.uploadDocuments("kb-1", true, files, List.of("embedding"), true);
-        verify(knowledgeBaseService).uploadDocs("kb-1", true, files, List.of("embedding"), true);
+        assertThatThrownBy(() -> port.uploadDocuments("kb-1", true, files, List.of("embedding"), true))
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 }

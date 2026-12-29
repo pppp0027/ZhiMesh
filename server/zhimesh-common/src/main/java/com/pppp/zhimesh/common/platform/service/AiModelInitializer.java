@@ -53,7 +53,7 @@ import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SysConfigKey.GOOG
 
 @Slf4j
 @Service
-public class AiModelInitializer {
+public class AiModelInitializer implements ModelCatalogRefreshHook {
 
     @Resource
     private ZhiMeshProperties adiProperties;
@@ -70,6 +70,34 @@ public class AiModelInitializer {
     private final Map<String, AbstractAsrModelService> speech = new HashMap<>();
     private final Map<String, AbstractTtsModelService> voices = new HashMap<>();
 
+    @Override
+    public synchronized void onModelsLoaded(List<AiModel> enabledModels,
+                                            Map<String, ModelPlatform> nameToPlatform,
+                                            InetSocketAddress resolvedProxy) {
+        if (enabledModels.equals(all) && nameToPlatform.equals(platforms)) {
+            return;
+        }
+        platforms = null;
+        all = enabledModels;
+        chat.clear();
+        images.clear();
+        speech.clear();
+        voices.clear();
+        proxyAddress = resolvedProxy;
+        initLLMServiceList(nameToPlatform, TEXT);
+        initLLMServiceList(nameToPlatform, VISION);
+        initImageModelServiceList(nameToPlatform);
+        initAsrModelServiceList(nameToPlatform);
+        initTtsModelServiceList(nameToPlatform);
+        LLMContext.replaceAll(List.copyOf(chat.values()));
+        ImageModelContext.replaceAll(images);
+        AsrModelContext.replaceAll(speech);
+        TtsModelContext.replaceAll(voices);
+        LocalCache.MODEL_ID_TO_OBJ = enabledModels.stream().collect(Collectors.toMap(
+                AiModel::getId, Function.identity(), (first, other) -> first, ConcurrentHashMap::new));
+        platforms = nameToPlatform;
+    }
+
     /**
      * 模型及其配置初始化
      *
@@ -82,40 +110,15 @@ public class AiModelInitializer {
                 .filter(model -> Boolean.TRUE.equals(model.getIsEnable())
                         && nameToPlatform.containsKey(model.getPlatform()))
                 .toList();
-        if (enabled.equals(all) && nameToPlatform.equals(platforms)) {
-            return;
-        }
-        platforms = null;
-        all = enabled;
-        chat.clear();
-        images.clear();
-        speech.clear();
-        voices.clear();
         ZhiMeshProperties.Proxy proxy = adiProperties.getProxy();
+        InetSocketAddress resolvedProxy = null;
         if (proxy != null && proxy.isEnable() && StringUtils.isNotBlank(proxy.getHost()) && proxy.getHttpPort() > 0) {
-            proxyAddress = new InetSocketAddress(proxy.getHost(), proxy.getHttpPort());
+            resolvedProxy = new InetSocketAddress(proxy.getHost(), proxy.getHttpPort());
             log.info("Global HTTP proxy configured for platforms that explicitly enable proxy routing");
         } else if (proxy != null && proxy.isEnable()) {
-            proxyAddress = null;
             log.warn("Global HTTP proxy is enabled but host or port is invalid; platforms that require a proxy will fail their health check instead of falling back to direct routing");
-        } else {
-            proxyAddress = null;
         }
-
-        long enabledPlatformCount = all.stream().map(AiModel::getPlatform).distinct().count();
-        log.info("Loaded {} enabled AI models across {} configured platforms", all.size(), enabledPlatformCount);
-        initLLMServiceList(nameToPlatform, TEXT);
-        initLLMServiceList(nameToPlatform, VISION);
-        initImageModelServiceList(nameToPlatform);
-        initAsrModelServiceList(nameToPlatform);
-        initTtsModelServiceList(nameToPlatform);
-        LLMContext.replaceAll(List.copyOf(chat.values()));
-        ImageModelContext.replaceAll(images);
-        AsrModelContext.replaceAll(speech);
-        TtsModelContext.replaceAll(voices);
-        LocalCache.MODEL_ID_TO_OBJ = enabled.stream().collect(Collectors.toMap(
-                AiModel::getId, Function.identity(), (first, other) -> first, ConcurrentHashMap::new));
-        platforms = nameToPlatform;
+        onModelsLoaded(enabled, nameToPlatform, resolvedProxy);
     }
 
     /**

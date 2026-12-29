@@ -8,18 +8,14 @@ import com.pppp.zhimesh.common.knowledge.rag.GraphRagContext;
 import com.pppp.zhimesh.common.platform.entity.Team;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.FileService;
 import com.pppp.zhimesh.common.platform.util.MPPageUtil;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
-import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort.ParsedDocument;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -30,15 +26,13 @@ import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.dto.KbSearchReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
-import com.pppp.zhimesh.contract.knowledge.dto.KbUploadResult;
 
 import com.pppp.zhimesh.kernel.enums.KbAccessType;
 import com.pppp.zhimesh.kernel.enums.KbCompanyScopeEnum;
 import com.pppp.zhimesh.kernel.enums.KbOwnerTypeEnum;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.file.FileOperatorContext;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
@@ -51,18 +45,15 @@ import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25IndexService;
 import com.pppp.zhimesh.common.knowledge.rag.profile.KnowledgeRouteProfileCoordinator;
 import com.pppp.zhimesh.common.knowledge.service.embedding.IKnowledgeEmbeddingService;
 
-import dev.langchain4j.data.document.Document;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -104,13 +95,6 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
     private KnowledgeBaseStarService knowledgeBaseStarRecordService;
 
     @Resource
-    private FileService fileService;
-
-    @Lazy
-    @Resource
-    private KnowledgeWritePort knowledgeWritePort;
-
-    @Resource
     private AiModelService aiModelService;
 
     @Resource
@@ -136,9 +120,9 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
             knowledgeBase.setIngestModelName(aiModelService.getByIdOrThrow(kbEditReq.getIngestModelId()).getName());
         } else {
             //????????????????????????????????????LLM????????????????????????????????????
-            LLMContext.getFirstEnableAndFree().ifPresent(llmService -> {
-                knowledgeBase.setIngestModelName(llmService.getAiModel().getName());
-                knowledgeBase.setIngestModelId(llmService.getAiModel().getId());
+            SyncChatModelRegistry.getFirstEnableAndFree().ifPresent(handle -> {
+                knowledgeBase.setIngestModelName(handle.getAiModel().getName());
+                knowledgeBase.setIngestModelId(handle.getAiModel().getId());
             });
         }
         if (StringUtils.isNotBlank(kbEditReq.getIngestTokenEstimator()) && ZhiMeshConstant.TokenEstimator.ALL.contains(kbEditReq.getIngestTokenEstimator())) {
@@ -327,102 +311,6 @@ public class KnowledgeBaseService extends ServiceImpl<KnowledgeBaseMapper, Knowl
         }
         kbEditReq.setIsSystem(false);
         return saveOrUpdate(kbEditReq);
-    }
-
-    public List<KbUploadResult> uploadDocs(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
-                                           List<String> indexTypes, boolean userWorkspaceOnly) {
-        if (ArrayUtils.isEmpty(docs)) {
-            return Collections.emptyList();
-        }
-        knowledgeWritePort.checkUpload(kbUuid, userWorkspaceOnly);
-        List<KbUploadResult> result = new ArrayList<>();
-        List<String> parsedItemUuids = new ArrayList<>();
-        for (MultipartFile doc : docs) {
-            try {
-                // Parse every file first. Starting one asynchronous indexing job per
-                // file would make later files collide with the user's active-job lock.
-                UploadedDocument uploaded = parseAndStore(kbUuid, doc, userWorkspaceOnly);
-                boolean parsed = uploaded.itemUuid() != null;
-                if (parsed) {
-                    parsedItemUuids.add(uploaded.itemUuid());
-                }
-                result.add(KbUploadResult.builder()
-                        .fileName(doc.getOriginalFilename())
-                        .fileUuid(uploaded.file().getUuid())
-                        .itemUuid(uploaded.itemUuid())
-                        .parsed(parsed)
-                        .indexQueued(false)
-                        .message(parsed ? "PARSED" : "UNSUPPORTED_OR_EMPTY")
-                        .build());
-            } catch (Exception e) {
-                log.warn("uploadDocs fail,fileName:{}", doc.getOriginalFilename(), e);
-                result.add(KbUploadResult.builder()
-                        .fileName(doc.getOriginalFilename())
-                        .parsed(false)
-                        .indexQueued(false)
-                        .message("UPLOAD_OR_PARSE_FAILED")
-                        .build());
-            }
-        }
-        if (Boolean.TRUE.equals(indexAfterUpload) && !indexTypes.isEmpty() && !parsedItemUuids.isEmpty()) {
-            try {
-                enqueueUploaded(parsedItemUuids, indexTypes, userWorkspaceOnly);
-                result.stream()
-                        .filter(KbUploadResult::isParsed)
-                        .forEach(item -> item.setIndexQueued(true));
-            } catch (Exception e) {
-                log.warn("batch upload parsed successfully but indexing queue failed,kbUuid:{}", kbUuid, e);
-                result.stream()
-                        .filter(KbUploadResult::isParsed)
-                        .forEach(item -> item.setMessage("INDEX_QUEUE_FAILED"));
-            }
-        }
-        return result;
-    }
-
-    public ZhiMeshFile uploadDoc(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
-                                  List<String> indexTypes, boolean userWorkspaceOnly) {
-        knowledgeWritePort.checkUpload(kbUuid, userWorkspaceOnly);
-        try {
-            UploadedDocument uploaded = parseAndStore(kbUuid, doc, userWorkspaceOnly);
-            if (uploaded.itemUuid() != null && Boolean.TRUE.equals(indexAfterUpload)) {
-                enqueueUploaded(List.of(uploaded.itemUuid()), indexTypes, userWorkspaceOnly);
-            }
-            return uploaded.file();
-        } catch (Exception exception) {
-            log.warn("Upload failed for kbUuid:{}", kbUuid, exception);
-            throw new BaseException(A_UPLOAD_FAIL);
-        }
-    }
-
-    private record UploadedDocument(ZhiMeshFile file, String itemUuid) {}
-
-    private UploadedDocument parseAndStore(String kbUuid, MultipartFile doc, boolean userWorkspaceOnly) throws Exception {
-        ZhiMeshFile file = fileService.saveFile(doc, false);
-        Document document = FileOperatorContext.loadDocument(file);
-        if (document == null) {
-            return new UploadedDocument(file, null);
-        }
-        String itemUuid = UuidUtil.createShort();
-        ParsedDocument parsed = new ParsedDocument(kbUuid, itemUuid, file.getId(), doc.getOriginalFilename(),
-                document.text().replace("\u0000", ""), userWorkspaceOnly);
-        knowledgeWritePort.storeDocument(parsed);
-        file.setPath(FileOperatorContext.getFileUrl(file));
-        return new UploadedDocument(file, itemUuid);
-    }
-
-    private void enqueueUploaded(List<String> itemUuids, List<String> indexTypes, boolean userWorkspaceOnly) {
-        KnowledgeItemsIndexingCommand command = KnowledgeItemsIndexingCommand.builder()
-                .principal(KnowledgePrincipal.from(ThreadContext.getCurrentUser()))
-                .itemUuids(itemUuids)
-                .indexTypes(indexTypes)
-                .userWorkspaceOnly(userWorkspaceOnly)
-                .traceId(TraceContext.current())
-                .idempotencyKey(itemUuids.get(0))
-                .build();
-        if (!indexingTaskPort.submitItems(command).submitted()) {
-            throw new BaseException(A_UPLOAD_FAIL);
-        }
     }
 
     /**

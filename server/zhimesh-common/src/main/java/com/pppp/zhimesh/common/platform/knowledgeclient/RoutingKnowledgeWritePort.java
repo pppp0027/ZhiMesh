@@ -1,5 +1,6 @@
-package com.pppp.zhimesh.common.knowledge.remote;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
@@ -8,7 +9,8 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
-import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,22 +19,33 @@ import java.util.List;
 
 /**
  * Primary {@link KnowledgeWritePort} router (S5-02).
- * Defaults to local execution; flip {@code zhimesh.knowledge.write-mode=remote}
- * to delegate KB/item metadata and lifecycle mutations to {@code zhimesh-knowledge}.
+ * Multipart uploads are coordinated in core via {@link KnowledgeDocumentUploadCoordinator};
+ * metadata and lifecycle mutations route between {@code remote} HTTP and optional {@code local} port.
  */
 @Primary
 @Component
 public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
 
-    private final LocalKnowledgeWritePort localPort;
+    private final KnowledgeWritePort localPort;
     private final HttpKnowledgeWritePort remotePort;
+    private final KnowledgeDocumentUploadCoordinator uploadCoordinator;
     private final KnowledgeServiceProperties properties;
 
-    public RoutingKnowledgeWritePort(LocalKnowledgeWritePort localPort,
+    public RoutingKnowledgeWritePort(KnowledgeWritePort localPort,
                                      HttpKnowledgeWritePort remotePort,
                                      KnowledgeServiceProperties properties) {
+        this(localPort, remotePort, null, properties);
+    }
+
+    @Autowired
+    public RoutingKnowledgeWritePort(
+            @Autowired(required = false) @Qualifier("localKnowledgeWritePort") KnowledgeWritePort localPort,
+            HttpKnowledgeWritePort remotePort,
+            @Autowired(required = false) KnowledgeDocumentUploadCoordinator uploadCoordinator,
+            KnowledgeServiceProperties properties) {
         this.localPort = localPort;
         this.remotePort = remotePort;
+        this.uploadCoordinator = uploadCoordinator;
         this.properties = properties;
     }
 
@@ -44,12 +57,18 @@ public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
     @Override
     public ZhiMeshFile uploadDocument(String kbUuid, Boolean indexAfterUpload, MultipartFile doc,
                                       List<String> indexTypes, boolean userWorkspaceOnly) {
+        if (uploadCoordinator != null) {
+            return uploadCoordinator.uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
+        }
         return delegate().uploadDocument(kbUuid, indexAfterUpload, doc, indexTypes, userWorkspaceOnly);
     }
 
     @Override
     public List<KbUploadResult> uploadDocuments(String kbUuid, Boolean indexAfterUpload, MultipartFile[] docs,
                                                 List<String> indexTypes, boolean userWorkspaceOnly) {
+        if (uploadCoordinator != null) {
+            return uploadCoordinator.uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
+        }
         return delegate().uploadDocuments(kbUuid, indexAfterUpload, docs, indexTypes, userWorkspaceOnly);
     }
 
@@ -74,7 +93,14 @@ public class RoutingKnowledgeWritePort implements KnowledgeWritePort {
     }
 
     private KnowledgeWritePort delegate() {
-        return properties.isRemoteWrite() ? remotePort : localPort;
+        if (properties.isRemoteWrite()) {
+            return remotePort;
+        }
+        if (localPort == null) {
+            throw new IllegalStateException(
+                    "Local KnowledgeWritePort is not assembled on classpath; set zhimesh.knowledge.write-mode=remote");
+        }
+        return localPort;
     }
 
     @Override

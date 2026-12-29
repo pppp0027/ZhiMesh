@@ -1,21 +1,22 @@
-package com.pppp.zhimesh.common.knowledge.remote;
-import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemDto;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEmbeddingDto;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStarInfoResp;
+import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunk;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseChunkSet;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.kernel.enums.ErrorEnum;
-import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
@@ -23,8 +24,9 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
-import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -47,19 +49,13 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * S5-01 internal HTTP adapter for {@link KnowledgeRetrievalPort}.
- *
- * <p>Propagates service token, contract version, verified caller identity,
- * traceId, and remaining time budget over {@code /internal/v1/knowledge/**}.
- * Translates timeouts, cancellations, auth denials, and connection errors into
- * recognizable failure codes so callers can degrade gracefully without breaking
- * non-knowledge chat.</p>
  */
 @Slf4j
 @Component
 public class HttpKnowledgeRetrievalPort implements KnowledgeRetrievalPort, KnowledgeCatalog {
 
-    public static final String RETRIEVE_PATH = "/internal/v1/knowledge/retrieve";
-    public static final String EVALUATE_PATH = "/internal/v1/knowledge/evaluate";
+    public static final String RETRIEVE_PATH = InternalKnowledgePaths.RETRIEVE_PATH;
+    public static final String EVALUATE_PATH = InternalKnowledgePaths.EVALUATE_PATH;
 
     private final KnowledgeServiceProperties properties;
     private final ObjectMapper objectMapper;

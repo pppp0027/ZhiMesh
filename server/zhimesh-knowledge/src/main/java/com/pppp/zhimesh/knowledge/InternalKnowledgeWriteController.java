@@ -1,10 +1,11 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.StarRequest;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.BooleanResult;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.KeyRequest;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.StarRequest;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.UploadCheck;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort.ParsedDocument;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.UploadCheck;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.BooleanResult;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort.KeyRequest;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort.KeyOwner;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort.KeyState;
 import com.pppp.zhimesh.kernel.exception.BaseException;
@@ -16,11 +17,10 @@ import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
-import com.pppp.zhimesh.common.platform.service.UserService;
+import com.pppp.zhimesh.common.platform.mapper.UserMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -37,7 +37,7 @@ import java.util.function.Supplier;
 
 /**
  * S5-02 internal v1 knowledge-base and document lifecycle write endpoints on
- * {@code zhimesh-knowledge}. Re-loads the verified caller from {@link UserService}
+ * {@code zhimesh-knowledge}. Re-loads the verified caller from {@link UserMapper}
  * and scopes {@link ThreadContext} strictly to each request.
  */
 @Slf4j
@@ -45,15 +45,15 @@ import java.util.function.Supplier;
 public class InternalKnowledgeWriteController {
 
     private final LocalKnowledgeWritePort localWritePort;
-    private final UserService userService;
+    private final UserMapper userMapper;
 
     public InternalKnowledgeWriteController(LocalKnowledgeWritePort localWritePort,
-                                            UserService userService) {
+                                            UserMapper userMapper) {
         this.localWritePort = localWritePort;
-        this.userService = userService;
+        this.userMapper = userMapper;
     }
 
-    @PostMapping(HttpKnowledgeWritePort.SAVE_KB_PATH)
+    @PostMapping(InternalKnowledgePaths.SAVE_KB_PATH)
     public ResponseEntity<KnowledgeBase> saveOrUpdateKnowledgeBase(
             @RequestBody KbEditReq req,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
@@ -62,7 +62,7 @@ public class InternalKnowledgeWriteController {
                 () -> ResponseEntity.ok(localWritePort.saveOrUpdateKnowledgeBase(req, userWorkspaceOnly)));
     }
 
-    @PostMapping(HttpKnowledgeWritePort.SAVE_ITEM_PATH)
+    @PostMapping(InternalKnowledgePaths.SAVE_ITEM_PATH)
     public ResponseEntity<KnowledgeBaseItem> saveOrUpdateItem(
             @RequestBody KbItemEditReq req,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
@@ -71,7 +71,7 @@ public class InternalKnowledgeWriteController {
                 () -> ResponseEntity.ok(localWritePort.saveOrUpdateItem(req, userWorkspaceOnly)));
     }
 
-    @DeleteMapping(HttpKnowledgeWritePort.DELETE_KB_PATH_PREFIX + "{kbUuid}")
+    @DeleteMapping(InternalKnowledgePaths.DELETE_KB_PATH_PREFIX + "{kbUuid}")
     public ResponseEntity<BooleanResult> deleteKnowledgeBase(
             @PathVariable String kbUuid,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
@@ -81,7 +81,7 @@ public class InternalKnowledgeWriteController {
                         localWritePort.deleteKnowledgeBase(kbUuid, userWorkspaceOnly))));
     }
 
-    @DeleteMapping(HttpKnowledgeWritePort.DELETE_ITEM_PATH_PREFIX + "{itemUuid}")
+    @DeleteMapping(InternalKnowledgePaths.DELETE_ITEM_PATH_PREFIX + "{itemUuid}")
     public ResponseEntity<BooleanResult> deleteItem(
             @PathVariable String itemUuid,
             @RequestParam(defaultValue = "true") boolean userWorkspaceOnly,
@@ -91,7 +91,7 @@ public class InternalKnowledgeWriteController {
                         localWritePort.deleteItem(itemUuid, userWorkspaceOnly))));
     }
 
-    @PostMapping(HttpKnowledgeWritePort.TRANSFER_KB_PATH)
+    @PostMapping(InternalKnowledgePaths.TRANSFER_KB_PATH)
     public ResponseEntity<KnowledgeBase> transferKnowledgeBase(
             @RequestBody KbTransferReq req,
             HttpServletRequest httpRequest) {
@@ -106,7 +106,7 @@ public class InternalKnowledgeWriteController {
         if (!(attr instanceof KnowledgePrincipal principal) || !principal.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        User user = userService.getById(principal.userId());
+        User user = userMapper.selectById(principal.userId());
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -121,7 +121,7 @@ public class InternalKnowledgeWriteController {
         }
     }
 
-    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "rotate")
+    @PostMapping(InternalKnowledgePaths.KEY_PATH + "rotate")
     public ResponseEntity<BooleanResult> rotate(@RequestBody KeyRequest key,
                                                                        HttpServletRequest request) {
         return withVerifiedUser(request, "rotate", () -> {
@@ -132,18 +132,18 @@ public class InternalKnowledgeWriteController {
 
     // The service token is verified by InternalServiceAuthFilter. The external
     // principal can only be established after this lookup succeeds.
-    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "validate")
+    @PostMapping(InternalKnowledgePaths.KEY_PATH + "validate")
     public KeyOwner validate(@RequestBody KeyRequest key) {
         return localWritePort.validateKey(key.encryptedKey());
     }
 
-    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "info")
+    @PostMapping(InternalKnowledgePaths.KEY_PATH + "info")
     public ResponseEntity<KeyState> info(@RequestBody KeyRequest key, HttpServletRequest request) {
         return withVerifiedUser(request, "keyInfo",
                 () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), false)));
     }
 
-    @PostMapping(HttpKnowledgeWritePort.KEY_PATH + "reveal")
+    @PostMapping(InternalKnowledgePaths.KEY_PATH + "reveal")
     public ResponseEntity<KeyState> reveal(@RequestBody KeyRequest key, HttpServletRequest request) {
         return withVerifiedUser(request, "reveal",
                 () -> ResponseEntity.ok(localWritePort.keyState(key.kbUuid(), true)));
@@ -154,7 +154,7 @@ public class InternalKnowledgeWriteController {
         return ResponseEntity.unprocessableEntity().body(failure.getCode());
     }
 
-    @PostMapping(HttpKnowledgeWritePort.UPLOAD_CHECK)
+    @PostMapping(InternalKnowledgePaths.UPLOAD_CHECK)
     public ResponseEntity<BooleanResult> checkUpload(@RequestBody UploadCheck check, HttpServletRequest request) {
         return withVerifiedUser(request, "checkUpload", () -> {
             localWritePort.checkUpload(check.kbUuid(), check.userWorkspaceOnly());
@@ -162,7 +162,7 @@ public class InternalKnowledgeWriteController {
         });
     }
 
-    @PostMapping(HttpKnowledgeWritePort.STORE_DOCUMENT)
+    @PostMapping(InternalKnowledgePaths.STORE_DOCUMENT)
     public ResponseEntity<BooleanResult> storeDocument(@RequestBody ParsedDocument document, HttpServletRequest request) {
         return withVerifiedUser(request, "storeDocument", () -> {
             localWritePort.storeDocument(document);
@@ -170,7 +170,7 @@ public class InternalKnowledgeWriteController {
         });
     }
 
-    @PostMapping(HttpKnowledgeWritePort.TOGGLE_STAR)
+    @PostMapping(InternalKnowledgePaths.TOGGLE_STAR)
     public ResponseEntity<BooleanResult> toggleStar(@RequestBody StarRequest star, HttpServletRequest request) {
         return withVerifiedUser(request, "toggleStar",
                 () -> ResponseEntity.ok(new BooleanResult(localWritePort.toggleStar(star.kbUuid()))));

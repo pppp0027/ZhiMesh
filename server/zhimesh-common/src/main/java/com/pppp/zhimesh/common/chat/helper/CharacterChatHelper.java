@@ -11,6 +11,9 @@ import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceFormatter;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.chat.memory.CharacterMemoryVectorRetriever;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelHandle;
+import com.pppp.zhimesh.common.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.common.platform.rag.CharacterRagExecutor;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
@@ -127,8 +130,13 @@ public class CharacterChatHelper {
                         ZhiMeshConstant.SSEEventName.STATE_CHANGED,
                         ZhiMeshConstant.SSEEventData.STATE_KNOWLEDGE_SEARCHING)
                 : null;
+        SyncChatModelHandle modelHandle = llmService == null ? null
+                : SyncChatModelRegistry.getHandleById(llmService.getAiModel().getId(), false);
+        if (modelHandle == null && llmService != null) {
+            modelHandle = new SyncChatModelHandle(llmService.getAiModel(), llmService.getPlatform(), null, null);
+        }
         return SpringUtil.getBean(CharacterRagExecutor.class).retrieveCombinedLegacy(
-                characterId, filteredKb, llmService, embeddingModel,
+                characterId, filteredKb, modelHandle, embeddingModel,
                 queryText, resolvedQuery.retrievalQuery(), resolvedQuery.rewritten(),
                 memoryRequest, onKnowledgeSearching);
     }
@@ -178,12 +186,12 @@ public class CharacterChatHelper {
         }
         CharacterRagExecutor.MemoryChannelRequest memoryRequest = new CharacterRagExecutor.MemoryChannelRequest(
                 memoryMode.includesSemantic(), memoryMode.includesEpisodic(), memoryMode.isAuto());
-        CharacterRagExecutor executor = SpringUtil.getBean(CharacterRagExecutor.class);
-        if (executor == null) {
+        CharacterMemoryVectorRetriever retriever = SpringUtil.getBean(CharacterMemoryVectorRetriever.class);
+        if (retriever == null) {
             return List.of();
         }
-        return executor.retrieveMemory(
-                characterId, llmService, embeddingModel, retrievalQuery, memoryRequest);
+        return retriever.retrieve(
+                characterId, embeddingModel, retrievalQuery, memoryRequest);
     }
 
     /**

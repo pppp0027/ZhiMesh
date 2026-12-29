@@ -1,31 +1,35 @@
-package com.pppp.zhimesh.common.indexing.port;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 /**
  * Primary {@link IndexingTaskPort} router (S5-02).
- * Defaults to local execution; flip {@code zhimesh.knowledge.indexing-mode=remote}
- * to hand submission and progress queries to {@code zhimesh-knowledge}.
+ * Uses optional injection for the local port so core code remains compile-time
+ * decoupled from {@code zhimesh-knowledge-core}.
  */
 @Primary
 @Component
 public class RoutingIndexingTaskPort implements IndexingTaskPort {
 
-    private final LocalIndexingTaskPort localPort;
+    private final IndexingTaskPort localPort;
     private final HttpIndexingTaskPort remotePort;
     private final KnowledgeServiceProperties properties;
 
-    public RoutingIndexingTaskPort(LocalIndexingTaskPort localPort,
-                                   HttpIndexingTaskPort remotePort,
-                                   KnowledgeServiceProperties properties) {
+    @Autowired
+    public RoutingIndexingTaskPort(
+            @Autowired(required = false) @Qualifier("localIndexingTaskPort") IndexingTaskPort localPort,
+            HttpIndexingTaskPort remotePort,
+            KnowledgeServiceProperties properties) {
         this.localPort = localPort;
         this.remotePort = remotePort;
         this.properties = properties;
@@ -57,6 +61,13 @@ public class RoutingIndexingTaskPort implements IndexingTaskPort {
     }
 
     private IndexingTaskPort delegate() {
-        return properties.isRemoteIndexing() ? remotePort : localPort;
+        if (properties.isRemoteIndexing()) {
+            return remotePort;
+        }
+        if (localPort == null) {
+            throw new IllegalStateException(
+                    "Local IndexingTaskPort is not assembled on classpath; set zhimesh.knowledge.indexing-mode=remote");
+        }
+        return localPort;
     }
 }

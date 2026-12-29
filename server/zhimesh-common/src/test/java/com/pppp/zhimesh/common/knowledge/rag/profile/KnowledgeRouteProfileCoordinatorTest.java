@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.rag.profile;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
 import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
 import org.junit.jupiter.api.Test;

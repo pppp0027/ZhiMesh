@@ -1,16 +1,18 @@
-package com.pppp.zhimesh.common.indexing.port;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
-import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+package com.pppp.zhimesh.common.platform.knowledgeclient;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.common.platform.config.KnowledgeServiceProperties;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.OwnerActiveResponse;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -28,18 +30,16 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_SERVER_EXCEPTION;
 
 /**
  * S5-02 internal HTTP adapter for {@link IndexingTaskPort}.
- * Propagates verified identity, contract version, traceId, and {@code X-Operation-Id}
- * (idempotency key) so retries after timeouts return the original durable task.
  */
 @Slf4j
 @Component
 public class HttpIndexingTaskPort implements IndexingTaskPort {
 
-    public static final String SUBMIT_KB_PATH = "/internal/v1/knowledge/indexing/kb";
-    public static final String SUBMIT_ITEMS_PATH = "/internal/v1/knowledge/indexing/items";
-    public static final String PROGRESS_KB_PATH_PREFIX = "/internal/v1/knowledge/indexing/progress/kb/";
-    public static final String PROGRESS_USER_PATH = "/internal/v1/knowledge/indexing/progress/user";
-    public static final String OWNER_ACTIVE_PATH_PREFIX = "/internal/v1/knowledge/indexing/owner/";
+    public static final String SUBMIT_KB_PATH = InternalKnowledgePaths.SUBMIT_KB_PATH;
+    public static final String SUBMIT_ITEMS_PATH = InternalKnowledgePaths.SUBMIT_ITEMS_PATH;
+    public static final String PROGRESS_KB_PATH_PREFIX = InternalKnowledgePaths.PROGRESS_KB_PATH_PREFIX;
+    public static final String PROGRESS_USER_PATH = InternalKnowledgePaths.PROGRESS_USER_PATH;
+    public static final String OWNER_ACTIVE_PATH_PREFIX = InternalKnowledgePaths.OWNER_ACTIVE_PATH_PREFIX;
 
     private final KnowledgeServiceProperties properties;
     private final ObjectMapper objectMapper;
@@ -191,8 +191,5 @@ public class HttpIndexingTaskPort implements IndexingTaskPort {
             }
             return httpClient;
         }
-    }
-
-    public record OwnerActiveResponse(boolean active) {
     }
 }

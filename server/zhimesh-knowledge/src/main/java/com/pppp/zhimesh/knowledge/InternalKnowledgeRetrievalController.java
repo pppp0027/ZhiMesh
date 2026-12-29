@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.knowledge;
 
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
@@ -36,7 +36,7 @@ public class InternalKnowledgeRetrievalController {
         this.localPort = localPort;
     }
 
-    @PostMapping(HttpKnowledgeRetrievalPort.RETRIEVE_PATH)
+    @PostMapping(InternalKnowledgePaths.RETRIEVE_PATH)
     public ResponseEntity<KnowledgeRetrievalResult> retrieve(@RequestBody KnowledgeRetrievalRequest request,
                                                              HttpServletRequest httpRequest) {
         if (isBudgetExhausted(httpRequest)) {
@@ -63,7 +63,7 @@ public class InternalKnowledgeRetrievalController {
         return ResponseEntity.ok(localPort.retrieve(bound));
     }
 
-    @PostMapping(HttpKnowledgeRetrievalPort.EVALUATE_PATH)
+    @PostMapping(InternalKnowledgePaths.EVALUATE_PATH)
     public ResponseEntity<KnowledgeEvaluationResult> evaluate(@RequestBody KnowledgeEvaluationRequest request,
                                                               HttpServletRequest httpRequest) {
         if (isBudgetExhausted(httpRequest)) {

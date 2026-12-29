@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.knowledge.rag;
 
 import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.service.UserDayCostService;
+import com.pppp.zhimesh.common.platform.service.GraphExtractionQuotaCostHook;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.indexing.vo.GraphIngestParam;
 import dev.langchain4j.data.message.AiMessage;
@@ -66,7 +66,7 @@ class GraphRagSelfHealingTest {
 
     private ApplicationContext context;
     private ApplicationContext previousContext;
-    private UserDayCostService userDayCostService;
+    private GraphExtractionQuotaCostHook quotaCostHook;
     private ChatModel chatModel;
     private ZhiMeshProperties properties;
     private User user;
@@ -81,8 +81,8 @@ class GraphRagSelfHealingTest {
         // test is the quality layer, and the HTTP retry layer has its own tests.
         when(context.getBean(GraphExtractionRequestExecutor.class))
                 .thenReturn(new GraphExtractionRequestExecutor(2, 1, 0L, 0L));
-        userDayCostService = mock(UserDayCostService.class);
-        when(context.getBean(UserDayCostService.class)).thenReturn(userDayCostService);
+        quotaCostHook = mock(GraphExtractionQuotaCostHook.class);
+        when(context.getBean(GraphExtractionQuotaCostHook.class)).thenReturn(quotaCostHook);
         properties = new ZhiMeshProperties();
         when(context.getBean(ZhiMeshProperties.class)).thenReturn(properties);
         previousContext = (ApplicationContext) ReflectionTestUtils.getField(
@@ -120,9 +120,9 @@ class GraphRagSelfHealingTest {
         assertTrue(prompts.get(1).contains(NOT_JSON));
 
         // Every round is charged, including the one that produced garbage.
-        verify(userDayCostService).appendCostToUser(user, 400, true);
-        verify(userDayCostService).appendCostToUser(user, 300, true);
-        verify(userDayCostService, times(2)).appendCostToUser(any(), anyInt(), anyBoolean());
+        verify(quotaCostHook).recordExtractionCost(user, 400, true);
+        verify(quotaCostHook).recordExtractionCost(user, 300, true);
+        verify(quotaCostHook, times(2)).recordExtractionCost(any(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -139,7 +139,7 @@ class GraphRagSelfHealingTest {
         assertTrue(prompts.get(1).startsWith("Repair the graph extraction JSON"));
         assertTrue(prompts.get(1).contains("entity description is empty: 曜穹机器人"));
 
-        verify(userDayCostService, times(2)).appendCostToUser(any(), anyInt(), anyBoolean());
+        verify(quotaCostHook, times(2)).recordExtractionCost(any(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -154,7 +154,7 @@ class GraphRagSelfHealingTest {
         assertTrue(failure.getMessage().contains("after 3 attempts"));
         assertTrue(failure.getMessage().contains("entity description is empty: 曜穹机器人"));
         verify(chatModel, times(3)).chat(any(UserMessage.class));
-        verify(userDayCostService, times(3)).appendCostToUser(user, 150, true);
+        verify(quotaCostHook, times(3)).recordExtractionCost(user, 150, true);
     }
 
     @Test
@@ -179,7 +179,7 @@ class GraphRagSelfHealingTest {
 
         assertTrue(result.getRight().contains("PRODUCES"));
         verify(chatModel, times(1)).chat(any(UserMessage.class));
-        verify(userDayCostService).appendCostToUser(user, 0, true);
+        verify(quotaCostHook).recordExtractionCost(user, 0, true);
     }
 
     @Test
@@ -192,7 +192,7 @@ class GraphRagSelfHealingTest {
                 new GraphRag.SegmentExtractionTask(blankSegment, "seg-blank"));
 
         assertEquals("", result.getRight());
-        verifyNoInteractions(chatModel, userDayCostService);
+        verifyNoInteractions(chatModel, quotaCostHook);
     }
 
     /** Scripts the model replies per round while recording every prompt sent. */

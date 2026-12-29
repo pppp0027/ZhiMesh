@@ -7,10 +7,9 @@ import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseGraphSegment;
 import com.pppp.zhimesh.common.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.helper.QuotaHelper;
+import com.pppp.zhimesh.common.platform.service.GraphExtractionQuotaCostHook;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphSegmentService;
 import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseGraphElementSourceService;
-import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.common.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.indexing.vo.GraphIngestParam;
@@ -405,7 +404,8 @@ public class GraphRag {
         }
 
         if (!graphIngestParam.isFreeToken()) {
-            ErrorEnum errorMsg = SpringUtil.getBean(QuotaHelper.class).checkTextQuota(user);
+            GraphExtractionQuotaCostHook quotaHook = resolveQuotaCostHook();
+            ErrorEnum errorMsg = quotaHook == null ? null : quotaHook.checkTextQuota(user);
             if (null != errorMsg) {
                 log.warn("Quota exceeded during knowledge graph extraction, user:{}, errorInfo:{}",
                         user.getName(), SpringUtil.getMessage(errorMsg.getInfo()));
@@ -476,15 +476,28 @@ public class GraphRag {
      */
     private void recordCost(String segmentId, User user, ChatResponse chatResponse,
                             boolean freeToken) {
+        GraphExtractionQuotaCostHook hook = resolveQuotaCostHook();
+        if (hook == null) {
+            log.debug("GraphExtractionQuotaCostHook unavailable in current process; skipping local cost write, segmentId:{}",
+                    segmentId);
+            return;
+        }
         TokenUsage tokenUsage = chatResponse.tokenUsage();
         if (tokenUsage == null || tokenUsage.totalTokenCount() == null) {
             log.warn("Graph extraction response carries no token usage, recording zero cost, "
                     + "segmentId:{}", segmentId);
-            SpringUtil.getBean(UserDayCostService.class).appendCostToUser(user, 0, freeToken);
+            hook.recordExtractionCost(user, 0, freeToken);
             return;
         }
-        SpringUtil.getBean(UserDayCostService.class).appendCostToUser(user,
-                tokenUsage.totalTokenCount(), freeToken);
+        hook.recordExtractionCost(user, tokenUsage.totalTokenCount(), freeToken);
+    }
+
+    private static GraphExtractionQuotaCostHook resolveQuotaCostHook() {
+        try {
+            return SpringUtil.getBean(GraphExtractionQuotaCostHook.class);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     record SegmentExtractionTask(TextSegment segment, String segmentId) {

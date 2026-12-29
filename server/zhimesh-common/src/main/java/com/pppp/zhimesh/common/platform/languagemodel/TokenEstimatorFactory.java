@@ -2,7 +2,6 @@ package com.pppp.zhimesh.common.platform.languagemodel;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.embedding.onnx.HuggingFaceTokenCountEstimator;
 import dev.langchain4j.model.openai.OpenAiChatModelName;
@@ -22,15 +21,16 @@ public class TokenEstimatorFactory {
         } else if (ZhiMeshConstant.TokenEstimator.HUGGING_FACE.equals(tokenEstimator)) {
             return new HuggingFaceTokenCountEstimator();
         } else if (ZhiMeshConstant.TokenEstimator.QWEN.equals(tokenEstimator)) {
-            AbstractLLMService llmService = LLMContext.getAllServices()
+            SyncChatModelHandle handle = SyncChatModelRegistry.getAllHandles()
                     .stream()
                     .filter(item -> {
                         AiModel aiModel = item.getAiModel();
-                        return aiModel.getPlatform().equals(ZhiMeshConstant.ModelPlatform.DASHSCOPE) && aiModel.getType().equals(ZhiMeshConstant.ModelType.TEXT);
+                        return aiModel.getPlatform().equals(ZhiMeshConstant.ModelPlatform.DASHSCOPE)
+                                && aiModel.getType().equals(ZhiMeshConstant.ModelType.TEXT);
                     })
                     .findFirst().orElse(null);
-            if (null != llmService) {
-                return llmService.getTokenEstimator();
+            if (null != handle) {
+                return handle.getTokenEstimator();
             } else {
                 log.warn("Qwen model tokenizer not found, using default OpenAiTokenizer");
                 return new OpenAiTokenCountEstimator(OpenAiChatModelName.GPT_3_5_TURBO);
