@@ -192,6 +192,29 @@ class ArchitectureBoundaryTest {
                 .isEqualTo(registered);
     }
 
+    @Test
+    void mavenModuleDependenciesEnforceKnowledgePhysicalIndependence() throws IOException {
+        Path serverRoot = resolveRepoRoot().resolve("server");
+        for (String module : java.util.List.of("zhimesh-platform-core", "zhimesh-knowledge-core",
+                "zhimesh-knowledge", "zhimesh-indexing-worker")) {
+            String pom = Files.readString(serverRoot.resolve(module).resolve("pom.xml"));
+            assertThat(pom)
+                    .as("%s must not depend on zhimesh-common", module)
+                    .doesNotContain("<artifactId>zhimesh-common</artifactId>");
+        }
+        for (String coreBizModule : java.util.List.of("zhimesh-common", "zhimesh-chat", "zhimesh-admin")) {
+            String pom = Files.readString(serverRoot.resolve(coreBizModule).resolve("pom.xml"));
+            assertThat(pom)
+                    .as("%s must not depend on zhimesh-knowledge-core or zhimesh-knowledge", coreBizModule)
+                    .doesNotContain("<artifactId>zhimesh-knowledge-core</artifactId>")
+                    .doesNotContain("<artifactId>zhimesh-knowledge</artifactId>");
+        }
+        String bootstrapPom = Files.readString(serverRoot.resolve("zhimesh-bootstrap/pom.xml"));
+        assertThat(bootstrapPom)
+                .as("zhimesh-bootstrap must never depend on zhimesh-knowledge (internal HTTP controllers)")
+                .doesNotContain("<artifactId>zhimesh-knowledge</artifactId>");
+    }
+
     private static Path resolveRepoRoot() {
         Path current = Path.of("").toAbsolutePath();
         while (current != null) {
