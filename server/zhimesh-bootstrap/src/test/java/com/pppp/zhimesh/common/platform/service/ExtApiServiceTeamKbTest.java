@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.platform.service;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseItemService;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.service.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.service.KnowledgeBaseService;
 
-import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.knowledge.write.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.pppp.zhimesh.platform.util.SpringUtil;

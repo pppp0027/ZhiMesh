@@ -69,10 +69,8 @@ zhimesh-common (also -> zhimesh-kernel)
 
 | 顶层域包 | 主源码 | 单测 | MyBatis XML | 职责范围 |
 | --- | ---: | ---: | ---: | --- |
-| `com.pppp.zhimesh.common.platform` | 244 | 44 | 2 | 用户、团队、认证与过滤器、外部 API Key、模型目录（`languagemodel`）与 OpenRouter 同步、成本/统计、系统配置、文件/OSS、Web/AOP/缓存/TypeHandler/共享存储（`storage.neo4j`）与 RAG 反转接口（`rag`） |
-| `com.pppp.zhimesh.common.chat` | 325 | 51 | 15 | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆（`memory`）、知识库问答及评估编排（`adi_knowledge_base_qa*`、`KnowledgeBaseQaAskService`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
-| `com.pppp.zhimesh.common.knowledge` | 138 | 72 | 3 | 知识库 CRUD/收藏、图谱元数据、RAG（`rag`：向量/BM25/图谱/意图路由/路由画像）、向量与图存储配置、RAG 上下文初始化与统计调度、检索与写 Port 的本地/HTTP/Routing 实现及 `CharacterRagExecutor` 实现 |
-| `com.pppp.zhimesh.common.indexing` | 24 | 6 | 1 | 持久化索引批次与任务引擎（`persistent`：租约/围栏/消费/分发/图写锁）、规范切片、索引构建与恢复、`IndexingTaskPort` 本地/HTTP/Routing 实现 |
+| `com.pppp.zhimesh.common.platform` | 162 | 37 | 1 | core 专属平台能力：用户/团队/认证过滤器/外部 API Key、`AbstractLLMService` 与流式工具链/绘图、OpenRouter 同步、成本/统计、Web/AOP 及 knowledge HTTP/Routing 客户端与文档上传协调器 |
+| `com.pppp.zhimesh.common.chat` | 327 | 54 | 15 | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆（`memory`，含角色记忆向量检索）、知识库问答及评估编排（`adi_knowledge_base_qa*`、`KnowledgeBaseQaAskService`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
 
 ### `zhimesh-kernel` 与 `zhimesh-contract` 包分布（实测）
 

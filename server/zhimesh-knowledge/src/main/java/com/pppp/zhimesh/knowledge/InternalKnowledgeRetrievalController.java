@@ -7,7 +7,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import com.pppp.zhimesh.knowledge.retrieval.LocalKnowledgeRetrievalPort;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;

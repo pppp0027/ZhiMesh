@@ -27,6 +27,14 @@
             <artifactId>zhimesh-admin</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- Centralized local-mode rollback assembly only. Neither zhimesh-common nor
+             zhimesh-chat/zhimesh-admin depends on zhimesh-knowledge-core; zhimesh-knowledge
+             (internal controllers/auth filter) is never placed on core's classpath. -->
+        <dependency>
+            <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-knowledge-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

@@ -1,30 +1,22 @@
 package com.pppp.zhimesh.worker;
 
-import com.pppp.zhimesh.common.knowledge.config.Jobs;
-import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
-import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
-import com.pppp.zhimesh.common.platform.config.SpringdocConfig;
-import com.pppp.zhimesh.common.platform.config.WebMvcConfig;
+import com.pppp.zhimesh.knowledge.config.Jobs;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.kernel.enums.FulltextStatusEnum;
-import com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter;
-import com.pppp.zhimesh.common.platform.filter.TokenFilter;
-import com.pppp.zhimesh.common.indexing.persistent.GraphWriteLockCoordinator;
-import com.pppp.zhimesh.common.indexing.persistent.IndexTaskStatus;
-import com.pppp.zhimesh.common.indexing.persistent.IndexTaskType;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTask;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskConsumer;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskRepository;
+import com.pppp.zhimesh.knowledge.indexing.persistent.GraphWriteLockCoordinator;
+import com.pppp.zhimesh.knowledge.indexing.persistent.IndexTaskStatus;
+import com.pppp.zhimesh.knowledge.indexing.persistent.IndexTaskType;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTask;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskRepository;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseItemMapper;
-import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob;
-import com.pppp.zhimesh.common.knowledge.rag.bm25.Bm25IndexService;
-import com.pppp.zhimesh.common.indexing.service.CanonicalChunkIndexService;
-import com.pppp.zhimesh.common.knowledge.service.embedding.IKnowledgeEmbeddingService;
-import com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob;
+import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseItemMapper;
+import com.pppp.zhimesh.knowledge.mapper.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.rag.bm25.Bm25IndexService;
+import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkIndexService;
+import com.pppp.zhimesh.knowledge.service.embedding.IKnowledgeEmbeddingService;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import org.junit.jupiter.api.Test;
 import org.mindrot.jbcrypt.BCrypt;
@@ -59,6 +51,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 /**
@@ -155,15 +148,20 @@ class IndexingWorkerAssemblyIntegrationTest {
     @Test
     void workerContextExcludesApiEntrypointsAndExposesOnlyHealth() {
         assertThat(context.getBeansWithAnnotation(RestController.class)).isEmpty();
-        assertThat(context.getBeansOfType(TokenFilter.class)).isEmpty();
-        assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
-        assertThat(context.getBeansOfType(WorkflowRuntimeRecoveryJob.class)).isEmpty();
-        assertThat(context.getBeansOfType(OpenRouterModelSyncJob.class)).isEmpty();
         assertThat(context.getBeansOfType(Jobs.class)).isEmpty();
-        assertThat(context.getBeansOfType(SpringdocConfig.class)).isEmpty();
-        assertThat(context.getBeansOfType(WebMvcConfig.class)).isEmpty();
-        assertThat(context.getBeansOfType(ResponseWrapper.class)).isEmpty();
-        assertThat(context.getBeansOfType(GlobalExceptionHandler.class)).isEmpty();
+        for (String coreOnlyClass : List.of(
+                "com.pppp.zhimesh.common.platform.filter.TokenFilter",
+                "com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter",
+                "com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob",
+                "com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob",
+                "com.pppp.zhimesh.common.platform.config.SpringdocConfig",
+                "com.pppp.zhimesh.common.platform.config.WebMvcConfig",
+                "com.pppp.zhimesh.common.platform.config.ResponseWrapper",
+                "com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler")) {
+            assertThatThrownBy(() -> Class.forName(coreOnlyClass))
+                    .as("Core-only class %s must not be on worker classpath", coreOnlyClass)
+                    .isInstanceOf(ClassNotFoundException.class);
+        }
 
         assertThat(context.getBean(PersistentIndexTaskConsumer.class)).isNotNull();
         assertThat(context.getBean(PersistentIndexTaskDispatcher.class)).isNotNull();

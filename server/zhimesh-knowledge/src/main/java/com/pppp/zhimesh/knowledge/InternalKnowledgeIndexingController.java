@@ -6,7 +6,7 @@ import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeBaseIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
-import com.pppp.zhimesh.common.indexing.port.LocalIndexingTaskPort;
+import com.pppp.zhimesh.knowledge.indexing.port.LocalIndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.OwnerActiveResponse;

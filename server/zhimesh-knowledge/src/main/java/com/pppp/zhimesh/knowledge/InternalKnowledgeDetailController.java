@@ -23,8 +23,8 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.ItemSearch
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Pagination;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeCatalog;
-import com.pppp.zhimesh.common.knowledge.service.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.retrieval.LocalKnowledgeCatalog;
+import com.pppp.zhimesh.knowledge.service.KnowledgeBaseService;
 import com.pppp.zhimesh.platform.mapper.UserMapper;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;

@@ -22,6 +22,7 @@
         <module>zhimesh-kernel</module>
         <module>zhimesh-contract</module>
         <module>zhimesh-platform-core</module>
+        <module>zhimesh-knowledge-core</module>
         <module>zhimesh-common</module>
         <module>zhimesh-chat</module>
         <module>zhimesh-admin</module>

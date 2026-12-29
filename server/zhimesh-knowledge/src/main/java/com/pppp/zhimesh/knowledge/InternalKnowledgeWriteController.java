@@ -19,7 +19,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
-import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.knowledge.write.LocalKnowledgeWritePort;
 import com.pppp.zhimesh.platform.mapper.UserMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
