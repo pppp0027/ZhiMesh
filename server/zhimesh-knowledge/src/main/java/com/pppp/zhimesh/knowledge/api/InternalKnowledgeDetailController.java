@@ -24,7 +24,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Pagination
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog.Search;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.knowledge.retrieval.LocalKnowledgeCatalog;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseAuthorizationService;
 import com.pppp.zhimesh.platform.mapper.UserMapper;
 import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
 import com.pppp.zhimesh.contract.knowledge.dto.KbStatistic;
@@ -57,13 +57,14 @@ public class InternalKnowledgeDetailController {
     public static final String EXT_KEY_VERIFY_PATH = InternalKnowledgePaths.EXT_KEY_VERIFY_PATH;
 
     private final LocalKnowledgeCatalog catalog;
-    private final KnowledgeBaseService kbService;
+    private final KnowledgeBaseAuthorizationService kbAuthorizationService;
     private final UserMapper userMapper;
 
     public InternalKnowledgeDetailController(LocalKnowledgeCatalog catalog,
-                                             KnowledgeBaseService kbService, UserMapper userMapper) {
+                                             KnowledgeBaseAuthorizationService kbAuthorizationService,
+                                             UserMapper userMapper) {
         this.catalog = catalog;
-        this.kbService = kbService;
+        this.kbAuthorizationService = kbAuthorizationService;
         this.userMapper = userMapper;
     }
 
@@ -98,11 +99,11 @@ public class InternalKnowledgeDetailController {
             @RequestParam String kbUuid,
             HttpServletRequest httpRequest) {
         return withVerifiedUser(httpRequest, () -> {
-            KnowledgeBase kb = kbService.getOrThrow(kbUuid);
+            KnowledgeBase kb = kbAuthorizationService.getOrThrow(kbUuid);
             if (!Boolean.TRUE.equals(kb.getIsEnabled())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
-            kbService.checkReadPrivilege(kbUuid);
+            kbAuthorizationService.checkReadPrivilege(kbUuid);
             return ResponseEntity.ok(new ExtKeyKbSummary(
                     kb.getId(), kb.getUuid(), kb.getTitle(), kb.getOwnerId(), Boolean.TRUE.equals(kb.getIsEnabled())));
         });

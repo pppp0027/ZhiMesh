@@ -28,7 +28,8 @@ import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkQueryService;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.graph.KnowledgeBaseGraphService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseAuthorizationService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseQueryService;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseStarService;
 import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.platform.util.SpringUtil;
@@ -58,7 +59,8 @@ import static org.mockito.Mockito.when;
 
 class LocalKnowledgeCatalogTest {
 
-    private KnowledgeBaseService bases;
+    private KnowledgeBaseQueryService kbQuery;
+    private KnowledgeBaseAuthorizationService kbAuth;
     private KnowledgeBaseItemService items;
     private KnowledgeBaseStarService stars;
     private CanonicalChunkQueryService chunks;
@@ -73,7 +75,8 @@ class LocalKnowledgeCatalogTest {
 
     @BeforeEach
     void setUp() {
-        bases = mock(KnowledgeBaseService.class);
+        kbQuery = mock(KnowledgeBaseQueryService.class);
+        kbAuth = mock(KnowledgeBaseAuthorizationService.class);
         items = mock(KnowledgeBaseItemService.class);
         stars = mock(KnowledgeBaseStarService.class);
         chunks = mock(CanonicalChunkQueryService.class);
@@ -81,7 +84,7 @@ class LocalKnowledgeCatalogTest {
         graphs = mock(KnowledgeBaseGraphService.class);
         access = mock(KnowledgeBaseAccessService.class);
         readiness = mock(Bm25ReadinessService.class);
-        catalog = new LocalKnowledgeCatalog(bases, items, stars, chunks, embeddings, graphs, access, readiness);
+        catalog = new LocalKnowledgeCatalog(kbQuery, kbAuth, items, stars, chunks, embeddings, graphs, access, readiness);
         user = new User();
         user.setId(7L);
         user.setUuid("user-7");
@@ -121,7 +124,7 @@ class LocalKnowledgeCatalogTest {
                 embedding("e2", "kb-foreign", "foreign-secret"),
                 embedding("e3", "missing", "missing-secret"),
                 embeddingWithoutMetadata("e4")));
-        when(bases.listByUuids(Set.of("kb-owned", "kb-foreign", "missing")))
+        when(kbQuery.listByUuids(Set.of("kb-owned", "kb-foreign", "missing")))
                 .thenReturn(List.of(owned, foreign));
         when(access.canRead(user, owned)).thenReturn(true);
         when(access.canRead(user, foreign)).thenReturn(false);
@@ -139,7 +142,7 @@ class LocalKnowledgeCatalogTest {
         KbInfoResp readable = kbInfo(1L, "kb-readable", "user-7", false);
         KbInfoResp revoked = kbInfo(2L, "kb-revoked", "other-user", false);
         KbInfoResp system = kbInfo(3L, "kb-system", "admin", true);
-        when(bases.listByIds(List.of(1L, 2L, 3L))).thenReturn(List.of(readable, revoked, system));
+        when(kbQuery.listByIds(List.of(1L, 2L, 3L))).thenReturn(List.of(readable, revoked, system));
         when(access.canRead(user, readable)).thenReturn(true);
         when(access.canRead(user, revoked)).thenReturn(false);
 
@@ -161,7 +164,7 @@ class LocalKnowledgeCatalogTest {
         kb.setUuid("kb-1");
         kb.setOwnerId(8L);
         kb.setApiKey("encrypted-key-material");
-        when(bases.getOrThrow("kb-1")).thenReturn(kb);
+        when(kbAuth.getOrThrow("kb-1")).thenReturn(kb);
         when(access.canRead(user, kb)).thenReturn(true);
 
         KnowledgeBase workspace = catalog.detail(new Detail("kb-1", Access.WORKSPACE));
@@ -186,7 +189,7 @@ class LocalKnowledgeCatalogTest {
     @Test
     void readContractsDelegateWithAuthorizationChecks() {
         Page<KbInfoResp> mine = new Page<>(1, 10);
-        when(bases.searchMine("mine", true, 1, 10)).thenReturn(mine);
+        when(kbQuery.searchMine("mine", true, 1, 10)).thenReturn(mine);
         assertThat(catalog.search(new Search(Scope.MINE, "mine", true, null, new Pagination(1, 10))))
                 .isSameAs(mine);
 
@@ -198,7 +201,7 @@ class LocalKnowledgeCatalogTest {
         when(items.search("kb-1", "doc", 1, 10)).thenReturn(itemPage);
         assertThat(catalog.items(new ItemSearch("kb-1", "doc", new Pagination(1, 10), false)))
                 .isSameAs(itemPage);
-        verify(bases).checkReadPrivilege("kb-1");
+        verify(kbAuth).checkReadPrivilege("kb-1");
 
         KnowledgeBaseItem item = new KnowledgeBaseItem();
         item.setUuid("item-1");
@@ -216,17 +219,13 @@ class LocalKnowledgeCatalogTest {
         assertThat(catalog.embeddings(new Embeddings("item-1", new Pagination(1, 5), false)))
                 .isSameAs(embeddingPage);
 
-        when(bases.filterEnabledSystemIds(List.of(1L, 2L))).thenReturn(List.of(2L));
+        when(kbQuery.filterEnabledSystemIds(List.of(1L, 2L))).thenReturn(List.of(2L));
         assertThat(catalog.filterEnabledSystemIds(List.of(1L, 2L))).containsExactly(2L);
-        @SuppressWarnings("unchecked")
-        LambdaQueryChainWrapper<KnowledgeBase> chain = mock(LambdaQueryChainWrapper.class);
-        when(bases.lambdaQuery()).thenReturn(chain);
-        when(chain.eq(any(), any())).thenReturn(chain);
-        when(chain.count()).thenReturn(4L);
+        when(kbQuery.countForTeam(9L)).thenReturn(4L);
         assertThat(catalog.countForTeam(9L)).isEqualTo(4L);
 
-        when(bases.countTodayCreated()).thenReturn(3);
-        when(bases.countAllCreated()).thenReturn(11);
+        when(kbQuery.countTodayCreated()).thenReturn(3);
+        when(kbQuery.countAllCreated()).thenReturn(11);
         when(items.countTodayCreated()).thenReturn(5);
         when(items.countAllCreated()).thenReturn(17);
         user.setIsAdmin(true);

@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.knowledge.kb;
 
-import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
@@ -30,22 +29,31 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * S2-04 unit tests for {@link LocalKnowledgeWritePort}:
+ * Unit tests for {@link LocalKnowledgeWritePort}:
  * verifies all write entrypoints enforce workspace gating and delegate cleanly.
  */
 class LocalKnowledgeWritePortTest {
 
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeBaseLifecycleService lifecycleService;
+    private KnowledgeBaseAuthorizationService authorizationService;
+    private KnowledgeBaseQueryService queryService;
+    private KnowledgeBaseStatisticService statisticService;
+    private KnowledgeBaseApiKeyService apiKeyService;
     private KnowledgeBaseItemService knowledgeBaseItemService;
     private LocalKnowledgeWritePort port;
     private ApplicationContext previousContext;
 
     @BeforeEach
     void setUp() {
-        knowledgeBaseService = mock(KnowledgeBaseService.class);
+        lifecycleService = mock(KnowledgeBaseLifecycleService.class);
+        authorizationService = mock(KnowledgeBaseAuthorizationService.class);
+        queryService = mock(KnowledgeBaseQueryService.class);
+        statisticService = mock(KnowledgeBaseStatisticService.class);
+        apiKeyService = mock(KnowledgeBaseApiKeyService.class);
         knowledgeBaseItemService = mock(KnowledgeBaseItemService.class);
-        port = new LocalKnowledgeWritePort(knowledgeBaseService, knowledgeBaseItemService,
-                mock(KnowledgeBaseAccessService.class));
+        port = new LocalKnowledgeWritePort(
+                lifecycleService, authorizationService, queryService,
+                statisticService, apiKeyService, knowledgeBaseItemService);
 
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);
@@ -64,20 +72,20 @@ class LocalKnowledgeWritePortTest {
     void routesUserWorkspaceAndAdminKnowledgeBaseWritesSeparately() {
         KbEditReq req = new KbEditReq();
         port.saveOrUpdateKnowledgeBase(req, true);
-        verify(knowledgeBaseService).saveOrUpdateForUserWorkspace(req);
+        verify(lifecycleService).saveOrUpdateForUserWorkspace(req);
 
         port.saveOrUpdateKnowledgeBase(req, false);
-        verify(knowledgeBaseService).saveOrUpdate(req);
+        verify(lifecycleService).saveOrUpdate(req);
 
         port.deleteKnowledgeBase("kb-1", true);
-        verify(knowledgeBaseService).softDeleteForUserWorkspace("kb-1");
+        verify(lifecycleService).softDeleteForUserWorkspace("kb-1");
 
         port.deleteKnowledgeBase("kb-2", false);
-        verify(knowledgeBaseService).softDelete("kb-2");
+        verify(lifecycleService).softDelete("kb-2");
 
         KbTransferReq transferReq = new KbTransferReq();
         KnowledgeBase transferred = new KnowledgeBase();
-        when(knowledgeBaseService.transfer(transferReq)).thenReturn(transferred);
+        when(lifecycleService.transfer(transferReq)).thenReturn(transferred);
         assertThat(port.transferKnowledgeBase(transferReq)).isSameAs(transferred);
     }
 
@@ -86,7 +94,7 @@ class LocalKnowledgeWritePortTest {
         KbItemEditReq createReq = new KbItemEditReq();
         createReq.setKbUuid("kb-1");
         port.saveOrUpdateItem(createReq, true);
-        verify(knowledgeBaseService).checkUserWorkspaceWritePrivilege("kb-1");
+        verify(authorizationService).checkUserWorkspaceWritePrivilege("kb-1");
         verify(knowledgeBaseItemService).saveOrUpdate(createReq);
 
         KbItemEditReq updateMissing = new KbItemEditReq();
@@ -103,7 +111,7 @@ class LocalKnowledgeWritePortTest {
         when(knowledgeBaseItemService.getEnable("item-1")).thenReturn(item);
         when(knowledgeBaseItemService.softDelete("item-1")).thenReturn(true);
         assertThat(port.deleteItem("item-1", true)).isTrue();
-        verify(knowledgeBaseService, times(2)).checkUserWorkspaceWritePrivilege("kb-1");
+        verify(authorizationService, times(2)).checkUserWorkspaceWritePrivilege("kb-1");
         verify(knowledgeBaseItemService).softDelete("item-1");
     }
 

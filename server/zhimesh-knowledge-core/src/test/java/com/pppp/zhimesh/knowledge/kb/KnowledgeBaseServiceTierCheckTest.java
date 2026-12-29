@@ -1,28 +1,26 @@
 package com.pppp.zhimesh.knowledge.kb;
 
-import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.platform.service.AiModelService;
-import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
-import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
-
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
-import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.platform.entity.Team;
-import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.Team;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.platform.mapper.TeamMapper;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_KB_OWNER_TYPE_INVALID;
@@ -48,7 +46,9 @@ import static org.mockito.Mockito.when;
  */
 class KnowledgeBaseServiceTierCheckTest {
 
-    private KnowledgeBaseService service;
+    private KnowledgeBaseAuthorizationService authorizationService;
+    private KnowledgeBaseLifecycleService lifecycleService;
+    private KnowledgeBaseQueryService queryService;
     private KnowledgeBaseMapper knowledgeBaseMapper;
     private KnowledgeBaseAccessService accessService;
     private TeamMapper teamMapper;
@@ -67,16 +67,16 @@ class KnowledgeBaseServiceTierCheckTest {
 
     @BeforeEach
     void setUp() {
-        service = new KnowledgeBaseService();
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         teamMapper = mock(TeamMapper.class);
         aiModelService = mock(AiModelService.class);
-        ReflectionTestUtils.setField(service, "baseMapper", knowledgeBaseMapper);
-        ReflectionTestUtils.setField(service, "entityClass", KnowledgeBase.class);
-        ReflectionTestUtils.setField(service, "knowledgeBaseAccessService", accessService);
-        ReflectionTestUtils.setField(service, "teamMapper", teamMapper);
-        ReflectionTestUtils.setField(service, "aiModelService", aiModelService);
+
+        authorizationService = new KnowledgeBaseAuthorizationService(knowledgeBaseMapper, accessService);
+        lifecycleService = new KnowledgeBaseLifecycleService(
+                knowledgeBaseMapper, teamMapper, aiModelService, accessService,
+                authorizationService, mock(KnowledgeBaseCleanupService.class), null);
+        queryService = new KnowledgeBaseQueryService(knowledgeBaseMapper, teamMapper, accessService);
 
         user = new User();
         user.setId(1L);
@@ -132,11 +132,12 @@ class KnowledgeBaseServiceTierCheckTest {
         stubKb(kb);
 
         when(accessService.canRead(user, kb)).thenReturn(false);
-        BaseException denied = assertThrows(BaseException.class, () -> service.checkReadPrivilege("kb-uuid"));
+        BaseException denied = assertThrows(BaseException.class,
+                () -> authorizationService.checkReadPrivilege("kb-uuid"));
         assertEquals(A_DATA_NOT_FOUND.getCode(), denied.getCode());
 
         when(accessService.canRead(user, kb)).thenReturn(true);
-        assertDoesNotThrow(() -> service.checkReadPrivilege("kb-uuid"));
+        assertDoesNotThrow(() -> authorizationService.checkReadPrivilege("kb-uuid"));
     }
 
     @Test
@@ -144,7 +145,8 @@ class KnowledgeBaseServiceTierCheckTest {
         kb.setIsSystem(true);
         stubKb(kb);
 
-        BaseException e = assertThrows(BaseException.class, () -> service.checkReadPrivilege("kb-uuid"));
+        BaseException e = assertThrows(BaseException.class,
+                () -> authorizationService.checkReadPrivilege("kb-uuid"));
         assertEquals(A_DATA_NOT_FOUND.getCode(), e.getCode());
     }
 
@@ -157,11 +159,11 @@ class KnowledgeBaseServiceTierCheckTest {
         stubKb(kb);
 
         when(accessService.canWrite(user, kb)).thenReturn(true);
-        assertDoesNotThrow(() -> service.checkUserWorkspaceWritePrivilege("kb-uuid"));
+        assertDoesNotThrow(() -> authorizationService.checkUserWorkspaceWritePrivilege("kb-uuid"));
 
         when(accessService.canWrite(user, kb)).thenReturn(false);
         BaseException e = assertThrows(BaseException.class,
-                () -> service.checkUserWorkspaceWritePrivilege("kb-uuid"));
+                () -> authorizationService.checkUserWorkspaceWritePrivilege("kb-uuid"));
         assertEquals(A_DATA_NOT_FOUND.getCode(), e.getCode());
     }
 
@@ -182,15 +184,14 @@ class KnowledgeBaseServiceTierCheckTest {
         loginAs(admin);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdateForUserWorkspace(createReq("COMPANY", null)));
-        // 即便是管理员会话：企业库只在管理端维护（"user session stays a user session"）
+                () -> lifecycleService.saveOrUpdateForUserWorkspace(createReq("COMPANY", null)));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
     }
 
     @Test
     void teamTierRequiresTeamUuid() {
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdateForUserWorkspace(createReq("TEAM", " ")));
+                () -> lifecycleService.saveOrUpdateForUserWorkspace(createReq("TEAM", " ")));
         assertEquals(A_PARAMS_ERROR.getCode(), e.getCode());
     }
 
@@ -200,7 +201,7 @@ class KnowledgeBaseServiceTierCheckTest {
         when(accessService.teamRole(10L, 1L)).thenReturn(null);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid")));
+                () -> lifecycleService.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid")));
         assertEquals(A_TEAM_NOT_MEMBER.getCode(), e.getCode());
     }
 
@@ -209,7 +210,7 @@ class KnowledgeBaseServiceTierCheckTest {
         when(teamMapper.selectOne(any())).thenReturn(team);
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.CONTRIBUTOR);
 
-        service.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid"));
+        lifecycleService.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid"));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).insert(kbCaptor.capture());
@@ -224,8 +225,7 @@ class KnowledgeBaseServiceTierCheckTest {
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.READER);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid")));
-        // READER 建出的团队库自己无权写入（WRITE 检查会拒绝），入口直接拒绝
+                () -> lifecycleService.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid")));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
     }
 
@@ -235,18 +235,17 @@ class KnowledgeBaseServiceTierCheckTest {
         when(teamMapper.selectOne(any())).thenReturn(team);
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.CONTRIBUTOR);
 
-        service.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid"));
+        lifecycleService.saveOrUpdateForUserWorkspace(createReq("TEAM", "team-uuid"));
 
         ArgumentCaptor<LambdaQueryWrapper<Team>> wrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(teamMapper).selectOne(wrapperCaptor.capture());
-        // 建团队库与团队删除/成员移除以团队行锁串行化（SELECT ... FOR UPDATE）
         assertTrue(wrapperCaptor.getValue().getSqlSegment().contains("for update"));
     }
 
     @Test
     void blankOwnerTypeDefaultsToPersonal() {
-        service.saveOrUpdateForUserWorkspace(createReq(" ", null));
+        lifecycleService.saveOrUpdateForUserWorkspace(createReq(" ", null));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).insert(kbCaptor.capture());
@@ -257,7 +256,7 @@ class KnowledgeBaseServiceTierCheckTest {
     @Test
     void unknownOwnerTypeIsRejected() {
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdateForUserWorkspace(createReq("GUEST", null)));
+                () -> lifecycleService.saveOrUpdateForUserWorkspace(createReq("GUEST", null)));
         assertEquals(A_KB_OWNER_TYPE_INVALID.getCode(), e.getCode());
     }
 
@@ -272,7 +271,6 @@ class KnowledgeBaseServiceTierCheckTest {
         existing.setIsSystem(false);
         existing.setIsEnabled(true);
         when(knowledgeBaseMapper.selectById(100L)).thenReturn(existing);
-        // checkUserWorkspaceWritePrivilege 经 uuid 再查一次
         stubKb(existing);
         return existing;
     }
@@ -290,11 +288,10 @@ class KnowledgeBaseServiceTierCheckTest {
         when(accessService.canWrite(eq(user), any(KnowledgeBase.class))).thenReturn(true);
         when(accessService.resolve(eq(user), any(KnowledgeBase.class))).thenReturn(KbAccessType.MANAGE);
 
-        service.saveOrUpdateForUserWorkspace(editReq(100L, "COMPANY"));
+        lifecycleService.saveOrUpdateForUserWorkspace(editReq(100L, "COMPANY"));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
-        // 普通用户编辑时入参层级被忽略，防篡改
         assertEquals("PERSONAL", kbCaptor.getValue().getOwnerType());
     }
 
@@ -303,7 +300,7 @@ class KnowledgeBaseServiceTierCheckTest {
         existing("PERSONAL", 0L);
         loginAs(admin);
 
-        service.saveOrUpdate(editReq(100L, "COMPANY"));
+        lifecycleService.saveOrUpdate(editReq(100L, "COMPANY"));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
@@ -317,7 +314,7 @@ class KnowledgeBaseServiceTierCheckTest {
         loginAs(admin);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.saveOrUpdate(editReq(100L, "PERSONAL")));
+                () -> lifecycleService.saveOrUpdate(editReq(100L, "PERSONAL")));
         assertEquals(A_KB_TRANSFER_FORBIDDEN.getCode(), e.getCode());
     }
 
@@ -327,9 +324,8 @@ class KnowledgeBaseServiceTierCheckTest {
 
         KbEditReq req = createReq("COMPANY", null);
         req.setIsSystem(true);
-        KnowledgeBase created = service.saveOrUpdate(req);
+        KnowledgeBase created = lifecycleService.saveOrUpdate(req);
 
-        // 系统库游离于三级模型之外
         assertEquals(Boolean.TRUE, created.getIsSystem());
         assertEquals("PERSONAL", created.getOwnerType());
         assertEquals(0L, created.getTeamId());
@@ -343,7 +339,7 @@ class KnowledgeBaseServiceTierCheckTest {
         KbEditReq req = createReq("COMPANY", null);
         req.setCompanyScope("EXECUTIVE");
 
-        service.saveOrUpdate(req);
+        lifecycleService.saveOrUpdate(req);
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).insert(kbCaptor.capture());
@@ -352,7 +348,7 @@ class KnowledgeBaseServiceTierCheckTest {
         BaseException e = assertThrows(BaseException.class, () -> {
             KbEditReq bad = createReq("COMPANY", null);
             bad.setCompanyScope("GUEST");
-            service.saveOrUpdate(bad);
+            lifecycleService.saveOrUpdate(bad);
         });
         assertEquals(A_PARAMS_ERROR.getCode(), e.getCode());
     }
@@ -365,11 +361,10 @@ class KnowledgeBaseServiceTierCheckTest {
         KbEditReq req = createReq("TEAM", "team-uuid");
         req.setCompanyScope("EXECUTIVE");
 
-        service.saveOrUpdateForUserWorkspace(req);
+        lifecycleService.saveOrUpdateForUserWorkspace(req);
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).insert(kbCaptor.capture());
-        // 非 COMPANY 归属强制 STAFF，防脏数据（CHECK 约束同口径）
         assertEquals("STAFF", kbCaptor.getValue().getCompanyScope());
     }
 
@@ -380,7 +375,7 @@ class KnowledgeBaseServiceTierCheckTest {
         KbEditReq req = editReq(100L, null);
         req.setCompanyScope("EXECUTIVE");
 
-        service.saveOrUpdate(req);
+        lifecycleService.saveOrUpdate(req);
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
@@ -393,16 +388,15 @@ class KnowledgeBaseServiceTierCheckTest {
         loginAs(admin);
         KbEditReq entering = editReq(100L, "COMPANY");
         entering.setCompanyScope("EXECUTIVE");
-        service.saveOrUpdate(entering);
+        lifecycleService.saveOrUpdate(entering);
 
         existing("COMPANY", 0L);
         KbEditReq leaving = editReq(100L, "PERSONAL");
-        service.saveOrUpdate(leaving);
+        lifecycleService.saveOrUpdate(leaving);
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper, times(2)).updateById(kbCaptor.capture());
         assertEquals("EXECUTIVE", kbCaptor.getAllValues().get(0).getCompanyScope());
-        // 转出 COMPANY 归一为 STAFF，避免 EXECUTIVE 残留在个人库上
         assertEquals("STAFF", kbCaptor.getAllValues().get(1).getCompanyScope());
     }
 
@@ -414,11 +408,10 @@ class KnowledgeBaseServiceTierCheckTest {
         KbEditReq req = editReq(100L, null);
         req.setCompanyScope("EXECUTIVE");
 
-        service.saveOrUpdateForUserWorkspace(req);
+        lifecycleService.saveOrUpdateForUserWorkspace(req);
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
-        // scope 是管理员专属字段，普通用户编辑时保持存量值（此处 null→STAFF）
         assertEquals("STAFF", kbCaptor.getValue().getCompanyScope());
     }
 
@@ -427,22 +420,20 @@ class KnowledgeBaseServiceTierCheckTest {
         loginAs(user);
         when(knowledgeBaseMapper.selectPage(any(), any())).thenReturn(new Page<>());
 
-        service.searchCompanyForUserWorkspace("", 1, 10);
+        queryService.searchCompanyForUserWorkspace("", 1, 10);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<LambdaQueryWrapper<KnowledgeBase>> wrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(knowledgeBaseMapper).selectPage(any(), wrapperCaptor.capture());
-        // 非 admin 的企业分区必须过滤 EXECUTIVE 库
         assertTrue(wrapperCaptor.getValue().getSqlSegment().contains("company_scope"));
 
         loginAs(admin);
-        service.searchCompanyForUserWorkspace("", 1, 10);
+        queryService.searchCompanyForUserWorkspace("", 1, 10);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<LambdaQueryWrapper<KnowledgeBase>> adminWrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(knowledgeBaseMapper, times(2)).selectPage(any(), adminWrapperCaptor.capture());
-        // 管理员看全量
         assertFalse(adminWrapperCaptor.getAllValues().get(1).getSqlSegment().contains("company_scope"));
     }
 }

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.knowledge.config;
 
 import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseStatisticService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 public class Jobs {
 
     @Resource
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeBaseStatisticService knowledgeBaseStatisticService;
 
     @Resource
     private KnowledgeServiceProperties knowledge;
@@ -20,7 +20,7 @@ public class Jobs {
     @Scheduled(fixedDelay = 60 * 1000)
     public void run() {
         if (!knowledge.isRemoteWrite()) {
-            knowledgeBaseService.updateStatistic();
+            knowledgeBaseStatisticService.updateStatistic();
         }
     }
 }

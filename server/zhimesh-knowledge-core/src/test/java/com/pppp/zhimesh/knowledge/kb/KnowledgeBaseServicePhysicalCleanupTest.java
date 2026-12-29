@@ -1,28 +1,29 @@
 package com.pppp.zhimesh.knowledge.kb;
-import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
-
-import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkIndexService;
-import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
-import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.knowledge.graph.KnowledgeBaseGraphCleanupService;
+import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkIndexService;
 import com.pppp.zhimesh.knowledge.retrieval.bm25.Bm25IndexService;
 import com.pppp.zhimesh.knowledge.routeprofile.KnowledgeRouteProfileCoordinator;
-import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.mapper.TeamMapper;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,22 +38,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 删库物理清理守卫：删行成功后条目/向量/BM25/canonical chunk 四类清理全部触发，
+ * 删库物理清理守卫：删行成功后条目/向量/BM25/canonical chunk/图谱五类清理全部触发，
  * 单项失败不影响其余清理与返回值，系统库仍被拒绝。
- * Physical-cleanup guards for knowledge-base deletion: after the row deletion
- * succeeds every cleanup collaborator (items, embeddings, BM25, canonical
- * chunks) is invoked, one failing cleanup neither skips the others nor flips
- * the returned result, and system knowledge bases stay undeletable.
  */
 class KnowledgeBaseServicePhysicalCleanupTest {
 
-    private KnowledgeBaseService service;
+    private KnowledgeBaseLifecycleService lifecycleService;
     private KnowledgeBaseMapper knowledgeBaseMapper;
+    private KnowledgeBaseAccessService accessService;
     private KnowledgeBaseItemService knowledgeBaseItemService;
     private IKnowledgeEmbeddingService embeddingService;
     private Bm25IndexService bm25IndexService;
     private CanonicalChunkIndexService canonicalChunkIndexService;
     private KnowledgeRouteProfileCoordinator routeProfileCoordinator;
+    private KnowledgeBaseGraphCleanupService graphCleanupService;
     private SpringMessageSourceStub messageSourceStub;
 
     private KnowledgeBase kb;
@@ -64,22 +63,24 @@ class KnowledgeBaseServicePhysicalCleanupTest {
 
     @BeforeEach
     void setUp() {
-        service = new KnowledgeBaseService();
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
+        accessService = mock(KnowledgeBaseAccessService.class);
         knowledgeBaseItemService = mock(KnowledgeBaseItemService.class);
         embeddingService = mock(IKnowledgeEmbeddingService.class);
         bm25IndexService = mock(Bm25IndexService.class);
         canonicalChunkIndexService = mock(CanonicalChunkIndexService.class);
         routeProfileCoordinator = mock(KnowledgeRouteProfileCoordinator.class);
-        ReflectionTestUtils.setField(service, "baseMapper", knowledgeBaseMapper);
-        ReflectionTestUtils.setField(service, "entityClass", KnowledgeBase.class);
-        ReflectionTestUtils.setField(service, "knowledgeBaseItemService", knowledgeBaseItemService);
-        ReflectionTestUtils.setField(service, "embeddingService", embeddingService);
-        ReflectionTestUtils.setField(service, "bm25IndexService", bm25IndexService);
-        ReflectionTestUtils.setField(service, "canonicalChunkIndexService", canonicalChunkIndexService);
-        ReflectionTestUtils.setField(service, "routeProfileCoordinator", routeProfileCoordinator);
+        graphCleanupService = mock(KnowledgeBaseGraphCleanupService.class);
 
-        // 管理员直通 checkManagePrivilege，让用例聚焦清理协作而非权限矩阵
+        KnowledgeBaseAuthorizationService authorizationService =
+                new KnowledgeBaseAuthorizationService(knowledgeBaseMapper, accessService);
+        KnowledgeBaseCleanupService cleanupService = new KnowledgeBaseCleanupService(
+                knowledgeBaseItemService, embeddingService, bm25IndexService,
+                canonicalChunkIndexService, routeProfileCoordinator, graphCleanupService, null);
+        lifecycleService = new KnowledgeBaseLifecycleService(
+                knowledgeBaseMapper, mock(TeamMapper.class), mock(AiModelService.class),
+                accessService, authorizationService, cleanupService, null);
+
         User admin = new User();
         admin.setId(9L);
         admin.setUuid("admin-uuid");
@@ -107,7 +108,7 @@ class KnowledgeBaseServicePhysicalCleanupTest {
 
     @Test
     void deleteRunsEveryPhysicalCleanupAfterRowDeletion() {
-        assertTrue(service.softDelete("kb-uuid"));
+        assertTrue(lifecycleService.softDelete("kb-uuid"));
 
         verify(knowledgeBaseMapper).delete(any());
         verify(routeProfileCoordinator).knowledgeBaseDeleted("kb-uuid", 0L);
@@ -116,16 +117,15 @@ class KnowledgeBaseServicePhysicalCleanupTest {
         ArgumentCaptor<Wrapper<KnowledgeBaseItem>> itemWrapperCaptor =
                 ArgumentCaptor.forClass(Wrapper.class);
         verify(knowledgeBaseItemService).remove(itemWrapperCaptor.capture());
-        // 条目删除必须按 kb_uuid 限定，防止误删他库条目
         assertTrue(itemWrapperCaptor.getValue().getSqlSegment().contains("kb_uuid"));
 
-        // 先删条目行，再依次清向量、BM25、canonical chunks
         InOrder order = inOrder(knowledgeBaseItemService, embeddingService,
-                bm25IndexService, canonicalChunkIndexService);
+                bm25IndexService, canonicalChunkIndexService, graphCleanupService);
         order.verify(knowledgeBaseItemService).remove(any());
         order.verify(embeddingService).deleteByKbUuid("kb-uuid");
         order.verify(bm25IndexService).deleteByKbUuid("kb-uuid");
         order.verify(canonicalChunkIndexService).deleteByKbUuid("kb-uuid");
+        order.verify(graphCleanupService).cleanupKnowledgeBaseForDeletion("kb-uuid");
     }
 
     @Test
@@ -135,20 +135,20 @@ class KnowledgeBaseServicePhysicalCleanupTest {
         doThrow(new IllegalStateException("vector store down"))
                 .when(embeddingService).deleteByKbUuid("kb-uuid");
 
-        assertTrue(service.softDelete("kb-uuid"));
+        assertTrue(lifecycleService.softDelete("kb-uuid"));
 
-        // 首项与中间项失败都不阻断其余清理，也不影响返回值
         verify(knowledgeBaseItemService).remove(any());
         verify(embeddingService).deleteByKbUuid("kb-uuid");
         verify(bm25IndexService).deleteByKbUuid("kb-uuid");
         verify(canonicalChunkIndexService).deleteByKbUuid("kb-uuid");
+        verify(graphCleanupService).cleanupKnowledgeBaseForDeletion("kb-uuid");
     }
 
     @Test
     void systemKnowledgeBaseIsRejectedBeforeAnyCleanup() {
         kb.setIsSystem(true);
 
-        BaseException e = assertThrows(BaseException.class, () -> service.softDelete("kb-uuid"));
+        BaseException e = assertThrows(BaseException.class, () -> lifecycleService.softDelete("kb-uuid"));
         assertEquals(A_PARAMS_ERROR.getCode(), e.getCode());
 
         verify(knowledgeBaseMapper, never()).delete(any());
@@ -156,6 +156,7 @@ class KnowledgeBaseServicePhysicalCleanupTest {
         verify(embeddingService, never()).deleteByKbUuid(any());
         verify(bm25IndexService, never()).deleteByKbUuid(any());
         verify(canonicalChunkIndexService, never()).deleteByKbUuid(any());
+        verify(graphCleanupService, never()).cleanupKnowledgeBaseForDeletion(any());
     }
 
     @Test
@@ -166,17 +167,15 @@ class KnowledgeBaseServicePhysicalCleanupTest {
         owner.setName("owner");
         owner.setLocale("zh-CN");
         ThreadContext.setCurrentUser(owner);
-        KnowledgeBaseAccessService accessService = mock(KnowledgeBaseAccessService.class);
-        ReflectionTestUtils.setField(service, "knowledgeBaseAccessService", accessService);
         when(accessService.canWrite(owner, kb)).thenReturn(true);
-        // softDeleteForUserWorkspace 内部仍走 softDelete 的 MANAGE 校验
         when(accessService.resolve(owner, kb)).thenReturn(KbAccessType.MANAGE);
 
-        assertTrue(service.softDeleteForUserWorkspace("kb-uuid"));
+        assertTrue(lifecycleService.softDeleteForUserWorkspace("kb-uuid"));
 
         verify(knowledgeBaseItemService).remove(any());
         verify(embeddingService).deleteByKbUuid("kb-uuid");
         verify(bm25IndexService).deleteByKbUuid("kb-uuid");
         verify(canonicalChunkIndexService).deleteByKbUuid("kb-uuid");
+        verify(graphCleanupService).cleanupKnowledgeBaseForDeletion("kb-uuid");
     }
 }

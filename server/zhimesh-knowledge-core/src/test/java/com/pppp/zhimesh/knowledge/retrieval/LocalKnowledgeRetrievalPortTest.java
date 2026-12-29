@@ -31,7 +31,7 @@ import com.pppp.zhimesh.knowledge.retrieval.intent.RetrievalSelection;
 import com.pppp.zhimesh.knowledge.retrieval.intent.RoutedRetriever;
 import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseQueryService;
 import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
@@ -64,7 +64,7 @@ import static org.mockito.Mockito.when;
 
 class LocalKnowledgeRetrievalPortTest {
 
-    private KnowledgeBaseService knowledgeBaseService;
+    private KnowledgeBaseQueryService knowledgeBaseQueryService;
     private KnowledgeBaseAccessService knowledgeBaseAccessService;
     private EmbeddingModel embeddingModel;
     private KnowledgeScopePreflightGate scopePreflightGate;
@@ -76,7 +76,7 @@ class LocalKnowledgeRetrievalPortTest {
 
     @BeforeEach
     void setUp() {
-        knowledgeBaseService = mock(KnowledgeBaseService.class);
+        knowledgeBaseQueryService = mock(KnowledgeBaseQueryService.class);
         knowledgeBaseAccessService = mock(KnowledgeBaseAccessService.class);
         embeddingModel = mock(EmbeddingModel.class);
         scopePreflightGate = mock(KnowledgeScopePreflightGate.class);
@@ -102,13 +102,13 @@ class LocalKnowledgeRetrievalPortTest {
         assertThat(result.retrievalExecuted()).isFalse();
         assertThat(result.authorizedKnowledgeBases()).isEmpty();
         assertThat(result.fragments()).isEmpty();
-        verifyNoInteractions(knowledgeBaseService, knowledgeBaseAccessService, embeddingModel);
+        verifyNoInteractions(knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel);
     }
 
     @Test
     void allUnauthorizedCandidatesReturnUnauthorizedWithoutEmbeddingOrLeak() {
         KbInfoResp secretKb = kb(20L, "kb-secret-uuid", "Restricted Secret Vault", "TOP-SECRET", false, true);
-        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(secretKb));
+        when(knowledgeBaseQueryService.listByIds(anyList())).thenReturn(List.of(secretKb));
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(secretKb))).thenReturn(false);
 
         List<String> logs = new CopyOnWriteArrayList<>();
@@ -148,7 +148,7 @@ class LocalKnowledgeRetrievalPortTest {
         KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
         KbInfoResp unauthorizedKb = kb(20L, "kb-unauth-uuid", "Secret KB", "Hidden", false, true);
         KbInfoResp allowedSystemKb = kb(30L, "kb-sys-uuid", "System Policy", "Preset", true, true);
-        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb, unauthorizedKb, allowedSystemKb));
+        when(knowledgeBaseQueryService.listByIds(anyList())).thenReturn(List.of(authorizedKb, unauthorizedKb, allowedSystemKb));
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(unauthorizedKb))).thenReturn(false);
 
@@ -208,7 +208,7 @@ class LocalKnowledgeRetrievalPortTest {
 
         AtomicReference<RetrieverCreateParam> capturedParam = new AtomicReference<>();
         LocalKnowledgeRetrievalPort port = new LocalKnowledgeRetrievalPort(
-                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties) {
             @Override
@@ -261,7 +261,7 @@ class LocalKnowledgeRetrievalPortTest {
     @Test
     void distinguishesNoHitFromRetrievalFailure() {
         KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
-        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
+        when(knowledgeBaseQueryService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
 
         LocalKnowledgeRetrievalPort noHitPort = portReturning(List.of(
@@ -283,7 +283,7 @@ class LocalKnowledgeRetrievalPortTest {
         assertThat(noHit.authorizedKnowledgeBases()).hasSize(1);
 
         LocalKnowledgeRetrievalPort failingPort = new LocalKnowledgeRetrievalPort(
-                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties) {
             @Override
@@ -301,7 +301,7 @@ class LocalKnowledgeRetrievalPortTest {
     @Test
     void hybridDeduplicationFusesSameFragmentAcrossVectorAndBm25AndPreservesGraphProvenance() {
         KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
-        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
+        when(knowledgeBaseQueryService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
 
         String sharedText = "Observatory archive code ZM-9001 is mirrored across North and South vaults.";
@@ -356,7 +356,7 @@ class LocalKnowledgeRetrievalPortTest {
                 null, 5, false, null, new ZhiMeshProperties.Retrieval(), 0, null, true);
 
         LocalKnowledgeRetrievalPort port = new LocalKnowledgeRetrievalPort(
-                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties) {
             @Override
@@ -402,7 +402,7 @@ class LocalKnowledgeRetrievalPortTest {
     @Test
     void intentRoutingNoRagSkipsRetrievalInsideKnowledgeModule() {
         KbInfoResp authorizedKb = kb(10L, "kb-auth-uuid", "Observatory KB", "Public", false, true);
-        when(knowledgeBaseService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
+        when(knowledgeBaseQueryService.listByIds(anyList())).thenReturn(List.of(authorizedKb));
         when(knowledgeBaseAccessService.canRead(any(User.class), eq(authorizedKb))).thenReturn(true);
         when(bm25ReadinessService.readyKnowledgeBases(Set.of("kb-auth-uuid"))).thenReturn(Set.of("kb-auth-uuid"));
 
@@ -415,7 +415,7 @@ class LocalKnowledgeRetrievalPortTest {
         when(intentRoutingService.effectiveRoutes(noRagPlan)).thenReturn(Set.of());
 
         LocalKnowledgeRetrievalPort port = new LocalKnowledgeRetrievalPort(
-                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties) {
             @Override
@@ -447,7 +447,7 @@ class LocalKnowledgeRetrievalPortTest {
 
     private LocalKnowledgeRetrievalPort portReturning(List<RetrieverWrapper> wrappers) {
         return new LocalKnowledgeRetrievalPort(
-                knowledgeBaseService, knowledgeBaseAccessService, embeddingModel,
+                knowledgeBaseQueryService, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties) {
             @Override

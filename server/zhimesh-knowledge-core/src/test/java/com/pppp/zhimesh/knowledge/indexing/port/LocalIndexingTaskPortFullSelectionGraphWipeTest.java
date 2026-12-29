@@ -1,14 +1,15 @@
-package com.pppp.zhimesh.knowledge.kb;
-import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+package com.pppp.zhimesh.knowledge.indexing.port;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +22,12 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class KnowledgeBaseServiceFullSelectionGraphWipeTest {
+class LocalIndexingTaskPortFullSelectionGraphWipeTest {
 
-    private KnowledgeBaseService service;
+    private LocalIndexingTaskPort port;
     private KnowledgeBaseMapper mapper;
     private KnowledgeBaseItemService itemService;
     private List<String> wipedKbUuids;
@@ -35,13 +35,10 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
 
     @BeforeEach
     void setUp() {
-        service = new KnowledgeBaseService();
         mapper = mock(KnowledgeBaseMapper.class);
         itemService = mock(KnowledgeBaseItemService.class);
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "knowledgeBaseItemService", itemService);
-        ReflectionTestUtils.setField(service, "stringRedisTemplate", redisTemplate);
+        port = new LocalIndexingTaskPort(mapper, itemService, null, redisTemplate);
         when(redisTemplate.hasKey(anyString())).thenReturn(false);
 
         knowledgeBase = new KnowledgeBase();
@@ -61,12 +58,21 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
         when(itemService.count(any(Wrapper.class))).thenReturn(count);
     }
 
+    private KnowledgeItemsIndexingCommand command(List<String> itemUuids, List<String> indexTypes) {
+        return KnowledgeItemsIndexingCommand.builder()
+                .principal(new KnowledgePrincipal(7L, "owner-7", false))
+                .itemUuids(itemUuids)
+                .indexTypes(indexTypes)
+                .userWorkspaceOnly(false)
+                .build();
+    }
+
     @Test
     void fullSelectionWithGraphicalWipesGraphBeforeScheduling() {
         stubItemCount(2);
 
-        boolean result = service.indexItems(List.of("item-a", "item-b"),
-                List.of("graphical", "embedding"));
+        boolean result = port.submitItems(command(
+                List.of("item-a", "item-b"), List.of("graphical", "embedding"))).submitted();
 
         assertTrue(result);
         assertEquals(List.of("kb-uuid-1"), wipedKbUuids);
@@ -81,7 +87,7 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
     void partialSelectionKeepsIncrementalPath() {
         stubItemCount(2);
 
-        service.indexItems(List.of("item-a"), List.of("graphical"));
+        port.submitItems(command(List.of("item-a"), List.of("graphical")));
 
         assertTrue(wipedKbUuids.isEmpty());
         verify(itemService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
@@ -91,7 +97,7 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
     void fullSelectionWithoutGraphicalDoesNotWipe() {
         stubItemCount(2);
 
-        service.indexItems(List.of("item-a", "item-b"), List.of("embedding", "fulltext"));
+        port.submitItems(command(List.of("item-a", "item-b"), List.of("embedding", "fulltext")));
 
         assertTrue(wipedKbUuids.isEmpty());
         verify(itemService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
@@ -101,7 +107,7 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
     void duplicateSelectionStillCountsAsFullSelection() {
         stubItemCount(2);
 
-        assertTrue(service.selectsAllKnowledgeBaseItems("kb-uuid-1",
+        assertTrue(port.selectsAllKnowledgeBaseItems("kb-uuid-1",
                 List.of("item-a", "item-a", "item-b")));
     }
 
@@ -109,11 +115,9 @@ class KnowledgeBaseServiceFullSelectionGraphWipeTest {
     void selectsAllKnowledgeBaseItemsRejectsEmptyAndStaleSelections() {
         stubItemCount(2);
 
-        assertFalse(service.selectsAllKnowledgeBaseItems("kb-uuid-1", List.of()));
-        assertFalse(service.selectsAllKnowledgeBaseItems("kb-uuid-1", List.of("item-a")));
-        // More selected than items exist cannot happen through indexItems (every
-        // uuid resolves to a live item), but the comparison stays false anyway.
-        assertFalse(service.selectsAllKnowledgeBaseItems("kb-uuid-1",
+        assertFalse(port.selectsAllKnowledgeBaseItems("kb-uuid-1", List.of()));
+        assertFalse(port.selectsAllKnowledgeBaseItems("kb-uuid-1", List.of("item-a")));
+        assertFalse(port.selectsAllKnowledgeBaseItems("kb-uuid-1",
                 List.of("item-a", "item-b", "item-c")));
     }
 }

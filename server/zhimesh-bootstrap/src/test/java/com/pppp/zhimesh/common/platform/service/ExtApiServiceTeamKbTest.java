@@ -1,19 +1,23 @@
 package com.pppp.zhimesh.common.platform.service;
-import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
 
-import com.pppp.zhimesh.knowledge.kb.LocalKnowledgeWritePort;
-import com.pppp.zhimesh.platform.config.ThreadContext;
-import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.platform.entity.User;
-import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
-import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.pppp.zhimesh.platform.util.SpringUtil;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.AesUtil;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseApiKeyService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseAuthorizationService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseLifecycleService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseQueryService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseStatisticService;
+import com.pppp.zhimesh.knowledge.kb.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,7 +49,6 @@ class ExtApiServiceTeamKbTest {
     private static final String AES_KEY = "0123456789abcdef";
 
     private ExtApiService service;
-    private KnowledgeBaseService knowledgeBaseService;
     private KnowledgeBaseMapper knowledgeBaseMapper;
     private KnowledgeBaseAccessService accessService;
     private UserService userService;
@@ -68,14 +71,21 @@ class ExtApiServiceTeamKbTest {
     @BeforeEach
     void setUp() {
         service = new ExtApiService();
-        knowledgeBaseService = new KnowledgeBaseService();
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
-        ReflectionTestUtils.setField(knowledgeBaseService, "baseMapper", knowledgeBaseMapper);
-        ReflectionTestUtils.setField(knowledgeBaseService, "entityClass", KnowledgeBase.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         userService = mock(UserService.class);
+        KnowledgeBaseAuthorizationService authorizationService =
+                new KnowledgeBaseAuthorizationService(knowledgeBaseMapper, accessService);
+        KnowledgeBaseApiKeyService apiKeyService =
+                new KnowledgeBaseApiKeyService(knowledgeBaseMapper, authorizationService);
         ReflectionTestUtils.setField(service, "knowledgeWritePort",
-                new LocalKnowledgeWritePort(knowledgeBaseService, mock(KnowledgeBaseItemService.class), accessService));
+                new LocalKnowledgeWritePort(
+                        mock(KnowledgeBaseLifecycleService.class),
+                        authorizationService,
+                        mock(KnowledgeBaseQueryService.class),
+                        mock(KnowledgeBaseStatisticService.class),
+                        apiKeyService,
+                        mock(KnowledgeBaseItemService.class)));
         ReflectionTestUtils.setField(service, "userService", userService);
 
         teamOwner = user(1L);
@@ -166,8 +176,6 @@ class ExtApiServiceTeamKbTest {
 
     @Test
     void validateApiKeyStillExecutesWithCreatorIdentity() {
-        // 团队 OWNER 重置 key 之前，key 依旧以创建者（可能是已退出的成员）身份执行。
-        // 这是 validateApiKey 的既有语义，此处断言固化该权衡。
         String rawKey = "ext-team-kb-key-value";
         teamKb.setApiKey(AesUtil.encrypt(rawKey));
 

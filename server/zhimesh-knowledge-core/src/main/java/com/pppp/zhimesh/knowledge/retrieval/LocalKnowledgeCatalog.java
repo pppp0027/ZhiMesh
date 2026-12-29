@@ -19,7 +19,8 @@ import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkQueryService;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.graph.KnowledgeBaseGraphService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseAuthorizationService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseQueryService;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseStarService;
 import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
@@ -43,7 +44,8 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_USER_NOT_AUTH;
 
 @Component
 public class LocalKnowledgeCatalog implements KnowledgeCatalog {
-    private final KnowledgeBaseService bases;
+    private final KnowledgeBaseQueryService kbQuery;
+    private final KnowledgeBaseAuthorizationService kbAuth;
     private final KnowledgeBaseItemService items;
     private final KnowledgeBaseStarService stars;
     private final CanonicalChunkQueryService chunks;
@@ -52,7 +54,8 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
     private final KnowledgeBaseAccessService access;
     private final Bm25ReadinessService readiness;
 
-    public LocalKnowledgeCatalog(KnowledgeBaseService bases,
+    public LocalKnowledgeCatalog(KnowledgeBaseQueryService kbQuery,
+                                 KnowledgeBaseAuthorizationService kbAuth,
                                  KnowledgeBaseItemService items,
                                  KnowledgeBaseStarService stars,
                                  CanonicalChunkQueryService chunks,
@@ -60,7 +63,8 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
                                  KnowledgeBaseGraphService graphs,
                                  KnowledgeBaseAccessService access,
                                  Bm25ReadinessService readiness) {
-        this.bases = bases;
+        this.kbQuery = kbQuery;
+        this.kbAuth = kbAuth;
         this.items = items;
         this.stars = stars;
         this.chunks = chunks;
@@ -73,7 +77,7 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
     @Override
     public KnowledgeBase detail(Detail detail) {
         User user = ThreadContext.getExistCurrentUser();
-        KnowledgeBase kb = bases.getOrThrow(detail.kbUuid());
+        KnowledgeBase kb = kbAuth.getOrThrow(detail.kbUuid());
         switch (detail.access()) {
             case ADMIN -> requireAdmin();
             case WORKSPACE -> {
@@ -96,12 +100,12 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
         int current = search.page().current();
         int size = search.page().size();
         return switch (search.scope()) {
-            case MINE -> bases.searchMine(search.keyword(), search.includeVisible(), current, size);
-            case TEAM -> bases.searchTeamForUser(search.keyword(), current, size);
-            case COMPANY -> bases.searchCompanyForUserWorkspace(search.keyword(), current, size);
+            case MINE -> kbQuery.searchMine(search.keyword(), search.includeVisible(), current, size);
+            case TEAM -> kbQuery.searchTeamForUser(search.keyword(), current, size);
+            case COMPANY -> kbQuery.searchCompanyForUserWorkspace(search.keyword(), current, size);
             case ADMIN -> {
                 requireAdmin();
-                yield bases.search(search.filters(), current, size);
+                yield kbQuery.search(search.filters(), current, size);
             }
         };
     }
@@ -116,7 +120,7 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
         if (search.admin()) {
             requireAdmin();
         } else {
-            bases.checkReadPrivilege(search.kbUuid());
+            kbAuth.checkReadPrivilege(search.kbUuid());
         }
         return items.search(search.kbUuid(), search.keyword(), search.page().current(), search.page().size());
     }
@@ -178,7 +182,7 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
                 .map(LocalKnowledgeCatalog::sourceKb)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Set<String> readable = bases.listByUuids(kbUuids).stream()
+        Set<String> readable = kbQuery.listByUuids(kbUuids).stream()
                 .filter(kb -> access.canRead(user, kb))
                 .map(KbInfoResp::getUuid)
                 .collect(Collectors.toSet());
@@ -199,7 +203,7 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
     @Override
     public List<KbInfoResp> listByIds(List<Long> ids) {
         User user = ThreadContext.getExistCurrentUser();
-        List<KbInfoResp> rows = new ArrayList<>(bases.listByIds(ids));
+        List<KbInfoResp> rows = new ArrayList<>(kbQuery.listByIds(ids));
         for (int i = 0; i < rows.size(); i++) {
             KbInfoResp kb = rows.get(i);
             if (!Boolean.TRUE.equals(kb.getIsSystem()) && !access.canRead(user, kb)) {
@@ -215,20 +219,20 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
 
     @Override
     public List<Long> filterEnabledSystemIds(List<Long> ids) {
-        return bases.filterEnabledSystemIds(ids);
+        return kbQuery.filterEnabledSystemIds(ids);
     }
 
     @Override
     public long countForTeam(Long teamId) {
-        return bases.lambdaQuery().eq(KnowledgeBase::getTeamId, teamId).count();
+        return kbQuery.countForTeam(teamId);
     }
 
     @Override
     public KbStatistic statistics() {
         requireAdmin();
         KbStatistic result = new KbStatistic();
-        result.setKbTodayCreated(bases.countTodayCreated());
-        result.setKbTotal(bases.countAllCreated());
+        result.setKbTodayCreated(kbQuery.countTodayCreated());
+        result.setKbTotal(kbQuery.countAllCreated());
         result.setItemTodayCreated(items.countTodayCreated());
         result.setItemTotal(items.countAllCreated());
         return result;
@@ -242,7 +246,7 @@ public class LocalKnowledgeCatalog implements KnowledgeCatalog {
         if (admin) {
             requireAdmin();
         } else {
-            bases.checkReadPrivilege(item.getKbUuid());
+            kbAuth.checkReadPrivilege(item.getKbUuid());
         }
         return item;
     }

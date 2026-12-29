@@ -1,26 +1,25 @@
 package com.pppp.zhimesh.knowledge.kb;
 
-import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
-import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
-import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
-
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
+import com.pppp.zhimesh.contract.knowledge.indexing.IndexingTaskPort;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.platform.entity.Team;
-import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.KbAccessType;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.Team;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.platform.mapper.TeamMapper;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DATA_NOT_FOUND;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_DOC_INDEX_DOING;
@@ -32,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,11 +43,11 @@ import static org.mockito.Mockito.when;
  */
 class KnowledgeBaseServiceTransferTest {
 
-    private KnowledgeBaseService service;
+    private KnowledgeBaseLifecycleService lifecycleService;
     private KnowledgeBaseMapper knowledgeBaseMapper;
     private KnowledgeBaseAccessService accessService;
     private TeamMapper teamMapper;
-    private StringRedisTemplate redisTemplate;
+    private IndexingTaskPort indexingTaskPort;
 
     private User caller;
     private KnowledgeBase personalKb;
@@ -63,15 +62,16 @@ class KnowledgeBaseServiceTransferTest {
 
     @BeforeEach
     void setUp() {
-        service = new KnowledgeBaseService();
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         teamMapper = mock(TeamMapper.class);
-        redisTemplate = mock(StringRedisTemplate.class);
-        ReflectionTestUtils.setField(service, "baseMapper", knowledgeBaseMapper);
-        ReflectionTestUtils.setField(service, "knowledgeBaseAccessService", accessService);
-        ReflectionTestUtils.setField(service, "teamMapper", teamMapper);
-        ReflectionTestUtils.setField(service, "stringRedisTemplate", redisTemplate);
+        indexingTaskPort = mock(IndexingTaskPort.class);
+
+        KnowledgeBaseAuthorizationService authorizationService =
+                new KnowledgeBaseAuthorizationService(knowledgeBaseMapper, accessService);
+        lifecycleService = new KnowledgeBaseLifecycleService(
+                knowledgeBaseMapper, teamMapper, mock(AiModelService.class), accessService,
+                authorizationService, mock(KnowledgeBaseCleanupService.class), indexingTaskPort);
 
         caller = new User();
         caller.setId(1L);
@@ -104,7 +104,7 @@ class KnowledgeBaseServiceTransferTest {
         targetTeam.setUuid("team-uuid");
         targetTeam.setName("platform-team");
 
-        when(redisTemplate.hasKey(anyString())).thenReturn(false);
+        when(indexingTaskPort.isOwnerIndexing(anyLong())).thenReturn(false);
         when(knowledgeBaseMapper.updateById(any(KnowledgeBase.class))).thenReturn(1);
     }
 
@@ -134,7 +134,7 @@ class KnowledgeBaseServiceTransferTest {
         when(accessService.canManage(caller, personalKb)).thenReturn(false);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
         verify(knowledgeBaseMapper, never()).updateById(any(KnowledgeBase.class));
     }
@@ -144,11 +144,10 @@ class KnowledgeBaseServiceTransferTest {
         stubKb(personalKb);
         when(accessService.canManage(caller, personalKb)).thenReturn(true);
         when(teamMapper.selectOne(any())).thenReturn(targetTeam);
-        // 库主只是目标团队的 CONTRIBUTOR：不满足“双 OWNER”
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.CONTRIBUTOR);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
     }
 
@@ -158,7 +157,7 @@ class KnowledgeBaseServiceTransferTest {
         when(accessService.canManage(caller, personalKb)).thenReturn(true);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "TEAM", " ")));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "TEAM", " ")));
         assertEquals(A_PARAMS_ERROR.getCode(), e.getCode());
     }
 
@@ -169,14 +168,13 @@ class KnowledgeBaseServiceTransferTest {
         when(teamMapper.selectOne(any())).thenReturn(targetTeam);
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.OWNER);
 
-        service.transfer(transferReq("kb-personal", "TEAM", "team-uuid"));
+        lifecycleService.transfer(transferReq("kb-personal", "TEAM", "team-uuid"));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
         KnowledgeBase updated = kbCaptor.getValue();
         assertEquals("TEAM", updated.getOwnerType());
         assertEquals(10L, updated.getTeamId());
-        // owner_* 保持创建者信息用于审计
         assertEquals("caller-uuid", updated.getOwnerUuid());
     }
 
@@ -188,12 +186,11 @@ class KnowledgeBaseServiceTransferTest {
         when(teamMapper.selectOne(any())).thenReturn(targetTeam);
         when(accessService.teamRole(10L, 1L)).thenReturn(TeamRoleEnum.OWNER);
 
-        service.transfer(transferReq("kb-personal", "TEAM", "team-uuid"));
+        lifecycleService.transfer(transferReq("kb-personal", "TEAM", "team-uuid"));
 
         ArgumentCaptor<LambdaQueryWrapper<Team>> wrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(teamMapper).selectOne(wrapperCaptor.capture());
-        // 转移与团队删除/成员移除同样以团队行锁串行化（SELECT ... FOR UPDATE）
         assertTrue(wrapperCaptor.getValue().getSqlSegment().contains("for update"));
     }
 
@@ -205,7 +202,7 @@ class KnowledgeBaseServiceTransferTest {
         when(accessService.canManage(caller, teamKb)).thenReturn(false);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-team", "PERSONAL", null)));
+                () -> lifecycleService.transfer(transferReq("kb-team", "PERSONAL", null)));
         assertEquals(A_USER_NOT_AUTH.getCode(), e.getCode());
     }
 
@@ -214,14 +211,13 @@ class KnowledgeBaseServiceTransferTest {
         stubKb(teamKb);
         when(accessService.canManage(caller, teamKb)).thenReturn(true);
 
-        service.transfer(transferReq("kb-team", "PERSONAL", null));
+        lifecycleService.transfer(transferReq("kb-team", "PERSONAL", null));
 
         ArgumentCaptor<KnowledgeBase> kbCaptor = ArgumentCaptor.forClass(KnowledgeBase.class);
         verify(knowledgeBaseMapper).updateById(kbCaptor.capture());
         KnowledgeBase updated = kbCaptor.getValue();
         assertEquals("PERSONAL", updated.getOwnerType());
         assertEquals(0L, updated.getTeamId());
-        // owner_* 重指向调用者：个人语义（列表、索引锁、ext key）随之迁移
         assertEquals(1L, updated.getOwnerId());
         assertEquals("caller-uuid", updated.getOwnerUuid());
         assertEquals("caller", updated.getOwnerName());
@@ -238,12 +234,12 @@ class KnowledgeBaseServiceTransferTest {
         stubKb(companyKb);
 
         BaseException out = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-company", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-company", "TEAM", "team-uuid")));
         assertEquals(A_KB_TRANSFER_FORBIDDEN.getCode(), out.getCode());
 
         stubKb(personalKb);
         BaseException in = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "COMPANY", null)));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "COMPANY", null)));
         assertEquals(A_KB_TRANSFER_FORBIDDEN.getCode(), in.getCode());
     }
 
@@ -252,7 +248,7 @@ class KnowledgeBaseServiceTransferTest {
         stubKb(personalKb);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "PERSONAL", null)));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "PERSONAL", null)));
         assertEquals(A_KB_TRANSFER_FORBIDDEN.getCode(), e.getCode());
     }
 
@@ -261,11 +257,11 @@ class KnowledgeBaseServiceTransferTest {
     @Test
     void activeIndexingLockBlocksTransfer() {
         stubKb(personalKb);
-        when(redisTemplate.hasKey(anyString())).thenReturn(true);
+        when(indexingTaskPort.isOwnerIndexing(1L)).thenReturn(true);
         when(accessService.canManage(caller, personalKb)).thenReturn(true);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-personal", "TEAM", "team-uuid")));
         assertEquals(A_DOC_INDEX_DOING.getCode(), e.getCode());
     }
 
@@ -277,7 +273,7 @@ class KnowledgeBaseServiceTransferTest {
         stubKb(systemKb);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-system", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-system", "TEAM", "team-uuid")));
         assertEquals(A_DATA_NOT_FOUND.getCode(), e.getCode());
     }
 
@@ -286,7 +282,7 @@ class KnowledgeBaseServiceTransferTest {
         when(knowledgeBaseMapper.selectOne(any())).thenReturn(null);
 
         BaseException e = assertThrows(BaseException.class,
-                () -> service.transfer(transferReq("kb-missing", "TEAM", "team-uuid")));
+                () -> lifecycleService.transfer(transferReq("kb-missing", "TEAM", "team-uuid")));
         assertEquals(A_DATA_NOT_FOUND.getCode(), e.getCode());
     }
 
@@ -294,8 +290,6 @@ class KnowledgeBaseServiceTransferTest {
 
     @Test
     void resolverLevelsExplainWhoMayTransfer() {
-        // 文档化断言：MANAGE 恰好覆盖 PERSONAL 库主与 TEAM 库的团队 OWNER，
-        // CONTRIBUTOR(WRITE) 不足以转移。
         assertTrue(KbAccessType.WRITE.satisfies(KbAccessType.READ));
         assertFalse(KbAccessType.WRITE.satisfies(KbAccessType.MANAGE));
         assertTrue(KbAccessType.MANAGE.satisfies(KbAccessType.MANAGE));

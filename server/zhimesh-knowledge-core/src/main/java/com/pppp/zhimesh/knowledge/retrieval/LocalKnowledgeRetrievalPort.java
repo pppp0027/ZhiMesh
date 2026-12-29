@@ -44,7 +44,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.RetrievalRoute;
 import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
-import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseService;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseQueryService;
 import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
@@ -110,7 +110,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
     private static final String META_GRAPH_RANK = "graph_rank";
     private static final String META_BM25_RANK = "bm25_rank";
 
-    private final KnowledgeBaseService knowledgeBaseService;
+    private final KnowledgeBaseQueryService knowledgeBaseQueryService;
     private final KnowledgeBaseItemService knowledgeBaseItemService;
     private final KnowledgeBaseAccessService knowledgeBaseAccessService;
     private final EmbeddingModel embeddingModel;
@@ -121,7 +121,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
     private final ModelPlatformService modelPlatformService;
     private final ZhiMeshProperties properties;
 
-    public LocalKnowledgeRetrievalPort(KnowledgeBaseService knowledgeBaseService,
+    public LocalKnowledgeRetrievalPort(KnowledgeBaseQueryService knowledgeBaseQueryService,
                                        KnowledgeBaseAccessService knowledgeBaseAccessService,
                                        EmbeddingModel embeddingModel,
                                        KnowledgeScopePreflightGate scopePreflightGate,
@@ -130,13 +130,13 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                                        AiModelService aiModelService,
                                        ModelPlatformService modelPlatformService,
                                        ZhiMeshProperties properties) {
-        this(knowledgeBaseService, null, knowledgeBaseAccessService, embeddingModel,
+        this(knowledgeBaseQueryService, null, knowledgeBaseAccessService, embeddingModel,
                 scopePreflightGate, intentRoutingService, bm25ReadinessService,
                 aiModelService, modelPlatformService, properties);
     }
 
     @Autowired
-    public LocalKnowledgeRetrievalPort(KnowledgeBaseService knowledgeBaseService,
+    public LocalKnowledgeRetrievalPort(KnowledgeBaseQueryService knowledgeBaseQueryService,
                                        KnowledgeBaseItemService knowledgeBaseItemService,
                                        KnowledgeBaseAccessService knowledgeBaseAccessService,
                                        EmbeddingModel embeddingModel,
@@ -146,7 +146,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
                                        AiModelService aiModelService,
                                        ModelPlatformService modelPlatformService,
                                        ZhiMeshProperties properties) {
-        this.knowledgeBaseService = knowledgeBaseService;
+        this.knowledgeBaseQueryService = knowledgeBaseQueryService;
         this.knowledgeBaseItemService = knowledgeBaseItemService;
         this.knowledgeBaseAccessService = knowledgeBaseAccessService;
         this.embeddingModel = embeddingModel;
@@ -329,7 +329,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         if (StringUtils.isBlank(request.kbUuid())) {
             return KnowledgeEvaluationResult.failed("INVALID_KB", "Knowledge base uuid is required");
         }
-        List<KbInfoResp> loaded = knowledgeBaseService.listByUuids(Set.of(request.kbUuid()));
+        List<KbInfoResp> loaded = knowledgeBaseQueryService.listByUuids(Set.of(request.kbUuid()));
         KbInfoResp kb = loaded == null || loaded.isEmpty() ? null : loaded.get(0);
         if (kb == null) {
             return KnowledgeEvaluationResult.failed(ErrorEnum.A_DATA_NOT_FOUND.getCode(), "Knowledge base not found");
@@ -540,7 +540,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
         LinkedHashSet<Long> requestedIds = new LinkedHashSet<>(request.candidateKbIds());
         requestedIds.addAll(request.allowedSystemKbIds());
         if (!requestedIds.isEmpty()) {
-            List<KbInfoResp> byIds = knowledgeBaseService.listByIds(new ArrayList<>(requestedIds));
+            List<KbInfoResp> byIds = knowledgeBaseQueryService.listByIds(new ArrayList<>(requestedIds));
             if (byIds != null) {
                 for (KbInfoResp kb : byIds) {
                     if (kb != null && kb.getId() != null) {
@@ -550,7 +550,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             }
         }
         if (!request.candidateKbUuids().isEmpty()) {
-            List<KbInfoResp> byUuids = knowledgeBaseService.listByUuids(request.candidateKbUuids());
+            List<KbInfoResp> byUuids = knowledgeBaseQueryService.listByUuids(request.candidateKbUuids());
             if (byUuids != null) {
                 for (KbInfoResp kb : byUuids) {
                     if (kb != null && kb.getId() != null) {
