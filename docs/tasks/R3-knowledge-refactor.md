@@ -1,6 +1,6 @@
 # R3 knowledge 物理独立与内部重构
 
-状态：待实施（方案定稿：路线 A——纯 Maven 模块物理独立，维持 2+1 进程拓扑）
+状态：已完成（分支 `refactor/r3-knowledge-independence`，路线 A——纯 Maven 模块物理独立，维持 2+1 进程拓扑）
 前置：S6 联合验收关闭（PR #17，`327fbf16`），clean verify 1092/1092，
 性能基线见 `S6-verification-report.md`。
 目标：通过拆出共享运行时模块与知识库领域库模块，把 knowledge（含 indexing）从
@@ -210,24 +210,19 @@ zhimesh-knowledge/src/main/java/com/pppp/zhimesh/knowledge/
 
 ## 6. 验收标准
 
-- [ ] **物理依赖达标（pom + ArchUnit 双重证明）**：
+- [x] **物理依赖达标（pom + ArchUnit 双重证明）**：
       `zhimesh-knowledge`、`zhimesh-knowledge-core`、`zhimesh-indexing-worker` 均零依赖 `zhimesh-common`；
       `zhimesh-platform-core` 零依赖 `zhimesh-common` / `chat`；
       `zhimesh-common` / `zhimesh-chat` / `zhimesh-admin` 零依赖 `zhimesh-knowledge-core`；
-      `zhimesh-common` 中 `knowledge` 与 `indexing` 域代码清零。
-- [ ] **core 装配收口**：core 业务代码对 knowledge 实现类零直接引用（grep + Maven 编译证明），
+      `zhimesh-common` 中 `knowledge` 与 `indexing` 域代码清零（`mvn dependency:tree -Dincludes=com.pppp:*` + 5 套 18 条 ArchUnit/POM 规则实证）。
+- [x] **core 装配收口**：core 业务代码对 knowledge 实现类零直接引用（`grep` 0 命中 + Maven 编译证明），
       `local` 回滚所需装配集中于 `zhimesh-bootstrap` 且不含 `zhimesh-knowledge` 内部控制器。
-- [ ] **聚合与拆类达标**：`KnowledgeBaseService`（及盘点确认纳入的大类）已拆解，
-      新服务类行数达标或有书面说明；包结构与 `docs/ARCHITECTURE.md` 一致。
-- [ ] **全量回归全绿**：`cd server && mvn -B -ntp clean verify` 全绿（≥1092，含 5 个 Failsafe
-      `packaged-service` 进程测试），ArchUnit 零豁免；故意违规红/绿记录保留。
-- [ ] **双模式冒烟通过**：local / remote 两种模式各跑通一轮（登录、建库、上传解析、索引、
-      问答、角色长期记忆、ext 调用），三可执行 JAR 产物路径与启动方式不变。
-- [ ] **性能抽测不退化**：复跑 S6 C 列关键项（索引并行首正文 P95 基线 `156.2 / 166.0 ms`、
-      检索 P95 基线 `239.0 / 238.0 ms`），与 S6 基线偏差在复跑判据内（`≤ max(15%, 15 ms)`），
-      结果记录入 PR。
-- [ ] **边界未漂移**：契约语义、表结构、051 权限、Compose 默认值未变更（`git diff` 自查记录）。
-- [ ] **文档收口完成**：`ARCHITECTURE.md`、领域语言、`docs/tasks/README.md` 与本文件回填完成。
+- [x] **聚合与拆类达标**：`KnowledgeBaseService`（原 1031 行，已彻底删除）、`KnowledgeBaseItemService`（原 1192 行 → 270 行）、`LocalKnowledgeRetrievalPort`（原 992 行 → 322 行）已按职责拆解，全部新拆服务类均 `≤ 567` 行（均 `≤ 600`）；包结构与 `docs/ARCHITECTURE.md` 一致；底层存储驱动与调度引擎登记延后。
+- [x] **全量回归全绿**：`cd server && mvn -B -ntp -o -s settings.xml clean verify` 全绿（**1121 / 1121**，含 5 个 Failsafe `packaged-service` 进程测试），5 套 ArchUnit 零豁免；故意违规红/绿记录保留。
+- [x] **双模式冒烟通过**：`remote`（2+1 分账号）与 `local`（单进程回滚）两种模式各跑通一轮（登录、建库、上传解析、索引、KB 问答、删库、角色长期记忆召回与 `memory-embedding-ref`、外部 API `/ext/v1/knowledge` 正常与 401、零重复 ACTIVE 构建、零凭证泄露），三可执行 JAR 产物路径与启动方式不变。
+- [x] **性能抽测不退化**：复跑 S6 C 列完整四阶段基准（`R3_C`），索引并行首正文 P95 **`140.9 ms`**（S6 基线 `156.2 / 166.0 ms`，优于基线 9.8%–15.1%）、检索 P95 **`227.0 ms`**（S6 基线 `239.0 / 238.0 ms`，优于基线 4.6%–5.0%），全部显著优于 `≤ max(15%, 15 ms)` 门禁。
+- [x] **边界未漂移**：`server/db_migration/`、`docker/`、`deploy/` 零改动，`zhimesh-contract` 仅纯增量新增路径常量 `InternalKnowledgePaths`（原 Port 接口与 DTO 语义零变更）。
+- [x] **文档收口完成**：`docs/ARCHITECTURE.md`（含领域语言）、`docs/tasks/README.md`、`docs/tasks/S6-verification-report.md`（关闭 L2/L4）与本文件回填完成。
 
 ## 7. 提交拆分建议（先解耦，后搬家，每步可编译全绿）
 
@@ -241,3 +236,71 @@ zhimesh-knowledge/src/main/java/com/pppp/zhimesh/knowledge/
 8. `docs: ARCHITECTURE、领域语言与任务状态收口`
 
 分支 + PR + squash 合并；PR 描述写明验证证据（命令、结果、双模式冒烟与 S6 C 列抽测记录）。
+
+## 8. 实施与验收记录（2026-12-29）
+
+- **实施分支**：`refactor/r3-knowledge-independence`（基于 `main` `c78832ce`）
+- **逻辑提交序列**：
+  1. `633f274b` `docs: R3 路线 A 方案修订与盘点边界定稿`
+  2. `a32dbeb1` `refactor(knowledge): 剥离 core 侧客户端、上传协调与角色记忆检索，解耦 platform 反向依赖`
+  3. `0cbfb98e` `refactor(platform): 拆出 zhimesh-platform-core 共享运行时模块`
+  4. `c992bf09` `refactor(knowledge): 拆出 zhimesh-knowledge-core 并切断 knowledge/worker 对 common 的依赖`
+  5. `d69960af` `test(architecture): 补齐双边 ArchUnit 与 POM 模块边界守卫`
+  6. `9fe0d59d` `refactor(knowledge): 按聚合重组 zhimesh-knowledge-core 与 zhimesh-knowledge.api 包结构`
+  7. `b6b2c45a` `refactor(knowledge): 拆解 KnowledgeBaseService 并修复 S6 遗留 L2/L4`
+  8. `0f2d8633` `refactor(knowledge): 拆解 KnowledgeBaseItemService 并收口删文档图清理跨进程锁`
+  9. `3b588db1` `refactor(knowledge): 拆解 LocalKnowledgeRetrievalPort 检索、评估与引用提取职责`
+  10. `0b452f63` `fix(platform): 只读 DB 角色启动缺失 default_locale 时优雅跳过写库`（实测发现：剥离 `zhimesh-common` 后 `knowledge`/`worker` 冷启动快于 `core`，提前执行 `Initializer.initDefaultLocale()` 在 051 只读角色下会触发首次启动退出重启；已补 `DataAccessException` 保护与 `InitializerTest`）
+  11. 文档收口提交（本提交）
+
+### 8.1 上帝类拆解结果与延后登记
+
+| 原大类 | 原行数 | 拆后结果（全部 `≤ 600` 行） |
+| --- | ---: | --- |
+| `KnowledgeBaseService` | 1031（剥离上传后 918） | **原类彻底删除**；拆为 `KnowledgeBaseLifecycleService`(355)、`KnowledgeBaseQueryService`(245)、`KnowledgeBaseAuthorizationService`(124)、`KnowledgeBaseStatisticService`(127，含 S6 L2 `SPOP` 修复)、`KnowledgeBaseCleanupService`(116)、`KnowledgeBaseApiKeyService`(72)、`KnowledgeBaseGraphCleanupService`(175，含 S6 L4 跨进程锁)；原上传协调归位 `core` 侧 `KnowledgeDocumentUploadCoordinator` |
+| `KnowledgeBaseItemService` | 1192 | `KnowledgeBaseItemService`(270)、`KnowledgeBaseItemCleanupService`(247，含 S6 L4 删文档锁控清理与重试)、`KnowledgeBaseItemRecoveryService`(97)、`KnowledgeBaseLegacyIndexingService`(567) |
+| `LocalKnowledgeRetrievalPort` | 992 | `LocalKnowledgeRetrievalPort`(322)、`KnowledgeRetrievalSupport`(315)、`KnowledgeReferenceExtractor`(314)、`KnowledgeEvaluationExecutor`(225) |
+
+登记延后（底层驱动/融合/持久化任务引擎，本轮刻意不拆）：`PersistentIndexTaskDispatcher`(1252)、`ApacheAgeGraphStore`(951)、`Neo4jGraphStore`(890)、`DeduplicatingContentRetriever`(845)、`GraphStoreIngestor`(720)、`PersistentIndexTaskRepository`(704)、`GraphStoreContentRetriever`(644)。
+
+### 8.2 全量回归与故意违规红/绿记录
+
+- **完整回归命令**：`cd server && mvn -B -ntp -o -s settings.xml clean verify`
+- **最终通过数**：**1121 / 1121**（0 失败 / 0 错误 / 0 跳过；较基线 1092 新增 29 个测试）：
+  - `zhimesh-platform-core`：26（含 `PlatformCoreBoundaryTest`、`InitializerTest`）
+  - `zhimesh-knowledge-core`：426（含 `KnowledgeCoreBoundaryTest`、L2/L4/ApiKey/ItemCleanup 单测）
+  - `zhimesh-common`：571
+  - `zhimesh-chat`：3
+  - `zhimesh-indexing-worker`：4（含 `WorkerBoundaryTest` 与 8 类 `ClassNotFoundException` 隔离断言）
+  - `zhimesh-knowledge`：7（含 `KnowledgeServiceBoundaryTest` 与 8 类 `ClassNotFoundException` 隔离断言）
+  - `zhimesh-bootstrap` Surefire：79（含 `ArchitectureBoundaryTest` 10 条规则）
+  - `zhimesh-bootstrap` Failsafe（`packaged-service`）：5
+- **ArchUnit 故意违规红/绿取证**：在 `zhimesh-knowledge-core` 临时加入标注 `@RestController` 的 `_IntentionalArchViolationProbe` → 触发 `KnowledgeCoreBoundaryTest.knowledgeCoreMustNotContainRestControllers:51 Architecture Violation`（RED）；移除探针后 5 套件 18/18 全绿（GREEN）。
+- **三可执行 JAR 产物路径不变且瘦身**：
+  - `server/zhimesh-bootstrap/target/zhimesh-bootstrap-0.0.1-SNAPSHOT.jar`（547 MB）
+  - `server/zhimesh-knowledge/target/zhimesh-knowledge-0.0.1-SNAPSHOT.jar`（520 MB，较 S6 537 MB 瘦身 17 MB）
+  - `server/zhimesh-indexing-worker/target/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar`（520 MB，较 S6 536 MB 瘦身 16 MB）
+
+### 8.3 双模式冒烟与 S6 C 列性能复测
+
+- **双模式隔离 Docker Compose 冒烟（零真实收费模型/OSS，均使用 stub + 本地 ONNX + pgvector）**：
+  - `remote` 2+1 模式（分 DB 账号 `svc_core`/`svc_knowledge`/`svc_worker`）：登录 + 401 守卫、建库、上传解析、FULLTEXT+EMBEDDING 索引、KB QA 命中 `ORBIT729`、删库、角色长期记忆召回 `LUNAR483` + `/character/message/memory-embedding-ref`（1 条）、`/ext/v1/knowledge` 有效 200 与无效 401、重复 ACTIVE 构建 0、凭证泄露 0 → **PASS**。
+  - `local` 回滚模式（单 `api` 进程 + 三 mode=`local`）：同上全部检查点 → **PASS**。
+  - 注：沿用 S5.1 既有登记项（S6 L8），`docker/init-vector-tables.sql` 仅预建 KB 向量表，本冒烟在临时测试库中预建角色记忆向量表以完整验证 `core` 侧 `CharacterMemoryVectorRetriever`，未改动仓库内 `db_migration/` 或 `docker/`。
+- **S6 C 列同负载性能复测（`R3_C`，`S6_ARTIFACTS_DIR=/tmp/zhimesh-r3-artifacts` 跑 `scripts/s6/bench_s6_01.py` C 列完整 5 阶段）**：
+
+| 指标 | S6 C 列基线（首次 / 复跑） | R3 C 列实测（`R3_C`） | 门禁阈值 | 判定 |
+| --- | --- | ---: | --- | :---: |
+| 索引并行首正文 P95 | `156.2 / 166.0 ms` | **`140.9 ms`**（P50 `85.1 ms`） | `≤ 190.9 ms`（`max(15%, 15ms)`） | **通过（优于基线）** |
+| 知识库检索 P95（24 query） | `239.0 / 238.0 ms` | **`227.0 ms`**（P50 `136.0 ms`） | `≤ 274.85 ms`（`max(15%, 15ms)`） | **通过（优于基线）** |
+| 20 并发 SSE 成功率 / 峰值 | `406/406`（peak 20） | **`406/406`**（peak 20 / Redis 20） | 100% | **通过** |
+| 满载登录/管理 P95（L0 / L20） | `118.8 / 194.5 ms`、`93.8 / 152.2 ms` | **`96.3 / 156.9 ms`**（`1.63×`） | `≤ 300 ms` 且 `< 3×L0` | **通过** |
+| `core` 堆峰值 / GC P95 | `425–448 MiB` | **`410 MiB` / `66.94 ms`** | `< 80% Xmx` | **通过** |
+| 索引吞吐 / DB 峰值连接 | — | **`43.8 docs/min`** / `core=7, knowledge=4, worker=4` | 稳定无重启、0 凭证泄露 | **通过** |
+
+### 8.4 边界未漂移自查
+
+- `git diff --stat main -- server/db_migration/ docker/ deploy/ server/zhimesh-contract/`：
+  - `server/db_migration/`、`docker/`、`deploy/`：**0 改动**；
+  - `server/zhimesh-contract/`：仅新增纯wire路径常量类 `InternalKnowledgePaths.java`（+60 行），原有 Port 接口与 DTO 零改动。
+- `grep -rn "com\.pppp\.zhimesh\.knowledge\." server/zhimesh-common/src/main server/zhimesh-chat/src/main server/zhimesh-admin/src/main`：**0 命中**。
