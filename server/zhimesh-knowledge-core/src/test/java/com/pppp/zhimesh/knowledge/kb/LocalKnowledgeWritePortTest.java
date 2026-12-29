@@ -6,6 +6,7 @@ import com.pppp.zhimesh.contract.knowledge.dto.KbTransferReq;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemCleanupService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +41,7 @@ class LocalKnowledgeWritePortTest {
     private KnowledgeBaseStatisticService statisticService;
     private KnowledgeBaseApiKeyService apiKeyService;
     private KnowledgeBaseItemService knowledgeBaseItemService;
+    private KnowledgeBaseItemCleanupService knowledgeBaseItemCleanupService;
     private LocalKnowledgeWritePort port;
     private ApplicationContext previousContext;
 
@@ -51,9 +53,11 @@ class LocalKnowledgeWritePortTest {
         statisticService = mock(KnowledgeBaseStatisticService.class);
         apiKeyService = mock(KnowledgeBaseApiKeyService.class);
         knowledgeBaseItemService = mock(KnowledgeBaseItemService.class);
+        knowledgeBaseItemCleanupService = mock(KnowledgeBaseItemCleanupService.class);
         port = new LocalKnowledgeWritePort(
                 lifecycleService, authorizationService, queryService,
-                statisticService, apiKeyService, knowledgeBaseItemService);
+                statisticService, apiKeyService, knowledgeBaseItemService,
+                knowledgeBaseItemCleanupService);
 
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);
@@ -109,10 +113,10 @@ class LocalKnowledgeWritePortTest {
         item.setUuid("item-1");
         item.setKbUuid("kb-1");
         when(knowledgeBaseItemService.getEnable("item-1")).thenReturn(item);
-        when(knowledgeBaseItemService.softDelete("item-1")).thenReturn(true);
+        when(knowledgeBaseItemCleanupService.softDelete("item-1")).thenReturn(true);
         assertThat(port.deleteItem("item-1", true)).isTrue();
         verify(authorizationService, times(2)).checkUserWorkspaceWritePrivilege("kb-1");
-        verify(knowledgeBaseItemService).softDelete("item-1");
+        verify(knowledgeBaseItemCleanupService).softDelete("item-1");
     }
 
     @Test

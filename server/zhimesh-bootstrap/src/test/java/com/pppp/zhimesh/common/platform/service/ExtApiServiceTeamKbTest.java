@@ -6,6 +6,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.AesUtil;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemCleanupService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseApiKeyService;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseAuthorizationService;
@@ -85,7 +86,8 @@ class ExtApiServiceTeamKbTest {
                         mock(KnowledgeBaseQueryService.class),
                         mock(KnowledgeBaseStatisticService.class),
                         apiKeyService,
-                        mock(KnowledgeBaseItemService.class)));
+                        mock(KnowledgeBaseItemService.class),
+                        mock(KnowledgeBaseItemCleanupService.class)));
         ReflectionTestUtils.setField(service, "userService", userService);
 
         teamOwner = user(1L);

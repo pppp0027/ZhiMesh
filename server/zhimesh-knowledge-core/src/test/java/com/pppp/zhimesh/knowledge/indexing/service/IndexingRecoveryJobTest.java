@@ -1,8 +1,9 @@
 package com.pppp.zhimesh.knowledge.indexing.service;
 
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemCleanupService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemRecoveryService;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -20,95 +21,102 @@ class IndexingRecoveryJobTest {
 
     @Test
     void delegatesLeaseAndLegacyRecoveriesOnScheduledTick() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup, dispatcher);
 
         job.recoverAbandonedIndexing();
 
         verify(dispatcher).recoverExpiredLeases();
-        verify(itemService).failTimedOutEmbeddingIndexing();
-        verify(itemService).failTimedOutGraphIndexing();
-        verify(itemService).failTimedOutFulltextIndexing();
-        verify(itemService).retryPendingGraphCleanups();
+        verify(legacyIndexing).failTimedOutEmbeddingIndexing();
+        verify(legacyIndexing).failTimedOutGraphIndexing();
+        verify(legacyIndexing).failTimedOutFulltextIndexing();
+        verify(itemCleanup).retryPendingGraphCleanups();
     }
 
     @Test
     void cleanupRetryFailureDoesNotAffectTheStatusRecoveries() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
-        doThrow(new RuntimeException("redis down")).when(itemService).retryPendingGraphCleanups();
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
+        doThrow(new RuntimeException("redis down")).when(itemCleanup).retryPendingGraphCleanups();
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup, dispatcher);
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
 
         verify(dispatcher).recoverExpiredLeases();
-        verify(itemService).failTimedOutEmbeddingIndexing();
-        verify(itemService).failTimedOutGraphIndexing();
-        verify(itemService).failTimedOutFulltextIndexing();
+        verify(legacyIndexing).failTimedOutEmbeddingIndexing();
+        verify(legacyIndexing).failTimedOutGraphIndexing();
+        verify(legacyIndexing).failTimedOutFulltextIndexing();
     }
 
     @Test
     void startupListenerRecoversOnlyExpiredLeasesAndNeverClobbersLiveDoingRowsGlobally() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup, dispatcher);
 
         job.recoverExpiredLeasesOnStartup();
 
         verify(dispatcher).recoverExpiredLeases();
-        verify(itemService, never()).failGraphIndexingStartedBefore(any(LocalDateTime.class));
+        verify(legacyIndexing, never()).failGraphIndexingStartedBefore(any(LocalDateTime.class));
     }
 
     @Test
     void startupListenerFailureDoesNotBreakStartup() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
         when(dispatcher.recoverExpiredLeases()).thenThrow(new RuntimeException("db down"));
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup, dispatcher);
 
         assertDoesNotThrow(job::recoverExpiredLeasesOnStartup);
     }
 
     @Test
     void swallowsRecoveryFailuresSoTheNextTickRetries() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
         when(dispatcher.recoverExpiredLeases()).thenThrow(new RuntimeException("db down"));
-        when(itemService.failTimedOutGraphIndexing()).thenThrow(new RuntimeException("db down"));
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService, dispatcher);
+        when(legacyIndexing.failTimedOutGraphIndexing()).thenThrow(new RuntimeException("db down"));
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup, dispatcher);
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
 
-        verify(itemService).failTimedOutEmbeddingIndexing();
-        verify(itemService).failTimedOutFulltextIndexing();
-        verify(itemService).retryPendingGraphCleanups();
+        verify(legacyIndexing).failTimedOutEmbeddingIndexing();
+        verify(legacyIndexing).failTimedOutFulltextIndexing();
+        verify(itemCleanup).retryPendingGraphCleanups();
     }
 
     @Test
     void oneFailingRecoveryStillRunsTheRemainingKinds() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
-        IndexingRecoveryJob job = new IndexingRecoveryJob(itemService);
-        when(itemService.failTimedOutEmbeddingIndexing()).thenThrow(new RuntimeException("db down"));
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
+        IndexingRecoveryJob job = new IndexingRecoveryJob(legacyIndexing, itemCleanup);
+        when(legacyIndexing.failTimedOutEmbeddingIndexing()).thenThrow(new RuntimeException("db down"));
 
         assertDoesNotThrow(job::recoverAbandonedIndexing);
 
-        verify(itemService).failTimedOutGraphIndexing();
-        verify(itemService).failTimedOutFulltextIndexing();
+        verify(legacyIndexing).failTimedOutGraphIndexing();
+        verify(legacyIndexing).failTimedOutFulltextIndexing();
     }
 
     @Test
     void remoteIndexingModeTurnsScheduledAndStartupRecoveryIntoNoOps() {
-        KnowledgeBaseItemService itemService = mock(KnowledgeBaseItemService.class);
+        KnowledgeBaseItemRecoveryService legacyIndexing = mock(KnowledgeBaseItemRecoveryService.class);
+        KnowledgeBaseItemCleanupService itemCleanup = mock(KnowledgeBaseItemCleanupService.class);
         PersistentIndexTaskDispatcher dispatcher = mock(PersistentIndexTaskDispatcher.class);
         KnowledgeServiceProperties knowledge = new KnowledgeServiceProperties();
         knowledge.setIndexingMode("remote");
         IndexingRecoveryJob job = new IndexingRecoveryJob(
-                itemService, dispatcher, null, knowledge);
+                legacyIndexing, itemCleanup, dispatcher, null, knowledge);
 
         job.recoverAbandonedIndexing();
         job.recoverExpiredLeasesOnStartup();
 
-        verifyNoInteractions(itemService, dispatcher);
+        verifyNoInteractions(legacyIndexing, itemCleanup, dispatcher);
     }
 }

@@ -3,7 +3,8 @@ package com.pppp.zhimesh.knowledge.indexing.service;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
 import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
-import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemCleanupService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemRecoveryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -24,32 +25,38 @@ import org.springframework.stereotype.Component;
 @Component
 public class IndexingRecoveryJob {
 
-    private final KnowledgeBaseItemService knowledgeBaseItemService;
+    private final KnowledgeBaseItemRecoveryService itemRecoveryService;
+    private final KnowledgeBaseItemCleanupService itemCleanupService;
     private final PersistentIndexTaskDispatcher persistentIndexTaskDispatcher;
     private final ZhiMeshProperties properties;
     private final KnowledgeServiceProperties knowledgeProperties;
 
-    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService) {
-        this(knowledgeBaseItemService, null, null, null);
+    public IndexingRecoveryJob(KnowledgeBaseItemRecoveryService itemRecoveryService,
+                               KnowledgeBaseItemCleanupService itemCleanupService) {
+        this(itemRecoveryService, itemCleanupService, null, null, null);
     }
 
-    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+    public IndexingRecoveryJob(KnowledgeBaseItemRecoveryService itemRecoveryService,
+                               KnowledgeBaseItemCleanupService itemCleanupService,
                                PersistentIndexTaskDispatcher persistentIndexTaskDispatcher) {
-        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, null, null);
+        this(itemRecoveryService, itemCleanupService, persistentIndexTaskDispatcher, null, null);
     }
 
-    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+    public IndexingRecoveryJob(KnowledgeBaseItemRecoveryService itemRecoveryService,
+                               KnowledgeBaseItemCleanupService itemCleanupService,
                                PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
                                ZhiMeshProperties properties) {
-        this(knowledgeBaseItemService, persistentIndexTaskDispatcher, properties, null);
+        this(itemRecoveryService, itemCleanupService, persistentIndexTaskDispatcher, properties, null);
     }
 
     @Autowired
-    public IndexingRecoveryJob(KnowledgeBaseItemService knowledgeBaseItemService,
+    public IndexingRecoveryJob(KnowledgeBaseItemRecoveryService itemRecoveryService,
+                               KnowledgeBaseItemCleanupService itemCleanupService,
                                PersistentIndexTaskDispatcher persistentIndexTaskDispatcher,
                                ZhiMeshProperties properties,
                                KnowledgeServiceProperties knowledgeProperties) {
-        this.knowledgeBaseItemService = knowledgeBaseItemService;
+        this.itemRecoveryService = itemRecoveryService;
+        this.itemCleanupService = itemCleanupService;
         this.persistentIndexTaskDispatcher = persistentIndexTaskDispatcher;
         this.properties = properties;
         this.knowledgeProperties = knowledgeProperties;
@@ -93,22 +100,22 @@ public class IndexingRecoveryJob {
             return;
         }
         try {
-            knowledgeBaseItemService.failTimedOutEmbeddingIndexing();
+            itemRecoveryService.failTimedOutEmbeddingIndexing();
         } catch (Exception exception) {
             log.error("Embedding indexing recovery failed", exception);
         }
         try {
-            knowledgeBaseItemService.failTimedOutGraphIndexing();
+            itemRecoveryService.failTimedOutGraphIndexing();
         } catch (Exception exception) {
             log.error("Graph indexing recovery failed", exception);
         }
         try {
-            knowledgeBaseItemService.failTimedOutFulltextIndexing();
+            itemRecoveryService.failTimedOutFulltextIndexing();
         } catch (Exception exception) {
             log.error("Fulltext indexing recovery failed", exception);
         }
         try {
-            knowledgeBaseItemService.retryPendingGraphCleanups();
+            itemCleanupService.retryPendingGraphCleanups();
         } catch (Exception exception) {
             log.error("Pending graph cleanup retry failed", exception);
         }

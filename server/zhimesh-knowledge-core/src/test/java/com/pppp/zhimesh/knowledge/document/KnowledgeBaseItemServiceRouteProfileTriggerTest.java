@@ -14,8 +14,8 @@ class KnowledgeBaseItemServiceRouteProfileTriggerTest {
     @Test
     void batchCompletionFiresOnlyAfterSubmissionAndEveryTaskFinish() {
         AtomicInteger completions = new AtomicInteger();
-        KnowledgeBaseItemService.IndexBatchCompletion batch =
-                new KnowledgeBaseItemService.IndexBatchCompletion(completions::incrementAndGet);
+        KnowledgeBaseLegacyIndexingService.IndexBatchCompletion batch =
+                new KnowledgeBaseLegacyIndexingService.IndexBatchCompletion(completions::incrementAndGet);
 
         batch.taskScheduled();
         batch.taskScheduled();
@@ -30,14 +30,14 @@ class KnowledgeBaseItemServiceRouteProfileTriggerTest {
     @ParameterizedTest
     @ValueSource(strings = {"embedding", "graphical", "fulltext"})
     void everyExplicitDerivedIndexOperationTriggersAProfileGeneration(String indexType) {
-        assertThat(KnowledgeBaseItemService.isRouteProfileIndexOperation(
+        assertThat(KnowledgeBaseLegacyIndexingService.isRouteProfileIndexOperation(
                 List.of(indexType), false, false)).isTrue();
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void uploadOrContentMutationWithoutIndexingDoesNotTriggerAProfileGeneration(boolean bm25Enabled) {
-        assertThat(KnowledgeBaseItemService.isRouteProfileIndexOperation(
+        assertThat(KnowledgeBaseLegacyIndexingService.isRouteProfileIndexOperation(
                 List.of(), bm25Enabled, false)).isFalse();
     }
 }

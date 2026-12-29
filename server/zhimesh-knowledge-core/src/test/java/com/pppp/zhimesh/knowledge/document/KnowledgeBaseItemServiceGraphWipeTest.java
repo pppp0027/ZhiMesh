@@ -44,12 +44,12 @@ class KnowledgeBaseItemServiceGraphWipeTest {
     }
 
     private static final class ServiceWithRag {
-        final KnowledgeBaseItemService service;
+        final KnowledgeBaseLegacyIndexingService service;
         final Semaphore semaphore;
         final AtomicReference<RecordingGraphRag> rag = new AtomicReference<>();
 
         ServiceWithRag(int graphConcurrency, RuntimeException failure) {
-            service = new KnowledgeBaseItemService() {
+            service = new KnowledgeBaseLegacyIndexingService() {
                 @Override
                 GraphRag knowledgeBaseGraphRag() {
                     return rag.get();

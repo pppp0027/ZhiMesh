@@ -21,6 +21,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseLegacyIndexingService;
 import com.pppp.zhimesh.platform.util.BizPager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -56,6 +57,7 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
 
     private final KnowledgeBaseMapper knowledgeBaseMapper;
     private final KnowledgeBaseItemService knowledgeBaseItemService;
+    private final KnowledgeBaseLegacyIndexingService legacyIndexingService;
     private final KnowledgeBaseAccessService knowledgeBaseAccessService;
     private final StringRedisTemplate stringRedisTemplate;
     private final PersistentIndexTaskDispatcher persistentDispatcher;
@@ -65,16 +67,18 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
     public LocalIndexingTaskPort(
             KnowledgeBaseMapper knowledgeBaseMapper,
             KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseLegacyIndexingService legacyIndexingService,
             KnowledgeBaseAccessService knowledgeBaseAccessService,
             StringRedisTemplate stringRedisTemplate) {
-        this(knowledgeBaseMapper, knowledgeBaseItemService, knowledgeBaseAccessService,
-                stringRedisTemplate, null, null, null);
+        this(knowledgeBaseMapper, knowledgeBaseItemService, legacyIndexingService,
+                knowledgeBaseAccessService, stringRedisTemplate, null, null, null);
     }
 
     @Autowired
     public LocalIndexingTaskPort(
             KnowledgeBaseMapper knowledgeBaseMapper,
             KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseLegacyIndexingService legacyIndexingService,
             KnowledgeBaseAccessService knowledgeBaseAccessService,
             StringRedisTemplate stringRedisTemplate,
             PersistentIndexTaskDispatcher persistentDispatcher,
@@ -82,6 +86,7 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
             ZhiMeshProperties properties) {
         this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.knowledgeBaseItemService = knowledgeBaseItemService;
+        this.legacyIndexingService = legacyIndexingService;
         this.knowledgeBaseAccessService = knowledgeBaseAccessService;
         this.stringRedisTemplate = stringRedisTemplate;
         this.persistentDispatcher = persistentDispatcher;
@@ -110,7 +115,7 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
                 throw new BaseException(A_DOC_INDEX_DOING);
             }
             if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
-                knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+                legacyIndexingService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
             }
             List<String> itemUuids = new ArrayList<>();
             BizPager.oneByOneWithAnchor(wrapper, knowledgeBaseItemService,
@@ -131,17 +136,17 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
         }
 
         if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)) {
-            knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+            legacyIndexingService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
         }
 
         AtomicInteger submittedCount = new AtomicInteger();
-        KnowledgeBaseItemService.IndexBatchCompletion batch =
-                knowledgeBaseItemService.beginIndexBatch(knowledgeBase, indexTypes);
+        KnowledgeBaseLegacyIndexingService.IndexBatchCompletion batch =
+                legacyIndexingService.beginIndexBatch(knowledgeBase, indexTypes);
         try {
             BizPager.oneByOneWithAnchor(wrapper, knowledgeBaseItemService,
                     KnowledgeBaseItem::getId, kbItem -> {
                         submittedCount.incrementAndGet();
-                        knowledgeBaseItemService.submitIndexTask(actor, knowledgeBase, kbItem, indexTypes, batch);
+                        legacyIndexingService.submitIndexTask(actor, knowledgeBase, kbItem, indexTypes, batch);
                     });
         } finally {
             batch.submissionFinished();
@@ -214,7 +219,7 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
                 }
                 if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
                         && selectsAllKnowledgeBaseItems(knowledgeBase.getUuid(), entry.getValue())) {
-                    knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+                    legacyIndexingService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
                 }
                 PersistentIndexTaskDispatcher.PersistentBatchEnqueueResult batchResult =
                         persistentDispatcher.enqueueBatch(
@@ -246,9 +251,9 @@ public class LocalIndexingTaskPort implements IndexingTaskPort {
             KnowledgeBase knowledgeBase = knowledgeBases.get(entry.getKey());
             if (indexTypes.contains(ZhiMeshConstant.DOC_INDEX_TYPE_GRAPHICAL)
                     && selectsAllKnowledgeBaseItems(knowledgeBase.getUuid(), entry.getValue())) {
-                knowledgeBaseItemService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
+                legacyIndexingService.cleanupKnowledgeBaseGraph(knowledgeBase.getUuid());
             }
-            knowledgeBaseItemService.checkAndIndexing(knowledgeBase, entry.getValue(), indexTypes);
+            legacyIndexingService.checkAndIndexing(knowledgeBase, entry.getValue(), indexTypes);
         }
         return new IndexingSubmissionResult(true, command.itemUuids().size(), Set.copyOf(knowledgeBases.keySet()));
     }

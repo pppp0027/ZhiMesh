@@ -17,6 +17,10 @@ import com.pppp.zhimesh.platform.languagemodel.SyncChatModelRegistry;
 import com.pppp.zhimesh.knowledge.graph.GraphRag;
 import com.pppp.zhimesh.knowledge.graph.GraphRagContext;
 import com.pppp.zhimesh.knowledge.graph.GraphStore;
+import com.pppp.zhimesh.knowledge.graph.KnowledgeBaseGraphCleanupService;
+import com.pppp.zhimesh.knowledge.document.embedding.IKnowledgeEmbeddingService;
+import com.pppp.zhimesh.knowledge.indexing.service.CanonicalChunkIndexService;
+import com.pppp.zhimesh.knowledge.retrieval.bm25.Bm25IndexService;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.knowledge.indexing.vo.GraphIngestParam;
 import dev.langchain4j.data.document.DefaultDocument;
@@ -108,13 +112,13 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
 
     /** Write-side harness: indexingGraph resolves GraphRag from the static context. */
     private static final class WriteSideHarness {
-        final KnowledgeBaseItemService service;
+        final KnowledgeBaseLegacyIndexingService service;
         final KnowledgeBaseItemMapper mapper;
         final SetOperations<String, String> setOperations;
 
         WriteSideHarness(StubGraphRag rag, RuntimeException redisAddFailure,
                 List<GraphRagRegistration> registrations) {
-            service = new KnowledgeBaseItemService();
+            service = new KnowledgeBaseLegacyIndexingService();
             mapper = mock(KnowledgeBaseItemMapper.class);
             StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
             @SuppressWarnings("unchecked")
@@ -124,16 +128,18 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
             if (redisAddFailure != null) {
                 when(setOperations.add(anyString(), anyString())).thenThrow(redisAddFailure);
             }
+            KnowledgeBaseItemCleanupService cleanupService = new KnowledgeBaseItemCleanupService(
+                    mapper, mock(KnowledgeBaseItemService.class),
+                    mock(Bm25IndexService.class), mock(CanonicalChunkIndexService.class),
+                    mock(IKnowledgeEmbeddingService.class),
+                    new KnowledgeBaseGraphCleanupService(null, null),
+                    redisTemplate, null);
             ReflectionTestUtils.setField(service, "baseMapper", mapper);
-            ReflectionTestUtils.setField(service, "entityClass", KnowledgeBaseItem.class);
+            ReflectionTestUtils.setField(service, "cleanupService", cleanupService);
             ReflectionTestUtils.setField(service, "stringRedisTemplate", redisTemplate);
             ReflectionTestUtils.setField(service, "adiProperties", new ZhiMeshProperties());
             service.initializeIndexingConcurrency();
             when(mapper.update(isNull(), any())).thenReturn(1);
-            // indexingGraph reads the context directly (not the seam), so the
-            // stub must be registered; @AfterEach restores the previous entry
-            // (or removes the key) so later tests in the same fork are
-            // order-independent.
             registrations.add(new GraphRagRegistration(rag.getName(), GraphRagContext.get(rag.getName())));
             GraphRagContext.add(rag);
         }
@@ -141,7 +147,7 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
 
     /** Consumer-side harness: retryPendingGraphCleanups goes through the seam. */
     private static final class ConsumerHarness {
-        final KnowledgeBaseItemService service;
+        final KnowledgeBaseItemCleanupService service;
         final StubGraphRag rag;
         final SetOperations<String, String> setOperations;
         /** Row the status guard resolves; null = the item was deleted. */
@@ -149,12 +155,6 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
 
         ConsumerHarness(StubGraphRag rag, Set<String> members) {
             this.rag = rag;
-            service = new KnowledgeBaseItemService() {
-                @Override
-                GraphRag knowledgeBaseGraphRag() {
-                    return rag;
-                }
-            };
             StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
             @SuppressWarnings("unchecked")
             SetOperations<String, String> setOperations = mock(SetOperations.class);
@@ -166,9 +166,17 @@ class KnowledgeBaseItemGraphCleanupRetryTest {
             }
             KnowledgeBaseItemMapper mapper = mock(KnowledgeBaseItemMapper.class);
             when(mapper.selectOne(any())).thenAnswer(invocation -> itemRow.get());
-            ReflectionTestUtils.setField(service, "baseMapper", mapper);
-            ReflectionTestUtils.setField(service, "entityClass", KnowledgeBaseItem.class);
-            ReflectionTestUtils.setField(service, "stringRedisTemplate", redisTemplate);
+            service = new KnowledgeBaseItemCleanupService(
+                    mapper, mock(KnowledgeBaseItemService.class),
+                    mock(Bm25IndexService.class), mock(CanonicalChunkIndexService.class),
+                    mock(IKnowledgeEmbeddingService.class),
+                    new KnowledgeBaseGraphCleanupService(null, null),
+                    redisTemplate, null) {
+                @Override
+                GraphRag knowledgeBaseGraphRag() {
+                    return rag;
+                }
+            };
         }
     }
 

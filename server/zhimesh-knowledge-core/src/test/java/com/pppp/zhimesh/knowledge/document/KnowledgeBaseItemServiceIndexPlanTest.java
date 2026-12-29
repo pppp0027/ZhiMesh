@@ -27,7 +27,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
     }, delimiterString = "|")
     void everyIndexTypeCombinationRunsExactlyTheRequestedBranchesOnOneSnapshot(
             String indexTypes, boolean embedding, boolean bm25, boolean graph) {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of(indexTypes.split(",")), false, false, false, true, false, true);
 
         assertThat(plan.embeddingRequested()).isEqualTo(embedding);
@@ -38,7 +38,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void bm25BranchForcesCanonicalChunksEvenWhenTheToggleIsOff() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of("fulltext"), false, false, false, true, false, false);
 
         assertThat(plan.bm25Requested()).isTrue();
@@ -47,7 +47,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void graphOnlyWithoutCanonicalToggleKeepsTheLegacySplittingPath() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of("graphical"), false, false, false, true, false, false);
 
         assertThat(plan.graphRequested()).isTrue();
@@ -56,7 +56,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void fulltextIsSkippedWhenBm25IsDisabled() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of("fulltext"), false, false, false, false, false, true);
 
         assertThat(plan.bm25Requested()).isFalse();
@@ -65,7 +65,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void autoIndexRebuildsBm25AlongsideOtherBranches() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of("embedding"), false, false, false, true, true, true);
 
         assertThat(plan.embeddingRequested()).isTrue();
@@ -74,7 +74,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void branchAlreadyInProgressIsSkippedButSiblingsStillRun() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of("embedding", "graphical", "fulltext"), true, false, true, true, false, true);
 
         assertThat(plan.embeddingRequested()).isFalse();
@@ -85,7 +85,7 @@ class KnowledgeBaseItemServiceIndexPlanTest {
 
     @Test
     void emptyRequestRunsNothing() {
-        KnowledgeBaseItemService.IndexRequestPlan plan = KnowledgeBaseItemService.planIndexRequests(
+        KnowledgeBaseLegacyIndexingService.IndexRequestPlan plan = KnowledgeBaseLegacyIndexingService.planIndexRequests(
                 List.of(), false, false, false, true, false, true);
 
         assertThat(plan.embeddingRequested()).isFalse();

@@ -9,6 +9,7 @@ import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemCleanupService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
 import com.pppp.zhimesh.platform.config.ThreadContext;
 import org.apache.commons.lang3.StringUtils;
@@ -38,6 +39,7 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
     private final KnowledgeBaseStatisticService statisticService;
     private final KnowledgeBaseApiKeyService apiKeyService;
     private final KnowledgeBaseItemService knowledgeBaseItemService;
+    private final KnowledgeBaseItemCleanupService knowledgeBaseItemCleanupService;
 
     @Autowired
     public LocalKnowledgeWritePort(
@@ -46,13 +48,15 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
             KnowledgeBaseQueryService queryService,
             KnowledgeBaseStatisticService statisticService,
             KnowledgeBaseApiKeyService apiKeyService,
-            KnowledgeBaseItemService knowledgeBaseItemService) {
+            KnowledgeBaseItemService knowledgeBaseItemService,
+            KnowledgeBaseItemCleanupService knowledgeBaseItemCleanupService) {
         this.lifecycleService = lifecycleService;
         this.authorizationService = authorizationService;
         this.queryService = queryService;
         this.statisticService = statisticService;
         this.apiKeyService = apiKeyService;
         this.knowledgeBaseItemService = knowledgeBaseItemService;
+        this.knowledgeBaseItemCleanupService = knowledgeBaseItemCleanupService;
     }
 
     @Override
@@ -150,7 +154,7 @@ public class LocalKnowledgeWritePort implements KnowledgeWritePort {
             }
             authorizationService.checkUserWorkspaceWritePrivilege(item.getKbUuid());
         }
-        return knowledgeBaseItemService.softDelete(itemUuid);
+        return knowledgeBaseItemCleanupService.softDelete(itemUuid);
     }
 
     @Override

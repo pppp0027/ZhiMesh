@@ -15,6 +15,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseLegacyIndexingService;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
@@ -53,6 +54,7 @@ class LocalIndexingTaskPortTest {
 
     private KnowledgeBaseMapper knowledgeBaseMapper;
     private KnowledgeBaseItemService itemService;
+    private KnowledgeBaseLegacyIndexingService legacyIndexingService;
     private KnowledgeBaseAccessService accessService;
     private StringRedisTemplate redisTemplate;
     private LocalIndexingTaskPort port;
@@ -73,9 +75,11 @@ class LocalIndexingTaskPortTest {
     void setUp() {
         knowledgeBaseMapper = mock(KnowledgeBaseMapper.class);
         itemService = mock(KnowledgeBaseItemService.class);
+        legacyIndexingService = mock(KnowledgeBaseLegacyIndexingService.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         redisTemplate = mock(StringRedisTemplate.class);
-        port = new LocalIndexingTaskPort(knowledgeBaseMapper, itemService, accessService, redisTemplate);
+        port = new LocalIndexingTaskPort(knowledgeBaseMapper, itemService, legacyIndexingService,
+                accessService, redisTemplate);
 
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);
@@ -127,7 +131,7 @@ class LocalIndexingTaskPortTest {
                 .extracting(ex -> ((BaseException) ex).getCode())
                 .isEqualTo(A_DOC_INDEX_DOING.getCode());
 
-        verify(itemService, never()).checkAndIndexing(any(), any(), any());
+        verify(legacyIndexingService, never()).checkAndIndexing(any(), any(), any());
     }
 
     @Test
@@ -164,9 +168,9 @@ class LocalIndexingTaskPortTest {
         assertThat(result.itemCount()).isEqualTo(2);
         assertThat(result.affectedKbUuids()).containsExactly("kb-team-1");
 
-        InOrder order = inOrder(itemService);
-        order.verify(itemService).cleanupKnowledgeBaseGraph("kb-team-1");
-        order.verify(itemService).checkAndIndexing(eq(teamKb), eq(List.of("item-1", "item-2")),
+        InOrder order = inOrder(legacyIndexingService);
+        order.verify(legacyIndexingService).cleanupKnowledgeBaseGraph("kb-team-1");
+        order.verify(legacyIndexingService).checkAndIndexing(eq(teamKb), eq(List.of("item-1", "item-2")),
                 eq(List.of("graphical", "embedding")));
     }
 
@@ -201,7 +205,7 @@ class LocalIndexingTaskPortTest {
                 .build());
         assertThat(emptyResult.submitted()).isTrue();
         assertThat(emptyResult.itemCount()).isZero();
-        verify(itemService, never()).beginIndexBatch(any(), any());
+        verify(legacyIndexingService, never()).beginIndexBatch(any(), any());
 
         when(knowledgeBaseMapper.selectOne(any())).thenReturn(systemKb);
         assertThatThrownBy(() -> port.submitKnowledgeBase(KnowledgeBaseIndexingCommand.builder()

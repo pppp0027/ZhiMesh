@@ -11,6 +11,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseLegacyIndexingService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class PersistentIndexTaskRoutingTest {
 
     private KnowledgeBaseMapper kbMapper;
     private KnowledgeBaseItemService itemService;
+    private KnowledgeBaseLegacyIndexingService legacyIndexingService;
     private KnowledgeBaseAccessService accessService;
     private StringRedisTemplate redisTemplate;
     private PersistentIndexTaskDispatcher dispatcher;
@@ -51,6 +53,7 @@ class PersistentIndexTaskRoutingTest {
     void setUp() {
         kbMapper = mock(KnowledgeBaseMapper.class);
         itemService = mock(KnowledgeBaseItemService.class);
+        legacyIndexingService = mock(KnowledgeBaseLegacyIndexingService.class);
         accessService = mock(KnowledgeBaseAccessService.class);
         redisTemplate = mock(StringRedisTemplate.class);
         dispatcher = mock(PersistentIndexTaskDispatcher.class);
@@ -60,7 +63,7 @@ class PersistentIndexTaskRoutingTest {
         properties.getIndexing().getPersistent().setBm25SingleDocEnabled(true);
 
         port = new LocalIndexingTaskPort(
-                kbMapper, itemService, accessService, redisTemplate,
+                kbMapper, itemService, legacyIndexingService, accessService, redisTemplate,
                 dispatcher, repository, properties);
 
         user = new User();
@@ -110,7 +113,7 @@ class PersistentIndexTaskRoutingTest {
         assertThat(result.batchUuid()).isEqualTo("batch-uuid-1");
         assertThat(result.deduplicated()).isFalse();
         verify(dispatcher).enqueueManualFulltextTask(any(), eq(kb), eq("item-1"), eq("idem-1"), eq("trace-1"));
-        verifyNoInteractions(itemService);
+        verifyNoInteractions(itemService, legacyIndexingService);
     }
 
     @Test
@@ -125,7 +128,7 @@ class PersistentIndexTaskRoutingTest {
                 .build());
 
         assertThat(result.submitted()).isTrue();
-        verify(itemService).checkAndIndexing(eq(kb), eq(List.of("item-1")), eq(List.of("fulltext")));
+        verify(legacyIndexingService).checkAndIndexing(eq(kb), eq(List.of("item-1")), eq(List.of("fulltext")));
         verify(dispatcher, never()).enqueueManualFulltextTask(any(), any(), any(), any(), any());
     }
 

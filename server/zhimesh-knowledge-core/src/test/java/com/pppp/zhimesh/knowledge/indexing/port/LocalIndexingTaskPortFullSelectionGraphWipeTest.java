@@ -5,6 +5,7 @@ import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingComman
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemService;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseLegacyIndexingService;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
     private LocalIndexingTaskPort port;
     private KnowledgeBaseMapper mapper;
     private KnowledgeBaseItemService itemService;
+    private KnowledgeBaseLegacyIndexingService legacyIndexingService;
     private List<String> wipedKbUuids;
     private KnowledgeBase knowledgeBase;
 
@@ -37,8 +39,9 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
     void setUp() {
         mapper = mock(KnowledgeBaseMapper.class);
         itemService = mock(KnowledgeBaseItemService.class);
+        legacyIndexingService = mock(KnowledgeBaseLegacyIndexingService.class);
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        port = new LocalIndexingTaskPort(mapper, itemService, null, redisTemplate);
+        port = new LocalIndexingTaskPort(mapper, itemService, legacyIndexingService, null, redisTemplate);
         when(redisTemplate.hasKey(anyString())).thenReturn(false);
 
         knowledgeBase = new KnowledgeBase();
@@ -51,7 +54,7 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
         doAnswer(invocation -> {
             wipedKbUuids.add(invocation.getArgument(0));
             return null;
-        }).when(itemService).cleanupKnowledgeBaseGraph(anyString());
+        }).when(legacyIndexingService).cleanupKnowledgeBaseGraph(anyString());
     }
 
     private void stubItemCount(long count) {
@@ -76,11 +79,11 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
 
         assertTrue(result);
         assertEquals(List.of("kb-uuid-1"), wipedKbUuids);
-        InOrder order = inOrder(itemService);
+        InOrder order = inOrder(legacyIndexingService);
         // The wipe must happen before any document task is scheduled, otherwise
         // the first rebuilt document would be cleaned away again by the wipe.
-        order.verify(itemService).cleanupKnowledgeBaseGraph("kb-uuid-1");
-        order.verify(itemService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
+        order.verify(legacyIndexingService).cleanupKnowledgeBaseGraph("kb-uuid-1");
+        order.verify(legacyIndexingService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
     }
 
     @Test
@@ -90,7 +93,7 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
         port.submitItems(command(List.of("item-a"), List.of("graphical")));
 
         assertTrue(wipedKbUuids.isEmpty());
-        verify(itemService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
+        verify(legacyIndexingService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
     }
 
     @Test
@@ -100,7 +103,7 @@ class LocalIndexingTaskPortFullSelectionGraphWipeTest {
         port.submitItems(command(List.of("item-a", "item-b"), List.of("embedding", "fulltext")));
 
         assertTrue(wipedKbUuids.isEmpty());
-        verify(itemService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
+        verify(legacyIndexingService).checkAndIndexing(any(KnowledgeBase.class), any(), any());
     }
 
     @Test
