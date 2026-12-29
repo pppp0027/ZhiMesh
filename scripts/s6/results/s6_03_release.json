@@ -1,0 +1,133 @@
+{
+  "coldstart": {
+    "infra_ready_s": 3.41,
+    "db_init_done_s": 4.55,
+    "services_and_gateway_ready_s": 37.7,
+    "total_with_5chain_smoke_s": 48.93,
+    "frontends_html_ok": true,
+    "smoke": {
+      "login_ok": true,
+      "chat_first_body_ms": 1064.38,
+      "kb_uuid": "8ebfb3170e764ccead2f85221c4b0eb1",
+      "wf_uuid": "fc031dd313be46d29f2403e0dcc145ef",
+      "dup_published_builds": 0,
+      "legacy_single_cred_status_under_gateway": 401,
+      "cost_records_added": 4
+    },
+    "credential_scan_clean": true,
+    "passed": true,
+    "timestamp": "2026-12-29T12:48:23.361393+08:00"
+  },
+  "upgrade": {
+    "schema_upgrade_path": "pre-049(048) -> 049 -> 050 -> init-vector-tables -> 051 -> init-db-roles.sh (含二次幂等重跑) -> verify_schema.sql",
+    "migration_with_idempotent_replay_s": 0.81,
+    "services_startup_s": 21.94,
+    "before_counts": {
+      "adi_user": 3,
+      "adi_team": 1,
+      "adi_team_member": 2,
+      "adi_character": 2,
+      "adi_conversation": 1,
+      "adi_character_message": 2,
+      "adi_knowledge_base": 2,
+      "adi_knowledge_base_item": 2,
+      "adi_knowledge_base_qa": 1,
+      "adi_llm_call_record": 1
+    },
+    "after_counts": {
+      "adi_user": 3,
+      "adi_team": 1,
+      "adi_team_member": 2,
+      "adi_character": 2,
+      "adi_conversation": 1,
+      "adi_character_message": 2,
+      "adi_knowledge_base": 2,
+      "adi_knowledge_base_item": 2,
+      "adi_knowledge_base_qa": 1,
+      "adi_llm_call_record": 1
+    },
+    "counts_exact_match": true,
+    "key_fields_exact_match": true,
+    "role_boundary_checks": {
+      "svc_core_denied_kb": true,
+      "svc_knowledge_denied_write_user": true,
+      "svc_worker_denied_user": true
+    },
+    "legacy_kb_reindexed_and_hit_marker": "S6_UPGRADE_77",
+    "post_upgrade_5chain_smoke": {
+      "login_ok": true,
+      "chat_first_body_ms": 106.29,
+      "kb_uuid": "e374c6071e3b49ed897820dfb9e1b49b",
+      "wf_uuid": "689cf4c344264d8591d29483fbb00bec",
+      "dup_published_builds": 0,
+      "legacy_single_cred_status_under_gateway": null,
+      "cost_records_added": 4
+    },
+    "credential_scan_clean": true,
+    "passed": true,
+    "timestamp": "2026-12-29T12:49:16.301276+08:00"
+  },
+  "rollback": {
+    "rollbacks": [
+      {
+        "step": 1,
+        "name": "业务入口网关 → Nginx 直连",
+        "changed_variable": "Nginx api.conf: api-argusgate.conf → api-direct.conf",
+        "switch_s": 1.14,
+        "switch_plus_verify_s": 2.04,
+        "verified": "直连生效、单凭证旧 ext 客户端恢复 200 命中 ORBIT729、模型仍走 ArgusGate 聊天成功",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "name": "模型绑定恢复原平台",
+        "changed_variable": "adi_ai_model.platform: argusgate → stub + 删除隔离 argusgate 平台",
+        "switch_s": 0.3,
+        "switch_plus_verify_s": 0.92,
+        "verified": "聊天直连 stub(model=s6-chat) 成功，不经 ArgusGate 模型代理",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "name": "knowledge 写入方回退（remote → local）",
+        "changed_variable": "ZHIMESH_KNOWLEDGE_WRITE_MODE=local（因 051 最小权限约束，同步将 api DB 账号切至 svc_single；检索与 worker 仍保持 remote/独立）",
+        "switch_s": 17.92,
+        "switch_plus_verify_s": 20.21,
+        "verified": "存量远程 KB 可读、新建 KB 写入与上传由 core 本地落库、独立 worker 完成索引并远程检索命中 LUNAR483",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "name": "worker 退回进程内消费（含全量五链路回归）",
+        "changed_variable": "停止 indexing-worker/knowledge；api 切 MODE/INDEXING_MODE=local 且开启进程内 consumer(FULLTEXT,EMBEDDING)",
+        "switch_s": 18.63,
+        "switch_plus_verify_s": 27.03,
+        "verified": "api 进程内消费者(93ed51e3efa3-1-7bba55d9)完成索引，三阶段存量 KB 全部保留(3/3)，五条链路全通",
+        "passed": true
+      }
+    ],
+    "final_full_5chain_regression": {
+      "login_ok": true,
+      "chat_first_body_ms": 1131.74,
+      "kb_uuid": "d2a4fdfa276b432f84494b8761ed529f",
+      "wf_uuid": "7920b35656034a719b062e0b88914296",
+      "dup_published_builds": 0,
+      "legacy_single_cred_status_under_gateway": null,
+      "cost_records_added": 4
+    },
+    "legacy_single_cred_plan_a": {
+      "under_argusgate_entry_status": 401,
+      "under_direct_entry_status": 200,
+      "remaining_limitation": "方案 A 下旧单凭证 ext 客户端继续走 Nginx -> core 直连入口；切至 ArgusGate 网关入口时强制双凭证（X-API-Key + Authorization），单凭证兼容与撤销同步留待统一入口前另行改造。"
+    },
+    "zero_check": {
+      "data_loss": 0,
+      "unauthorized_access": 0,
+      "duplicate_effective_publish": 0,
+      "duplicate_billing": 0
+    },
+    "credential_scan_clean": true,
+    "passed": true,
+    "timestamp": "2026-12-29T12:52:52.592978+08:00"
+  }
+}
