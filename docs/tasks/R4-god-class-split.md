@@ -1,6 +1,6 @@
 # R4 上帝类拆分（AbstractLLMService 与 CharacterChatService）
 
-状态：待实施
+状态：进行中（PR1 `refactor/r4-llm-service-split` 实施中；已确认按双 PR + 方案 B 包结构推进）
 前置：R3 knowledge 物理独立关闭（PR #19，`46d5238f`），clean verify 1121/1121，
 knowledge/worker 已切断对 common 的依赖，模块 10 个。
 目标：拆解 common 中 platform/chat 两域最大的两个上帝类
@@ -119,3 +119,52 @@ knowledge/worker 已切断对 common 的依赖，模块 10 个。
 
 分支 + PR + squash 合并；两类可分两个 PR，先 platform 后 chat。
 PR 描述写验证证据（命令、结果、对账与冒烟、性能抽测记录）。
+
+---
+
+## 8. 第一步盘点清单与确认方案（实测基线 `31669449`）
+
+### 8.1 用户确认的实施决策
+
+- **双 PR 交付**：PR1（`refactor/r4-llm-service-split`）拆解 `AbstractLLMService`；PR2（`refactor/r4-character-chat-split`）拆解 `CharacterChatService`。
+- **包结构方案 B**：
+  - `AbstractLLMService`、6 个 LLM 供应商子类、`McpToolRegistry` 及新拆协作者迁入 `com.pppp.zhimesh.common.platform.llm`（图像/ASR/TTS 适配器及 `languagemodel.{data,tool,wanx}` 保留原位，不扩围）；
+  - `CharacterChatService` 及新拆协作者在 PR2 迁入 `com.pppp.zhimesh.common.chat.character`；
+  - `com.pppp.zhimesh.common` 顶层域包仍严格维持 `platform`/`chat`，ArchUnit 零豁免。
+- **继承策略（混合模式）**：保留 `AbstractLLMService extends CommonModelService` 为 ≤350 行薄模板基类（保持 6 个生产子类、15+ 调用方与 11 个测试子类零签名破坏，避免触碰停止点 #2），非供应商职责全部拆为无状态构造注入协作者（全部 ≤400 行）。
+- **测试与坏味道边界**：同步改写原反射调用私有方法的单测，直接面向新协作者方法（保留端到端门面覆盖）；`AbstractLLMService.stringRedisTemplate` 仅补 `volatile` 加固懒加载并发安全，其余登记坏味道保持原语义不动。
+- **新增域内 ArchUnit 规则**：`chat.controller` / `admin.controller` 不得直连 `..mapper..`；`common.platform.llm` 不得依赖 `common.chat.service` / `common.chat.mapper` / 控制器。
+
+### 8.2 `AbstractLLMService`（实测 2329 行）现状盘点
+
+- **方法职责分组**：
+  1. **模板骨架、健康上报与网关配额识别**（~255L）：构造器、`initMaxInputTokens`、`getStringRedisTemplate`、`setProxyAddress`、`isEnabled`、`supportsWebSearch`、`checkBeforeChat`、`buildChatLLM`/`doBuildChatModel`、`buildStreamingChatModel`、`parseError`（零调用死抽象）、`getTokenEstimator`、`doCreateChatRequestParameters`、`recordInvocationFailure/Success`、`isGatewayQuotaRejection`。依赖 `LocalCache.CONFIGS`、`ModelHealthService`、`StringRedisTemplate`。
+  2. **请求装配与短期记忆滑动窗口**（~260L）：`createChatRequest`、`createChatMessages`、`resolveTokenCountEstimator`、`calculateShortTermMemoryBudget`、`withoutToolSpecifications`、`createToolContext`。依赖 `ShortTermMemoryService`(Redis)、`ShortTermMemoryWindow`、`ZhiMeshProperties`、`TokenEstimatorThreadLocal`、`ImageUtil`。
+  3. **工具发现、策略装饰、清单注入与回收**（~255L）：`discoverRequestTools`、`getMcpToolExecutors`、`wrapArgScopeTools`、`wrapApprovalRequiredTools`、`toolSpecifications`、`agenticAssemblyWired`、`injectToolManifest`、`toolManifestNames`、`closeMcpClients`。依赖 `McpToolRegistry`、`McpClient`、`ArgScopeDecorator`、`ApprovalRequiredDecorator`。
+  4. **C `data_query` 快路径（T3）**（~195L）：`applyDataQueryFastPath`、`fastPathRoundSucceeded`、`resolveFastPathCaller`。依赖 `DataQueryFastPath`、`ToolRoundExecutor`。
+  5. **Agentic 循环控制与验证收敛（T4/F1/F2）**（~575L）：`shouldBufferPartialText`、`flushPartialTextBuffer`、`discardPartialTextBuffer`、`applyLoopControlDirectives`、`resolveLoopControlState`、`appendLoopControlDirectives`、`maybeLoopControlConvergence`、`recurseWithLoopFeedback`、`runTier1Verdict`、`logAgenticLoopStats`、`BlockingLoopControlAssembly`、`createBlockingChatRequest`、`convergeBlockingFinalAnswer`。依赖 `LoopProfileResolver`、`ForcedToolFirstPolicy`、`VerifyGate`、`SseManager`、`LLMTokenUtil`(Redis)。
+  6. **协作挂起检查点合成与卡片载荷**（~130L）：`suspendToolLoop`、`isApprovalKind`、`buildSuspensionEventPayload`。依赖 `ToolContext.suspensionSink`、`SseManager`。
+  7. **流式与阻塞多轮执行循环**（~465L）：`streamingChat`、`innerStreamingChat`、`completeStreamingResponse`、`chat`、`innerChat`、`innerChatWithDepth`(6/7参)、`cacheTokenUsage`。依赖 `StreamingChatModel`、`ChatModel`、`SseManager`、`TraceContext`、`ToolRoundExecutor`、`LLMTokenUtil`(Redis)。
+  8. **停用 TTS 残留**（~55L）：`ttsSetting`、`ttsJobCache`、`ttsOnPartialMessage`、`ttsOnComplete` 及注释块。
+- **子类清单**：6 个生产子类（`OpenAiLLMService` 227L、`DeepSeekLLMService` 101L、`OpenAiCompatibleLLMService` 17L、`SiliconflowLLMService` 18L、`DashScopeLLMService` 136L、`OllamaLLMService` 53L）与 11 个测试子类。
+- **状态与并发语义**：每 `(AiModel, ModelPlatform)` 一例，经 `LLMContext.LLM_SERVICES` `volatile` 不可变快照被多请求线程并发共享；`stringRedisTemplate` 原为非 `volatile` 懒加载（补 `volatile`）；`TokenEstimatorThreadLocal` 与 `TraceContext`（4 处流式回调 `TraceContext.open`）必须原样保留。
+- **目标拆分类（`com.pppp.zhimesh.common.platform.llm`）**：`AbstractLLMService`（薄模板基类 ≤350L）+ `LlmToolAssembler`、`LlmChatRequestAssembler`、`LlmDataQueryFastPathExecutor`、`LlmLoopControlCoordinator`、`LlmSuspensionHandler`、`LlmStreamingLoopExecutor`、`LlmBlockingLoopExecutor`（全部 ≤400L）。
+
+### 8.3 `CharacterChatService`（实测 2183 行）现状盘点（PR2 实施）
+
+- **方法职责分组**：
+  1. **公开入口、校验与流式/阻塞总编排**（~585L，含 `executeChat` 436L）：`sseAsk`、`blockingAsk`、`asyncCheckAndChat`(@Async)、`executeChat`、`validateModelCapabilities`、`checkModelQuota`、`getAnswerContentType`。
+  2. **知识库与记忆检索、提示词组装与引用证据合并去重**（~420L）：`retrieveCharacterKnowledge`、`assembleRetrieverWrappers`、`toToolKbScope`、`appendKnowledgeScopeCatalog*`、`mergeToolCollectedKnowledgeRefs`、`mergeMemoryOnlyToolRefs`、`mergeToolCollectedRefs`、`collectSeenEvidenceIds`。
+  3. **Agentic 工具分支装配与工作流目录**（~330L）：`assembleAgenticBranch`、`buildAgenticToolContext`、`buildBuiltinTools`、`runnableWorkflowCatalogCache`（30s Guava Cache）、`listRunnableWorkflowOptions*`、`toRunnableWorkflowOption`、`resolveRunWorkflowInternalTimeoutMs`、`resolveAgentSettings`。
+  4. **协作挂起检查点与恢复装配**（~340L）：`resolveResumeCheckpoint`、`tryResumeFromCheckpoint`、`buildResumeMessages`、`resumeAnswerToolResult`、`isApprovalResume`、`idMatchesPending`、`truncateResumeAnswer`、`wireSuspensionSink`、`suspensionPayload`（注：衔接 `PendingCheckpointService`，不涉及 `InterruptedFlow`）。
+  5. **响应后置持久化**（~390L）：`@Transactional saveAfterAiResponse`(10/11参)、`getPromptMsgByQuestionUuid`、`getRegeneratePrompt`、`setConversationOwnership`、`createKnowledgeRefs`、`createRef`、`saveToolCallTraces`、`calcTodayCost`、`submitLongTermMemory`。
+- **状态与并发语义**：Spring `@Service` 单例，唯一可变实例状态为线程安全 Guava Cache `runnableWorkflowCatalogCache`；`ThreadContext.getCurrentUser()` 及 `sseManager.checkOrComplete` 必须在 HTTP 线程（`@Async` 前）执行；`turnLease` + `SseManager` 三路径释放与 `sendComplete` 先于 `saveAfterAiResponse` 的延迟契约不可改变。
+- **目标拆分类（`com.pppp.zhimesh.common.chat.character`）**：`CharacterChatService`（薄编排门面 ≤350L）+ `CharacterChatRetrievalService`、`CharacterChatAgenticAssembler`、`CharacterChatCheckpointCoordinator`、`CharacterChatPersistenceService`（全部 ≤400L）。
+
+### 8.4 登记的相邻坏味道（不扩围）
+
+1. `AbstractLLMService.parseError(Object)` 在 LLM 链路零调用（死抽象方法）。
+2. `AbstractLLMService.innerChatWithDepth` 每轮重复 `discoverRequestTools`（与流式单次发现不一致）。
+3. `AbstractLLMService` 停用 TTS 残留构造期强依赖 `LocalCache.CONFIGS.get(TTS_SETTING)`。
+4. `CharacterChatService.fileService` 注入未使用（随 ASR/TTS 注释停用）。
+5. `LocalAgentService` 与 `CharacterChatService` 存在部分知识库检索与提示词组装重复代码。
