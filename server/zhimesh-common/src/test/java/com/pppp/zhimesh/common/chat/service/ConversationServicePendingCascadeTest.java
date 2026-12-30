@@ -1,5 +1,5 @@
 package com.pppp.zhimesh.common.chat.service;
-import com.pppp.zhimesh.common.platform.service.MybatisTableInfoTestSupport;
+import com.pppp.zhimesh.platform.service.MybatisTableInfoTestSupport;
 
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.common.chat.entity.Conversation;

@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.common.platform.openrouter;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterModelState;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterModelHealthCheck;
@@ -13,11 +13,11 @@ import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterEndpointMetric
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterProbeResult;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterSyncDecision;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterSyncPlan;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.common.platform.service.OpenRouterModelStateService;
 import com.pppp.zhimesh.common.platform.service.OpenRouterSyncRunService;
-import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
+import com.pppp.zhimesh.platform.util.RedisTemplateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;

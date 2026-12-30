@@ -1,10 +1,11 @@
 # ZhiMesh 微服务拆分执行计划
 
-**S0、S1-A/B/C、S2 至 S5、S5.1（默认 remote + 分 DB 账号）、R1/R2 结构重构均已合入 `main`；S6 联合验收与 S7 决策（结论：暂不拆 platform，维持 2+1）已在分支 `feat/s6-verification` 完成隔离验收与报告交付。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖零豁免 ArchUnit 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1092 / 1092` 通过：Surefire `1087` + Failsafe `5`）。
+**S0、S1-A/B/C、S2 至 S5、S5.1（默认 remote + 分 DB 账号）、R1/R2 结构重构、S6 联合验收与 S7 决策（结论：暂不拆 platform，维持 2+1）均已完成；R3 knowledge 物理独立与内部重构（路线 A）已在分支 `refactor/r3-knowledge-independence` 完成实施与全量验收。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 5 套件 18 条零豁免 ArchUnit/POM 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1121 / 1121` 通过：Surefire `1116` + Failsafe `5`）。
 
 - 架构与模块/域结构地图见 [ARCHITECTURE.md](../ARCHITECTURE.md)
 - R1 结构重构记录见 [R1 项目结构重构](R1-structure-refactor.md)
 - R2 kernel 瘦身与冻结桥接清零记录见 [R2 结构优化](R2-kernel-and-bridges-cleanup.md)
+- R3 knowledge 物理独立与内部重构记录见 [R3 knowledge 重构](R3-knowledge-refactor.md)
 - S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)
 - S6 联合验收报告与 S7 决策见 [S6 联合验收报告](S6-verification-report.md)
 
@@ -24,6 +25,7 @@
 | [S5 独立 knowledge](S5-knowledge-service.md) | S4 通过 | core 通过内部接口检索，知识库由 knowledge 独立管理 |
 | [S6 联合验收](S6-verification.md) | S1-A/B/C 和 S5 通过 | [联合验收报告已完成](S6-verification-report.md)：四列性能对比+复跑、九项故障演练、冷启动/升级/四项回退全绿 |
 | [S7 拆分决策](S6-verification.md#5-s7-决策用数据说话) | S6 有实测数据 | **决策完成：暂不拆 platform，维持 2+1**（依据数字与重开触发条件见 [验收报告](S6-verification-report.md#5-s7-决策结论用数据说话)） |
+| [R3 knowledge 物理独立](R3-knowledge-refactor.md) | S6/S7 收口 | **已完成**：拆出 `zhimesh-platform-core` 与 `zhimesh-knowledge-core`，切断 `knowledge`/`worker` 对 `zhimesh-common` 依赖，按 7 聚合重组并拆解三大上帝类，顺手解决 S6 遗留 L2/L4，双模式冒烟与 S6 C 列性能复测全绿 |
 
 S0 后可以并行做网关和业务划界。S1-C 由 core 通过现有 LLM 路由发起灰度模型请求。S5 先在内网验证，S6 再联合验证入口。单人推进时优先做 S2 → S3 → S4，尽早验证索引负载隔离的收益。
 

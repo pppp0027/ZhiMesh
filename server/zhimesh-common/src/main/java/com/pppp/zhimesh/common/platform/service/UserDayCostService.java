@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.entity.UserDayCost;
 import com.pppp.zhimesh.common.platform.mapper.UserDayCostMapper;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;

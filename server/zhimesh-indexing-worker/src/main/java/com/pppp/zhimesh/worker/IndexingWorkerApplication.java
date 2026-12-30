@@ -1,14 +1,7 @@
 package com.pppp.zhimesh.worker;
 
-import com.pppp.zhimesh.common.knowledge.config.Jobs;
-import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
-import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
-import com.pppp.zhimesh.common.platform.config.SpringdocConfig;
-import com.pppp.zhimesh.common.platform.config.WebMvcConfig;
-import com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter;
-import com.pppp.zhimesh.common.platform.filter.TokenFilter;
-import com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob;
-import com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob;
+import com.pppp.zhimesh.knowledge.config.Jobs;
+import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -18,29 +11,21 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Standalone indexing-worker process (S4).
+ * Standalone indexing-worker process (S4 + R3 physical independence).
  *
- * <p>Consumes durable PostgreSQL indexing tasks via {@code PersistentIndexTaskConsumer}
- * and exposes only Actuator health endpoints. User-facing controllers ({@code zhimesh-chat},
- * {@code zhimesh-admin}), auth filters, API MVC advice, Swagger/Springdoc, and unrelated
- * background jobs are explicitly excluded from this process.
+ * <p>Depends strictly on {@code zhimesh-knowledge-core} (plus {@code zhimesh-platform-core},
+ * {@code zhimesh-contract}, {@code zhimesh-kernel}) with zero dependency on {@code zhimesh-common}.
+ * Core filters, public controllers, web MVC advice, Swagger, and workflow/OpenRouter jobs are
+ * physically absent from this process's classpath; only {@link Jobs} is excluded.</p>
  */
 @SpringBootApplication(scanBasePackages = "com.pppp.zhimesh.worker")
-@MapperScan("com.pppp.zhimesh.common.*.mapper")
+@MapperScan(basePackages = {"com.pppp.zhimesh.platform", "com.pppp.zhimesh.knowledge"}, annotationClass = Mapper.class)
 @ComponentScan(
-        basePackages = "com.pppp.zhimesh.common",
+        basePackages = {"com.pppp.zhimesh.knowledge", "com.pppp.zhimesh.platform"},
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = {
-                        TokenFilter.class,
-                        ExtApiAuthFilter.class,
-                        WorkflowRuntimeRecoveryJob.class,
-                        OpenRouterModelSyncJob.class,
-                        Jobs.class,
-                        SpringdocConfig.class,
-                        WebMvcConfig.class,
-                        ResponseWrapper.class,
-                        GlobalExceptionHandler.class
+                        Jobs.class
                 }
         )
 )

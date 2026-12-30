@@ -2,9 +2,9 @@ package com.pppp.zhimesh.common.chat.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
-import com.pppp.zhimesh.common.platform.util.QueryContextRules;
+import com.pppp.zhimesh.platform.util.QueryContextRules;
 import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;

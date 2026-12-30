@@ -1,13 +1,13 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.dto.SysConfigEditDto;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.dto.SysConfigEditDto;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.ModelPlatformService;
-import com.pppp.zhimesh.common.platform.service.SysConfigService;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.ModelPlatformService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.util.LocalCache;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;

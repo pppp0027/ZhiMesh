@@ -7,7 +7,7 @@ import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.CollectionUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.workflow.NodeExecutionMetrics;
 import com.pppp.zhimesh.common.chat.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeInputConfig;

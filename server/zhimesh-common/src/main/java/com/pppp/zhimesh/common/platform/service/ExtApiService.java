@@ -2,12 +2,12 @@ package com.pppp.zhimesh.common.platform.service;
 import com.pppp.zhimesh.common.chat.entity.Workflow;
 import com.pppp.zhimesh.common.chat.service.CharacterService;
 import com.pppp.zhimesh.common.chat.service.WorkflowService;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.entity.UserExtApiKey;
 
 import com.pppp.zhimesh.contract.knowledge.write.KnowledgeWritePort;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.platform.dto.ApiKeyResp;
 
 import com.pppp.zhimesh.common.chat.entity.Character;

@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.dto.LoginReq;
 import com.pppp.zhimesh.common.platform.dto.LoginResp;
 import com.pppp.zhimesh.common.platform.dto.RegisterReq;

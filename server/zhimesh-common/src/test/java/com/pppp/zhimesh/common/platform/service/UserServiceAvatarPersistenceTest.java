@@ -2,7 +2,7 @@ package com.pppp.zhimesh.common.platform.service;
 
 import com.pppp.zhimesh.common.platform.dto.LoginReq;
 import com.pppp.zhimesh.common.platform.dto.LoginResp;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,5 +1,5 @@
 package com.pppp.zhimesh.common.chat.helper;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;

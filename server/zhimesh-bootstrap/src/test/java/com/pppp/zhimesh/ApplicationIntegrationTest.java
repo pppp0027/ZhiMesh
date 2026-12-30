@@ -3,7 +3,7 @@ package com.pppp.zhimesh;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 import com.pppp.zhimesh.common.platform.helper.ZhiMeshMailSender;
-import com.pppp.zhimesh.common.knowledge.rag.GraphStore;
+import com.pppp.zhimesh.knowledge.graph.GraphStore;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.beans.factory.annotation.Autowired;

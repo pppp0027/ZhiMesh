@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.platform.dto.ConfigResp;
 import com.pppp.zhimesh.common.platform.dto.ModifyPasswordReq;
 import com.pppp.zhimesh.common.platform.dto.UserUpdateReq;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.service.UserService;
 import com.pppp.zhimesh.common.platform.util.UserAvatarPool;
 import io.swagger.v3.oas.annotations.Operation;

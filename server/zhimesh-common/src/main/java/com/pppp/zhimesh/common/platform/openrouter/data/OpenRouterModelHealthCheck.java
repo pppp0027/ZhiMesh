@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.openrouter.data;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import lombok.Builder;
 import lombok.Data;
 

@@ -2,7 +2,7 @@ package com.pppp.zhimesh;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pppp.zhimesh.kernel.enums.EmbeddingStatusEnum;
-import com.pppp.zhimesh.common.knowledge.rag.profile.KnowledgeRouteProfileCoordinator;
+import com.pppp.zhimesh.knowledge.routeprofile.KnowledgeRouteProfileCoordinator;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.output.Response;

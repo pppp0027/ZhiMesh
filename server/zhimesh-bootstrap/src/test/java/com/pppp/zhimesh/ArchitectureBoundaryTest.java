@@ -50,6 +50,7 @@ class ArchitectureBoundaryTest {
                 .that().resideInAPackage("com.pppp.zhimesh.kernel..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "com.pppp.zhimesh.contract..",
+                        "com.pppp.zhimesh.platform..",
                         "com.pppp.zhimesh.common..",
                         "com.pppp.zhimesh.chat..",
                         "com.pppp.zhimesh.admin..",
@@ -65,6 +66,7 @@ class ArchitectureBoundaryTest {
         noClasses()
                 .that().resideInAPackage("com.pppp.zhimesh.contract..")
                 .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.platform..",
                         "com.pppp.zhimesh.common..",
                         "com.pppp.zhimesh.chat..",
                         "com.pppp.zhimesh.admin..",
@@ -89,14 +91,8 @@ class ArchitectureBoundaryTest {
         noClasses()
                 .that().resideInAnyPackage("com.pppp.zhimesh.chat.controller..", "com.pppp.zhimesh.admin.controller..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "com.pppp.zhimesh.common.knowledge.rag..",
-                        "com.pppp.zhimesh.common.knowledge.mapper..",
-                        "com.pppp.zhimesh.common.knowledge.entity..",
-                        "com.pppp.zhimesh.common.knowledge.retrieval..",
-                        "com.pppp.zhimesh.common.knowledge.write..",
-                        "com.pppp.zhimesh.common.knowledge.remote..",
-                        "com.pppp.zhimesh.common.knowledge.config..",
-                        "com.pppp.zhimesh.common.knowledge.util..",
+                        "com.pppp.zhimesh.knowledge..",
+                        "com.pppp.zhimesh.common.knowledge..",
                         "com.pppp.zhimesh.common.indexing.."
                 )
                 .because("Public core controllers must interact with knowledge and indexing only through zhimesh-contract Ports")
@@ -106,8 +102,11 @@ class ArchitectureBoundaryTest {
     @Test
     void coreDomainsMustNotDependOnIndexingDomain() {
         noClasses()
-                .that().resideInAnyPackage("com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
-                .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.indexing..")
+                .that().resideInAnyPackage("com.pppp.zhimesh.platform..", "com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.knowledge.indexing..",
+                        "com.pppp.zhimesh.common.indexing.."
+                )
                 .because("Core domains must submit/query indexing work only through IndexingTaskPort in zhimesh-contract")
                 .check(productionClasses);
     }
@@ -115,26 +114,37 @@ class ArchitectureBoundaryTest {
     @Test
     void indexingDomainMustNotDependOnChatDomain() {
         noClasses()
-                .that().resideInAPackage("com.pppp.zhimesh.common.indexing..")
-                .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.chat..")
-                .because("Indexing execution belongs to the worker/knowledge side and must not depend on chat")
+                .that().resideInAPackage("com.pppp.zhimesh.knowledge.indexing..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.common..",
+                        "com.pppp.zhimesh.chat..",
+                        "com.pppp.zhimesh.admin.."
+                )
+                .because("Indexing execution belongs to zhimesh-knowledge-core and must never depend on zhimesh-common or chat")
                 .check(productionClasses);
     }
 
     @Test
-    void knowledgeDomainMustNotDependOnChatDomain() {
+    void knowledgeDomainMustNotDependOnCommonOrChatDomain() {
         noClasses()
-                .that().resideInAPackage("com.pppp.zhimesh.common.knowledge..")
-                .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.chat..")
-                .because("Knowledge domain must not depend on chat domain (zero exemptions)")
+                .that().resideInAPackage("com.pppp.zhimesh.knowledge..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.common..",
+                        "com.pppp.zhimesh.chat..",
+                        "com.pppp.zhimesh.admin.."
+                )
+                .because("Knowledge module must never depend on zhimesh-common, chat, or admin (zero exemptions)")
                 .check(productionClasses);
     }
 
     @Test
     void coreDomainsMustNotDependOnKnowledgeDomain() {
         noClasses()
-                .that().resideInAnyPackage("com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
-                .should().dependOnClassesThat().resideInAPackage("com.pppp.zhimesh.common.knowledge..")
+                .that().resideInAnyPackage("com.pppp.zhimesh.platform..", "com.pppp.zhimesh.common.platform..", "com.pppp.zhimesh.common.chat..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.knowledge..",
+                        "com.pppp.zhimesh.common.knowledge.."
+                )
                 .because("Core domains must access knowledge only through zhimesh-contract Ports or shared platform abstractions (zero exemptions)")
                 .check(productionClasses);
     }
@@ -180,6 +190,29 @@ class ArchitectureBoundaryTest {
         assertThat(sourceTopEntries)
                 .as("Top-level entries in zhimesh-common source tree must match registered domains in docs/ARCHITECTURE.md")
                 .isEqualTo(registered);
+    }
+
+    @Test
+    void mavenModuleDependenciesEnforceKnowledgePhysicalIndependence() throws IOException {
+        Path serverRoot = resolveRepoRoot().resolve("server");
+        for (String module : java.util.List.of("zhimesh-platform-core", "zhimesh-knowledge-core",
+                "zhimesh-knowledge", "zhimesh-indexing-worker")) {
+            String pom = Files.readString(serverRoot.resolve(module).resolve("pom.xml"));
+            assertThat(pom)
+                    .as("%s must not depend on zhimesh-common", module)
+                    .doesNotContain("<artifactId>zhimesh-common</artifactId>");
+        }
+        for (String coreBizModule : java.util.List.of("zhimesh-common", "zhimesh-chat", "zhimesh-admin")) {
+            String pom = Files.readString(serverRoot.resolve(coreBizModule).resolve("pom.xml"));
+            assertThat(pom)
+                    .as("%s must not depend on zhimesh-knowledge-core or zhimesh-knowledge", coreBizModule)
+                    .doesNotContain("<artifactId>zhimesh-knowledge-core</artifactId>")
+                    .doesNotContain("<artifactId>zhimesh-knowledge</artifactId>");
+        }
+        String bootstrapPom = Files.readString(serverRoot.resolve("zhimesh-bootstrap/pom.xml"));
+        assertThat(bootstrapPom)
+                .as("zhimesh-bootstrap must never depend on zhimesh-knowledge (internal HTTP controllers)")
+                .doesNotContain("<artifactId>zhimesh-knowledge</artifactId>");
     }
 
     private static Path resolveRepoRoot() {

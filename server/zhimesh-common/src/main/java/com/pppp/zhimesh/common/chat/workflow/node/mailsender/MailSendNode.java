@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.helper.ZhiMeshMailSender;
 import com.pppp.zhimesh.kernel.util.AesUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.vo.CustomMailInfo;
 import com.pppp.zhimesh.common.chat.workflow.NodeProcessResult;
 import com.pppp.zhimesh.common.chat.workflow.WfNodeState;

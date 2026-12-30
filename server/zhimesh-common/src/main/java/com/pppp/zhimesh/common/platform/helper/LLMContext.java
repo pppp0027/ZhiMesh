@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.platform.helper;
 
 import com.aliyun.core.utils.StringUtils;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
-import com.pppp.zhimesh.common.platform.service.ModelHealthService;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.service.ModelHealthService;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;

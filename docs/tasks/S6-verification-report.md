@@ -180,15 +180,15 @@ python3 -Bu scripts/s6/release_s6_03.py --parts coldstart upgrade rollback
 | --- | :---: | --- | --- |
 | **阻塞** | — | **无**（本轮验收零数据丢失、零越权、零重复计费、零阻塞故障） | — |
 | **非阻塞遗留** | L1 | 多实例 `OpenRouterModelSyncJob` 启动补偿会误过期另一实例在途 `RUNNING` 同步任务（Drill #5 复现） | `platform` / core 多实例扩容前置项 |
-| **非阻塞遗留** | L2 | 多实例 `Jobs.updateStatistic` 使用 `SMEMBERS + finally SREM`，存在双 `knowledge` 并发漏信号窗口（Drill #5） | `knowledge` / 多副本扩容前置项 |
+| **非阻塞遗留** | L2 | ~~多实例 `Jobs.updateStatistic` 使用 `SMEMBERS + finally SREM`，存在双 `knowledge` 并发漏信号窗口（Drill #5）~~ **已在 R3 解决**：`KnowledgeBaseStatisticService.updateStatistic` 改为原子 Redis `SPOP` + 失败批后重入队并补单测 | 已在 R3 关闭 |
 | **非阻塞遗留** | L3 | `InterruptedFlow` 为进程内 Guava 缓存，多 `core` 实例不支持任意节点恢复或实时关闭对端 SSE（Drill #6） | `chat.workflow` / core 多实例前置项（粘性路由或状态持久化） |
-| **非阻塞遗留** | L4 | `KnowledgeBaseService.softDelete` / `KnowledgeBaseItemService.softDelete` 的图清理未获取 `GraphWriteLockCoordinator` 跨进程锁（Drill #7） | `knowledge` / 启用真实图存储前补锁 |
+| **非阻塞遗留** | L4 | ~~`KnowledgeBaseService.softDelete` / `KnowledgeBaseItemService.softDelete` 的图清理未获取 `GraphWriteLockCoordinator` 跨进程锁（Drill #7）~~ **已在 R3 解决**：统一收口至 `KnowledgeBaseGraphCleanupService`，删库持 `FULL_WIPE` 锁、删文档与重试持 `DOC_BUILD` 锁（锁忙自动入队延迟重试）并补单测 | 已在 R3 关闭（真实 AGE/Neo4j 双进程联调仍属 O1） |
 | **非阻塞遗留** | L5 | 低 CPU（1.25 vCPU）`knowledge` 节点运行本地 ONNX 路由画像并发冷查询偶发触及 10s 读超时（S6-01 发现） | `knowledge` / 运维调优（启动预热 ONNX 或分配 ≥2 vCPU） |
 | **非阻塞遗留** | L6 | `/ext/v1/knowledge` 复用 `kbUuid_ownerUuid` 短期会话记忆，删除文档不清理既有对话轮次（Drill #9 观察项） | `chat` / 按产品合规要求决定是否清理 |
 | **非阻塞遗留** | L7 | 仓库未集成应用内自动数据库迁移器（当前为外部幂等 SQL 编排，S6-03） | 运维发布脚本 / 后续演进 |
 | **非阻塞遗留** | L8 | 沿用 S5.1 / S1-B 已知未关闭边界：长期记忆向量表未对 `zhimesh_core_app` 授权（需单独审批扩 051）；`MultipartFile` 同步解析仍在 core；方案 A 旧单凭证 ext 客户端统一入口兼容与撤销同步 | S5.1 / S1-B 既有登记项 |
 | **可选联调（未批准未做）** | O1–O3 | 第 4 节三项可选联调：真实 Apache AGE / Neo4j 图存储、真实 OSS 对象存储、真实收费模型经网关一轮 | 默认未执行，按需单独审批立项 |
-| **待决** | D1 | 多实例遗留（L1–L4）何时排期改造（当前 2+1 单 core / 单 knowledge 形态不受影响） | 交用户按多副本计划拍板 |
+| **待决** | D1 | 剩余 core 多实例遗留（L1、L3；L2/L4 已在 R3 关闭）何时排期改造（当前 2+1 单 core / 单 knowledge 形态不受影响） | 交用户按多副本计划拍板 |
 
 ---
 

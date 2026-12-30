@@ -1,14 +1,15 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
+import com.pppp.zhimesh.platform.languagemodel.CommonModelService;
 
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.chat.entity.Draw;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.platform.service.FileService;
-import com.pppp.zhimesh.common.platform.file.LocalFileOperator;
-import com.pppp.zhimesh.common.platform.file.LocalFileUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.service.FileService;
+import com.pppp.zhimesh.platform.file.LocalFileOperator;
+import com.pppp.zhimesh.platform.file.LocalFileUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import dev.langchain4j.data.image.Image;

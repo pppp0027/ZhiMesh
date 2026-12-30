@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.platform.languagemodel.data;
 
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopControlState;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolExecutor;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.model.chat.StreamingChatModel;

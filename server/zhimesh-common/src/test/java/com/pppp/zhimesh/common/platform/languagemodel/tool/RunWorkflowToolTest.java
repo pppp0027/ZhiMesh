@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.languagemodel.tool;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.common.chat.workflow.WorkflowStarter;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.util;
 
 import com.baomidou.mybatisplus.extension.conditions.query.QueryChainWrapper;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.kernel.base.BaseEntity;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;

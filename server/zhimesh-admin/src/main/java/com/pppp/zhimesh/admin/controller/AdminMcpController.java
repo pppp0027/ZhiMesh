@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.mcp.McpAddOrEditReq;
 import com.pppp.zhimesh.common.chat.dto.mcp.McpSearchReq;
 import com.pppp.zhimesh.common.chat.entity.Mcp;

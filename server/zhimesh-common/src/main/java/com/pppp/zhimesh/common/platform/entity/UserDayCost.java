@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.platform.entity;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;

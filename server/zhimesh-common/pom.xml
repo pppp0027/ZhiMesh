@@ -25,6 +25,18 @@
             <artifactId>zhimesh-contract</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-platform-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.pppp</groupId>
+            <artifactId>zhimesh-platform-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
 
         <!-- Spring infrastructure used by the shared application services. -->
         <dependency>

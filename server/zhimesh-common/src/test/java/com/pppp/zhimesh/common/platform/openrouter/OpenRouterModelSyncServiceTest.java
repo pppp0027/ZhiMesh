@@ -1,15 +1,15 @@
 package com.pppp.zhimesh.common.platform.openrouter;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterCatalogModel;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterEndpointMetrics;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterProbeResult;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterSyncDecision;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterSyncPlan;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.OpenRouterModelStateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

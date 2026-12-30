@@ -2,10 +2,10 @@ package com.pppp.zhimesh.common.chat.workflow.node.faqextractor;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
-import com.pppp.zhimesh.common.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.JsonUtil;

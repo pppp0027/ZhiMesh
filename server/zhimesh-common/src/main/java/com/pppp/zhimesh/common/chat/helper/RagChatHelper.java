@@ -5,13 +5,13 @@ import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTurnCoordina
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceContentInjector;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.trace.TraceContext;

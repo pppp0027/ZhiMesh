@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.openrouter;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
 import com.pppp.zhimesh.common.platform.service.OpenRouterSyncRunService;
 import org.junit.jupiter.api.BeforeEach;

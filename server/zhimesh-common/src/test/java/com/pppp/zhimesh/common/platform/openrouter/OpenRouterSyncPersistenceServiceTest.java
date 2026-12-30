@@ -1,11 +1,11 @@
 package com.pppp.zhimesh.common.platform.openrouter;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterModelState;
 import com.pppp.zhimesh.common.platform.entity.OpenRouterSyncRun;
-import com.pppp.zhimesh.common.platform.mapper.AiModelMapper;
+import com.pppp.zhimesh.platform.mapper.AiModelMapper;
 import com.pppp.zhimesh.common.platform.mapper.OpenRouterModelStateMapper;
 import com.pppp.zhimesh.common.platform.mapper.OpenRouterSyncRunMapper;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterCandidate;

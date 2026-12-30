@@ -1,9 +1,9 @@
 package com.pppp.zhimesh.chat.controller.externalapi.v1;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.common.chat.dto.extapi.ExtApiWfRunReq;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.workflow.WorkflowStarter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

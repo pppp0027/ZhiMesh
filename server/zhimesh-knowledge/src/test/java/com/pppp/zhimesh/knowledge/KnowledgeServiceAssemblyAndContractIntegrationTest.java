@@ -1,46 +1,45 @@
 package com.pppp.zhimesh.knowledge;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeDetailController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeIndexingController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeRetrievalController;
+import com.pppp.zhimesh.knowledge.api.InternalKnowledgeWriteController;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.pppp.zhimesh.common.knowledge.config.Jobs;
-import com.pppp.zhimesh.common.platform.config.ResponseWrapper;
-import com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler;
-import com.pppp.zhimesh.common.platform.config.SpringdocConfig;
-import com.pppp.zhimesh.common.platform.config.WebMvcConfig;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.BooleanResult;
+import com.pppp.zhimesh.contract.knowledge.InternalKnowledgePaths.OwnerActiveResponse;
 import com.pppp.zhimesh.contract.knowledge.dto.KbEditReq;
 import com.pppp.zhimesh.contract.knowledge.dto.KbItemEditReq;
-import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
-import com.pppp.zhimesh.common.knowledge.entity.KnowledgeBaseEmbedding;
-import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
-import com.pppp.zhimesh.common.platform.entity.User;
-import com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter;
-import com.pppp.zhimesh.common.platform.filter.TokenFilter;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingProgressResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.IndexingSubmissionResult;
 import com.pppp.zhimesh.contract.knowledge.indexing.KnowledgeItemsIndexingCommand;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskConsumer;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher;
-import com.pppp.zhimesh.common.indexing.port.HttpIndexingTaskPort;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeWritePort;
-import com.pppp.zhimesh.contract.knowledge.InternalKnowledgeHeaders;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
+import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeCatalog;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationRequest;
+import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeEvaluationResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRoute;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStatus;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalStrategy;
-import com.pppp.zhimesh.common.knowledge.retrieval.LocalKnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.write.LocalKnowledgeWritePort;
-import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseEmbeddingMapper;
-import com.pppp.zhimesh.common.knowledge.mapper.KnowledgeBaseMapper;
-import com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob;
-import com.pppp.zhimesh.common.indexing.service.IndexingRecoveryJob;
-import com.pppp.zhimesh.common.platform.service.UserService;
-import com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob;
+import com.pppp.zhimesh.knowledge.config.Jobs;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseEmbedding;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskConsumer;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.knowledge.indexing.service.IndexingRecoveryJob;
+import com.pppp.zhimesh.knowledge.document.KnowledgeBaseEmbeddingMapper;
+import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
+import com.pppp.zhimesh.knowledge.retrieval.LocalKnowledgeRetrievalPort;
+import com.pppp.zhimesh.knowledge.kb.LocalKnowledgeWritePort;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.entity.User;
+import com.pppp.zhimesh.platform.mapper.UserMapper;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.output.Response;
@@ -53,6 +52,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -74,12 +74,14 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
- * S5-01 assembly, internal auth/anti-spoofing, and local-vs-remote parity
- * contract test running against real PostgreSQL (pgvector) + Redis containers.
+ * S5-01 / R3 assembly, internal auth/anti-spoofing, and local-vs-HTTP parity
+ * contract test running against real PostgreSQL (pgvector) + Redis containers
+ * with zero dependency on {@code zhimesh-common}.
  */
 @SpringBootTest(
         classes = KnowledgeServiceApplication.class,
@@ -170,7 +172,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     LocalKnowledgeWritePort localWritePort;
 
     @Autowired
-    UserService userService;
+    UserMapper userMapper;
 
     @MockitoBean
     EmbeddingModel embeddingModel;
@@ -185,17 +187,23 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                         || bean instanceof InternalKnowledgeWriteController
                         || bean instanceof InternalKnowledgeDetailController);
 
-        assertThat(context.getBeansOfType(TokenFilter.class)).isEmpty();
-        assertThat(context.getBeansOfType(ExtApiAuthFilter.class)).isEmpty();
-        assertThat(context.getBeansOfType(WorkflowRuntimeRecoveryJob.class)).isEmpty();
-        assertThat(context.getBeansOfType(OpenRouterModelSyncJob.class)).isEmpty();
         assertThat(context.getBeansOfType(Jobs.class)).hasSize(1);
         assertThat(context.getBeansOfType(PersistentIndexTaskConsumer.class)).isEmpty();
         assertThat(context.getBeansOfType(IndexingRecoveryJob.class)).isEmpty();
-        assertThat(context.getBeansOfType(SpringdocConfig.class)).isEmpty();
-        assertThat(context.getBeansOfType(WebMvcConfig.class)).isEmpty();
-        assertThat(context.getBeansOfType(ResponseWrapper.class)).isEmpty();
-        assertThat(context.getBeansOfType(GlobalExceptionHandler.class)).isEmpty();
+
+        for (String coreOnlyClass : List.of(
+                "com.pppp.zhimesh.common.platform.filter.TokenFilter",
+                "com.pppp.zhimesh.common.platform.filter.ExtApiAuthFilter",
+                "com.pppp.zhimesh.common.chat.workflow.WorkflowRuntimeRecoveryJob",
+                "com.pppp.zhimesh.common.platform.openrouter.OpenRouterModelSyncJob",
+                "com.pppp.zhimesh.common.platform.config.SpringdocConfig",
+                "com.pppp.zhimesh.common.platform.config.WebMvcConfig",
+                "com.pppp.zhimesh.common.platform.config.ResponseWrapper",
+                "com.pppp.zhimesh.common.platform.config.GlobalExceptionHandler")) {
+            assertThatThrownBy(() -> Class.forName(coreOnlyClass))
+                    .as("Core-only class %s must not be on knowledge classpath", coreOnlyClass)
+                    .isInstanceOf(ClassNotFoundException.class);
+        }
 
         assertThat(rest.getForEntity("/actuator/health", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(rest.getForEntity("/actuator/health/readiness", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -205,7 +213,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
 
     @Test
     void internalAuthRejectsMissingWrongTokenBadVersionAndSpoofedIdentity() {
-        String url = HttpKnowledgeRetrievalPort.RETRIEVE_PATH;
+        String url = InternalKnowledgePaths.RETRIEVE_PATH;
         String body = "{\"candidateKbUuids\":[\"missing\"],\"query\":\"hi\"}";
 
         HttpHeaders noToken = new HttpHeaders();
@@ -283,7 +291,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
     }
 
     @Test
-    void localAndRemoteHttpRetrievalProduceIdenticalHitsAndDenials() {
+    void localAndRemoteHttpRetrievalProduceIdenticalHitsAndDenials() throws Exception {
         float[] vec = new float[384];
         vec[0] = 1.0f;
         when(embeddingModel.embed(anyString())).thenReturn(Response.from(Embedding.from(vec)));
@@ -317,14 +325,6 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
         dispatcher.enqueueManualFulltextTask(owner, kb, itemUuid, "s501-idem-" + shortUuid(), "s501-build");
         assertThat(dispatcher.claimAndExecuteNextFulltextTask("s501-builder")).isTrue();
 
-        KnowledgeServiceProperties remoteProps = new KnowledgeServiceProperties();
-        remoteProps.setBaseUrl("http://127.0.0.1:" + port);
-        remoteProps.setInternalToken(INTERNAL_TOKEN);
-        remoteProps.setConnectTimeoutMs(2000);
-        remoteProps.setReadTimeoutMs(5000);
-        remoteProps.setCallBudgetMs(5000);
-        HttpKnowledgeRetrievalPort remotePort = new HttpKnowledgeRetrievalPort(remoteProps, objectMapper);
-
         KnowledgeRetrievalRequest ownerReq = KnowledgeRetrievalRequest.builder()
                 .principal(owner)
                 .candidateKbUuids(Set.of(kbUuid))
@@ -341,7 +341,8 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                 .build();
 
         KnowledgeRetrievalResult localHit = localPort.retrieve(ownerReq);
-        KnowledgeRetrievalResult remoteHit = remotePort.retrieve(ownerReq);
+        KnowledgeRetrievalResult remoteHit = postJson(
+                InternalKnowledgePaths.RETRIEVE_PATH, owner, ownerReq, KnowledgeRetrievalResult.class);
 
         assertThat(localHit.status()).isEqualTo(KnowledgeRetrievalStatus.HIT);
         assertThat(remoteHit.status()).isEqualTo(localHit.status());
@@ -355,12 +356,9 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                 .isEqualTo(localHit.references().bm25Ref().hits().stream()
                         .map(h -> org.assertj.core.groups.Tuple.tuple(h.chunkUuid(), h.kbItemUuid())).toList());
 
-        ThreadContext.setCurrentUser(userService.getById(ownerId));
-        try {
-            assertThat(remotePort.readyKnowledgeBases(Set.of(kbUuid))).containsExactly(kbUuid);
-        } finally {
-            ThreadContext.unload();
-        }
+        Set<String> ready = postJsonType(
+                KnowledgeCatalog.PATH + "bm25-ready", owner, List.of(kbUuid), new TypeReference<>() {});
+        assertThat(ready).containsExactly(kbUuid);
 
         KnowledgeRetrievalRequest outsiderReq = KnowledgeRetrievalRequest.builder()
                 .principal(outsider)
@@ -371,27 +369,18 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                 .traceId("s501-parity-outsider")
                 .build();
         assertThat(localPort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
-        assertThat(remotePort.retrieve(outsiderReq).status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+        assertThat(postJson(InternalKnowledgePaths.RETRIEVE_PATH, outsider, outsiderReq, KnowledgeRetrievalResult.class).status())
+                .isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
     }
 
     @Test
-    void remoteWriteAndIndexingSupportLifecycleIdempotentReplayAndProgressQueries() {
+    void remoteWriteAndIndexingSupportLifecycleIdempotentReplayAndProgressQueries() throws Exception {
         String ownerUuid = shortUuid();
         Long ownerId = database.queryForObject("""
                 insert into adi_user(uuid, email, password, user_status) values (?, ?, ?, 2) returning id
                 """, Long.class, ownerUuid, "s502-owner-" + ownerUuid + "@example.test", ADMIN_PASSWORD_HASH);
-        User ownerUser = userService.getById(ownerId);
+        User ownerUser = userMapper.selectById(ownerId);
         KnowledgePrincipal owner = new KnowledgePrincipal(ownerId, ownerUuid, false);
-
-        KnowledgeServiceProperties remoteProps = new KnowledgeServiceProperties();
-        remoteProps.setBaseUrl("http://127.0.0.1:" + port);
-        remoteProps.setInternalToken(INTERNAL_TOKEN);
-        remoteProps.setConnectTimeoutMs(2000);
-        remoteProps.setReadTimeoutMs(5000);
-        remoteProps.setCallBudgetMs(5000);
-
-        HttpKnowledgeWritePort writePort = new HttpKnowledgeWritePort(remoteProps, localWritePort, objectMapper);
-        HttpIndexingTaskPort indexingPort = new HttpIndexingTaskPort(remoteProps, objectMapper);
 
         try {
             ThreadContext.setCurrentUser(ownerUser);
@@ -400,7 +389,8 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
             kbReq.setOwnerType("PERSONAL");
             kbReq.setIngestTokenEstimator("openai");
             kbReq.setIsStrict(false);
-            KnowledgeBase createdKb = writePort.saveOrUpdateKnowledgeBase(kbReq, true);
+            KnowledgeBase createdKb = postJson(
+                    InternalKnowledgePaths.SAVE_KB_PATH + "?userWorkspaceOnly=true", owner, kbReq, KnowledgeBase.class);
             assertThat(createdKb).isNotNull();
             assertThat(createdKb.getUuid()).isNotBlank();
 
@@ -409,52 +399,54 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
             itemReq.setKbUuid(createdKb.getUuid());
             itemReq.setTitle("remote-doc.txt");
             itemReq.setRemark("S5-02 remote write and idempotent indexing test.");
-            KnowledgeBaseItem createdItem = writePort.saveOrUpdateItem(itemReq, true);
+            KnowledgeBaseItem createdItem = postJson(
+                    InternalKnowledgePaths.SAVE_ITEM_PATH + "?userWorkspaceOnly=true", owner, itemReq, KnowledgeBaseItem.class);
             assertThat(createdItem).isNotNull();
             assertThat(createdItem.getUuid()).isNotBlank();
 
             String opKey = "s502-op-" + shortUuid();
-            IndexingSubmissionResult first = indexingPort.submitItems(KnowledgeItemsIndexingCommand.builder()
+            KnowledgeItemsIndexingCommand submitCmd = KnowledgeItemsIndexingCommand.builder()
                     .principal(owner)
                     .itemUuids(List.of(createdItem.getUuid()))
                     .indexTypes(List.of("fulltext"))
                     .userWorkspaceOnly(true)
                     .idempotencyKey(opKey)
                     .traceId("s502-submit-1")
-                    .build());
+                    .build();
+            IndexingSubmissionResult first = postJson(
+                    InternalKnowledgePaths.SUBMIT_ITEMS_PATH, owner, submitCmd, IndexingSubmissionResult.class, opKey);
             assertThat(first.submitted()).isTrue();
             assertThat(first.taskUuid()).isNotBlank();
             assertThat(first.deduplicated()).isFalse();
 
             // Simulate retry after timeout with identical idempotency key -> exact same task!
-            IndexingSubmissionResult replay = indexingPort.submitItems(KnowledgeItemsIndexingCommand.builder()
-                    .principal(owner)
-                    .itemUuids(List.of(createdItem.getUuid()))
-                    .indexTypes(List.of("fulltext"))
-                    .userWorkspaceOnly(true)
-                    .idempotencyKey(opKey)
-                    .traceId("s502-submit-replay")
-                    .build());
+            IndexingSubmissionResult replay = postJson(
+                    InternalKnowledgePaths.SUBMIT_ITEMS_PATH, owner, submitCmd, IndexingSubmissionResult.class, opKey);
             assertThat(replay.taskUuid()).isEqualTo(first.taskUuid());
             assertThat(replay.deduplicated()).isTrue();
 
-            IndexingProgressResult during = indexingPort.checkKnowledgeBaseProgress(owner, createdKb.getUuid());
+            IndexingProgressResult during = getJson(
+                    InternalKnowledgePaths.PROGRESS_KB_PATH_PREFIX + createdKb.getUuid(), owner, IndexingProgressResult.class);
             assertThat(during.finished()).isFalse();
-            assertThat(indexingPort.isOwnerIndexing(ownerId)).isTrue();
+            OwnerActiveResponse activeDuring = getJson(
+                    InternalKnowledgePaths.OWNER_ACTIVE_PATH_PREFIX + ownerId + "/active",
+                    KnowledgePrincipal.anonymous(), OwnerActiveResponse.class);
+            assertThat(activeDuring.active()).isTrue();
 
             assertThat(dispatcher.claimAndExecuteNextFulltextTask("s502-worker")).isTrue();
-            IndexingProgressResult after = indexingPort.checkKnowledgeBaseProgress(owner, createdKb.getUuid());
+            IndexingProgressResult after = getJson(
+                    InternalKnowledgePaths.PROGRESS_KB_PATH_PREFIX + createdKb.getUuid(), owner, IndexingProgressResult.class);
             assertThat(after.finished()).isTrue();
-            assertThat(indexingPort.isOwnerIndexing(ownerId)).isFalse();
+            OwnerActiveResponse activeAfter = getJson(
+                    InternalKnowledgePaths.OWNER_ACTIVE_PATH_PREFIX + ownerId + "/active",
+                    KnowledgePrincipal.anonymous(), OwnerActiveResponse.class);
+            assertThat(activeAfter.active()).isFalse();
 
             // S5-02 batch 3 & 4: verify ext-key KB ownership check and embedding detail endpoint over internal HTTP.
-            HttpHeaders authHeaders = baseHeaders(INTERNAL_TOKEN, "v1");
-            authHeaders.set(InternalKnowledgeHeaders.CALLER_USER_ID, String.valueOf(ownerId));
-            authHeaders.set(InternalKnowledgeHeaders.CALLER_USER_UUID, ownerUuid);
-            authHeaders.set(InternalKnowledgeHeaders.CALLER_ADMIN, "false");
+            HttpHeaders authHeaders = callerHeaders(owner, null);
             ResponseEntity<String> extVerify = rest.exchange(
                     InternalKnowledgeDetailController.EXT_KEY_VERIFY_PATH + "?kbUuid=" + createdKb.getUuid(),
-                    org.springframework.http.HttpMethod.GET,
+                    HttpMethod.GET,
                     new HttpEntity<>(authHeaders),
                     String.class);
             assertThat(extVerify.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -462,7 +454,7 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
 
             ResponseEntity<String> embPage = rest.exchange(
                     InternalKnowledgeDetailController.EMBEDDING_LIST_PATH + createdItem.getUuid() + "?currentPage=1&pageSize=10",
-                    org.springframework.http.HttpMethod.GET,
+                    HttpMethod.GET,
                     new HttpEntity<>(authHeaders),
                     String.class);
             assertThat(embPage.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -474,14 +466,75 @@ class KnowledgeServiceAssemblyAndContractIntegrationTest {
                     .question("test eval")
                     .traceId("s502-eval-deny")
                     .build();
-            assertThat(new HttpKnowledgeRetrievalPort(remoteProps, objectMapper).evaluate(evalReq).status())
-                    .isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
+            KnowledgeEvaluationResult evalResp = postJson(
+                    InternalKnowledgePaths.EVALUATE_PATH, owner, evalReq, KnowledgeEvaluationResult.class);
+            assertThat(evalResp.status()).isEqualTo(KnowledgeRetrievalStatus.UNAUTHORIZED);
 
-            assertThat(writePort.deleteItem(createdItem.getUuid(), true)).isTrue();
-            assertThat(writePort.deleteKnowledgeBase(createdKb.getUuid(), true)).isTrue();
+            BooleanResult itemDel = deleteJson(
+                    InternalKnowledgePaths.DELETE_ITEM_PATH_PREFIX + createdItem.getUuid() + "?userWorkspaceOnly=true",
+                    owner, BooleanResult.class);
+            assertThat(itemDel.ok()).isTrue();
+            BooleanResult kbDel = deleteJson(
+                    InternalKnowledgePaths.DELETE_KB_PATH_PREFIX + createdKb.getUuid() + "?userWorkspaceOnly=true",
+                    owner, BooleanResult.class);
+            assertThat(kbDel.ok()).isTrue();
         } finally {
             ThreadContext.unload();
         }
+    }
+
+    private <T> T postJson(String path, KnowledgePrincipal caller, Object body, Class<T> type) throws Exception {
+        return postJson(path, caller, body, type, null);
+    }
+
+    private <T> T postJson(String path, KnowledgePrincipal caller, Object body, Class<T> type, String opId) throws Exception {
+        ResponseEntity<String> resp = rest.postForEntity(
+                path, new HttpEntity<>(lenientMapper().writeValueAsString(body), callerHeaders(caller, opId)), String.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return lenientMapper().readValue(resp.getBody(), type);
+    }
+
+    private <T> T postJsonType(String path, KnowledgePrincipal caller, Object body, TypeReference<T> type) throws Exception {
+        ResponseEntity<String> resp = rest.postForEntity(
+                path, new HttpEntity<>(lenientMapper().writeValueAsString(body), callerHeaders(caller, null)), String.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return lenientMapper().readValue(resp.getBody(), type);
+    }
+
+    private <T> T getJson(String path, KnowledgePrincipal caller, Class<T> type) throws Exception {
+        ResponseEntity<String> resp = rest.exchange(
+                path, HttpMethod.GET, new HttpEntity<>(callerHeaders(caller, null)), String.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return lenientMapper().readValue(resp.getBody(), type);
+    }
+
+    private <T> T deleteJson(String path, KnowledgePrincipal caller, Class<T> type) throws Exception {
+        ResponseEntity<String> resp = rest.exchange(
+                path, HttpMethod.DELETE, new HttpEntity<>(callerHeaders(caller, null)), String.class);
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return lenientMapper().readValue(resp.getBody(), type);
+    }
+
+    private ObjectMapper lenientMapper() {
+        return objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
+    private static HttpHeaders callerHeaders(KnowledgePrincipal caller, String opId) {
+        HttpHeaders headers = baseHeaders(INTERNAL_TOKEN, "v1");
+        headers.set(InternalKnowledgeHeaders.REMAINING_BUDGET_MS, "5000");
+        if (caller != null && caller.isAuthenticated()) {
+            headers.set(InternalKnowledgeHeaders.CALLER_USER_ID, String.valueOf(caller.userId()));
+            if (caller.userUuid() != null) {
+                headers.set(InternalKnowledgeHeaders.CALLER_USER_UUID, caller.userUuid());
+            }
+            headers.set(InternalKnowledgeHeaders.CALLER_ADMIN, String.valueOf(caller.admin()));
+        } else {
+            headers.set(InternalKnowledgeHeaders.CALLER_ADMIN, "false");
+        }
+        if (opId != null) {
+            headers.set(InternalKnowledgeHeaders.OPERATION_ID, opId);
+        }
+        return headers;
     }
 
     private static HttpHeaders baseHeaders(String token, String version) {

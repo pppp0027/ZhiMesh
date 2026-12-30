@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.openrouter;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterCandidate;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterCatalogModel;
 import com.pppp.zhimesh.common.platform.openrouter.data.OpenRouterEndpointMetrics;

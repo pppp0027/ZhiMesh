@@ -1,4 +1,5 @@
 package com.pppp.zhimesh.common.platform.service;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.common.chat.dto.DrawTimesStatistic;
 import com.pppp.zhimesh.common.chat.service.CharacterService;
 import com.pppp.zhimesh.common.platform.dto.ConfigResp;
@@ -13,29 +14,29 @@ import com.pppp.zhimesh.common.platform.dto.UserInfoDto;
 import com.pppp.zhimesh.common.platform.dto.UserQuota;
 import com.pppp.zhimesh.common.platform.dto.UserSearchReq;
 import com.pppp.zhimesh.common.platform.dto.UserUpdateReq;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.util.UserAvatarPool;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.common.platform.util.MPPageUtil;
+import com.pppp.zhimesh.platform.util.MPPageUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.enums.UserStatusEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.platform.helper.ZhiMeshMailSender;
-import com.pppp.zhimesh.common.platform.mapper.UserMapper;
+import com.pppp.zhimesh.platform.mapper.UserMapper;
 
 import com.pppp.zhimesh.common.platform.vo.CostStat;
 import com.pppp.zhimesh.common.platform.vo.TokenCostStatistic;

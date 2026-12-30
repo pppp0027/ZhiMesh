@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.admin.controller;
 
 import com.pppp.zhimesh.common.chat.service.KnowledgeBaseQaAskService;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RagEvaluationAskReq;
 import com.pppp.zhimesh.contract.knowledge.dto.evaluation.RagEvaluationAskResp;
 import io.swagger.v3.oas.annotations.Operation;

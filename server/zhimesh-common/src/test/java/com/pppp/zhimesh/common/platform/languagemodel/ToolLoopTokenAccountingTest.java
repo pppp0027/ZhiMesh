@@ -1,17 +1,17 @@
 package com.pppp.zhimesh.common.platform.languagemodel;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
 import com.pppp.zhimesh.common.platform.languagemodel.data.InnerStreamChatParam;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolExecutor;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
-import com.pppp.zhimesh.common.platform.vo.ChatModelBuilderProperties;
+import com.pppp.zhimesh.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;

@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.workflow;
 
 import com.pppp.zhimesh.common.chat.dto.workflow.WfRuntimeNodeDto;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.chat.workflow.node.AbstractWfNode;

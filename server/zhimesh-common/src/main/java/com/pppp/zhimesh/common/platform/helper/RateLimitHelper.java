@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.helper;
 
-import com.pppp.zhimesh.common.platform.vo.RequestRateLimit;
+import com.pppp.zhimesh.platform.vo.RequestRateLimit;
 import jakarta.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;

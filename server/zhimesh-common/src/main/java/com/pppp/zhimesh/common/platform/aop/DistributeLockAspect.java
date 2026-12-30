@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.aop;
 
 import com.pppp.zhimesh.kernel.annotation.DistributeLock;
-import com.pppp.zhimesh.common.platform.util.RedisTemplateUtil;
+import com.pppp.zhimesh.platform.util.RedisTemplateUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

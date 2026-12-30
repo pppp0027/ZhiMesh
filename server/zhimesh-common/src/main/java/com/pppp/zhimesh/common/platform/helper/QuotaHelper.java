@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.platform.helper;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.common.platform.vo.CostStat;
-import com.pppp.zhimesh.common.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.common.platform.service.UserService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import jakarta.annotation.Resource;

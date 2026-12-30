@@ -1,9 +1,9 @@
 package com.pppp.zhimesh;
 
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.common.indexing.persistent.PersistentIndexTaskDispatcher;
-import com.pppp.zhimesh.common.knowledge.remote.HttpKnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.knowledge.remote.KnowledgeServiceProperties;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.knowledge.indexing.persistent.PersistentIndexTaskDispatcher;
+import com.pppp.zhimesh.common.platform.knowledgeclient.HttpKnowledgeRetrievalPort;
+import com.pppp.zhimesh.platform.config.KnowledgeServiceProperties;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgePrincipal;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;

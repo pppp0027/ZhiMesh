@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.platform.languagemodel.tool;
 
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;

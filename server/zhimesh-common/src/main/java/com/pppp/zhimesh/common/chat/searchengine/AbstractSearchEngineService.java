@@ -2,8 +2,8 @@ package com.pppp.zhimesh.common.chat.searchengine;
 
 import com.pppp.zhimesh.common.chat.dto.SearchReturn;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import dev.langchain4j.web.search.WebSearchEngine;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;

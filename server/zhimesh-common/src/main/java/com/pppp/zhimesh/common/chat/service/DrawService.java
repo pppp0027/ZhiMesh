@@ -6,11 +6,11 @@ import com.pppp.zhimesh.common.chat.dto.DrawListResp;
 import com.pppp.zhimesh.common.chat.dto.GenerateImageReq;
 import com.pppp.zhimesh.common.chat.entity.Draw;
 import com.pppp.zhimesh.common.chat.entity.DrawStar;
-import com.pppp.zhimesh.common.platform.entity.AiModel;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.entity.UserDayCost;
-import com.pppp.zhimesh.common.platform.service.AiModelService;
-import com.pppp.zhimesh.common.platform.service.FileService;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.service.FileService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.common.platform.service.UserService;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
@@ -19,8 +19,8 @@ import cn.hutool.core.img.Img;
 import cn.hutool.core.io.FileUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.pppp.zhimesh.common.platform.config.ThreadContext;
-import com.pppp.zhimesh.common.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.RedisKeyConstant;
 
 
@@ -31,10 +31,10 @@ import com.pppp.zhimesh.common.platform.helper.QuotaHelper;
 import com.pppp.zhimesh.common.platform.helper.RateLimitHelper;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractImageModelService;
 import com.pppp.zhimesh.common.chat.mapper.DrawMapper;
-import com.pppp.zhimesh.common.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
 import com.pppp.zhimesh.common.platform.util.PrivilegeUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.kernel.util.NumberUtil;
 import jakarta.annotation.Resource;
@@ -61,7 +61,7 @@ import java.util.stream.Collectors;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.GenerateImage.*;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.MP_LIMIT_1;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.*;
-import static com.pppp.zhimesh.common.platform.util.LocalCache.MODEL_ID_TO_OBJ;
+import static com.pppp.zhimesh.platform.util.LocalCache.MODEL_ID_TO_OBJ;
 
 @Slf4j
 @Service

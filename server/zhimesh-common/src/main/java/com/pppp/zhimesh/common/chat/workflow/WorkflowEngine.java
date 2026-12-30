@@ -4,7 +4,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowComponent;
 import com.pppp.zhimesh.common.chat.entity.WorkflowEdge;
 import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.common.chat.entity.WorkflowRuntime;
-import com.pppp.zhimesh.common.platform.entity.User;
+import com.pppp.zhimesh.platform.entity.User;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -18,7 +18,7 @@ import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeNodeService;
 import com.pppp.zhimesh.common.chat.service.WorkflowRuntimeService;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
-import com.pppp.zhimesh.common.platform.util.SpringUtil;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.chat.workflow.data.NodeIOData;
 import com.pppp.zhimesh.common.chat.workflow.def.WfNodeIO;
 import com.pppp.zhimesh.common.chat.workflow.metrics.LLMMetrics;
