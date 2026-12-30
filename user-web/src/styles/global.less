@@ -191,11 +191,9 @@ body {
 }
 
 .primary-navigation {
-	margin: 12px 0 12px 12px;
-	height: calc(100% - 24px) !important;
+	height: 100% !important;
 	overflow: hidden;
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: var(--zhimesh-radius-md);
+	border-right: 1px solid var(--zhimesh-border) !important;
 	background: var(--zhimesh-surface-2) !important;
 }
 
@@ -203,113 +201,6 @@ body {
 	display: flex;
 	flex-direction: column;
 	background: transparent !important;
-}
-
-.brand-mark {
-	display: grid;
-	height: 72px;
-	place-items: center;
-}
-
-.brand-mark img {
-	width: 42px;
-	height: 42px;
-}
-
-.primary-menu-motion {
-	position: relative;
-}
-
-.primary-menu-motion .primary-menu-indicator {
-	position: absolute;
-	top: 0;
-	left: 0;
-	z-index: 1;
-	border-radius: 8px;
-	background: var(--zhimesh-primary-soft);
-	opacity: 0;
-	pointer-events: none;
-	will-change: transform, width, height;
-}
-
-.primary-menu-motion .primary-menu-indicator.is-ready {
-	transition:
-		transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-		width 180ms cubic-bezier(0.22, 1, 0.36, 1),
-		height 180ms cubic-bezier(0.22, 1, 0.36, 1),
-		opacity 120ms ease;
-}
-
-@media (min-width: 768px) {
-	.primary-menu-motion .primary-menu-indicator {
-		display: none;
-	}
-}
-
-.primary-menu-motion .n-menu {
-	position: relative;
-	z-index: 2;
-	padding: 4px 8px;
-}
-
-.primary-navigation .n-menu-item {
-	margin-bottom: 5px;
-}
-
-.primary-navigation .n-menu-item-content,
-.nav-actions .n-button {
-	border-radius: 8px !important;
-}
-
-.primary-navigation .n-menu-item-content {
-	transition: color 0.18s ease, background-color 0.18s ease !important;
-}
-
-.primary-navigation .n-menu-item-content--selected {
-	color: var(--zhimesh-primary) !important;
-	background: var(--zhimesh-primary-soft) !important;
-	box-shadow: none !important;
-	font-weight: 500;
-}
-
-.primary-navigation .n-menu-item-content--selected .n-menu-item-content-header,
-.primary-navigation .n-menu-item-content--selected .n-menu-item-content-header a,
-.primary-navigation .n-menu-item-content--selected .n-menu-item-content__icon {
-	color: var(--zhimesh-primary) !important;
-}
-
-.primary-navigation .n-menu-item-content:not(.n-menu-item-content--selected):hover {
-		background: var(--zhimesh-surface-3) !important;
-}
-
-html.dark .primary-navigation .n-menu-item-content:not(.n-menu-item-content--selected):hover {
-	background: var(--zhimesh-surface-3) !important;
-}
-
-.nav-actions {
-	right: 0;
-	bottom: 14px !important;
-	left: 0;
-	align-items: center;
-	margin: 0 !important;
-}
-
-.nav-actions .n-button {
-	width: 42px;
-	height: 42px;
-	border: 1px solid var(--zhimesh-border) !important;
-	color: var(--zhimesh-text-2) !important;
-	background: var(--zhimesh-surface);
-	transition: color 0.18s ease, background-color 0.18s ease !important;
-}
-
-.nav-actions .n-button:hover {
-	color: var(--zhimesh-primary) !important;
-		background: var(--zhimesh-glass-soft);
-}
-
-html.dark .nav-actions .n-button:hover {
-	background: var(--zhimesh-hover);
 }
 
 .chat-workspace,
@@ -320,25 +211,18 @@ html.dark .nav-actions .n-button:hover {
 }
 
 .chat-workspace {
-	margin: 12px 12px 12px 10px;
-	height: calc(100% - 24px) !important;
+	height: 100% !important;
 	overflow: hidden;
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: var(--zhimesh-radius-lg) !important;
 	background: var(--zhimesh-page-bg) !important;
 }
 
-/* 知识库问答 / 工作流 / MCP 页外壳统一成 chat-workspace 的悬浮卡片：
- * 与左侧主导航留 10px 空隙，上下右 12px 内收，高度与主导航一致。 */
+/* 知识库问答 / 工作流 / MCP 页外壳与聊天页一致：贴边平铺、浅灰白主区。 */
 .knowledge-workspace-layout,
 .workflow-layout-shell,
 .mcp-page-shell {
-	margin: 12px 12px 12px 10px;
-	height: calc(100% - 24px) !important;
+	height: 100% !important;
 	overflow: hidden;
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: var(--zhimesh-radius-lg) !important;
-	background: var(--zhimesh-surface) !important;
+	background: var(--zhimesh-page-bg) !important;
 }
 
 /* mcp-page-shell 自带 w-full 工具类，配合左右 margin 需要回到自动宽度 */
@@ -357,9 +241,6 @@ html.dark .nav-actions .n-button:hover {
  * 且运行时注入在后，单类选择器会被它压掉（弹窗左右铺满的根因）。 */
 .n-modal.evidence-modal {
 	width: min(760px, 92vw);
-	/* 居中于右侧工作区卡片而非整个视口：左侧内收 12+72+10=94px、右侧 12px，
-	 * 故右移 (94-12)/2=41px；上下对称无需垂直偏移 */
-	transform: translateX(41px);
 }
 
 .n-modal.evidence-modal > .n-card__content {
@@ -417,23 +298,24 @@ html.dark .conversation-sider {
 }
 
 .resource-list-item {
-	border-radius: var(--zhimesh-radius-md) !important;
-	border-color: var(--zhimesh-border) !important;
+	border-radius: 8px !important;
+	border-color: transparent !important;
 	color: var(--zhimesh-text) !important;
 	background: transparent !important;
-	transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+	transition: background-color 0.13s ease, color 0.13s ease;
 }
 
 .resource-list-item:hover,
 .resource-list-item:focus-visible {
-	border-color: var(--zhimesh-border-strong) !important;
-	background: var(--zhimesh-surface) !important;
+	border-color: transparent !important;
+	background: var(--zhimesh-surface-3) !important;
 	color: var(--zhimesh-text) !important;
 }
 
 .resource-list-item--active {
-	border-color: var(--zhimesh-border-strong) !important;
+	border-color: transparent !important;
 	background: var(--zhimesh-surface) !important;
+	box-shadow: 0 1px 3px rgba(20, 35, 55, 0.06);
 	color: var(--zhimesh-text) !important;
 	font-weight: 500;
 }
@@ -814,7 +696,7 @@ html.dark .creator-tab-hint {
 .knowledge-title-header,
 .workflow-header,
 .zhimesh-workspace-header {
-	background: var(--zhimesh-surface) !important;
+	background: var(--zhimesh-page-bg) !important;
 	border-bottom: 1px solid var(--zhimesh-border);
 }
 
@@ -1072,10 +954,6 @@ html.dark {
 		overflow: hidden !important;
 	}
 
-	.brand-mark {
-		display: none;
-	}
-
 	.primary-navigation .n-menu {
 		display: grid;
 		width: 100%;
@@ -1084,13 +962,9 @@ html.dark {
 		padding: 4px 3px;
 	}
 
-	.primary-menu-motion {
+	.app-sidebar--compact {
 		width: 100%;
 		min-width: 0;
-	}
-
-	.primary-menu-motion .primary-menu-indicator {
-		display: none !important;
 	}
 
 	.primary-navigation .n-menu-item {
@@ -1143,10 +1017,6 @@ html.dark {
 	.primary-navigation .n-menu-item-content--selected .n-menu-item-content-header a,
 	.primary-navigation .n-menu-item-content--selected .n-menu-item-content__icon {
 		color: var(--zhimesh-primary) !important;
-	}
-
-	.nav-actions {
-		display: none !important;
 	}
 
 	.workspace-shell {
@@ -1256,6 +1126,174 @@ html.dark {
 	}
 }
 
+
+/* Markdown 代码块：语言头 + 复制钮（原型 code-block），全站统一 */
+.markdown-body .code-block-wrapper {
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: 10px;
+	background: var(--zhimesh-code-bg);
+}
+
+.markdown-body .code-block-header {
+	display: flex;
+	padding: 7px 14px;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--zhimesh-border);
+	color: var(--zhimesh-text-3);
+	font-family: var(--zhimesh-font-mono);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.markdown-body .code-block-header__copy {
+	cursor: pointer;
+	user-select: none;
+}
+
+.markdown-body .code-block-header__copy:hover {
+	color: var(--zhimesh-text-2);
+}
+
+.markdown-body .code-block-body {
+	display: block;
+	padding: 14px 16px;
+	overflow-x: auto;
+	font-family: var(--zhimesh-font-mono);
+	font-size: 13px;
+	line-height: 1.7;
+}
+
+/* 分段切换（原型 seg）：次级表面底 + 选中白底小阴影 */
+.zhimesh-workspace-header .n-radio-group {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 8px;
+	background: var(--zhimesh-surface-2);
+}
+
+.zhimesh-workspace-header .n-radio {
+	margin: 0;
+	padding: 4px 13px;
+	border-radius: 6px;
+	font-size: 12.5px;
+}
+
+.zhimesh-workspace-header .n-radio--checked {
+	background: var(--zhimesh-surface);
+	box-shadow: 0 1px 3px rgba(20, 35, 55, 0.1);
+	font-weight: 500;
+}
+
+.zhimesh-workspace-header .n-radio__dot {
+	display: none;
+}
+
+/* ---------- 原型共享件：新建对话按钮 / 页面容器 / 表格 / 空状态 ---------- */
+.sidebar-new-chat-btn {
+	display: flex;
+	width: 100%;
+	height: 38px;
+	padding: 0 14px;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: 10px;
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-surface);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.sidebar-new-chat-btn:hover:not(:disabled),
+.sidebar-new-chat-btn:focus-visible {
+	border-color: var(--zhimesh-border-strong);
+	box-shadow: 0 2px 8px rgba(20, 35, 55, 0.06);
+	outline: none;
+}
+
+.sidebar-new-chat-btn:disabled {
+	color: var(--zhimesh-text-3);
+	cursor: not-allowed;
+}
+
+.sidebar-new-chat-btn .iconify {
+	font-size: 17px;
+}
+
+.zhimesh-page {
+	width: 100%;
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 40px 40px 56px;
+}
+
+.zhimesh-page-title {
+	margin: 0;
+	color: var(--zhimesh-text);
+	font-size: 24px;
+	font-weight: 600;
+	letter-spacing: -0.3px;
+	line-height: 1.3;
+}
+
+.zhimesh-page-desc {
+	margin-top: 4px;
+	color: var(--zhimesh-text-2);
+	font-size: 14px;
+}
+
+@media (max-width: 767px) {
+	.zhimesh-page {
+		padding: 20px 16px 40px;
+	}
+}
+
+/* 表格：表头次级表面、12.5px 弱字 500、行 hover 浅底（原型 admin 表格口径） */
+.n-data-table .n-data-table-th {
+	background: var(--zhimesh-surface-2) !important;
+	color: var(--zhimesh-text-3) !important;
+	font-size: 12.5px;
+	font-weight: 500;
+	letter-spacing: 0.3px;
+}
+
+.n-data-table .n-data-table-td {
+	color: var(--zhimesh-text);
+	font-size: 13.5px;
+}
+
+.n-data-table .n-data-table-tr:not(.n-data-table-tr--summary):hover .n-data-table-td {
+	background: var(--zhimesh-row-hover) !important;
+}
+
+.n-table th {
+	background: var(--zhimesh-surface-2) !important;
+	color: var(--zhimesh-text-3) !important;
+	font-size: 12.5px;
+	font-weight: 500;
+}
+
+/* 空状态：居中弱图标 + 一句说明 */
+.n-empty {
+	padding: 40px 16px;
+}
+
+.n-empty .n-empty__icon {
+	color: var(--zhimesh-text-3);
+}
+
+.n-empty .n-empty__description {
+	color: var(--zhimesh-text-3);
+	font-size: 13px;
+}
+
 @media (prefers-reduced-transparency: reduce) {
 	.zhimesh-glass-surface,
 	.primary-navigation,
@@ -1291,7 +1329,6 @@ html.dark {
 	.message-list-leave-active,
 	.knowledge-composer-action-icon-enter-active,
 	.knowledge-composer-action-icon-leave-active,
-	.primary-menu-indicator,
 	.section-sider-reveal,
 	.section-sider-collapse {
 		transition: none !important;

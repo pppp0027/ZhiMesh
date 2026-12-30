@@ -1,5 +1,11 @@
 <template>
-  <div class="m-4">
+      <header class="zhimesh-page-head">
+      <div>
+        <h1>{{ t('route.asrConfig') }}</h1>
+        <p>{{ t('layout.pageDesc.asrConfig') }}</p>
+      </div>
+    </header>
+  <div class="zhimesh-form-panel">
     <n-form
       :label-width="150"
       :model="formValue"

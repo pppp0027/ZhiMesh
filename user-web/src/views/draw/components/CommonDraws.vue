@@ -64,7 +64,7 @@ defineExpose({ gotoTop, gotoBottom })
 
 <template>
   <div ref="scrollRef" class="h-full overflow-y-auto" @scroll="handleScroll">
-    <div class="w-full max-w-screen-xl m-auto dark:bg-[#111b24]" :class="[isMobile ? 'p-2' : 'p-4']">
+    <div class="w-full max-w-[1120px] m-auto" :class="[isMobile ? 'p-2' : 'p-4']">
       <template v-if="props.draws.length === 0">
         <div v-if="!loginBtnEnable" class="flex items-center justify-center mt-4 text-center text-neutral-400">
           <span class="mr-2 h-2 w-2 rounded-full bg-teal-600" aria-hidden="true" />

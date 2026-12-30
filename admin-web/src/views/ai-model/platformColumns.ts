@@ -1,6 +1,7 @@
 import { BasicColumn } from '@/components/Table'
 import { useI18n } from '@/locales'
 import { h } from 'vue'
+import { renderStatusTag } from '@/utils'
 
 export interface AiPlatformData {
   id: string
@@ -22,9 +23,16 @@ export function getColumns(): BasicColumn<AiPlatformData>[] {
       key: 'platform',
       width: 190,
       render(row) {
-        return h('div', { class: 'model-cell' }, [
-          h('strong', row.title || row.name),
-          h('small', row.name),
+        return h('div', { class: 'model-cell has-logo' }, [
+          h(
+            'span',
+            { class: 'model-logo', 'aria-hidden': 'true' },
+            (row.title || row.name || '?').trim().charAt(0).toUpperCase()
+          ),
+          h('div', { class: 'model-copy' }, [
+            h('strong', row.title || row.name),
+            h('small', row.name),
+          ]),
         ])
       },
     },
@@ -37,7 +45,7 @@ export function getColumns(): BasicColumn<AiPlatformData>[] {
       key: 'credentialStatus',
       width: 120,
       render(row) {
-        return row.apiKey ? t('constants.configured') : t('constants.notConfigured')
+        return renderStatusTag(row.apiKey ? t('constants.configured') : t('constants.notConfigured'), row.apiKey ? 'success' : 'warning')
       },
     },
     {
@@ -45,7 +53,7 @@ export function getColumns(): BasicColumn<AiPlatformData>[] {
       key: 'protocol',
       width: 130,
       render(row) {
-        return row.isOpenaiApiCompatible ? t('model.openaiProtocol') : t('model.nativeProtocol')
+        return renderStatusTag(row.isOpenaiApiCompatible ? t('model.openaiProtocol') : t('model.nativeProtocol'), 'info')
       },
     },
     { title: t('columns.updateTime'), key: 'updateTime', width: 150 },

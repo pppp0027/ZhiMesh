@@ -251,11 +251,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="messageRef" class="flex w-full mb-6 overflow-hidden" :class="[{ 'flex-row-reverse': inversion }]">
+  <div ref="messageRef" class="flex w-full mb-[34px] overflow-hidden" :class="[{ 'flex-row-reverse': inversion }]">
     <div
       v-if="showAvatar"
       class="audio-message-avatar flex-shrink-0"
-      :class="[inversion ? 'ml-2.5' : 'mr-2.5']"
+      :class="[inversion ? 'ml-3.5' : 'mr-3.5']"
     >
       <AvatarComponent :name="inversion ? 'user' : aiModelPlatform" :model-id="aiModelId" />
     </div>
@@ -303,14 +303,14 @@ onUnmounted(() => {
 <style scoped>
 .audio-message-avatar {
   display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin-top: 2px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 12px;
-  background: var(--zhimesh-glass);
+  border-radius: 50%;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -400,9 +400,9 @@ onUnmounted(() => {
 
 @media (max-width: 767px) {
   .audio-message-avatar {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
   }
 }
 

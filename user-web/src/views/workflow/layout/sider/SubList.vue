@@ -54,7 +54,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="scrollRef" class="px-4 h-full overflow-y-auto" @scroll="handleScroll">
+  <div ref="scrollRef" class="px-3 pb-3 h-full overflow-y-auto" @scroll="handleScroll">
     <template v-if="!list.length">
       <div class="resource-list-empty flex flex-col items-center mt-4 text-center">
         <SvgIcon icon="ri:inbox-line" class="mb-2 text-3xl" />
@@ -62,11 +62,11 @@ onUnmounted(() => {
       </div>
     </template>
     <template v-else>
-      <div class="flex flex-col gap-2 text-sm">
+      <div class="flex flex-col gap-1 text-sm">
         <button
           v-for="item of list" :key="item.uuid"
           type="button"
-          class="resource-list-item relative flex items-center gap-3 px-3 py-3 break-all border rounded-md cursor-pointer group"
+          class="resource-list-item relative flex items-center gap-2.5 px-2.5 py-2 break-all border rounded-md cursor-pointer group"
           :class="{ 'resource-list-item--active': item.uuid === activeWfUuid, 'pr-14': item.uuid === activeWfUuid }"
           :aria-current="item.uuid === activeWfUuid ? 'page' : undefined"
           @click="handleSelect(item)" @mouseenter="handleMouseEnter(item)" @mouseleave="handleMouseLeave"

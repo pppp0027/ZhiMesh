@@ -18,12 +18,12 @@ const collapsed = computed(() => appStore.pageSiderCollapsed.workflow)
 const getMobileClass = computed(() => {
   if (isMobile.value)
     return ['rounded-none', 'shadow-none']
-  return ['rounded-md', 'dark:border-neutral-800']
+  return []
 })
 const getContainerClass = computed(() => {
   return [
     'h-full',
-    { 'pl-[280px]': !isMobile.value && !collapsed.value },
+    { 'pl-[264px]': !isMobile.value && !collapsed.value },
   ]
 })
 

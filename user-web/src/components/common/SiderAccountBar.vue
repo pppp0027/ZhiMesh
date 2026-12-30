@@ -57,16 +57,17 @@ function openSettings() {
 </template>
 
 <style scoped>
+/* 原型 side-user：顶边框、12px 16px 内边距、32px 头像、姓名 13.5/500 + 副行 12 弱字 */
 .sider-account-bar {
   display: flex;
   flex: none;
   min-width: 0;
-  padding: 9px 12px max(9px, env(safe-area-inset-bottom));
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
   align-items: center;
-  gap: 8px;
-  border-top: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-nav-strong);
-  }
+  gap: 10px;
+  border-top: 1px solid var(--zhimesh-border);
+  background: transparent;
+}
 
 .sider-account-profile,
 .sider-account-settings {
@@ -75,18 +76,17 @@ function openSettings() {
   background: transparent;
   font: inherit;
   cursor: pointer;
-  transition: color 160ms ease, background-color 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .sider-account-profile {
   display: flex;
   min-width: 0;
-  min-height: 52px;
   flex: 1;
-  padding: 6px 8px;
+  padding: 0;
   align-items: center;
-  gap: 6px;
-  border-radius: 12px;
+  gap: 10px;
+  border-radius: 8px;
   text-align: left;
 }
 
@@ -94,14 +94,13 @@ function openSettings() {
 .sider-account-profile:focus-visible,
 .sider-account-settings:hover,
 .sider-account-settings:focus-visible {
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
+  color: var(--zhimesh-text);
   outline: none;
 }
 
-.sider-account-profile:active,
-.sider-account-settings:active {
-  transform: scale(0.97);
+.sider-account-settings:hover,
+.sider-account-settings:focus-visible {
+  background: var(--zhimesh-surface-3);
 }
 
 .sider-account-user {
@@ -109,18 +108,24 @@ function openSettings() {
   flex: 1;
 }
 
+.sider-account-user :deep(.w-10) {
+  width: 32px;
+  height: 32px;
+}
+
 .sider-account-user :deep(h2) {
   margin: 0;
   color: var(--zhimesh-text);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .sider-account-user :deep(p) {
-  margin: 2px 0 0;
-  color: var(--zhimesh-text-muted);
-  line-height: 1.3;
+  margin: 0;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .sider-account-login {
@@ -138,59 +143,56 @@ function openSettings() {
 }
 
 .sider-account-login strong {
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .sider-account-login small {
   overflow: hidden;
-  color: var(--zhimesh-text-muted);
-  font-size: 11px;
-  line-height: 1.35;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sider-account-login-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   place-items: center;
   border-radius: 50%;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
-  font-size: 20px;
+  background: var(--zhimesh-primary-soft);
+  font-size: 17px;
 }
 
 .sider-account-chevron {
-  flex: none;
-  color: var(--zhimesh-text-muted);
-  font-size: 18px;
+  display: none;
 }
 
 .sider-account-settings {
   display: grid;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   place-items: center;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 12px;
-  background: var(--zhimesh-glass-soft);
-  font-size: 21px;
+  border-radius: 8px;
+  color: var(--zhimesh-text-3);
+  font-size: 17px;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .sider-account-bar {
-    background: var(--zhimesh-glass-strong);
-    }
-}
+@media (max-width: 767px) {
+  .sider-account-profile {
+    min-height: 44px;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .sider-account-profile,
   .sider-account-settings {
-    transition: none;
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
   }
 }
 </style>

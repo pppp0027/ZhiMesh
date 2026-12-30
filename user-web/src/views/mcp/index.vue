@@ -165,7 +165,7 @@ watch(
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto h-full w-full max-w-screen-xl m-auto mcp-page-main">
+    <main class="flex-1 overflow-y-auto h-full w-full max-w-[1120px] m-auto px-10 pt-8 pb-14 mcp-page-main">
       <McpInfoList
         v-show="publicOrUser === 'serversView'" @show-info-modal="onShowInfoModal"
         @show-config-modal="onShowConfigModal"
@@ -275,17 +275,16 @@ watch(
 
 .mcp-page-header {
   flex: none;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-surface);
   border-bottom: 1px solid var(--zhimesh-border);
-  }
+  background: var(--zhimesh-page-bg);
+}
 
 .mcp-page-header-inner {
   display: flex;
-  min-height: 68px;
-  max-width: 1180px;
+  min-height: 54px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 10px 18px;
+  padding: 8px 40px;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
@@ -304,13 +303,13 @@ watch(
 
 .mcp-page-title-icon {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
-  font-size: 19px;
+  background: var(--zhimesh-primary-soft);
+  font-size: 16px;
 }
 
 .mcp-page-title > div {
@@ -319,20 +318,21 @@ watch(
 }
 
 .mcp-page-title strong {
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .mcp-page-title span:not(.mcp-page-title-icon) {
-  margin-top: 2px;
-  color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .mcp-view-switch {
-  padding: 4px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 12px;
-  background: var(--zhimesh-glass-soft);
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--zhimesh-surface-2);
 }
 
 .mcp-view-switch :deep(.n-radio-group) {
@@ -341,12 +341,19 @@ watch(
 
 .mcp-view-switch :deep(.n-radio) {
   margin: 0;
-  padding: 7px 11px;
-  border-radius: 8px;
+  padding: 4px 13px;
+  border-radius: 6px;
+  font-size: 12.5px;
 }
 
 .mcp-view-switch :deep(.n-radio--checked) {
-  background: var(--zhimesh-border-subtle);
+  background: var(--zhimesh-surface);
+  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.1);
+  font-weight: 500;
+}
+
+.mcp-view-switch :deep(.n-radio__dot) {
+  display: none;
 }
 
 .mcp-page-menu {

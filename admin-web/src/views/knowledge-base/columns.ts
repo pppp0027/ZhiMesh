@@ -1,6 +1,6 @@
 import { BasicColumn } from '@/components/Table'
 import { useI18n } from '@/locales'
-import { wrapTableTitle } from '@/utils'
+import { renderStatusTag, renderYesNoTag, wrapTableTitle } from '@/utils'
 
 export interface KbInfoData {
   id: string
@@ -106,7 +106,7 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
       key: 'isSystem',
       width: 110,
       render(row) {
-        return row.isSystem ? t('common.yes') : t('common.no')
+        return renderStatusTag(row.isSystem ? t('common.yes') : t('common.no'), row.isSystem ? 'info' : 'default')
       },
     },
     {
@@ -114,7 +114,7 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
       key: 'isEnabled',
       width: 90,
       render(row) {
-        return row.isEnabled === false ? t('common.no') : t('common.yes')
+        return renderYesNoTag(row.isEnabled !== false, t('common.yes'), t('common.no'))
       },
     },
     {

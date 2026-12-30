@@ -115,7 +115,7 @@ function extApiKey() {
   <header
     class="workflow-header sticky top-0 left-0 z-30 border-b dark:border-neutral-800"
   >
-    <div class="workflow-header__inner relative flex items-center justify-between px-4 min-h-[56px]">
+    <div class="workflow-header__inner relative flex items-center justify-between px-6 min-h-[54px]">
       <div class="workflow-header__identity flex items-center min-w-0">
         <div class="workflow-header__icon flex items-center justify-center mr-3">
           <SvgIcon class="text-xl" icon="carbon:flow-data" />
@@ -171,26 +171,31 @@ function extApiKey() {
 <style scoped>
 .workflow-header__view-switch {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 3px;
-  border-radius: 10px;
-  background: var(--zhimesh-glass-soft);
+  border-radius: 8px;
+  background: var(--zhimesh-surface-2);
+}
+
+.workflow-header__view-switch :deep(.n-button) {
+  border-radius: 6px;
 }
 
 .workflow-header__icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
   color: var(--zhimesh-primary);
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 11px;
-  background: var(--zhimesh-glass-soft);
+  border-radius: 8px;
+  background: var(--zhimesh-primary-soft);
+  font-size: 16px;
 }
 
 .workflow-header__title {
   max-width: min(42vw, 560px);
   color: var(--zhimesh-text);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 @media (max-width: 900px) {

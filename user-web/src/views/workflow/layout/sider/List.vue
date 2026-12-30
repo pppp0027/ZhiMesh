@@ -8,17 +8,12 @@ import api from '@/api'
 import { t } from '@/locales'
 import { SvgIcon } from '@/components/common'
 
-const emit = defineEmits<{
-  (e: 'collapse'): void
-}>()
-
 const currentPage = ref<number>(1)
 const pageSize = 20
 const wfStore = useWfStore()
 const { activeUuid, myWorkflows, publicWorkflows, selectedType } = storeToRefs<any>(wfStore)
 const authStore = useAuthStore()
 const authStoreRef = ref<AuthState>(authStore)
-const innerHeight = window.innerHeight < 800 ? 800 : window.innerHeight - 60
 
 async function initAll() {
   await loadWfComponents()
@@ -110,34 +105,10 @@ onMounted(() => {
 
 <template>
   <div class="workflow-list flex flex-col h-full">
-    <div class="workflow-list__brand flex items-center justify-between px-5 pt-5 pb-4">
-      <div class="flex items-center min-w-0">
-        <div class="workflow-list__brand-icon flex items-center justify-center mr-3">
-          <SvgIcon class="text-xl" icon="carbon:flow-data" />
-        </div>
-        <div class="min-w-0">
-          <div class="workflow-list__title">
-            {{ t('workflow.workspaceTitle') }}
-          </div>
-          <div class="workflow-list__hint">
-            {{ t('workflow.workspaceHint') }}
-          </div>
-        </div>
-      </div>
-      <button
-        class="workflow-list__collapse"
-        type="button"
-        :aria-label="t('common.collapseSidebar')"
-        :title="t('common.collapseSidebar')"
-        @click="emit('collapse')"
-      >
-        <span class="workflow-list__collapse-icon" />
-      </button>
-    </div>
     <NTabs v-model:value="selectedType" class="workflow-list__tabs" tab-class="h-11" pane-class="h-full" type="line" justify-content="space-evenly">
       <NTabPane name="mine" :tab="t('common.mine')" size="small">
-        <div class="workflow-list__pane flex flex-col" :style="`height:${innerHeight - 76}px`">
-          <div class="px-4 pt-4">
+        <div class="workflow-list__pane flex flex-col">
+          <div class="px-3 pt-3">
             <NButton class="workflow-list__create" type="primary" strong block @click="handleAdd">
               <template #icon>
                 <SvgIcon icon="ri:add-line" />
@@ -152,8 +123,8 @@ onMounted(() => {
         </div>
       </NTabPane>
       <NTabPane name="public" :tab="t('common.public')">
-        <div class="workflow-list__pane flex flex-col" :style="`height:${innerHeight - 76}px`">
-          <div class="workflow-list__count px-4 pt-4">
+        <div class="workflow-list__pane flex flex-col">
+          <div class="workflow-list__count px-3 pt-3">
             {{ publicWorkflows.length }} {{ t('workflow.workflowCount') }}
           </div>
           <SubList :list="publicWorkflows" :active-wf-uuid="activeUuid" />
@@ -166,69 +137,9 @@ onMounted(() => {
 <style scoped>
 .workflow-list {
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass);
+  background: transparent;
 }
 
-.workflow-list__brand-icon {
-  width: 38px;
-  height: 38px;
-  color: var(--zhimesh-primary);
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 11px;
-  background: var(--zhimesh-glass-soft);
-}
-
-.workflow-list__collapse {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  margin-left: 10px;
-  place-items: center;
-  color: var(--zhimesh-text-muted);
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 8px;
-  background: var(--zhimesh-glass-soft);
-  cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-}
-
-.workflow-list__collapse:hover,
-.workflow-list__collapse:focus-visible {
-  color: var(--zhimesh-text);
-  border-color: var(--zhimesh-border-hover, var(--zhimesh-border));
-  background: var(--zhimesh-glass-nav-strong);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.09);
-  outline: none;
-}
-
-.workflow-list__collapse-icon {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-}
-
-.workflow-list__collapse-icon::before {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 4px;
-  width: 2px;
-  border-radius: 999px;
-  background: currentColor;
-  content: '';
-}
-
-.workflow-list__title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--zhimesh-text);
-}
-
-.workflow-list__hint,
 .workflow-list__count {
   color: var(--zhimesh-text-muted);
   font-size: 11px;
@@ -240,11 +151,23 @@ onMounted(() => {
 }
 
 .workflow-list__pane {
+  height: 100%;
   min-height: 0;
 }
 
+.workflow-list__tabs :deep(.n-tabs-pane-wrapper) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workflow-list__tabs :deep(.n-tab-pane) {
+  height: 100%;
+  overflow: hidden;
+}
+
 .workflow-list__create {
-  height: 42px;
+  height: 36px;
   border-radius: 10px;
   box-shadow: none;
 }

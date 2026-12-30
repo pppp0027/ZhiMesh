@@ -1,4 +1,10 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.characterList') }}</h1>
+      <p>{{ t('layout.pageDesc.characterList') }}</p>
+    </div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <n-alert type="info" :show-icon="false" closable>
       {{ t('character.characterIsRole') }}
@@ -50,7 +56,7 @@
       <template #action>
         <n-space>
           <n-button @click="() => (showEditModal = false)">{{ t('common.cancel') }}</n-button>
-          <n-button type="info" :loading="formBtnLoading" @click="confirmEditForm">{{
+          <n-button type="primary" :loading="formBtnLoading" @click="confirmEditForm">{{
             t('common.confirm')
           }}</n-button>
         </n-space>

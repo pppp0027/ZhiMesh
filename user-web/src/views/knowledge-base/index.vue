@@ -341,7 +341,7 @@ function handleComposerAction() {
 
 const footerClass = computed(() => {
   // 桌面端横向 padding 交给 .knowledge-input-layout（0 16px），保证消息头像与输入框左缘对齐
-  let classes = ['py-4']
+  let classes: string[] = []
   if (isMobile.value)
     classes = ['sticky', 'left-0', 'bottom-0', 'right-0', 'p-2', 'pr-3', 'overflow-hidden']
   return classes
@@ -441,8 +441,7 @@ onActivated(async () => {
     <main class="flex-1 overflow-hidden">
       <div id="scrollRef" ref="scrollRef" class="h-full overflow-hidden overflow-y-auto" @scroll="handleScroll">
         <div
-          id="image-wrapper" class="m-auto knowledge-message-surface" style="width: min(860px, 100%);"
-          :class="[isMobile ? 'p-2' : 'p-4']"
+          id="image-wrapper" class="m-auto knowledge-message-surface"
         >
           <LoginTip v-if="!authStore.token" />
           <div v-else-if="noKbAvailable" class="resource-list-empty flex flex-col items-center mt-16 text-center">
@@ -506,29 +505,30 @@ onActivated(async () => {
     </main>
     <footer class="knowledge-composer-footer" :class="footerClass">
       <div class="knowledge-input-layout">
-        <div class="knowledge-composer-toolbar">
-          <div class="knowledge-model-control">
-            <LLMSelector name-only />
-          </div>
-        </div>
         <div class="knowledge-composer">
           <NInput
             ref="inputRef" v-model:value="prompt" class="knowledge-composer-input" type="textarea" :placeholder="placeholderPrefix + t('chat.placeholder')"
             :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }" :disabled="noKbAvailable" @keypress="handleEnter"
           />
-          <NButton
-            class="knowledge-composer-send" type="primary" circle size="large" :title="t('chat.sendMessage')"
-            :class="{ 'knowledge-composer-send--expand': isMobile && !hasPrompt }"
-            :disabled="composerActionDisabled" @click="handleComposerAction"
-          >
-            <template #icon>
-              <Transition name="knowledge-composer-action-icon" mode="out-in">
-                <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
-                  <SvgIcon :icon="composerActionIcon" />
-                </span>
-              </Transition>
-            </template>
-          </NButton>
+          <div class="knowledge-composer-bar">
+            <span class="knowledge-composer-spacer" />
+            <div class="knowledge-model-control">
+              <LLMSelector name-only />
+            </div>
+            <NButton
+              class="knowledge-composer-send" type="primary" circle size="large" :title="t('chat.sendMessage')"
+              :class="{ 'knowledge-composer-send--expand': isMobile && !hasPrompt }"
+              :disabled="composerActionDisabled" @click="handleComposerAction"
+            >
+              <template #icon>
+                <Transition name="knowledge-composer-action-icon" mode="out-in">
+                  <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
+                    <SvgIcon :icon="composerActionIcon" />
+                  </span>
+                </Transition>
+              </template>
+            </NButton>
+          </div>
         </div>
       </div>
     </footer>
@@ -581,54 +581,27 @@ onActivated(async () => {
 </template>
 
 <style scoped lang="less">
-/* 与消息面 knowledge-message-surface（min(860px,100%) + p-4）同几何，
- * 桌面端 0 16px 横向 padding 使输入框左缘 == 消息头像左缘 */
-.knowledge-input-layout {
-  width: min(860px, 100%);
-  margin: 0 auto;
+/* 与聊天页同几何：820px 居中列、悬浮输入框、模型收进框内底行 */
+.knowledge-message-surface {
+  width: min(868px, 100%);
+  padding: 36px 24px 24px;
 }
 
-@media (min-width: 768px) {
-  .knowledge-input-layout {
-    padding: 0 16px;
-  }
+.knowledge-input-layout {
+  width: min(868px, 100%);
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .knowledge-composer-footer {
   flex: none;
-}
-
-.knowledge-composer-toolbar {
-  display: flex;
-  min-height: 35px;
-  align-items: center;
-  margin-bottom: 7px;
-}
-
-.knowledge-model-control {
-  display: flex;
-  min-height: 32px;
-  align-items: center;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 8px;
-  background: var(--zhimesh-surface);
-}
-
-.knowledge-model-control :deep(.n-button) {
-  height: 30px;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: 11px;
+  padding: 10px 0 22px;
 }
 
 .knowledge-composer {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 10px 10px 10px 16px;
+  flex-direction: column;
+  padding: 14px 16px 10px;
   border: 1px solid var(--zhimesh-border);
   border-radius: 18px;
   background: var(--zhimesh-surface);
@@ -641,12 +614,11 @@ onActivated(async () => {
 }
 
 .knowledge-composer-input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
 .knowledge-composer-input :deep(.n-input) {
-  min-height: 36px;
   border-radius: 0 !important;
   background: transparent;
   box-shadow: none !important;
@@ -664,19 +636,58 @@ onActivated(async () => {
 .knowledge-composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 36px;
-  padding: 6px 0 !important;
+  min-height: 52px;
+  padding: 0 !important;
   font-size: 15px;
   line-height: 1.65;
   text-indent: 0;
 }
 
+.knowledge-composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.knowledge-composer-spacer {
+  flex: 1;
+}
+
+.knowledge-model-control {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: background-color 0.13s ease;
+}
+
+.knowledge-model-control:hover {
+  background: var(--zhimesh-hover);
+}
+
+.knowledge-model-control :deep(.n-button) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--zhimesh-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .knowledge-composer-send {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex: none;
   background: var(--zhimesh-control-primary) !important;
   box-shadow: none;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.knowledge-composer-send:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .knowledge-composer-send--expand {
@@ -699,6 +710,10 @@ onActivated(async () => {
 .knowledge-composer-action-icon-leave-to {
   opacity: 0;
   transform: scale(0.7) rotate(12deg);
+}
+
+:global(.dark) .knowledge-composer-input :deep(.n-input) {
+  background: transparent;
 }
 
 .chat-capability-grid {
@@ -766,23 +781,26 @@ onActivated(async () => {
     border-top: 1px solid var(--zhimesh-border);
     }
 
-  .knowledge-composer-toolbar {
-    margin-bottom: 5px;
+  .knowledge-message-surface {
+    padding: 16px 12px 12px;
   }
 
-  .knowledge-composer-input :deep(.n-input) {
-    min-height: 44px;
+  .knowledge-input-layout {
+    padding: 0;
+  }
+
+  .knowledge-composer {
+    padding: 10px 12px 8px;
   }
 
   .knowledge-composer-input :deep(.n-input__textarea-el) {
-    min-height: 44px;
-    padding: 8px 0 !important;
+    min-height: 40px;
     font-size: 16px;
   }
 
   .knowledge-composer-send {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
 }
 </style>

@@ -5,7 +5,7 @@
     </div>
     <div class="text-center">
       <h1 class="text-base text-gray-500">{{ t('exception.serverError') }}</h1>
-      <n-button type="info" @click="goHome">{{ t('common.backToHome') }}</n-button>
+      <n-button type="primary" @click="goHome">{{ t('common.backToHome') }}</n-button>
     </div>
   </div>
 </template>
@@ -22,7 +22,9 @@
 <style lang="less" scoped>
   .page-container {
     width: 100%;
-    border-radius: 4px;
+    border: 1px solid var(--zhimesh-border);
+    border-radius: 10px;
+    background: var(--zhimesh-surface);
     padding: 50px 0;
     height: 100vh;
 
@@ -34,7 +36,7 @@
     }
 
     img {
-      width: 350px;
+      width: min(320px, 80vw);
       margin: 0 auto;
     }
   }

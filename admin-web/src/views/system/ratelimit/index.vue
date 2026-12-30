@@ -1,9 +1,15 @@
 <template>
   <div>
-    <n-alert :title="t('common.tip')" type="info" :bordered="true" closable>
+    <header class="zhimesh-page-head">
+      <div>
+        <h1>{{ t('route.rateLimit') }}</h1>
+        <p>{{ t('layout.pageDesc.rateLimit') }}</p>
+      </div>
+    </header>
+    <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true" closable>
       {{ t('system.configEffectTip') }}
     </n-alert>
-    <n-grid :x-gap="24">
+    <n-grid :x-gap="16">
       <n-grid-item span="6">
         <n-card :bordered="false" size="small" class="proCard">
           <n-thing

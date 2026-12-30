@@ -1,4 +1,5 @@
 import { BasicColumn } from '@/components/Table'
+import { renderYesNoTag } from '@/utils'
 import { useI18n } from '@/locales'
 
 export interface ComponentData {
@@ -55,7 +56,7 @@ export function getColumns(): BasicColumn<ComponentData>[] {
       key: 'isEnable',
       width: 100,
       render(row) {
-        return row.isEnable ? t('common.yes') : t('common.no')
+        return renderYesNoTag(row.isEnable, t('common.yes'), t('common.no'))
       },
     },
   ]

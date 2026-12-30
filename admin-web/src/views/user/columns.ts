@@ -3,6 +3,7 @@ import { NAvatar } from 'naive-ui'
 import { BasicColumn } from '@/components/Table'
 import { useI18n } from '@/locales'
 import { getAvatarPoolUrl, resolveUserAvatarUrl } from '@/utils/avatar'
+import { renderStatusTag } from '@/utils'
 
 export interface UserData {
   id: string
@@ -47,7 +48,7 @@ export function getColumns(): BasicColumn<UserData>[] {
       render(row) {
         const seed = row.uuid || row.name
         return h(NAvatar, {
-          size: 48,
+          size: 34,
           round: true,
           objectFit: 'cover',
           src: resolveUserAvatarUrl(row.avatar, seed),
@@ -62,11 +63,11 @@ export function getColumns(): BasicColumn<UserData>[] {
       width: 100,
       render(row) {
         if (row.userStatus === 'NORMAL') {
-          return t('columns.statusNormal')
+          return renderStatusTag(t('columns.statusNormal'), 'success')
         } else if (row.userStatus === 'WAIT_CONFIRM') {
-          return t('columns.statusPending')
+          return renderStatusTag(t('columns.statusPending'), 'warning')
         }
-        return t('columns.statusDisabled')
+        return renderStatusTag(t('columns.statusDisabled'), 'error')
       },
     },
     {
@@ -89,7 +90,7 @@ export function getColumns(): BasicColumn<UserData>[] {
       key: 'isAmdin',
       width: 100,
       render(row) {
-        return row.isAdmin ? t('common.yes') : t('common.no')
+        return renderStatusTag(row.isAdmin ? t('common.yes') : t('common.no'), row.isAdmin ? 'info' : 'default')
       },
     },
   ]

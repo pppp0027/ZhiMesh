@@ -1,15 +1,26 @@
 <script setup lang='ts'>
 import type { CSSProperties } from 'vue'
 import { computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { NLayoutSider } from 'naive-ui'
 import List from './List.vue'
 import CreateWorkflow from './CreateWorkflow.vue'
-import { SiderAccountBar } from '@/components/common'
-import { useAppStore } from '@/store'
+import { AppSidebar } from '@/components/common'
+import { useAppStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
 
 const appStore = useAppStore()
+const chatStore = useChatStore()
+const router = useRouter()
+
+function goNewChat() {
+  router.push({
+    name: 'ChatDetail',
+    params: { uuid: chatStore.active },
+    query: chatStore.activeConversationUuid ? { conversation: chatStore.activeConversationUuid } : {},
+  })
+}
 
 const { isMobile } = useBasicLayout()
 
@@ -55,14 +66,13 @@ watch(
 
 <template>
   <NLayoutSider
-    :collapsed="collapsed" :collapsed-width="0" :width="280" :show-trigger="false"
+    :collapsed="collapsed" :collapsed-width="0" :width="264" :show-trigger="false"
     position="absolute" bordered class="user-section-sider workflow-sider" :style="getMobileClass" style="z-index: 50" @update-collapsed="handleUpdateCollapsed"
   >
     <div class="flex flex-col h-full" :style="mobileSafeArea">
-      <main class="flex flex-col flex-1 min-h-0">
-        <List class="flex-1 min-h-0 pb-4" @collapse="handleUpdateCollapsed" />
-      </main>
-      <SiderAccountBar v-if="isMobile" />
+      <AppSidebar collapsible @collapse="handleUpdateCollapsed" @new-chat="goNewChat">
+        <List class="flex-1 min-h-0" />
+      </AppSidebar>
     </div>
   </NLayoutSider>
   <button

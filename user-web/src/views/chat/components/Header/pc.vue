@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { SvgIcon } from '@/components/common'
 import { t } from '@/locales'
 import { emptyCharacter } from '@/utils/functions'
 
@@ -14,7 +13,6 @@ const props = withDefaults(defineProps<Props>(), {
 <template>
   <header class="chat-title-header">
     <div class="chat-title-header-inner">
-      <span class="chat-title-mark"><SvgIcon icon="ri:robot-2-line" /></span>
       <div class="chat-title-copy">
         <h1>{{ props.character?.title || t('chat.newCharacter') }}</h1>
       </div>
@@ -23,44 +21,36 @@ const props = withDefaults(defineProps<Props>(), {
 </template>
 
 <style scoped lang="less">
+/* 原型 chat-top：54px、标题左对齐 15/600、浅灰白底 */
 .chat-title-header {
   position: sticky;
   z-index: 20;
   top: 0;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-strong);
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-page-bg);
 }
 
 .chat-title-header-inner {
   display: flex;
-  min-height: 56px;
+  min-height: 54px;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-}
-
-.chat-title-mark {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 10px;
-  color: #fff;
-  background: var(--zhimesh-control-primary);
-  font-size: 16px;
-  box-shadow: none;
+  gap: 12px;
+  padding: 0 24px;
 }
 
 .chat-title-copy {
   display: flex;
+  min-width: 0;
   align-items: center;
 }
 
 .chat-title-copy h1 {
   margin: 0;
+  overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

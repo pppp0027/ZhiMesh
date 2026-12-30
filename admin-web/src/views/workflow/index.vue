@@ -1,4 +1,10 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.workflowList') }}</h1>
+      <p>{{ t('layout.pageDesc.workflowList') }}</p>
+    </div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
 
@@ -47,7 +53,7 @@
       <template #action>
         <n-space>
           <n-button @click="() => (showEditModal = false)">{{ t('common.cancel') }}</n-button>
-          <n-button type="info" :loading="formBtnLoading" @click="confirmEditForm">{{
+          <n-button type="primary" :loading="formBtnLoading" @click="confirmEditForm">{{
             t('common.confirm')
           }}</n-button>
         </n-space>

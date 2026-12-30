@@ -2,7 +2,7 @@
 	background-color: transparent;
 	color: var(--zhimesh-text);
 	font-size: 15px;
-	line-height: 1.75;
+	line-height: 1.8;
 
 	> :first-child {
 		margin-top: 0;
@@ -54,29 +54,37 @@
 	.code-block {
 		&-wrapper {
 			position: relative;
-			padding-top: 24px;
+			padding: 0;
+			overflow: hidden;
 		}
 
 		&-header {
-			position: absolute;
-			top: 5px;
-			right: 0;
-			width: 100%;
-			padding: 0 1rem;
 			display: flex;
-			justify-content: flex-end;
+			padding: 7px 14px;
 			align-items: center;
+			justify-content: space-between;
+			border-bottom: 1px solid var(--zhimesh-border);
 			color: var(--zhimesh-text-3);
+			font-family: var(--zhimesh-font-mono);
+			font-size: 12px;
+			line-height: 1.5;
 
 			&__copy {
 				cursor: pointer;
-				margin-left: 0.5rem;
 				user-select: none;
 
 				&:hover {
-					color: var(--zhimesh-primary);
+					color: var(--zhimesh-text-2);
 				}
 			}
+		}
+
+		&-body {
+			display: block;
+			padding: 14px 16px;
+			overflow-x: auto;
+			font-size: 13px;
+			line-height: 1.7;
 		}
 	}
 

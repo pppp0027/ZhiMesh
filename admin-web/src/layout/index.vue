@@ -18,6 +18,7 @@
     >
       <Logo :collapsed="collapsed" />
       <AsideMenu v-model:collapsed="collapsed" v-model:location="getMenuLocation" />
+      <SidebarFoot :collapsed="collapsed" />
     </n-layout-sider>
 
     <n-drawer
@@ -36,6 +37,7 @@
       >
         <Logo :collapsed="collapsed" />
         <AsideMenu v-model:location="getMenuLocation" />
+        <SidebarFoot :collapsed="false" />
       </n-layout-sider>
     </n-drawer>
 
@@ -84,6 +86,7 @@
   import { MainView } from './components/Main'
   import { AsideMenu } from './components/Menu'
   import { PageHeader } from './components/Header'
+  import { SidebarFoot } from './components/SidebarFoot'
   import { useProjectSetting } from '@/hooks/setting/useProjectSetting'
   import { useDesignSetting } from '@/hooks/setting/useDesignSetting'
   import { useRoute } from 'vue-router'
@@ -232,7 +235,7 @@
 
     .layout-right-fix {
       overflow-x: hidden;
-      padding-left: 220px;
+      padding-left: 224px;
       min-height: 100vh;
       transition: all 0.2s ease-in-out;
     }
@@ -253,13 +256,18 @@
   }
 
   .layout-content-main {
-    margin: 0 24px 24px;
+    max-width: 1296px;
+    margin: 0 auto 40px;
     position: relative;
-    padding-top: 72px;
+    padding: 78px 28px 0;
   }
 
   .layout-content-main-fix {
-    padding-top: 72px;
+    padding-top: 78px;
+  }
+
+  .main-view.mt-3 {
+    margin-top: 0 !important;
   }
 
   .fluid-header {
@@ -290,9 +298,8 @@
 
   @media (max-width: 800px) {
     .layout-content-main {
-      margin: 0 12px 12px;
-      padding-top: calc(64px + env(safe-area-inset-top));
-      padding-bottom: env(safe-area-inset-bottom);
+      margin: 0 0 12px;
+      padding: calc(64px + env(safe-area-inset-top)) 12px env(safe-area-inset-bottom);
     }
 
     .layout-content-main-fix {

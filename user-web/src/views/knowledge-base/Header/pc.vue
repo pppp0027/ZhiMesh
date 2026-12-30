@@ -48,7 +48,6 @@ function showOrCloseModal(show: boolean) {
   <header class="knowledge-title-header">
     <div class="knowledge-title-header-inner">
       <div class="knowledge-title-group">
-        <span class="knowledge-title-mark"><SvgIcon icon="ri:book-2-line" /></span>
         <h1>{{ knowledgeBase?.title ?? '' }}</h1>
       </div>
       <NDropdown :options="options" @select="handleSelect">
@@ -69,37 +68,24 @@ function showOrCloseModal(show: boolean) {
   position: sticky;
   z-index: 20;
   top: 0;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-strong);
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-page-bg);
 }
 
 .knowledge-title-header-inner {
-  position: relative;
   display: flex;
-  min-height: 56px;
+  min-height: 54px;
   align-items: center;
-  justify-content: center;
-  padding: 0 56px;
+  gap: 12px;
+  padding: 0 24px;
 }
 
 .knowledge-title-group {
   display: flex;
+  flex: 1;
   min-width: 0;
   align-items: center;
   gap: 9px;
-}
-
-.knowledge-title-mark {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  place-items: center;
-  border-radius: 10px;
-  color: #fff;
-  background: var(--zhimesh-control-primary);
-  font-size: 16px;
-  box-shadow: none;
 }
 
 .knowledge-title-group h1 {
@@ -107,15 +93,14 @@ function showOrCloseModal(show: boolean) {
   margin: 0;
   overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.025em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .knowledge-header-actions {
-  position: absolute;
-  right: 12px;
+  flex: none;
+  color: var(--zhimesh-text-3);
 }
 </style>

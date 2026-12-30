@@ -19,7 +19,7 @@
         </n-form-item>
         <div>
           <n-space>
-            <n-button type="info" :loading="loading" @click="formSubmit">{{
+            <n-button type="primary" :loading="loading" @click="formSubmit">{{
               t('system.saveOssConfig')
             }}</n-button>
           </n-space>

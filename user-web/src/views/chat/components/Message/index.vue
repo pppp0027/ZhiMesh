@@ -249,6 +249,7 @@ watch(phase, (p) => {
           />
         </template>
       </div>
+      <div v-if="type === 'text' || type === 'text-image'" class="message-refs"><slot name="actions" /></div>
       <div v-if="type === 'text' || type === 'text-image'" class="message-actions">
         <button
           v-if="regenerate"
@@ -266,7 +267,6 @@ watch(phase, (p) => {
             <SvgIcon icon="ri:more-2-fill" />
           </button>
         </NDropdown>
-        <slot name="actions" />
       </div>
       <NSpace class="mt-1" :style="inversion ? 'justify-content:flex-end;' : ''">
         <!-- render image -->
@@ -308,7 +308,7 @@ watch(phase, (p) => {
 .message-row {
   display: flex;
   width: 100%;
-  margin-bottom: 30px;
+  margin-bottom: 34px;
   align-items: flex-start;
   gap: 14px;
   overflow: visible;
@@ -320,9 +320,9 @@ watch(phase, (p) => {
 
 .message-avatar {
   display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   margin-top: 2px;
   place-items: center;
   overflow: hidden;
@@ -333,13 +333,13 @@ watch(phase, (p) => {
 .message-body {
   display: flex;
   min-width: 0;
-  max-width: min(820px, calc(100% - 46px));
+  max-width: calc(100% - 44px);
   flex-direction: column;
   align-items: flex-start;
 }
 
 .is-assistant .message-body {
-  width: min(820px, calc(100% - 46px));
+  width: calc(100% - 44px);
 }
 
 .is-user .message-body {
@@ -349,7 +349,7 @@ watch(phase, (p) => {
 
 .message-meta {
   min-height: 18px;
-  margin: 0 4px 5px;
+  margin: 0 0 6px;
   color: var(--zhimesh-text-3);
   font-size: 12px;
   line-height: 1.45;
@@ -377,7 +377,7 @@ watch(phase, (p) => {
 .message-actions {
   display: flex;
   min-height: 28px;
-  margin-top: 5px;
+  margin-top: 12px;
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
@@ -428,20 +428,43 @@ watch(phase, (p) => {
   transform: none;
 }
 
-.message-actions :deep(.message-action-link) {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--zhimesh-border) !important;
-  border-radius: 8px !important;
-  color: var(--zhimesh-text-2) !important;
-  background: var(--zhimesh-surface) !important;
-  font-size: 12px;
-  font-weight: 500;
+.message-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
 }
 
-.message-actions :deep(.message-action-link:hover) {
+.message-refs:empty {
+  display: none;
+}
+
+/* 引用来源小卡片行（原型 ref-card） */
+.message-refs :deep(.message-action-link) {
+  flex: 1;
+  min-width: 180px;
+  max-width: 264px;
+  height: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--zhimesh-border) !important;
+  border-radius: 10px !important;
+  color: var(--zhimesh-text) !important;
+  background: var(--zhimesh-surface) !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.message-refs :deep(.message-action-link .n-button__content) {
+  justify-content: flex-start;
+}
+
+.message-refs :deep(.message-action-link:hover) {
   border-color: var(--zhimesh-border-strong) !important;
   color: var(--zhimesh-primary) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(20, 35, 55, 0.07);
 }
 
 .thinking-collapse {
@@ -491,15 +514,15 @@ watch(phase, (p) => {
   }
 
   .message-avatar {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
   }
 
   .message-body,
   .is-assistant .message-body {
-    width: calc(100% - 39px);
-    max-width: calc(100% - 39px);
+    width: calc(100% - 37px);
+    max-width: calc(100% - 37px);
   }
 
   .is-user .message-body {
@@ -510,10 +533,13 @@ watch(phase, (p) => {
     opacity: 1;
   }
 
-  .message-action-button,
-  .message-actions :deep(.message-action-link) {
+  .message-action-button {
     min-width: 40px;
     height: 40px;
+  }
+
+  .message-refs :deep(.message-action-link) {
+    min-width: 140px;
   }
 }
 </style>

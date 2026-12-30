@@ -43,7 +43,7 @@ function showKb(item: KnowledgeBase.Info) {
 </script>
 
 <template>
-  <div ref="scrollRef" class="px-4 h-full overflow-y-auto">
+  <div ref="scrollRef" class="px-3 pb-3 h-full overflow-y-auto">
     <!-- 拉取期间显示加载态，不闪"暂无数据" -->
     <div v-if="kbStore.loaddingKbList && !list.length" class="flex justify-center py-8">
       <NSpin size="small" />
@@ -55,11 +55,11 @@ function showKb(item: KnowledgeBase.Info) {
       </div>
     </template>
     <template v-else>
-      <div class="flex flex-col gap-2 text-sm">
+      <div class="flex flex-col gap-1 text-sm">
         <button
           v-for="item of list" :key="item.uuid"
           type="button"
-          class="resource-list-item relative flex items-center gap-3 px-3 py-3 break-all border rounded-md cursor-pointer group"
+          class="resource-list-item relative flex items-center gap-2.5 px-2.5 py-2 break-all border rounded-md cursor-pointer group"
           :class="{ 'resource-list-item--active': item.uuid === activeKbUuid, 'pr-14': item.uuid === activeKbUuid }"
           :aria-current="item.uuid === activeKbUuid ? 'page' : undefined"
           @click="handleSelect(item)" @mouseenter="handleMouseEnter(item)" @mouseleave="handleMouseLeave"

@@ -3,7 +3,7 @@
     <section class="view-account-context" aria-label="ZhiMesh 能力说明">
       <div class="context-brand">
         <img :src="websiteConfig.logo" alt="ZhiMesh logo" />
-        <div><strong>ZhiMesh</strong><span>管理端</span></div>
+        <div><strong>ZhiMesh</strong><span>管理控制台</span></div>
       </div>
       <h1>模型、知识与工具，从这里接入。</h1>
       <p>在一处配置权限、用量与运行状态。</p>
@@ -234,15 +234,19 @@
     min-height: 100dvh;
     overflow-y: auto;
     position: relative;
-    justify-content: center;
-    align-items: center;
-    gap: clamp(36px, 6vw, 72px);
-    padding: 32px;
-    background: var(--zhimesh-page-bg);
+    align-items: stretch;
+    background: var(--zhimesh-bg-admin);
 
+    /* 左侧深蓝灰品牌栏（与管理端侧边栏同色 #16222e） */
     &-context {
-      width: min(440px, 38vw);
-      color: var(--zhimesh-text);
+      display: flex;
+      width: min(460px, 40vw);
+      flex: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 52px;
+      color: #e8eef4;
+      background: var(--zhimesh-admin-side);
 
       .context-brand {
         display: flex;
@@ -251,8 +255,8 @@
         gap: 12px;
 
         img {
-          width: 46px;
-          height: 46px;
+          width: 34px;
+          height: 34px;
         }
 
         strong,
@@ -261,31 +265,32 @@
         }
 
         strong {
-          font-size: 18px;
-          letter-spacing: -0.02em;
+          font-size: 16px;
+          font-weight: 600;
+          letter-spacing: -0.01em;
         }
 
         span {
-          margin-top: 3px;
-          color: var(--zhimesh-muted);
-          font-size: 11px;
+          margin-top: 2px;
+          color: #6d8093;
+          font-size: 11.5px;
         }
       }
 
       h1 {
         margin: 0;
-        max-width: 10ch;
-        font-size: clamp(34px, 4vw, 48px);
-        font-weight: 700;
-        letter-spacing: -0.035em;
-        line-height: 1.16;
+        max-width: 12ch;
+        font-size: clamp(26px, 2.6vw, 32px);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.35;
       }
 
       > p {
         max-width: 31ch;
-        margin: 16px 0 0;
-        color: var(--zhimesh-muted);
-        font-size: 15px;
+        margin: 12px 0 0;
+        color: #9fb0c0;
+        font-size: 14px;
         line-height: 1.7;
       }
     }
@@ -293,37 +298,39 @@
     &-container {
       z-index: 1;
       flex: none;
+      align-self: center;
       box-sizing: border-box;
-      width: min(420px, 100%);
-      padding: 38px 38px 28px;
+      width: min(400px, calc(100% - 48px));
+      padding: 36px 36px 24px;
       min-width: 0;
-      margin: 0;
+      margin: 32px auto;
       border: 1px solid var(--zhimesh-border);
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--zhimesh-surface);
       box-shadow: none;
     }
 
     &-top {
-      padding: 0 0 28px;
-      text-align: center;
+      padding: 0 0 24px;
+      text-align: left;
 
       &-logo img {
-        width: 60px;
-        height: 60px;
+        width: 36px;
+        height: 36px;
       }
 
       h2 {
-        margin: 12px 0 5px;
+        margin: 14px 0 4px;
         color: var(--zhimesh-text);
-        font-size: 24px;
-        line-height: 1.2;
-        letter-spacing: -0.035em;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.02em;
       }
 
       p {
         margin: 0;
-        color: var(--zhimesh-muted);
+        color: var(--zhimesh-text-3);
         font-size: 13px;
       }
 
@@ -349,7 +356,7 @@
     .user-workspace-link {
       color: var(--zhimesh-primary);
       font-size: 14px;
-      font-weight: 650;
+      font-weight: 500;
       text-decoration: none;
       text-underline-offset: 4px;
       transition: color 0.2s ease, text-decoration-color 0.2s ease;
@@ -394,14 +401,14 @@
 
   .context-node > span {
     display: grid;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     flex: none;
     place-items: center;
-    border: 1px solid var(--zhimesh-info-border);
-    border-radius: 10px;
-    color: var(--zhimesh-info-text);
-    background: var(--zhimesh-info-surface);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9px;
+    color: #9fc0dd;
+    background: rgba(47, 93, 138, 0.35);
   }
 
   .context-node strong,
@@ -410,13 +417,14 @@
   }
 
   .context-node strong {
-    color: var(--zhimesh-text);
+    color: #dbe5ee;
     font-size: 14px;
+    font-weight: 500;
   }
 
   .context-node small {
-    margin-top: 3px;
-    color: var(--zhimesh-muted);
+    margin-top: 2px;
+    color: #6d8093;
     font-size: 12px;
   }
 
@@ -426,13 +434,13 @@
     height: 18px;
     margin-left: 19px;
     overflow: hidden;
-    background: var(--zhimesh-border);
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .context-network > i::after {
     position: absolute;
     inset: 0;
-    background: var(--zhimesh-control-primary);
+    background: #2f5d8a;
     content: '';
     transform: scaleY(1);
     transform-origin: center top;
@@ -483,15 +491,14 @@
   @media (max-width: 820px) {
     .view-account {
       flex-direction: column;
-      gap: 22px;
-      padding: 24px 16px;
 
       &-context {
-        width: min(420px, 100%);
+        width: 100%;
+        padding: 28px 24px 24px;
 
         h1 {
           max-width: 18ch;
-          font-size: 28px;
+          font-size: 24px;
         }
 
         > p {
@@ -500,7 +507,9 @@
       }
 
       &-container {
-        padding: 30px 24px 22px;
+        width: calc(100% - 32px);
+        margin: 24px auto;
+        padding: 28px 24px 20px;
       }
     }
 

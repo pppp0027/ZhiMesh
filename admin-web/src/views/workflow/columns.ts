@@ -1,4 +1,5 @@
 import { BasicColumn } from '@/components/Table'
+import { renderStatusTag, renderYesNoTag } from '@/utils'
 import { useI18n } from '@/locales'
 
 export interface Data {
@@ -35,7 +36,7 @@ export function getColumns(): BasicColumn<Data>[] {
       key: 'isPublic',
       width: 100,
       render(row) {
-        return row.isPublic ? t('common.yes') : t('common.no')
+        return renderStatusTag(row.isPublic ? t('common.public') : t('common.private'), row.isPublic ? 'info' : 'default')
       },
     },
     {
@@ -43,7 +44,7 @@ export function getColumns(): BasicColumn<Data>[] {
       key: 'isEnable',
       width: 100,
       render(row) {
-        return row.isEnable ? t('common.yes') : t('common.no')
+        return renderYesNoTag(row.isEnable, t('common.yes'), t('common.no'))
       },
     },
     {

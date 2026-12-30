@@ -488,35 +488,37 @@ defineExpose({
         />
       </template>
     </NAutoComplete>
-    <NButton
-      class="composer-send"
-      :class="{ 'composer-send--expand': isMobile && !hasPrompt }"
-      type="primary"
-      circle
-      size="large"
-      :title="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
-      :aria-label="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
-      :disabled="composerActionDisabled"
-      @click="handleComposerAction"
-    >
-      <template #icon>
-        <Transition name="composer-action-icon" mode="out-in">
-          <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
-            <SvgIcon :icon="composerActionIcon" />
-          </span>
-        </Transition>
-      </template>
-    </NButton>
+    <div class="composer-bar">
+      <slot name="toolbar" />
+      <NButton
+        class="composer-send"
+        :class="{ 'composer-send--expand': isMobile && !hasPrompt }"
+        type="primary"
+        circle
+        size="large"
+        :title="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
+        :aria-label="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
+        :disabled="composerActionDisabled"
+        @click="handleComposerAction"
+      >
+        <template #icon>
+          <Transition name="composer-action-icon" mode="out-in">
+            <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
+              <SvgIcon :icon="composerActionIcon" />
+            </span>
+          </Transition>
+        </template>
+      </NButton>
+    </div>
   </div>
 </template>
 
 <style scoped lang="less">
-/* 悬浮输入框：实色表面 + 细边框 + 大圆角，阴影只给这一层浮层 */
+/* 原型 composer：悬浮大圆角 18px、浮层阴影，工具与发送收进框内底行 */
 .chat-composer {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 10px 10px 10px 16px;
+  flex-direction: column;
+  padding: 14px 16px 10px;
   border: 1px solid var(--zhimesh-border);
   border-radius: 18px;
   background: var(--zhimesh-surface);
@@ -529,12 +531,11 @@ defineExpose({
 }
 
 .composer-input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
 .composer-input :deep(.n-input) {
-  min-height: 36px;
   border-radius: 0 !important;
   background: transparent;
   box-shadow: none !important;
@@ -552,19 +553,32 @@ defineExpose({
 .composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 36px;
-  padding: 6px 0 !important;
+  min-height: 52px;
+  padding: 0 !important;
   font-size: 15px;
   line-height: 1.65;
   text-indent: 0;
 }
 
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .composer-send {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
   background: var(--zhimesh-control-primary) !important;
   box-shadow: none;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.composer-send:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .composer-action-icon-enter-active,
@@ -589,22 +603,17 @@ defineExpose({
 
 @media (max-width: 767px) {
   .chat-composer {
-    gap: 7px;
-  }
-
-  .composer-input :deep(.n-input) {
-    min-height: 44px;
+    padding: 10px 12px 8px;
   }
 
   .composer-input :deep(.n-input__textarea-el) {
-    min-height: 44px;
-    padding: 8px 0 !important;
+    min-height: 40px;
     font-size: 16px;
   }
 
   .composer-send {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
 
   .composer-send--expand {

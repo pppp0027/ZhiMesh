@@ -1,12 +1,18 @@
 <template>
   <div>
-    <n-alert :title="t('common.tip')" type="info" :bordered="true">
+    <header class="zhimesh-page-head">
+      <div>
+        <h1>{{ t('route.storageConfig') }}</h1>
+        <p>{{ t('layout.pageDesc.storageConfig') }}</p>
+      </div>
+    </header>
+    <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true">
       {{ t('system.currentStorageLocation')
       }}<span class="font-bold">{{
         selectedStorageLocation === 1 ? t('system.localStorage') : t('system.aliyunOss')
       }}</span>
     </n-alert>
-    <n-grid :x-gap="24">
+    <n-grid :x-gap="16">
       <n-grid-item span="6">
         <n-card :bordered="false" size="small" class="proCard">
           <n-thing

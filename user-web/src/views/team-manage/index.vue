@@ -221,7 +221,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex flex-col w-full p-4">
+  <div class="zhimesh-page team-page">
     <NBreadcrumb separator=">">
       <NBreadcrumbItem href="/">
         {{ t('common.home') }}
@@ -233,10 +233,13 @@ watch(
         {{ t('team.manage') }}
       </NBreadcrumbItem>
     </NBreadcrumb>
-    <div class="flex gap-3 mb-2 mt-1 flex-row justify-between">
+    <h1 class="zhimesh-page-title team-title">
+      {{ t('team.manage') }}
+    </h1>
+    <div class="team-toolbar">
       <div class="flex items-center space-x-4">
         <NButton
-          type="primary" size="small" @click="() => {
+          type="primary" @click="() => {
             editingTeam = null
             showEditModal = true
           }"
@@ -245,18 +248,20 @@ watch(
         </NButton>
       </div>
       <div class="flex justify-between">
-        <NInput v-model:value="searchValue" style="width: 100%" @keyup="onKeyUpSearch" />
-        <NButton type="primary" ghost @click="search(1)">
+        <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable style="width: 100%" @keyup="onKeyUpSearch" />
+        <NButton type="primary" @click="search(1)">
           {{ t('common.search') }}
         </NButton>
       </div>
     </div>
-    <NDataTable
-      remote :loading="loading" :columns="columns()" :data="infoList" :pagination="paginationReactive"
-      :single-line="false" :bordered="true" @update:page="onHandlePageChange"
-    />
-    <div v-if="!loading && infoList.length === 0" class="mt-4 text-center text-sm opacity-60">
-      {{ t('team.emptyTeamHint') }}
+    <div class="team-panel">
+      <NDataTable
+        remote :loading="loading" :columns="columns()" :data="infoList" :pagination="paginationReactive"
+        :single-line="false" :bordered="false" @update:page="onHandlePageChange"
+      />
+      <div v-if="!loading && infoList.length === 0" class="team-empty">
+        {{ t('team.emptyTeamHint') }}
+      </div>
     </div>
 
     <TeamEditModal v-model:show="showEditModal" :team="editingTeam" @saved="search(1)" />
@@ -266,3 +271,48 @@ watch(
     />
   </div>
 </template>
+
+<style scoped>
+.team-page {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.team-title {
+  margin: 14px 0 20px;
+}
+
+.team-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.team-toolbar :deep(.n-input) {
+  width: min(300px, 100%) !important;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.team-toolbar :deep(.n-button) {
+  height: 38px;
+  border-radius: 10px;
+}
+
+.team-panel {
+  overflow: hidden;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 12px;
+  background: var(--zhimesh-surface);
+}
+
+.team-empty {
+  padding: 48px 16px;
+  color: var(--zhimesh-text-3);
+  font-size: 13px;
+  text-align: center;
+}
+</style>

@@ -1,4 +1,11 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.knowledgeBaseAdmin') }}</h1>
+      <p>{{ t('layout.pageDesc.knowledgeBase') }}</p>
+    </div>
+      <div class="zhimesh-page-head-actions"><n-button size="small" type="primary" @click="handleCreate">{{ t('common.create') }}</n-button></div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
 
@@ -11,9 +18,6 @@
       @update:checked-row-keys="onCheckedRow"
       :scroll-x="2000"
     >
-      <template #tableTitle>
-        <n-button type="primary" @click="handleCreate">{{ t('common.create') }}</n-button>
-      </template>
     </BasicTable>
 
     <n-modal

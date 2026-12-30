@@ -1,4 +1,11 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.userList') }}</h1>
+      <p>{{ t('layout.pageDesc.userList') }}</p>
+    </div>
+      <div class="zhimesh-page-head-actions"><n-button size="small" type="primary" @click="addTable"><template #icon><n-icon><PlusOutlined /></n-icon></template>{{ t('common.create') }}</n-button></div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
 
@@ -11,16 +18,6 @@
       @update:checked-row-keys="onCheckedRow"
       :scroll-x="1400"
     >
-      <template #tableTitle>
-        <n-button type="primary" @click="addTable">
-          <template #icon>
-            <n-icon>
-              <PlusOutlined />
-            </n-icon>
-          </template>
-          {{ t('common.create') }}
-        </n-button>
-      </template>
     </BasicTable>
 
     <n-modal
@@ -68,7 +65,7 @@
       <template #action>
         <n-space>
           <n-button @click="() => (showEditModal = false)">{{ t('common.cancel') }}</n-button>
-          <n-button type="info" :loading="formBtnLoading" @click="confirmEditForm">{{
+          <n-button type="primary" :loading="formBtnLoading" @click="confirmEditForm">{{
             t('common.confirm')
           }}</n-button>
         </n-space>

@@ -103,7 +103,7 @@ defineExpose({ gotoBottom })
 
 <template>
   <div ref="scrollRef" class="h-full overflow-y-auto" @scroll="handleScroll">
-    <div class="w-full max-w-screen-xl m-auto dark:bg-[#111b24]" :class="[isMobile ? 'p-2' : 'p-4']">
+    <div class="w-full max-w-[1120px] m-auto" :class="[isMobile ? 'p-2' : 'p-4']">
       <LoginTip v-if="!authStore.token" />
       <template v-else-if="myDraws.length === 0">
         <div class="mt-4 text-center text-neutral-400">{{ t('draw.emptyRecords') }}</div>

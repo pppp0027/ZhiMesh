@@ -149,9 +149,55 @@
         selectedKeys.value = activeMenu ? (activeMenu as string) : (currentRoute.name as string)
       }
 
+      // 原型分组：总览 / AI 资源 / 系统。只重排菜单呈现，
+      // 叶子 key 与路由不变；单子项已由 generatorMenu 扁平化，
+      // 多子项（模型/角色/工作流/系统设置）保留子菜单，不丢入口。
+      function groupMenus(list: any[]) {
+        const groups: Array<{ labelKey: string; keys: string[] }> = [
+          { labelKey: 'layout.menuOverview', keys: ['dashboard', 'dashboard_console'] },
+          {
+            labelKey: 'layout.menuAiResources',
+            keys: ['AiModel', 'KnowledgeBase', 'KnowledgeBaseList', 'Workflow', 'Mcp', 'McpServers'],
+          },
+          {
+            labelKey: 'layout.menuSystem',
+            keys: ['User', 'UserList', 'Character', 'System'],
+          },
+        ]
+        const byKey = new Map(list.map((item) => [item.key, item]))
+        const used = new Set<string>()
+        const grouped: any[] = []
+        for (const group of groups) {
+          const children = group.keys
+            .filter((key) => byKey.has(key) && !used.has(key))
+            .map((key) => {
+              used.add(key)
+              const item = byKey.get(key)
+              // Dashboard 叶子标题与原型一致（原为「主控台」）
+              return key === 'dashboard_console' ? { ...item, title: 'route.dashboard' } : item
+            })
+          if (children.length) {
+            grouped.push({
+              type: 'group',
+              key: `group-${group.labelKey}`,
+              label: t(group.labelKey),
+              title: group.labelKey,
+              children,
+            })
+          }
+        }
+        // 未归入三组的顶级项原样保留在末尾，避免新增路由被吞掉
+        grouped.push(...list.filter((item) => !used.has(item.key)))
+        return grouped
+      }
+
       function updateMenu() {
         if (!settingStore.menuSetting.mixMenu) {
-          menus.value = generatorMenu(asyncRouteStore.getMenus)
+          const generated = generatorMenu(asyncRouteStore.getMenus)
+          menus.value =
+            props.mode === 'vertical' && props.location === 'left'
+              ? groupMenus(generated)
+              : generated
         } else {
           //混合菜单
           const firstRouteName: string = (currentRoute.matched[0].name as string) || ''
@@ -240,7 +286,7 @@
       })
 
       function renderMenuLabel(option: any) {
-        return t(option.title)
+        return option.type === 'group' ? option.label : t(option.title)
       }
 
       return {
