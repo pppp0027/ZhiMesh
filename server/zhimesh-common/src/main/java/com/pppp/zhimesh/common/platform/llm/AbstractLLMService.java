@@ -30,7 +30,6 @@ import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.platform.languagemodel.data.InnerStreamChatParam;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
-import com.pppp.zhimesh.common.platform.languagemodel.tool.DataQueryFastPath;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ForcedToolFirstPolicy;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopControlState;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopProfileResolver;
@@ -45,7 +44,6 @@ import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 
 
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.*;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
@@ -100,6 +98,8 @@ public abstract class AbstractLLMService extends CommonModelService {
     private final LlmToolAssembler toolAssembler = new LlmToolAssembler(toolRoundExecutor);
 
     private final LlmChatRequestAssembler requestAssembler = new LlmChatRequestAssembler();
+
+    private final LlmDataQueryFastPathExecutor dataQueryFastPathExecutor = new LlmDataQueryFastPathExecutor(toolRoundExecutor);
 
     /**
      * 工具循环达上限后注入的收尾指令：告知模型不得再调用工具，必须基于已获取的
@@ -344,7 +344,7 @@ public abstract class AbstractLLMService extends CommonModelService {
         // Fast-path-hit sentinel: the only action that raises the depth here is
         // a successful fast-path injection
         int toolCallDepthBeforeFastPath = innerStreamChatParam.getToolCallDepth();
-        applyDataQueryFastPath(innerStreamChatParam, httpRequestParams, requestTools);
+        dataQueryFastPathExecutor.apply(innerStreamChatParam, httpRequestParams, requestTools);
         // T4 循环控制接线①（指令注入，快路径之后）：LoopProfile 判档 + TOOL_FIRST 策略行
         // /DEEP 计划行的请求副本注入；快路径命中（深度被 +1）则整块跳过——快路径本身
         // 就是工具调用，天然满足 ForcedToolFirst。未生效（总闸关/非 agentic/恢复轮/无
@@ -392,209 +392,6 @@ public abstract class AbstractLLMService extends CommonModelService {
             throw e;
         }
 
-    }
-
-    /**
-     * C data_query 快路径分流（v1）：规则命中（{@link DataQueryFastPath}，金标准
-     * 样本「帮我看看还有几天年假？」）且装配前提全满足时，合成
-     * {@code AiMessage(toolExecutionRequests=[req])} 交 {@link ToolRoundExecutor}
-     * 执行（超时/截断/护栏/轨迹/SSE 步骤条全复用——工具轨迹里恰 1 次白名单工具），
-     * 把「请求消息链 + 合成 AiMessage + 结果消息」设为本次请求消息链——首轮 LLM
-     * 调用看到的已是工具结果，自然成为作答轮；工具规格原样保留，模型若仍发起
-     * 工具请求则由正常循环续跑（快路径只省轮数，不改循环语义）
-     * <p>
-     * 装配前提（任一不满足即原样回退正常循环，行为逐字节现状）：
-     * <ul>
-     *   <li>开关 zhimesh.agent.data-query-fastpath-enabled（默认 true）；</li>
-     *   <li>非挂起恢复轮（resumedMessages 非空或 resumedToolCallDepth&gt;0——恢复
-     *       轮消息链来自检查点快照，直通会破坏配对）；</li>
-     *   <li>规则命中且工具在只读白名单内（写入类永不进入，硬编码非配置）；</li>
-     *   <li>目标工具确实已装配（executor map 含该名；未装配时 T2 清单行已告知
-     *       模型无此工具、T1 兜住幻觉重试）且非协作类（审批门/ask_user 挂起语义
-     *       快路径不支持）；</li>
-     *   <li>@caller 可解析（与 ArgScopeDecorator 同源口径：本请求生效的
-     *       ToolContext.user.name——即参数域装饰器稍后校验时读到的同一对象）。</li>
-     * </ul>
-     * 工具执行失败（异常/熔断）或执行机器抛出意外异常时同样回退：消息链不动、深度
-     * 不加（已发出的 SSE 步骤事件与轨迹行是真实尝试记录，保留；失败计数保留，后续
-     * 循环按既有熔断口径续算）。快路径注入成功时深度 +1（真实消耗一轮迭代预算，
-     * 与循环内每个工具轮同口径）。作答轮 system message 仍是 injectToolManifest
-     * 的产物（含清单行），无追加改写。仅流式入口接线（blocking 路径不动）。
-     * <p>
-     * The C data_query fast-path diversion (v1): when the rule hits
-     * ({@link DataQueryFastPath}, golden sample "帮我看看还有几天年假？") and
-     * every assembly precondition holds, an {@code AiMessage(toolExecution
-     * Requests=[req])} is synthesized and executed via {@link ToolRoundExecutor}
-     * (timeout/truncation/guardrails/traces/SSE step bar all reused — exactly
-     * one whitelisted-tool call in the trace), and "request messages +
-     * synthesized AiMessage + result messages" becomes this request's message
-     * chain — the first LLM call already sees the tool result and naturally
-     * becomes the answer round; tool specifications stay on, and should the
-     * model still issue tool requests the normal loop continues (the fast path
-     * only saves rounds, it never redefines the loop).
-     * <p>
-     * Assembly preconditions (any miss falls straight back to the normal loop,
-     * byte-for-byte the status quo):
-     * <ul>
-     *   <li>the zhimesh.agent.data-query-fastpath-enabled switch (default
-     *       true);</li>
-     *   <li>not a resumed round (resumedMessages non-null or
-     *       resumedToolCallDepth &gt; 0 — a resumed round's chain comes from the
-     *       checkpoint snapshot and direct execution would break pairing);</li>
-     *   <li>the rule hits and the tool is on the read-only whitelist
-     *       (write-shaped tools never enter; hardcoded, not configuration);</li>
-     *   <li>the target tool is actually wired (the executor map contains the
-     *       name; when not wired the T2 manifest line has already told the
-     *       model so and T1 catches hallucinated retries) and non-collaborative
-     *       (approval-gate / ask_user suspension semantics are not supported
-     *       here);</li>
-     *   <li>@caller resolvable (the same convention as ArgScopeDecorator: the
-     *       effective ToolContext.user.name of this request — the very object
-     *       the argument-scope decorator reads when validating later).</li>
-     * </ul>
-     * Tool execution failure (exception / breaker) or an unexpected error of
-     * the machinery itself also falls back: the message chain and depth stay
-     * untouched (SSE step events and trace rows already emitted record a real
-     * attempt and are kept; failure counts are kept so the subsequent loop
-     * continues under the existing breaker convention). On a successful
-     * injection the depth is +1 (one iteration of the budget genuinely
-     * consumed, same convention as every in-loop tool round). The answer
-     * round's system message remains injectToolManifest's product (manifest
-     * line included), with no extra rewrite. Wired on the streaming entry
-     * only (the blocking path is untouched).
-     */
-    private void applyDataQueryFastPath(InnerStreamChatParam innerStreamChatParam,
-                                        ChatModelRequest httpRequestParams,
-                                        Map<String, ToolExecutor> requestTools) {
-        if (!toolRoundExecutor.resolveAgentSettings().isDataQueryFastpathEnabled()
-                || null != httpRequestParams.getResumedMessages()
-                || (null != httpRequestParams.getResumedToolCallDepth()
-                && httpRequestParams.getResumedToolCallDepth() > 0)) {
-            return;
-        }
-        // 匹配原始问句：检索/记忆增强只改写 userMessage，shortTermMemoryUserMessage
-        // 才是用户原话（未设的调用方回退 userMessage）
-        // Match the raw question: retrieval/memory augmentation rewrites only
-        // userMessage, shortTermMemoryUserMessage holds the user's original
-        // words (callers that never set it fall back to userMessage)
-        String rawQuestion = StringUtils.isNotBlank(httpRequestParams.getShortTermMemoryUserMessage())
-                ? httpRequestParams.getShortTermMemoryUserMessage()
-                : httpRequestParams.getUserMessage();
-        DataQueryFastPath.FastPathPlan plan = DataQueryFastPath.match(rawQuestion);
-        if (null == plan || !DataQueryFastPath.isWhitelistedTool(plan.toolName())) {
-            return;
-        }
-        ToolExecutor executor = requestTools.get(plan.toolName());
-        if (null == executor || executor.isCollaborative()) {
-            return;
-        }
-        ToolContext toolContext = innerStreamChatParam.getToolContext();
-        String arguments = DataQueryFastPath.resolveArguments(plan, resolveFastPathCaller(toolContext));
-        if (StringUtils.isBlank(arguments)) {
-            return;
-        }
-        ToolExecutionRequest request = ToolExecutionRequest.builder()
-                .id("fastpath_" + UuidUtil.createShort())
-                .name(plan.toolName())
-                .arguments(arguments)
-                .build();
-        // 轨迹水位：执行后只看本次新增的行，判断快路径这一轮是否真正成功
-        // Trace watermark: judge whether this fast-path round really succeeded
-        // by looking only at the rows appended by this execution
-        List<ToolCallTrace> traces = null != toolContext ? toolContext.getToolTraces() : null;
-        int traceMark = null != traces ? traces.size() : -1;
-        try {
-            ToolRoundExecutor.ToolRoundOutcome toolRound = toolRoundExecutor.executeToolRound(
-                    AiMessage.aiMessage(List.of(request)), requestTools, toolContext,
-                    innerStreamChatParam.getSseUuid());
-            if (null != toolContext && null != toolContext.getSuspensionSignal()) {
-                // 防御：非协作执行器不应产生挂起信号；一旦发生，清掉信号再回退正常
-                // 循环（残留信号会被循环的挂起检查误判成真实挂起；本方法不落检查点）
-                // Defense: a non-collaborative executor should never raise a
-                // suspension signal; should it happen, clear the signal before
-                // falling back to the normal loop (a leftover signal would be
-                // misread as a real suspension by the loop's check; this
-                // method persists no checkpoint)
-                toolContext.setSuspensionSignal(null);
-                log.warn("data_query fast path saw an unexpected suspension signal, falling back to the normal loop, toolName:{}",
-                        plan.toolName());
-                return;
-            }
-            if (!fastPathRoundSucceeded(traces, traceMark, plan.toolName())) {
-                // 工具失败（异常/熔断/装饰器拒绝后未放行）：不注入失败结果，回退正常
-                // 循环；已发出的 SSE 步骤事件与轨迹行是真实尝试记录，保留
-                // Tool failure (exception / breaker / decorator rejection that
-                // never let the real call through): inject nothing and fall
-                // back to the normal loop; SSE step events and trace rows
-                // already emitted record a real attempt and are kept
-                log.warn("data_query fast path tool execution failed, falling back to the normal loop, toolName:{}",
-                        plan.toolName());
-                return;
-            }
-            List<ChatMessage> messages = new ArrayList<>(innerStreamChatParam.getChatRequest().messages());
-            messages.add(AiMessage.aiMessage(toolRound.parsedRequests()));
-            messages.addAll(toolRound.resultMessages());
-            innerStreamChatParam.setChatRequest(ChatRequest.builder()
-                    .messages(messages)
-                    .parameters(innerStreamChatParam.getChatRequest().parameters())
-                    .build());
-            // 快路径这一轮真实消耗了迭代预算：深度+1，与循环内每个工具轮同口径
-            // This fast-path round genuinely consumes one iteration of the
-            // budget: depth +1, the same convention as every in-loop round
-            innerStreamChatParam.setToolCallDepth(innerStreamChatParam.getToolCallDepth() + 1);
-            log.info("data_query fast path applied, toolName:{}, toolCallDepth:{}",
-                    plan.toolName(), innerStreamChatParam.getToolCallDepth());
-        } catch (Exception e) {
-            // 执行机器本身的意外异常：回退正常循环，不向调用方传播
-            // Unexpected error of the machinery itself: fall back to the
-            // normal loop without propagating to the caller
-            log.warn("data_query fast path execution error, falling back to the normal loop, toolName:{}",
-                    plan.toolName(), e);
-        }
-    }
-
-    /**
-     * 快路径工具轮是否真正成功：本次执行新增的轨迹中该工具恰有 success=true 即成功
-     * （参数域装饰器自记的 success=false 拒绝行与执行层 success=true 行并存时按执行
-     * 层口径放行——拒绝文本回喂模型正是正常循环的行为）；无轨迹通道（traces 为
-     * null，理论上流式路径恒有）时无法判定，按成功放行，保持循环内「照常喂回」口径
-     * <p>
-     * Whether the fast-path tool round really succeeded: among the traces
-     * appended by this execution, one success=true row for the tool means
-     * success (when the argument-scope decorator's own success=false rejection
-     * row coexists with the executor-level success=true row, the executor
-     * level wins — feeding the rejection text back to the model is exactly
-     * what the normal loop does); with no trace channel (traces null, which
-     * the streaming path in practice never has) success cannot be judged, so
-     * it is let through, keeping the loop's ordinary feed-back convention.
-     */
-    private static boolean fastPathRoundSucceeded(List<ToolCallTrace> traces, int traceMark, String toolName) {
-        if (null == traces) {
-            return true;
-        }
-        for (int i = traceMark; i < traces.size(); i++) {
-            ToolCallTrace trace = traces.get(i);
-            if (toolName.equals(trace.getToolName()) && trace.isSuccess()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * @caller 取值（与 ArgScopeDecorator.resolveCaller 同源口径）：本请求生效的
-     * ToolContext.user.name——即参数域装饰器稍后校验时读到的同一个对象；user
-     * 缺失或姓名空白视为不可解析（快路径回退正常循环）
-     * <p>
-     * The @caller value (the same convention as
-     * ArgScopeDecorator.resolveCaller): the effective ToolContext.user.name of
-     * this request — the very object the argument-scope decorator reads when
-     * validating later; a missing user or blank name counts as unresolvable
-     * (the fast path falls back to the normal loop).
-     */
-    private static String resolveFastPathCaller(ToolContext toolContext) {
-        User user = null != toolContext ? toolContext.getUser() : null;
-        return null != user && StringUtils.isNotBlank(user.getName()) ? user.getName() : null;
     }
 
     /**
