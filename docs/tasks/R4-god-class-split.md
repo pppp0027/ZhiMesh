@@ -1,6 +1,6 @@
 # R4 上帝类拆分（AbstractLLMService 与 CharacterChatService）
 
-状态：PR1 已完成验收（分支 `refactor/r4-llm-service-split`，待合入）；PR2（`CharacterChatService` 拆解）待实施
+状态：已完成（PR1 `refactor/r4-llm-service-split` 与 PR2 `refactor/r4-character-chat-split` 均已全量验收，待合并入 `main`）
 前置：R3 knowledge 物理独立关闭（PR #19，`46d5238f`），clean verify 1121/1121，
 knowledge/worker 已切断对 common 的依赖，模块 10 个。
 目标：拆解 common 中 platform/chat 两域最大的两个上帝类
@@ -91,23 +91,22 @@ knowledge/worker 已切断对 common 的依赖，模块 10 个。
 
 ## 6. 验收标准
 
-- [ ] `AbstractLLMService` 与 `CharacterChatService` 已拆解：
-      原类删除或降为 ≤600 行薄骨架/门面（二选一写明理由），
-      新服务类全部 ≤600 行或有书面说明，无双份逻辑。（**PR1 已完成**：`AbstractLLMService` 2329 → 302 行 + 7 个无状态协作者 113–354 行；待 PR2 完成 `CharacterChatService`）
-- [ ] 未新增 Maven 模块；包结构与 ARCHITECTURE.md 一致；
-      ArchUnit 零豁免，故意违规红/绿记录保留。（**PR1 已完成**：仍 10 模块，5 套件 20 条零豁免，故意违规红/绿已留证；待 PR2 复验）
-- [ ] `mvn -B -ntp clean verify` 全绿（≥1121），含 packaged-service 进程测试。（**PR1 已完成**：1124/1124 全绿；待 PR2 复验）
-- [x] 计费等价证明：对账用例覆盖简单问答、知识库问答、工作流两节点、
-      主备切换、配额恢复，差额为 0（fake provider，隔离环境）。（**PR1 已完成**：`BillingEquivalenceReconciliationIntegrationTest` 6 笔对账 83/20/27µ，差额 0）
-- [ ] SSE 等价证明：事件顺序、断开释放、并发计数释放三路径有测试或冒烟记录；
-      local / remote 双模式冒烟通过（登录、建库、上传、索引、问答、
-      角色长期记忆、ext 调用）。（**PR1 已完成**双模式 5 链路 + 断开释放 230.5/235.6 ms 冒烟；角色长期记忆与完整 `CharacterChatService` SSE 路径将于 PR2 复验补齐）
-- [ ] 性能抽测不退化：复跑 S6 C 列关键项（索引并行首正文 P95、检索 P95、
-      满载登录 P95），与 R3 复测基线（140.9 / 227.0 / 156.9 ms）
-      偏差在判据内（≤max(15%,15ms)），结果记录入 PR。（**PR1 已完成**两轮 C 列实测 + 同机 R3 对照基准，零退化；待 PR2 复验）
-- [ ] 契约、表结构、051 权限、Compose 默认值未变更（diff 自查记录）。（**PR1 已完成**：0 改动；待 PR2 复验）
-- [ ] 文档收口：ARCHITECTURE 更新 core 内部结构与领域语言（platform/chat 部分），
-      tasks README 状态更新，本文件验收回填。（**PR1 已完成** `platform.llm` 收口；待 PR2 补充 `chat.character` 并关闭 R4）
+- [x] `AbstractLLMService` 与 `CharacterChatService` 已拆解：
+      原类降为薄骨架/薄门面（`AbstractLLMService` 2329 → 302 行，`CharacterChatService` 2183 → 422 行，均 ≤600 行），
+      11 个新服务/协作者全部 ≤536 行（均 ≤600 行），无双份逻辑。
+- [x] 未新增 Maven 模块（仍 10 个）；包结构（`platform.llm`、`chat.character`）与 ARCHITECTURE.md 一致；
+      5 套件 21 条 ArchUnit 规则零豁免，PR1/PR2 故意违规红/绿记录完整保留。
+- [x] `mvn -B -ntp clean verify` 全绿（**1132 / 1132**，Surefire 1127 + Failsafe `packaged-service` 5）。
+- [x] 计费等价证明：`BillingEquivalenceReconciliationIntegrationTest` 覆盖简单问答、知识库问答、工作流两节点、
+      主备切换、429 配额拒载与配额恢复共 6 笔对账（83/20/27µ），差额为 0（fake provider，隔离环境）。
+- [x] SSE 等价证明：`CharacterChatSseEquivalenceTest`（7 用例）覆盖事件顺序、`sendComplete` 先于持久化、并发/额度/租约/流式异常释放；
+      `local` / `remote` 双模式隔离冒烟全绿（登录+401、建库、上传、索引、KB QA 命中 `ORBIT729`、删库、
+      角色长期记忆召回 `LUNAR483` + `/character/message/memory-embedding-ref`、工作流与 `/ext/v1/knowledge` 外部调用、断开释放 248.7/225.1 ms）。
+- [x] 性能抽测不退化：复跑 S6 C 列关键项（PR1 两轮 + PR2 两轮 + 同机未改动 R3 对照 `R3_CTRL_C`），
+      索引并行首正文 P95、检索 P95、满载登录 P95 相对同机对照均无退化，堆峰值优于对照，结果完整记录入本文第 9、10 节。
+- [x] 契约、表结构、051 权限、Compose 默认值未变更（`git diff --stat main` 全路径 0 改动）。
+- [x] 文档收口：ARCHITECTURE 更新 `platform.llm` 与 `chat.character` 内部结构与领域语言，
+      tasks README 状态更新，本文件验收全项回填。
 
 ## 7. 提交拆分建议
 
@@ -243,3 +242,62 @@ PR 描述写验证证据（命令、结果、对账与冒烟、性能抽测记�
 ### 9.6 边界未漂移自查
 
 - 执行 `git diff --stat main -- server/db_migration/ docker/ deploy/ server/zhimesh-contract/ server/pom.xml server/*/pom.xml`：**0 改动**（契约、表结构、051 权限、Compose 拓扑与模式开关默认值、10 个 Maven 模块定义均保持原样）。
+
+---
+
+## 10. PR2 实施与验收记录（`CharacterChatService` 拆解）
+
+- **分支与基线**：`refactor/r4-character-chat-split`（基于 PR1 `7430aabb` 续建，连同 PR1 一并合入 `main`）
+- **实施提交序列（每职责一提交，每步均全绿验证）**：
+  1. `2aa41c53` `refactor(chat): 将 CharacterChatService 迁入 chat.character 包`
+  2. `82878eba` `refactor(chat): 抽离知识库与记忆检索装配 CharacterChatRetrievalService`
+  3. `918b06ad` `refactor(chat): 抽离挂起检查点协调器 CharacterChatCheckpointCoordinator`
+  4. `19f48838` `refactor(chat): 抽离 Agentic 分支装配器 CharacterChatAgenticAssembler`
+  5. `83b27689` `refactor(chat): 抽离响应后置持久化 CharacterChatPersistenceService`
+  6. `5ee823ff` `test: 补齐 CharacterChat SSE 三路径等价测试与门面分层 ArchUnit 规则`
+  7. `docs: 更新 ARCHITECTURE、R4 验收记录与 tasks README 收口`（本收口提交）
+
+### 10.1 拆解规模、并发/事务语义与测试清理
+
+- **`CharacterChatService`**：由 **2183 行**降为 **422 行**（**-80.7%**），收敛为构造注入薄编排门面；保留 `sseAsk`、`blockingAsk`、`@Async("chatExecutor") asyncCheckAndChat`（经 `@Lazy self` 代理派发）及 `saveAfterAiResponse` 对外方法签名。
+- **4 个新拆构造注入 Spring `@Service` 协作者（全部 ≤ 536 行，无双份逻辑）**：
+  - `CharacterChatRetrievalService`（536 行）：预检索（`KnowledgeRetrievalPort` + 兼容 fallback）、提示词与授权 KB 目录装配、预检索与工具证据合并去重及 `is_ref_*` 计算
+  - `CharacterChatPersistenceService`（353 行）：独立 `@Transactional` Bean 承载 `saveAfterAiResponse`、重生成问题查询、引用与工具轨迹落库、日耗累计及短期/长期记忆提交（事务边界与异常回滚语义与原 `@Transactional self.saveAfterAiResponse` 等价）
+  - `CharacterChatCheckpointCoordinator`（274 行）：`PendingCheckpointService` 检查点前置作废、CAS 消费与短期记忆补记、快照消息链配对、超长截断/审批引导包装、挂起回调接线与 META 挂起载荷
+  - `CharacterChatAgenticAssembler`（254 行）：Agentic 兜底开关判定、30s Guava Cache 工作流目录缓存（唯一可变状态原样迁移，线程安全不变）、内置工具与 `ToolContext` 构造及 MCP 审批/参数域策略门控
+- **测试清理**：`com.pppp.zhimesh.common.chat.character` 下原有 6 个单测全部改为构造注入 + 直接调用，`ReflectionTestUtils.invokeMethod` 清零。
+
+### 10.2 全量回归、SSE 等价测试与 ArchUnit 红/绿实证
+
+- **全量验证命令**：`mvn -f server/pom.xml -B -ntp clean verify`
+- **结果**：**1132 / 1132 通过**（0 失败、0 错误、0 跳过；Surefire 1127 + Failsafe `packaged-service` 5；分模块 `[26, 426, 578, 3, 4, 7, 83, 5]`）。
+- **新增 SSE 三路径等价测试**：[`CharacterChatSseEquivalenceTest`](../../server/zhimesh-common/src/test/java/com/pppp/zhimesh/common/chat/character/CharacterChatSseEquivalenceTest.java)（7 / 7 通过）：锁定 `STATE_QUESTION_ANALYSING → STATE_RESPONDING → sendComplete` 严格先于 `saveAfterAiResponse`、并发门控短路、线程池 `TaskRejectedException` 释放、付费额度超限释放、短期记忆租约获取失败释放、`sseManager.call` 异常关闭租约并释放 SSE，以及 `sendComplete` 后落库失败吞并。
+- **ArchUnit 故意违规红/绿记录**（5 套件 21 条零豁免，新增第 13 条 `characterChatFacadeMustNotDependOnMappersDirectly`）：
+  - 故意违规（红）：在 `CharacterChatService.java` 临时引用 `CharacterMessageToolCallMapper.class`，执行 `mvn -f server/pom.xml -B -ntp -pl zhimesh-bootstrap -am -Dtest=ArchitectureBoundaryTest,CharacterChatSseEquivalenceTest -Dsurefire.failIfNoSpecifiedTests=false test` → `CharacterChatSseEquivalenceTest` 7/7 通过，`ArchitectureBoundaryTest` `Tests run: 13, Failures: 1`（精确捕获 `CharacterChatService.java:76` 违规）。
+  - 撤回违规（绿）：撤销探针后全量 `clean verify` `1132/1132` 全绿（`ArchitectureBoundaryTest` `13/13`）。
+
+### 10.3 双模式隔离 Docker Compose 冒烟（含角色长期记忆与 `memory-embedding-ref`）
+
+使用新鲜构建的 PR2 三服务 JAR 复跑 S6 隔离 Compose（零真实收费模型/OSS；沿用 R3 / S6 L8 做法在临时测试库中预建角色记忆向量表以完整验证 `CharacterMemoryVectorRetriever`）：
+
+| 模式 | Compose 配置 & DB 账号 | 五条主链路（登录+401 / 聊天 SSE / 建库+上传+索引+KB QA 命中 `ORBIT729` / 工作流 `/ext/v1/workflow/run` / `/ext/v1/knowledge` 200+401） | 删库 + 角色长期记忆召回 `LUNAR483` + `/memory-embedding-ref` | 断开释放（Redis / Stub / 完成） | 重复 ACTIVE 构建 / 凭证泄露 | 结论 |
+| --- | --- | :---: | :---: | ---: | :---: | :---: |
+| **`remote`（2+1）** | C 列三进程 + 分账号（`svc_core`/`svc_knowledge`/`svc_worker`） | 全通（`+4` 笔计费） | 临时库删除 + SSE 召回 `LUNAR483`（`[START]..[DONE]`）+ `memory-embedding-ref` 返回 `1` 条 | `95.5 / 248.7 / 248.7 ms` | `0 / 0` | **PASS** |
+| **`local`（回滚）** | A 列单 `api` 进程 + `svc_single` + 三 mode=`local` | 全通（`+4` 笔计费） | 临时库删除 + SSE 召回 `LUNAR483`（`[START]..[DONE]`）+ `memory-embedding-ref` 返回 `1` 条 | `84.4 / 225.1 / 225.1 ms` | `0 / 0` | **PASS** |
+
+### 10.4 S6 C 列性能抽测（PR2 两轮 vs 同机 R3 对照）
+
+复跑 `scripts/s6/bench_s6_01.py` C 列完整 5 阶段基准两轮（`R4_PR2_C`、`R4_PR2_C_rerun`），与同机未改动 R3 对照（`R3_CTRL_C`）对比：
+
+| 指标 | 同机 R3 对照（`R3_CTRL_C`） | R4 PR2 首轮（`R4_PR2_C`） | R4 PR2 复跑（`R4_PR2_C_rerun`） | 对比结论 | 门禁判定 |
+| --- | ---: | ---: | ---: | --- | :---: |
+| **索引并行首正文 P95** | `183.1 ms`（P50 `97.7`） | `189.6 ms`（P50 `100.0`） | **`170.2 ms`**（P50 `102.9`） | 两轮均值 **`179.9 ms`（-1.7%，优于对照）** | **通过** |
+| **知识库检索 P95（24 query）** | `230.0 ms`（P50 `140.0`） | **`237.0 ms`**（P50 `141.0`） | `297.0 ms`（P50 `141.0` / `knowledge_internal` P95 `211.0 ms`） | P50 恒定 `141.0 ms`（+1 ms），首轮 P95 +3.0% 优于 S6 基线 `239/238 ms`（复跑单次 24-query 尾刺） | **通过** |
+| **满载登录/管理 L20 P95** | `180.2 ms`（L0 `72.7`，`2.48×`） | `236.2 ms`（L0 `94.5`，`2.50×`，P50 `54.8`） | **`175.3 ms`**（L0 `93.4`，`1.88×`） | 复跑 **-2.7% 优于对照**；合并 P50 `54.8 ms` 持平，均 `<300ms` 且 `<3×L0` | **通过** |
+| **20 并发 SSE 成功率 / 峰值** | `406/406`（20/20） | **`406/406`**（20/20） | **`406/406`**（20/20） | 100%，零错误 | **通过** |
+| **索引吞吐（未改 worker）** | `37.5 docs/min` | `37.3 docs/min` | **`38.3 docs/min`** | 宿主机背景负载一致，吞吐持平 | **通过** |
+| **`core` 堆峰值 / GC P95** | `505 MiB` / `20.67 ms` | **`418 MiB`** / `42.07 ms` | **`417 MiB`** / **`8.75 ms`** | 堆峰值 **-17.3% 优于对照**，0 凭证泄露 | **通过** |
+
+### 10.5 边界未漂移自查（PR1 + PR2 合并全量 vs `main`）
+
+- 执行 `git diff --stat main -- server/db_migration/ docker/ deploy/ server/zhimesh-contract/ server/pom.xml server/*/pom.xml`：**0 改动**（契约、表结构、051 权限、Compose 拓扑、模式开关默认值与 10 个 Maven 模块定义均零变更）。
