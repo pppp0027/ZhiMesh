@@ -50,7 +50,7 @@ class CharacterChatServiceRetrievalAssemblyTest {
         try (MockedStatic<CharacterChatHelper> helper = mockStatic(CharacterChatHelper.class)) {
             // 零库角色（filterEnableKb 为空集）：不得装配任何检索器
             // Zero-KB role (filterEnableKb yields an empty set): no retriever may be assembled
-            List<RetrieverWrapper> wrappers = CharacterChatService.assembleRetrieverWrappers(
+            List<RetrieverWrapper> wrappers = CharacterChatRetrievalService.assembleRetrieverWrappers(
                     false, CHARACTER_ID, List.of(), mock(AbstractLLMService.class),
                     mock(EmbeddingModel.class), PROMPT, MEMORY_ID, SSE_UUID);
 
@@ -74,7 +74,7 @@ class CharacterChatServiceRetrievalAssemblyTest {
                             any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
                     .thenReturn(assembled);
 
-            List<RetrieverWrapper> wrappers = CharacterChatService.assembleRetrieverWrappers(
+            List<RetrieverWrapper> wrappers = CharacterChatRetrievalService.assembleRetrieverWrappers(
                     false, CHARACTER_ID, filteredKb, llmService, embeddingModel,
                     PROMPT, MEMORY_ID, SSE_UUID);
 
@@ -99,7 +99,7 @@ class CharacterChatServiceRetrievalAssemblyTest {
             // 恢复轮跳过是既有行为：与零库跳过同门复合，不得因本次改动回归
             // The resumed-round skip is pre-existing behavior: it composes with
             // the zero-KB skip in the same gate and must not regress
-            List<RetrieverWrapper> wrappers = CharacterChatService.assembleRetrieverWrappers(
+            List<RetrieverWrapper> wrappers = CharacterChatRetrievalService.assembleRetrieverWrappers(
                     true, CHARACTER_ID, List.of(attachedKb), mock(AbstractLLMService.class),
                     mock(EmbeddingModel.class), PROMPT, MEMORY_ID, SSE_UUID);
 

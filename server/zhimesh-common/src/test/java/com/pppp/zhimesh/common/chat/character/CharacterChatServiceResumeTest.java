@@ -176,7 +176,10 @@ class CharacterChatServiceResumeTest {
         ReflectionTestUtils.setField(chatService, "self", self);
         ReflectionTestUtils.setField(chatService, "pendingCheckpointService", pendingCheckpointService);
         ReflectionTestUtils.setField(chatService, "shortTermMemoryService", shortTermMemoryService);
-        ReflectionTestUtils.setField(chatService, "embeddingModel", mock(EmbeddingModel.class));
+        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
+        ReflectionTestUtils.setField(chatService, "retrievalService",
+                new CharacterChatRetrievalService(characterService, embeddingModel, null));
+        ReflectionTestUtils.setField(chatService, "embeddingModel", embeddingModel);
         ReflectionTestUtils.setField(chatService, "workflowService", mock(WorkflowService.class));
         ReflectionTestUtils.setField(chatService, "workflowNodeService", mock(WorkflowNodeService.class));
         ReflectionTestUtils.setField(chatService, "workflowStarter",

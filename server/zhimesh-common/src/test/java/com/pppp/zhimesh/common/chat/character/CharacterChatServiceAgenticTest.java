@@ -101,6 +101,7 @@ class CharacterChatServiceAgenticTest {
     private List<AbstractLLMService> previousLlmServices;
 
     private CharacterChatService chatService;
+    private CharacterChatRetrievalService retrievalService;
     private ChatContextResolver chatContextResolver;
     private CharacterService characterService;
     private SseManager sseManager;
@@ -172,6 +173,8 @@ class CharacterChatServiceAgenticTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
+        retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, null);
+        ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
         ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
@@ -812,8 +815,7 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(firstTool, secondTool))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(preflight), toolContext);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(preflight), toolContext);
 
         assertThat(merged).containsExactly(preflight, firstTool, secondTool);
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
@@ -835,8 +837,7 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(toolWrapper))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(preflight), toolContext);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(preflight), toolContext);
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
 
         // chunk-1 只落一次（预检索那次），工具侧仅补落 chunk-2
@@ -864,8 +865,7 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(episodicTool))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(semantic), toolContext);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(semantic), toolContext);
         ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
 
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.9D),
@@ -877,14 +877,10 @@ class CharacterChatServiceAgenticTest {
     @Test
     void mergeWithoutToolContextReturnsPreflightListUnchanged() {
         List<RetrieverWrapper> preflight = new ArrayList<>();
-        // invokeMethod 的泛型返回值直接喂 assertThat 会与 Predicate 重载歧义，先落到局部变量
-        // Feeding invokeMethod's generic return straight into assertThat trips over
-        // the Predicate overloads; land it in a local variable first
-        Object mergedWithoutContext = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", preflight, (Object) null);
+        List<RetrieverWrapper> mergedWithoutContext = retrievalService.mergeToolCollectedRefs(preflight, null);
         assertThat(mergedWithoutContext).isSameAs(preflight);
-        Object mergedWithoutRefs = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", preflight, ToolContext.builder().refCollector(new ArrayList<>()).build());
+        List<RetrieverWrapper> mergedWithoutRefs = retrievalService.mergeToolCollectedRefs(
+                preflight, ToolContext.builder().refCollector(new ArrayList<>()).build());
         assertThat(mergedWithoutRefs).isSameAs(preflight);
     }
 

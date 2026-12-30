@@ -80,6 +80,7 @@ class CharacterChatServiceKnowledgePortTest {
     private List<AbstractLLMService> previousLlmServices;
 
     private CharacterChatService chatService;
+    private CharacterChatRetrievalService retrievalService;
     private ChatContextResolver chatContextResolver;
     private CharacterService characterService;
     private CharacterMessageService characterMessageService;
@@ -143,6 +144,8 @@ class CharacterChatServiceKnowledgePortTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
+        retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, knowledgeRetrievalPort);
+        ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
         ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
@@ -309,7 +312,7 @@ class CharacterChatServiceKnowledgePortTest {
                 .knowledgeRefCollector(List.of(toolTurn1))
                 .build();
 
-        KnowledgeTypedReferences merged = chatService.mergeToolCollectedKnowledgeRefs(preflight, toolContext);
+        KnowledgeTypedReferences merged = retrievalService.mergeToolCollectedKnowledgeRefs(preflight, toolContext);
 
         assertThat(merged.vectorRefs())
                 .extracting(KnowledgeTypedReferences.VectorReference::embeddingId)

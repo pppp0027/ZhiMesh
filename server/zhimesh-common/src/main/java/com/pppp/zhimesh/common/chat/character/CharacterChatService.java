@@ -213,6 +213,9 @@ public class CharacterChatService {
     @Resource
     private KnowledgeRetrievalPort knowledgeRetrievalPort;
 
+    @Resource
+    private CharacterChatRetrievalService retrievalService;
+
     /**
      * 挂起恢复轮注入给“快照中无配对结果的其余协作请求”的占位文本（同轮第二个及之后的
      * ask_user 请求：挂起时未执行、未产生结果，恢复轮统一补占位，引导模型单独重发）
@@ -446,78 +449,20 @@ public class CharacterChatService {
         boolean agenticEffective = resolveAgentSettings().isDefaultAgenticEnabled()
                 && Boolean.TRUE.equals(character.getIsAgentic());
 
-        // 7.如果关联了知识库，经 KnowledgeRetrievalPort 完成权限求交集、混合检索
-        // （Vector/Graph/BM25）、去重与类型化引用提取；core 保留角色记忆、提示词
-        // 拼装、流式生成与引用持久化（恢复轮只重新校验权限、不触发检索）。
-        // 7. Resolve authorized KBs and execute hybrid pre-retrieval through
-        // KnowledgeRetrievalPort (S2-02: Vector/Graph/BM25 + route/source
-        // decisions live behind the knowledge boundary). Resumed rounds
-        // re-verify authorization with a blank query and skip pre-retrieval.
-        List<KbInfoResp> filteredKb = new ArrayList<>();
-        List<RetrieverWrapper> retrieverWrappers;
-        KnowledgeRetrievalResult knowledgeResult = null;
-        boolean usedKnowledgePort = false;
-        List<AuthorizedKnowledgeBase> authorizedKbsForTools = List.of();
-        Set<Long> allowedSystemKbIdsForTools = Set.of();
-        if (null != knowledgeRetrievalPort) {
-            CharacterService.CandidateKbBinding candidateBinding = characterService.resolveCandidateKbBinding(character);
-            if (null != candidateBinding) {
-                usedKnowledgePort = true;
-                allowedSystemKbIdsForTools = candidateBinding.allowedSystemKbIds();
-                CharacterRetrievalOutcome outcome = retrieveCharacterKnowledge(
-                        resumed, user, character, candidateBinding, llmService, askReq.getPrompt(),
-                        chatContext.shortTermMemoryId(), askReq.getModelPlatform(), askReq.getModelName(), sseUuid);
-                knowledgeResult = outcome.knowledgeResult();
-                retrieverWrappers = outcome.memoryWrappers();
-                if (agenticEffective && knowledgeResult != null) {
-                    authorizedKbsForTools = knowledgeResult.authorizedKnowledgeBases();
-                    filteredKb = toToolKbScope(authorizedKbsForTools);
-                }
-            } else {
-                filteredKb = characterService.filterEnableKb(user, character);
-                retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
-                        filteredKb, llmService, embeddingModel, askReq.getPrompt(),
-                        chatContext.shortTermMemoryId(), sseUuid);
-            }
-        } else {
-            filteredKb = characterService.filterEnableKb(user, character);
-            retrieverWrappers = assembleRetrieverWrappers(resumed, character.getId(),
-                    filteredKb, llmService, embeddingModel, askReq.getPrompt(),
-                    chatContext.shortTermMemoryId(), sseUuid);
-        }
+        CharacterChatRetrievalService.RetrievalTurnContext retrievalContext = retrievalService.retrieveForTurn(
+                resumed, agenticEffective, user, character, llmService, askReq.getPrompt(),
+                chatContext.shortTermMemoryId(), askReq.getModelPlatform(), askReq.getModelName(), sseUuid);
+        List<KbInfoResp> filteredKb = retrievalContext.filteredKb();
+        List<AuthorizedKnowledgeBase> authorizedKbsForTools = retrievalContext.authorizedKbsForTools();
+        Set<Long> allowedSystemKbIdsForTools = retrievalContext.allowedSystemKbIdsForTools();
 
         int answerContentType = getAnswerContentType(character, askReq);
         // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
         // boolean answerToAudio = TtsUtil.needTts(llmService.getTtsSetting(), answerContentType);
         boolean answerToAudio = false; // 语音输出已停用：始终不追加口语化提示
         if (!resumed) {
-            String effectiveLocale = StringUtils.isNotBlank(user.getLocale())
-                    ? user.getLocale()
-                    : Objects.toString(SysConfigService.getByKey(ZhiMeshConstant.SysConfigKey.DEFAULT_LOCALE), "zh-CN");
-            String memoryText;
-            String knowledgeContext;
-            if (usedKnowledgePort) {
-                Pair<String, String> memoryOnly = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
-                memoryText = memoryOnly.getLeft();
-                boolean labelingEnabled = SpringUtil.getBean(ZhiMeshProperties.class)
-                        .getRetrieval().isEvidenceLabelingEnabled();
-                List<AuthorizedKnowledgeBase> authorizedKbs = knowledgeResult == null
-                        ? List.of() : knowledgeResult.authorizedKnowledgeBases();
-                String retrievedKnowledge = knowledgeResult == null
-                        ? "None\n"
-                        : CharacterChatHelper.formatKnowledgeFragments(labelingEnabled, knowledgeResult.fragments());
-                knowledgeContext = appendKnowledgeScopeCatalogFromAuthorized(retrievedKnowledge, authorizedKbs);
-            } else {
-                Pair<String, String> memoryAndKnowledge = CharacterChatHelper.buildMemoryAndKnowledge(retrieverWrappers);
-                memoryText = memoryAndKnowledge.getLeft();
-                // The selected KB scope is request data in its own right. Include a
-                // compact, authorized catalog in the known-information section so a
-                // question such as “你有什么知识库” can be answered from the actual
-                // selection even when no document chunk matches that meta-question.
-                knowledgeContext = appendKnowledgeScopeCatalog(memoryAndKnowledge.getRight(), filteredKb);
-            }
-            String audioExtra = answerToAudio ? (effectiveLocale.startsWith("zh") ? PROMPT_EXTRA_AUDIO : PROMPT_EXTRA_AUDIO_EN) : "";
-            String processedPrompt = PromptUtil.createPrompt(askReq.getPrompt(), memoryText, knowledgeContext, audioExtra, effectiveLocale);
+            String processedPrompt = retrievalService.buildProcessedPrompt(
+                    user, askReq.getPrompt(), answerToAudio, retrievalContext);
             if (!Objects.equals(askReq.getPrompt(), processedPrompt)) {
                 askReq.setProcessedPrompt(processedPrompt);
             }
@@ -631,9 +576,6 @@ public class CharacterChatService {
             sseManager.sendErrorAndComplete(user.getId(), sseUuid, exception.getMessage());
             return;
         }
-        final boolean portBackedRetrieval = usedKnowledgePort;
-        final KnowledgeTypedReferences preflightKnowledgeRefs =
-                knowledgeResult == null ? null : knowledgeResult.references();
         try {
             long llmStartTime = System.currentTimeMillis();
             // 13.发起流式LLM调用
@@ -659,68 +601,14 @@ public class CharacterChatService {
                     audioInfo.setUrl(FileOperatorContext.getFileUrl(adiFile));
                 }
                 */
-                List<RetrieverWrapper> effectiveRetrievers;
-                KnowledgeTypedReferences effectiveKnowledgeRefs;
-                boolean isRefEmbedding;
-                boolean isRefGraph;
-                boolean isRefMemoryEmbedding = false;
-                boolean isRefBm25;
-
-                if (portBackedRetrieval) {
-                    effectiveKnowledgeRefs = mergeToolCollectedKnowledgeRefs(preflightKnowledgeRefs, toolContext);
-                    effectiveRetrievers = mergeMemoryOnlyToolRefs(retrieverWrappers, toolContext);
-                    isRefEmbedding = effectiveKnowledgeRefs.hasVectorRefs();
-                    isRefGraph = effectiveKnowledgeRefs.hasGraphRefs();
-                    isRefBm25 = effectiveKnowledgeRefs.hasBm25Refs();
-                    for (RetrieverWrapper wrapper : effectiveRetrievers) {
-                        if (RetrieveContentFrom.CHARACTER_MEMORY.equals(wrapper.getContentFrom())
-                                || RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())) {
-                            for (ContentRetriever sourceRetriever
-                                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
-                                    isRefMemoryEmbedding = isRefMemoryEmbedding
-                                            || !memoryRetriever.getRetrievedEmbeddingToScore().isEmpty();
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    // 工具检索证据（refCollector）与预检索证据合并去重后的集合：
-                    // is_ref_* 标志计算与落库共用同一集合，工具命中的通道同样点亮标志
-                    effectiveRetrievers = mergeToolCollectedRefs(retrieverWrappers, toolContext);
-                    effectiveKnowledgeRefs = null;
-                    isRefEmbedding = false;
-                    isRefGraph = false;
-                    isRefBm25 = false;
-                    for (RetrieverWrapper wrapper : effectiveRetrievers) {
-                        if (RetrieveContentFrom.KNOWLEDGE_BASE.equals(wrapper.getContentFrom())) {
-                            for (ContentRetriever sourceRetriever : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingStoreContentRetriever) {
-                                    isRefEmbedding = isRefEmbedding
-                                            || !embeddingStoreContentRetriever.getRetrievedEmbeddingToScore().isEmpty();
-                                } else if (sourceRetriever instanceof GraphEvidenceRetriever graphStoreContentRetriever) {
-                                    RefGraphDto graphDto = graphStoreContentRetriever.getGraphRef();
-                                    isRefGraph = isRefGraph || !graphDto.getVertices().isEmpty() || !graphDto.getEdges().isEmpty();
-                                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25ContentRetriever) {
-                                    isRefBm25 = isRefBm25 || !bm25ContentRetriever.getRetrievedHits().isEmpty();
-                                }
-                            }
-                        } else if (RetrieveContentFrom.CHARACTER_MEMORY.equals(wrapper.getContentFrom())
-                                || RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(wrapper.getContentFrom())) {
-                            for (ContentRetriever sourceRetriever
-                                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
-                                if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
-                                    isRefMemoryEmbedding = isRefMemoryEmbedding
-                                            || !memoryRetriever.getRetrievedEmbeddingToScore().isEmpty();
-                                }
-                            }
-                        }
-                    }
-                }
-                answerMeta.setIsRefEmbedding(isRefEmbedding);
-                answerMeta.setIsRefGraph(isRefGraph);
-                answerMeta.setIsRefMemoryEmbedding(isRefMemoryEmbedding);
-                answerMeta.setIsRefBm25(isRefBm25);
+                CharacterChatRetrievalService.MergedReferenceOutcome refOutcome =
+                        retrievalService.mergeAndEvaluateReferences(retrievalContext, toolContext);
+                List<RetrieverWrapper> effectiveRetrievers = refOutcome.effectiveRetrievers();
+                KnowledgeTypedReferences effectiveKnowledgeRefs = refOutcome.effectiveKnowledgeRefs();
+                answerMeta.setIsRefEmbedding(refOutcome.isRefEmbedding());
+                answerMeta.setIsRefGraph(refOutcome.isRefGraph());
+                answerMeta.setIsRefMemoryEmbedding(refOutcome.isRefMemoryEmbedding());
+                answerMeta.setIsRefBm25(refOutcome.isRefBm25());
                 // 仅当确有工具调用时随 meta 事件下发轨迹，非 Agentic 路径载荷形状不变
                 if (null != toolContext && CollectionUtils.isNotEmpty(toolContext.getToolTraces())) {
                     answerMeta.setToolCalls(toolContext.getToolTraces());
@@ -1675,258 +1563,6 @@ public class CharacterChatService {
         }
     }
 
-    /**
-     * 预检索装配的唯一入口（S2 检索空转收紧 v1）：恢复轮与生效知识库集合为空的
-     * 角色（无绑定库 + 无系统库授权，即 filteredKb 为空）跳过整个检索装配——此前
-     * 零库角色每条非寒暄消息仍要烧一次查询向量化（RetrievalQueryContext.create）
-     * 与语义/情景两个记忆通道的空返回向量检索（SSE 压测 16 槽 55% 空返回的主要
-     * 来源），只能靠空向量返回兜底。代价：零库角色不再有预检索记忆召回（长期记忆
-     * 的写入与提取不受影响）；有库角色的装配参数与顺序逐字节不变；per-KB 剪枝与
-     * 记忆/图谱路单独门控留 v2。
-     * <p>
-     * Single entry of pre-retrieval assembly (S2 retrieval idle-burn
-     * tightening, v1): a resumed round or a role whose effective KB set is
-     * empty (no bound KB and no system-KB grant, i.e. empty filteredKb) skips
-     * retrieval assembly entirely — such roles used to burn one query
-     * embedding (RetrievalQueryContext.create) plus empty-return vector
-     * searches on the semantic and episodic memory channels for every
-     * non-trivial message (the main source of the 55% empty returns across
-     * the 16 SSE-benchmark slots), with only the empty-vector return as the
-     * fallback. Trade-off: zero-KB roles lose pre-retrieval memory recall
-     * (long-term memory write/extraction is unaffected); roles with KBs keep
-     * a byte-for-byte unchanged assembly (same args, same order); per-KB
-     * pruning and separate memory/graph gating stay for v2.
-     *
-     * @param resumed 恢复轮标记 / Resumed-round flag
-     * @param characterId 角色ID / Character id
-     * @param filteredKb 鉴权后的生效知识库 / Authorization-filtered effective KBs
-     * @param llmService 实际使用的 LLM 服务 / Resolved LLM service
-     * @param embeddingModel 向量化模型 / Embedding model
-     * @param prompt 用户原话 / Raw user prompt
-     * @param shortTermMemoryId 短期记忆ID / Short-term memory id
-     * @param sseUuid SSE 通道 / SSE channel id
-     * @return 检索结果列表 / Retrieval result list
-     */
-    static List<RetrieverWrapper> assembleRetrieverWrappers(boolean resumed, Long characterId,
-                                                            List<KbInfoResp> filteredKb,
-                                                            AbstractLLMService llmService,
-                                                            EmbeddingModel embeddingModel, String prompt,
-                                                            String shortTermMemoryId, String sseUuid) {
-        if (resumed || CollectionUtils.isEmpty(filteredKb)) {
-            return new ArrayList<>();
-        }
-        return CharacterChatHelper.retrieve(
-                characterId, filteredKb, llmService, embeddingModel, prompt,
-                // 上下文恒启用（2026-09-24 产品决策：understandContextEnable 开关已下线，
-                // 列保留不读），预检索恒携带短期记忆ID（无会话时为 null，语义不变）
-                // Context is always on (2026-09-24 product decision: the
-                // understandContextEnable toggle is retired, the column is
-                // kept but never read), so pre-retrieval always carries the
-                // short-term memory id (null without a conversation, unchanged)
-                shortTermMemoryId, false, sseUuid);
-    }
-
-    private record CharacterRetrievalOutcome(
-            KnowledgeRetrievalResult knowledgeResult,
-            List<RetrieverWrapper> memoryWrappers) {
-    }
-
-    /**
-     * S2-02 character-chat retrieval split:
-     * zero-KB roles short-circuit before touching the knowledge port or embeddings;
-     * resumed rounds re-verify authorization with a blank query (zero search);
-     * active KB-bound roles call {@link KnowledgeRetrievalPort} with hybrid routing
-     * (Vector/Graph/BM25 + scope/intent decisions inside the knowledge module),
-     * while core runs character memory retrieval per original policy.
-     */
-    private CharacterRetrievalOutcome retrieveCharacterKnowledge(
-            boolean resumed,
-            User user,
-            Character character,
-            CharacterService.CandidateKbBinding candidateBinding,
-            AbstractLLMService llmService,
-            String rawPrompt,
-            String shortTermMemoryId,
-            String modelPlatform,
-            String modelName,
-            String sseUuid) {
-        if (candidateBinding.isEmpty()) {
-            return new CharacterRetrievalOutcome(null, new ArrayList<>());
-        }
-        if (resumed) {
-            KnowledgeRetrievalResult authOnly = KnowledgeRetrievalPort.call(knowledgeRetrievalPort, KnowledgeRetrievalCaller.CHARACTER_CHAT, KnowledgeRetrievalRequest.builder()
-                    .principal(KnowledgePrincipal.from(user))
-                    .candidateKbIds(candidateBinding.boundKbIds())
-                    .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())
-                    .rawQuery("")
-                    .query("")
-                    .strategy(KnowledgeRetrievalStrategy.builder()
-                            .routes(Set.of())
-                            .scopePreflightEnabled(false)
-                            .intentRoutingEnabled(false)
-                            .build())
-                    .traceId(TraceContext.current())
-                    .build());
-            return new CharacterRetrievalOutcome(authOnly, new ArrayList<>());
-        }
-
-        MemoryRetrievalPolicy memoryPolicy = SpringUtil.getBean(MemoryRetrievalPolicy.class);
-        boolean skipExternalSearch = CharacterChatHelper.shouldSkipAllExternalSources(rawPrompt, memoryPolicy);
-        String retrievalQuery = skipExternalSearch
-                ? ""
-                : CharacterChatHelper.resolveStandaloneOrContextualQuery(rawPrompt, shortTermMemoryId, llmService)
-                .retrievalQuery();
-
-        if (!skipExternalSearch && StringUtils.isNotBlank(sseUuid)) {
-            SseManager.sendPartial(sseUuid, SSEEventName.STATE_CHANGED, SSEEventData.STATE_KNOWLEDGE_SEARCHING);
-        }
-
-        KnowledgeRetrievalStrategy strategy = KnowledgeRetrievalStrategy.builder()
-                .routes(Set.of())
-                .maxResults(3)
-                .minScore(RAG_RETRIEVE_MIN_SCORE_DEFAULT)
-                .rerankSingleCandidate(true)
-                .relevanceGateEnabled(true)
-                .strict(false)
-                .scopePreflightEnabled(true)
-                .intentRoutingEnabled(true)
-                .maxInputTokens(llmService.getAiModel() == null ? null : llmService.getAiModel().getMaxInputTokens())
-                .modelPlatform(modelPlatform)
-                .modelName(modelName)
-                .build();
-
-        KnowledgeRetrievalResult kbResult = KnowledgeRetrievalPort.call(knowledgeRetrievalPort, KnowledgeRetrievalCaller.CHARACTER_CHAT, KnowledgeRetrievalRequest.builder()
-                .principal(KnowledgePrincipal.from(user))
-                .candidateKbIds(candidateBinding.boundKbIds())
-                .allowedSystemKbIds(candidateBinding.allowedSystemKbIds())
-                .rawQuery(rawPrompt)
-                .query(retrievalQuery)
-                .strategy(strategy)
-                .traceId(TraceContext.current())
-                .build());
-
-        if (kbResult == null || kbResult.status() == KnowledgeRetrievalStatus.UNAUTHORIZED) {
-            return new CharacterRetrievalOutcome(kbResult, new ArrayList<>());
-        }
-        if (kbResult.status() == KnowledgeRetrievalStatus.FAILED) {
-            log.warn("Character knowledge retrieval failed, status:FAILED, code:{}, authorizedKbCount:{}",
-                    kbResult.failureCode(), kbResult.authorizedKnowledgeBases().size());
-        }
-        List<RetrieverWrapper> memoryWrappers = (!skipExternalSearch && !kbResult.authorizedKnowledgeBases().isEmpty())
-                ? CharacterChatHelper.retrieveMemory(
-                        character.getId(), llmService, embeddingModel, rawPrompt, retrievalQuery)
-                : new ArrayList<>();
-        return new CharacterRetrievalOutcome(kbResult, memoryWrappers);
-    }
-
-    /**
-     * Merges pre-retrieval knowledge references with multi-turn tool-collected
-     * references (both pure-business {@code knowledgeRefCollector} and any
-     * legacy KB wrappers in {@code refCollector} during the S2-02→S2-03 transition).
-     */
-    KnowledgeTypedReferences mergeToolCollectedKnowledgeRefs(KnowledgeTypedReferences preflightRefs,
-                                                             ToolContext toolContext) {
-        List<KnowledgeTypedReferences> additions = new ArrayList<>();
-        if (toolContext != null) {
-            if (CollectionUtils.isNotEmpty(toolContext.getKnowledgeRefCollector())) {
-                additions.addAll(toolContext.getKnowledgeRefCollector());
-            }
-            if (CollectionUtils.isNotEmpty(toolContext.getRefCollector())) {
-                KnowledgeTypedReferences fromLegacyWrappers =
-                        KnowledgeWrapperReferenceExtractor.extractFromKnowledgeWrappers(toolContext.getRefCollector());
-                if (fromLegacyWrappers.hasVectorRefs()
-                        || fromLegacyWrappers.hasGraphRefs()
-                        || fromLegacyWrappers.hasBm25Refs()) {
-                    additions.add(fromLegacyWrappers);
-                }
-            }
-        }
-        return KnowledgeTypedReferences.merge(preflightRefs, additions);
-    }
-
-    /**
-     * Merges only character-memory wrappers (semantic / episodic) across
-     * pre-retrieval and tool collection, keeping KB references strictly on the
-     * typed business path.
-     */
-    private List<RetrieverWrapper> mergeMemoryOnlyToolRefs(List<RetrieverWrapper> preflightMemoryWrappers,
-                                                           ToolContext toolContext) {
-        if (toolContext == null || CollectionUtils.isEmpty(toolContext.getRefCollector())) {
-            return preflightMemoryWrappers;
-        }
-        List<RetrieverWrapper> memoryToolWrappers = toolContext.getRefCollector().stream()
-                .filter(w -> w != null && (RetrieveContentFrom.CHARACTER_MEMORY.equals(w.getContentFrom())
-                        || RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC.equals(w.getContentFrom())))
-                .toList();
-        if (memoryToolWrappers.isEmpty()) {
-            return preflightMemoryWrappers;
-        }
-        ToolContext memoryOnlyContext = ToolContext.builder()
-                .refCollector(new ArrayList<>(memoryToolWrappers))
-                .build();
-        return mergeToolCollectedRefs(preflightMemoryWrappers, memoryOnlyContext);
-    }
-
-    private static List<KbInfoResp> toToolKbScope(List<AuthorizedKnowledgeBase> authorizedKbs) {
-        if (authorizedKbs == null || authorizedKbs.isEmpty()) {
-            return new ArrayList<>();
-        }
-        List<KbInfoResp> scope = new ArrayList<>(authorizedKbs.size());
-        for (AuthorizedKnowledgeBase kb : authorizedKbs) {
-            KbInfoResp dto = new KbInfoResp();
-            dto.setId(kb.id());
-            dto.setUuid(kb.uuid());
-            dto.setTitle(kb.title());
-            dto.setRemark(kb.remark());
-            dto.setIsSystem(kb.system());
-            dto.setIsEnabled(true);
-            dto.setRerankTopN(kb.rerankTopN());
-            dto.setIsStrict(kb.strict());
-            dto.setItemCount(kb.itemCount());
-            scope.add(dto);
-        }
-        return scope;
-    }
-
-    private static String appendKnowledgeScopeCatalogFromAuthorized(String retrievedKnowledge,
-                                                                    List<AuthorizedKnowledgeBase> knowledgeBases) {
-        if (knowledgeBases == null || knowledgeBases.isEmpty()) {
-            return retrievedKnowledge;
-        }
-        StringBuilder catalog = new StringBuilder("[Attached knowledge bases]\n");
-        knowledgeBases.stream()
-                .filter(Objects::nonNull)
-                // System/preset knowledge is intentionally non-disclosable;
-                // it remains available to retrieval but is not listed to the
-                // user-facing answer model.
-                .filter(kb -> !kb.system())
-                .forEach(kb -> catalog.append("- ")
-                        .append(StringUtils.defaultIfBlank(kb.title(), kb.uuid()))
-                        .append(StringUtils.isBlank(kb.remark()) ? "" : ": " + kb.remark())
-                        .append("\n"));
-        catalog.append("\n[Retrieved knowledge]\n").append(StringUtils.defaultString(retrievedKnowledge));
-        return catalog.toString();
-    }
-
-    private static String appendKnowledgeScopeCatalog(String retrievedKnowledge, List<KbInfoResp> knowledgeBases) {
-        if (knowledgeBases == null || knowledgeBases.isEmpty()) {
-            return retrievedKnowledge;
-        }
-        StringBuilder catalog = new StringBuilder("[Attached knowledge bases]\n");
-        knowledgeBases.stream()
-                .filter(Objects::nonNull)
-                // System/preset knowledge is intentionally non-disclosable;
-                // it remains available to retrieval but is not listed to the
-                // user-facing answer model.
-                .filter(kb -> !Boolean.TRUE.equals(kb.getIsSystem()))
-                .forEach(kb -> catalog.append("- ")
-                        .append(StringUtils.defaultIfBlank(kb.getTitle(), kb.getUuid()))
-                        .append(StringUtils.isBlank(kb.getRemark()) ? "" : ": " + kb.getRemark())
-                        .append("\n"));
-        catalog.append("\n[Retrieved knowledge]\n").append(StringUtils.defaultString(retrievedKnowledge));
-        return catalog.toString();
-    }
-
     private void submitLongTermMemory(MemoryAddParam request) {
         try {
             longTermMemoryService.asyncAdd(request);
@@ -2026,119 +1662,6 @@ public class CharacterChatService {
                     if (sourceRetriever instanceof VectorEvidenceRetriever memoryRetriever) {
                         characterMessageService.createMemoryRefs(user, msgId,
                                 memoryRetriever.getRetrievedEmbeddingToScore(), MemoryType.EPISODIC);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * 把工具检索命中的证据（ToolContext.refCollector）合并进预检索证据集合，返回
-     * is_ref_* 标志计算与落库共用的合并视图。
-     * <p>
-     * 去重键 =（通道 contentFrom，片段标识）：
-     * <ul>
-     * <li>向量通道（知识库 embedding / 记忆 embedding）：embeddingId —— 同一片段既被预检索
-     * 又被工具检索时只落一次。实现方式是按通道收集已见 id 集合，对工具 wrapper 的源检索器
-     * 调用 retainRetrievedEmbeddings 就地剔除已见 id，剩余的全新 id 再并入集合（同一回答内
-     * 多次工具调用之间的重复也按此顺序去重）</li>
-     * <li>BM25 通道：chunkUuid —— 同一规则，retainRetrievedHits 就地剔除已见 chunk</li>
-     * <li>图谱通道：无稳定片段标识（落库是 vertices/edges 快照），按原样追加，快照级重复可接受</li>
-     * </ul>
-     * 合并仅发生在响应完成后一次，就地修改的只是工具 wrapper 内部的检索器记账（工具结果文本
-     * 早已发往模型，不受影响）；无工具上下文或 refCollector 为空时原样返回预检索集合。
-     * <p>
-     * Merge tool-retrieved evidence (ToolContext.refCollector) into the
-     * pre-retrieval set, producing the combined view shared by the is_ref_*
-     * flag computation and persistence.
-     * <p>
-     * Dedup key = (channel contentFrom, fragment identifier):
-     * <ul>
-     * <li>vector channels (KB embedding / memory embedding): embeddingId — a
-     * fragment hit by both pre-retrieval and tool retrieval is persisted once.
-     * Seen ids are collected per channel, then each tool wrapper's source
-     * retriever has already-seen ids stripped in place via
-     * retainRetrievedEmbeddings; the remaining fresh ids join the set (repeats
-     * across multiple tool calls within one answer are deduped the same way,
-     * in order)</li>
-     * <li>BM25 channel: chunkUuid — same rule via retainRetrievedHits</li>
-     * <li>graph channel: no stable fragment id (persistence is a
-     * vertices/edges snapshot); appended as-is, snapshot-level repetition is
-     * acceptable</li>
-     * </ul>
-     * The merge runs exactly once after the response completes; the in-place
-     * mutation only touches the tool wrapper's internal retriever bookkeeping
-     * (the tool result text has already been sent to the model). Without a
-     * tool context or with an empty refCollector the pre-retrieval set is
-     * returned unchanged.
-     */
-    private List<RetrieverWrapper> mergeToolCollectedRefs(List<RetrieverWrapper> preflightWrappers,
-                                                          ToolContext toolContext) {
-        if (null == toolContext || CollectionUtils.isEmpty(toolContext.getRefCollector())) {
-            return preflightWrappers;
-        }
-        Map<String, Set<String>> channelToSeenIds = new HashMap<>();
-        collectSeenEvidenceIds(preflightWrappers, channelToSeenIds);
-        for (RetrieverWrapper toolWrapper : toolContext.getRefCollector()) {
-            Set<String> seenIds = channelToSeenIds.computeIfAbsent(
-                    StringUtils.defaultString(toolWrapper.getContentFrom()), key -> new HashSet<>());
-            for (ContentRetriever sourceRetriever
-                    : CompositeContentRetriever.unwrap(toolWrapper.getRetriever())) {
-                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingSource) {
-                    Map<String, Double> hits = embeddingSource.getRetrievedEmbeddingToScore();
-                    if (null == hits || hits.isEmpty()) {
-                        continue;
-                    }
-                    Set<String> freshIds = hits.keySet().stream()
-                            .filter(embeddingId -> !seenIds.contains(embeddingId))
-                            .collect(Collectors.toSet());
-                    embeddingSource.retainRetrievedEmbeddings(freshIds);
-                    seenIds.addAll(freshIds);
-                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25Source) {
-                    List<KnowledgeTypedReferences.Bm25HitReference> hits = bm25Source.getRetrievedHits();
-                    if (CollectionUtils.isEmpty(hits)) {
-                        continue;
-                    }
-                    Set<String> freshChunkUuids = hits.stream()
-                            .map(KnowledgeTypedReferences.Bm25HitReference::chunkUuid)
-                            .filter(chunkUuid -> !seenIds.contains(chunkUuid))
-                            .collect(Collectors.toSet());
-                    bm25Source.retainRetrievedHits(freshChunkUuids);
-                    seenIds.addAll(freshChunkUuids);
-                }
-            }
-        }
-        List<RetrieverWrapper> merged = new ArrayList<>(preflightWrappers);
-        merged.addAll(toolContext.getRefCollector());
-        return merged;
-    }
-
-    /**
-     * 收集既有 wrapper 集合已产出的证据标识，按通道（contentFrom）分组：
-     * 向量通道取 embeddingId，BM25 通道取 chunkUuid
-     * <p>
-     * Collect evidence identifiers already produced by the existing wrapper
-     * set, grouped by channel (contentFrom): embeddingId for vector channels,
-     * chunkUuid for the BM25 channel.
-     */
-    private void collectSeenEvidenceIds(List<RetrieverWrapper> wrappers, Map<String, Set<String>> channelToSeenIds) {
-        if (CollectionUtils.isEmpty(wrappers)) {
-            return;
-        }
-        for (RetrieverWrapper wrapper : wrappers) {
-            Set<String> seenIds = channelToSeenIds.computeIfAbsent(
-                    StringUtils.defaultString(wrapper.getContentFrom()), key -> new HashSet<>());
-            for (ContentRetriever sourceRetriever
-                    : CompositeContentRetriever.unwrap(wrapper.getRetriever())) {
-                if (sourceRetriever instanceof VectorEvidenceRetriever embeddingSource) {
-                    Map<String, Double> hits = embeddingSource.getRetrievedEmbeddingToScore();
-                    if (null != hits) {
-                        seenIds.addAll(hits.keySet());
-                    }
-                } else if (sourceRetriever instanceof Bm25EvidenceRetriever bm25Source) {
-                    List<KnowledgeTypedReferences.Bm25HitReference> hits = bm25Source.getRetrievedHits();
-                    if (null != hits) {
-                        hits.stream().map(KnowledgeTypedReferences.Bm25HitReference::chunkUuid).forEach(seenIds::add);
                     }
                 }
             }
