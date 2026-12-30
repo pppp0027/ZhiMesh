@@ -26,6 +26,7 @@
       preset="dialog"
       :title="editFormParams.label"
       class="agent-preset-modal"
+      style="width: min(640px, calc(100vw - 32px))"
     >
       <n-alert
         v-if="editFormParams.isSystem"
@@ -394,10 +395,6 @@
 <style lang="less" scoped>
   .system-agent-tip {
     margin-bottom: 16px;
-    border-radius: 12px;
-  }
-
-  :global(.agent-preset-modal) {
-    width: min(680px, calc(100vw - 32px));
+    border-radius: 8px;
   }
 </style>

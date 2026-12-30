@@ -726,9 +726,9 @@ onUnmounted(() => {
   right: 8px;
   padding: 4px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--zhimesh-glass-strong);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
+  box-shadow: var(--zhimesh-shadow-float);
 }
 
 .workflow-run-button {
@@ -851,7 +851,7 @@ onUnmounted(() => {
   border: 1px solid var(--zhimesh-border-subtle);
   color: var(--zhimesh-text);
   background: var(--zhimesh-glass-soft);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -875,8 +875,8 @@ onUnmounted(() => {
   border: 1px solid var(--zhimesh-info-surface-border);
   color: var(--zhimesh-info-surface-text);
   background: var(--zhimesh-info-surface);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -897,13 +897,13 @@ onUnmounted(() => {
 .vue-flow__node .workflow-node-condition__operator {
   flex: 0 0 auto;
   color: var(--zhimesh-text);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .vue-flow__node .workflow-node-condition__join {
   color: var(--zhimesh-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .right_side .n-scrollbar {
@@ -969,7 +969,7 @@ onUnmounted(() => {
     padding: 0;
     place-items: center;
     border: 1px solid var(--zhimesh-border-subtle);
-    border-radius: 12px;
+    border-radius: 10px;
     color: var(--zhimesh-text);
     background: var(--zhimesh-glass-strong);
     font-size: 20px;

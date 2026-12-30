@@ -117,7 +117,7 @@ watch(() => wfStore.createOrEditWfUuid, (val) => {
 
 <template>
   <NModal
-    v-model:show="wfStore.showCreateOrEditView" :title="title" style="min-width:200px; max-width: 600px;"
+    v-model:show="wfStore.showCreateOrEditView" :title="title" style="width: min(640px, calc(100vw - 32px));"
     preset="card"
   >
     <NFlex vertical>
@@ -149,10 +149,10 @@ watch(() => wfStore.createOrEditWfUuid, (val) => {
       <div v-show="viewStyle !== 'read'">
         <NFlex class="grow" justify="space-between" vertical>
           <NFormItem :label="t('common.title')" :show-feedback="false" :show-require-mark="true">
-            <NInput v-model:value="tmpWorkflow.title" type="text" size="large" :placeholder="t('workflow.titlePlaceholder')" />
+            <NInput v-model:value="tmpWorkflow.title" type="text" :placeholder="t('workflow.titlePlaceholder')" />
           </NFormItem>
           <NFormItem :label="t('workflow.remarkLabel')" :show-feedback="false">
-            <NInput v-model:value="tmpWorkflow.remark" type="text" size="large" />
+            <NInput v-model:value="tmpWorkflow.remark" type="text" />
           </NFormItem>
           <NFormItem :label="t('workflow.isPublicLabel')" :show-feedback="false">
             <NSwitch v-model:value="tmpWorkflow.isPublic">
@@ -164,30 +164,32 @@ watch(() => wfStore.createOrEditWfUuid, (val) => {
               </template>
             </NSwitch>
           </NFormItem>
-          <div class="flex justify-end space-x-4">
-            <NButton
-              v-show="tmpWorkflow.uuid" type="primary" :loading="saving" :disabled="saving"
-              @click="handleSave()"
-            >
-              {{ t('workflow.updateLabel') }}
-            </NButton>
-            <NButton
-              v-show="!tmpWorkflow.uuid" type="primary" :loading="saving" :disabled="saving"
-              @click="handleSave()"
-            >
-              {{ t('common.newAdd') }}
-            </NButton>
+          <div class="flex justify-between gap-2">
             <NPopconfirm
               placement="top" :positive-text="t('common.delete')" :negative-text="t('common.cancel')"
               :positive-button-props="{ type: 'error' }" @positive-click.stop="onDelete"
             >
               <template #trigger>
-                <NButton v-show="tmpWorkflow.uuid" :disabled="saving" type="error" ghost>
+                <NButton v-show="tmpWorkflow.uuid" :disabled="saving" type="error" secondary>
                   {{ t('common.delete') }}
                 </NButton>
               </template>
               {{ t('workflow.deleteConfirmLabel') }}
             </NPopconfirm>
+            <div class="flex gap-2">
+              <NButton
+                v-show="tmpWorkflow.uuid" type="primary" :loading="saving" :disabled="saving"
+                @click="handleSave()"
+              >
+                {{ t('workflow.updateLabel') }}
+              </NButton>
+              <NButton
+                v-show="!tmpWorkflow.uuid" type="primary" :loading="saving" :disabled="saving"
+                @click="handleSave()"
+              >
+                {{ t('common.newAdd') }}
+              </NButton>
+            </div>
           </div>
         </NFlex>
       </div>

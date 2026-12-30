@@ -514,20 +514,21 @@ defineExpose({
 </template>
 
 <style scoped lang="less">
-/* 原型 composer：悬浮大圆角 18px、浮层阴影，工具与发送收进框内底行 */
+/* 输入框是聊天页视觉焦点：白底、强边框、轻阴影，聚焦时主色边框 + 焦点环 */
 .chat-composer {
   display: flex;
   flex-direction: column;
   padding: 14px 16px 10px;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 18px;
+  border: 1px solid var(--zhimesh-border-strong);
+  border-radius: 14px;
   background: var(--zhimesh-surface);
-  box-shadow: var(--zhimesh-shadow-input);
-  transition: border-color 0.15s ease;
+  box-shadow: var(--zhimesh-shadow-light);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .chat-composer:focus-within {
-  border-color: var(--zhimesh-border-strong);
+  border-color: var(--zhimesh-primary);
+  box-shadow: 0 0 0 2px var(--zhimesh-focus-ring);
 }
 
 .composer-input {
@@ -553,10 +554,10 @@ defineExpose({
 .composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 52px;
+  min-height: 48px;
   padding: 0 !important;
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.6;
   text-indent: 0;
 }
 
@@ -569,8 +570,8 @@ defineExpose({
 
 .composer-send {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
   background: var(--zhimesh-control-primary) !important;
   box-shadow: none;
@@ -578,7 +579,7 @@ defineExpose({
 }
 
 .composer-send:hover:not(:disabled) {
-  transform: translateY(-1px);
+  background: var(--zhimesh-control-primary-hover) !important;
 }
 
 .composer-action-icon-enter-active,

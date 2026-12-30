@@ -42,7 +42,7 @@ function handleSelect(key: string | number) {
 
 <template>
   <div
-    class="workflow-node-header w-full flex border-b divide-gray-400 pb-2 mb-2 font-bold text-base text-left items-center"
+    class="workflow-node-header w-full flex border-b divide-gray-400 pb-2 mb-2 font-semibold text-base text-left items-center"
   >
     <div class="workflow-node-header__icon flex items-center justify-center w-7 h-7 mr-2 rounded-lg">
       <SvgIcon

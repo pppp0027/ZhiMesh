@@ -13,7 +13,7 @@ export const basicProps = {
   },
   width: {
     type: Number,
-    default: 446,
+    default: 480,
   },
   title: {
     type: String,

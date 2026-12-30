@@ -286,26 +286,26 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   align-items: center;
   justify-content: space-between;
 }
 
 .team-toolbar :deep(.n-input) {
   width: min(300px, 100%) !important;
-  height: 38px;
-  border-radius: 10px;
+  height: 36px;
+  border-radius: 6px;
 }
 
 .team-toolbar :deep(.n-button) {
-  height: 38px;
-  border-radius: 10px;
+  height: 36px;
+  border-radius: 6px;
 }
 
 .team-panel {
   overflow: hidden;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--zhimesh-surface);
 }
 

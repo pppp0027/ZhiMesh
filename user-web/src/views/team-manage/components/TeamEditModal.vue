@@ -61,7 +61,7 @@ async function submit() {
 <template>
   <NModal
     v-model:show="innerShow" :title="form.id ? t('team.editTeam') : t('team.createTeam')"
-    style="width: 90%; max-width: 480px;" preset="card"
+    style="width: min(480px, calc(100vw - 32px));" preset="card"
   >
     <div class="flex flex-col space-y-3">
       <div class="space-y-1">
@@ -77,12 +77,12 @@ async function submit() {
       </div>
     </div>
     <template #footer>
-      <div class="flex space-x-2 justify-end">
-        <NButton type="primary" size="small" :disabled="submitting" @click="submit">
-          {{ t('common.confirm') }}
-        </NButton>
-        <NButton size="small" :disabled="submitting" @click="innerShow = false">
+      <div class="flex gap-2 justify-end">
+        <NButton :disabled="submitting" @click="innerShow = false">
           {{ t('common.cancel') }}
+        </NButton>
+        <NButton type="primary" :disabled="submitting" @click="submit">
+          {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>

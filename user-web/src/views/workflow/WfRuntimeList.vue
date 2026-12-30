@@ -364,7 +364,7 @@ onUnmounted(() => {
   <NDrawer
     v-model:show="showRunDrawer"
     placement="right"
-    :width="isMobile ? '100%' : 520"
+    :width="isMobile ? '100%' : 480"
   >
     <NDrawerContent :title="t('workflow.runInputTitle')" closable>
       <RunDetail
@@ -377,7 +377,7 @@ onUnmounted(() => {
   <NDrawer
     v-model:show="showDetailDrawer"
     placement="right"
-    :width="isMobile ? '100%' : 560"
+    :width="isMobile ? '100%' : 640"
   >
     <NDrawerContent :title="t('workflow.runDetail')" closable>
       <div v-if="selectedRuntime" class="workflow-runtime-detail__summary">
@@ -478,7 +478,7 @@ onUnmounted(() => {
   margin: 0;
   color: var(--zhimesh-text);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workflow-runtime__heading p {
@@ -497,16 +497,16 @@ onUnmounted(() => {
   border: 1px solid var(--zhimesh-border-subtle);
   border-radius: 999px;
   background: var(--zhimesh-glass);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-runtime__panel {
   min-height: 420px;
   padding: 8px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--zhimesh-glass-nav);
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .workflow-runtime__loading,
@@ -549,7 +549,7 @@ onUnmounted(() => {
   margin-bottom: 14px;
   place-items: center;
   color: var(--zhimesh-text-muted);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--zhimesh-glass-soft);
   font-size: 24px;
 }
@@ -593,7 +593,7 @@ onUnmounted(() => {
   gap: 12px;
   padding: 14px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--zhimesh-glass);
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
@@ -602,9 +602,8 @@ onUnmounted(() => {
 .workflow-runtime-card:hover,
 .workflow-runtime-card:focus-visible {
   border-color: var(--zhimesh-border);
-  box-shadow: 0 7px 20px rgba(15, 23, 42, 0.07);
+  box-shadow: var(--zhimesh-shadow-light);
   outline: none;
-  transform: translateY(-1px);
 }
 
 .workflow-runtime-card__status-icon {
@@ -629,7 +628,7 @@ onUnmounted(() => {
 
 .workflow-runtime-card__title-row > span {
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-runtime-card__preview {
@@ -639,7 +638,7 @@ onUnmounted(() => {
   gap: 8px;
   margin-top: 4px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-runtime-card__preview > span {
@@ -767,14 +766,14 @@ onUnmounted(() => {
 .workflow-runtime-detail__io-summary span {
   color: var(--zhimesh-text-muted);
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .workflow-runtime-detail__io-summary p {
   margin: 5px 0 0;
   overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   text-overflow: ellipsis;
   white-space: nowrap;

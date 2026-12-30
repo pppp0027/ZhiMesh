@@ -29,7 +29,7 @@ const fallbackAvatar = computed(() => getAvatarPoolUrl(userInfo.value.uuid || us
       />
     </div>
     <div class="flex-1 min-w-0 ml-2">
-      <h2 class="overflow-hidden font-bold text-md text-ellipsis whitespace-nowrap">
+      <h2 class="overflow-hidden font-semibold text-md text-ellipsis whitespace-nowrap">
         {{ userInfo.name ?? '知脉' }}
       </h2>
       <p class="overflow-hidden text-xs text-gray-500 text-ellipsis whitespace-nowrap">

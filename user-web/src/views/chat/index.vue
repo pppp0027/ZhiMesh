@@ -834,11 +834,11 @@ onDeactivated(() => {
   width: min(760px, calc(100% - 24px));
   min-height: 0;
   margin: clamp(20px, 4vh, 44px) auto 20px;
-  padding: 30px 34px;
+  padding: 32px;
   align-items: center;
   flex-direction: column;
   border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--zhimesh-surface);
   box-shadow: none;
   text-align: center;
@@ -861,15 +861,14 @@ onDeactivated(() => {
   color: var(--zhimesh-primary);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .chat-onboarding h1 {
   margin: 7px 0 8px;
-  font-size: clamp(23px, 3vw, 32px);
+  font-size: 24px;
+  line-height: 1.25;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .onboarding-lead {
@@ -877,7 +876,7 @@ onDeactivated(() => {
   margin: 0;
   color: var(--zhimesh-text-muted);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .onboarding-status {
@@ -895,7 +894,7 @@ onDeactivated(() => {
   align-items: center;
   gap: 10px;
   border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--zhimesh-surface-2);
   text-align: left;
 }
@@ -937,7 +936,7 @@ onDeactivated(() => {
 .onboarding-status small {
   margin-top: 2px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .onboarding-status i {
@@ -991,10 +990,10 @@ onDeactivated(() => {
   background: var(--zhimesh-surface);
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .chat-capability-card:hover,
@@ -1212,7 +1211,7 @@ onDeactivated(() => {
 .chat-onboarding h1 {
   margin: 0 0 8px;
   font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .onboarding-status {
@@ -1400,7 +1399,7 @@ onDeactivated(() => {
 
   .onboarding-status small {
     margin-top: 3px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .onboarding-status > i {

@@ -22,7 +22,7 @@
 
     <!-- 四指标卡（原型 .metric-grid）：等宽大数字 + 今日新增语义色 -->
     <section class="metric-grid" aria-label="系统概览">
-      <article class="metric">
+      <article class="metric metric-primary">
         <div class="metric-label">用户总量</div>
         <div class="metric-value">
           <n-skeleton v-if="loading" :width="92" height="34" />
@@ -142,7 +142,7 @@
       </div>
 
       <!-- 配置链路：活动列表式排布（原型 .activity） -->
-      <div class="panel" aria-label="配置链路">
+      <div class="panel panel-secondary" aria-label="配置链路">
         <div class="panel-head">
           <div>
             <h2>配置链路</h2>
@@ -276,11 +276,12 @@
   }
 
   /* 四指标卡 */
+  /* 视觉焦点：首指标更宽更大，其余三项降一档，禁止四等分平均排布 */
   .metric-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 16px;
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
   }
 
   .metric {
@@ -295,21 +296,37 @@
     border-color: var(--zhimesh-border-strong);
   }
 
+  .metric-primary {
+    padding: 22px 24px;
+    border-color: var(--zhimesh-border-strong);
+  }
+
   .metric-label {
     margin-bottom: 8px;
     color: var(--zhimesh-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .metric-primary .metric-label {
+    color: var(--zhimesh-text-2);
   }
 
   .metric-value {
-    min-height: 34px;
+    min-height: 32px;
     color: var(--zhimesh-text);
     font-family: var(--zhimesh-mono);
-    font-size: 27px;
+    font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -1px;
+    letter-spacing: -0.01em;
     line-height: 1.25;
+  }
+
+  .metric-primary .metric-value {
+    min-height: 44px;
+    font-size: 36px;
   }
 
   .metric-delta {
@@ -318,7 +335,7 @@
     gap: 6px;
     margin-top: 8px;
     color: var(--zhimesh-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .delta-up {
@@ -339,7 +356,7 @@
   .dash-cols {
     display: grid;
     grid-template-columns: 1.9fr 1fr;
-    gap: 16px;
+    gap: 12px;
     align-items: start;
   }
 
@@ -353,20 +370,30 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px;
+    padding: 20px 24px 16px;
     border-bottom: 1px solid var(--zhimesh-border);
   }
 
   .panel-head h2 {
     margin: 0;
     color: var(--zhimesh-text);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
   }
 
   .panel-sub {
+    margin-top: 4px;
     color: var(--zhimesh-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* 次要模块降对比：标题与图标退到弱色，不与核心指标抢焦点 */
+  .panel-secondary .panel-head h2 {
+    color: var(--zhimesh-text-2);
+    font-size: 15px;
   }
 
   .chart-legend {
@@ -374,7 +401,7 @@
     gap: 18px;
     margin-left: auto;
     color: var(--zhimesh-text-2);
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .chart-legend i {
@@ -395,7 +422,7 @@
 
   /* 资源消耗对比条 */
   .usage-body {
-    padding: 8px 20px 16px;
+    padding: 8px 24px 16px;
   }
 
   .usage-group {
@@ -437,7 +464,7 @@
     height: 34px;
     flex: none;
     place-items: center;
-    border-radius: 9px;
+    border-radius: 8px;
   }
 
   .usage-mark.is-primary {
@@ -446,8 +473,8 @@
   }
 
   .usage-mark.is-warning {
-    color: var(--zhimesh-warning);
-    background: var(--zhimesh-warning-bg);
+    color: var(--zhimesh-text-3);
+    background: var(--zhimesh-surface-2);
   }
 
   .usage-bars {
@@ -465,20 +492,20 @@
 
   .usage-bar-label {
     color: var(--zhimesh-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .usage-track {
-    height: 10px;
+    height: 8px;
     overflow: hidden;
-    border-radius: 5px;
+    border-radius: 4px;
     background: var(--zhimesh-surface-2);
   }
 
   .usage-fill {
     display: block;
     height: 100%;
-    border-radius: 5px;
+    border-radius: 4px;
     transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -501,7 +528,7 @@
 
   /* 配置链路活动列表 */
   .activity {
-    padding: 8px 20px 14px;
+    padding: 8px 24px 14px;
   }
 
   .act {
@@ -521,29 +548,16 @@
     height: 30px;
     flex: none;
     place-items: center;
-    border-radius: 50%;
+    border-radius: 8px;
+    color: var(--zhimesh-text-3);
+    background: var(--zhimesh-surface-2);
     font-size: 15px;
   }
 
-  .act-avatar.is-primary {
-    color: var(--zhimesh-primary);
-    background: var(--zhimesh-primary-soft);
-  }
-
-  .act-avatar.is-success {
-    color: var(--zhimesh-success);
-    background: var(--zhimesh-success-bg);
-  }
-
-  .act-avatar.is-warning {
-    color: var(--zhimesh-warning);
-    background: var(--zhimesh-warning-bg);
-  }
-
   .act-title {
-    color: var(--zhimesh-text);
-    font-size: 13.5px;
-    line-height: 1.55;
+    color: var(--zhimesh-text-2);
+    font-size: 14px;
+    line-height: 1.6;
   }
 
   .act-title b {
@@ -558,6 +572,10 @@
   @media (max-width: 1100px) {
     .metric-grid {
       grid-template-columns: repeat(2, 1fr);
+    }
+
+    .metric-primary {
+      grid-column: 1 / -1;
     }
 
     .dash-cols {

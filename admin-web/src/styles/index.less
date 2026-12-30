@@ -34,7 +34,13 @@
   --zhimesh-admin-side-active: #2f5d8a;
   --zhimesh-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --zhimesh-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
-  --zhimesh-shadow-float: 0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06);
+  --zhimesh-shadow-light: 0 1px 3px rgba(20, 35, 55, 0.08);
+  --zhimesh-shadow-float: 0 8px 24px rgba(20, 35, 55, 0.12);
+  --zhimesh-mask: rgba(15, 23, 32, 0.45);
+  --zhimesh-radius-control: 6px;
+  --zhimesh-radius-card: 10px;
+  --zhimesh-radius-float: 10px;
+  --zhimesh-radius-modal: 14px;
   /* 旧变量名别名（既有页面引用，值已切到新令牌） */
   --zhimesh-control-primary: var(--zhimesh-primary);
   --zhimesh-control-primary-hover: var(--zhimesh-primary-hover);
@@ -98,7 +104,7 @@ html.dark {
   --zhimesh-admin-side-text: #8fa2b4;
   --zhimesh-admin-side-hover: #16222e;
   --zhimesh-admin-side-active: #2f5d8a;
-  --zhimesh-shadow-float: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --zhimesh-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
   --zhimesh-info-border: #2c4258;
   --zhimesh-danger-solid: #c24357;
   --zhimesh-danger-solid-hover: #d6536a;
@@ -117,7 +123,7 @@ body {
   background: var(--zhimesh-page-bg);
   font-family: var(--zhimesh-font);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -167,7 +173,7 @@ body {
   border-radius: 10px !important;
   background: var(--zhimesh-surface) !important;
   box-shadow: none !important;
-  transition: border-color 0.18s ease;
+  transition: border-color 0.15s ease;
 }
 
 .n-card:hover {
@@ -178,11 +184,11 @@ body {
 .n-input,
 .n-base-selection,
 .n-input-number {
-  border-radius: 8px !important;
+  border-radius: 6px !important;
 }
 
 .n-button {
-  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease !important;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 .n-button--primary-type.n-button--secondary,
@@ -197,11 +203,6 @@ body {
   --n-text-color-pressed: var(--zhimesh-info-text) !important;
   --n-text-color-focus: var(--zhimesh-info-text) !important;
   --n-text-color-disabled: var(--zhimesh-info-text) !important;
-}
-
-.n-button:not(.n-button--disabled):active,
-.n-base-selection:not(.n-base-selection--disabled):active {
-  transform: scale(0.985);
 }
 
 .n-button--disabled {
@@ -222,10 +223,10 @@ body {
 /* Shared, compact filter control for admin list pages. */
 .advanced-toggle-button {
   min-width: 74px;
-  height: 34px !important;
+  height: 36px !important;
   padding: 0 11px !important;
   border: 1px solid var(--zhimesh-border-subtle) !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   color: var(--zhimesh-text-2) !important;
   background: var(--zhimesh-surface) !important;
   font-size: 13px !important;
@@ -279,7 +280,7 @@ body {
 
 .n-data-table-td.zhimesh-num-cell {
   color: var(--zhimesh-text-2);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .n-data-table-tr:not(.n-data-table-tr--summary):hover .n-data-table-td {
@@ -332,7 +333,7 @@ body {
   top: 0;
   left: 0;
   z-index: 1;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--zhimesh-admin-side-active);
   box-shadow: none;
   opacity: 0;
@@ -353,8 +354,8 @@ body {
 }
 
 .layout-sider .n-menu-item-content {
-  border-radius: 8px !important;
-  transition: color 0.13s ease, background-color 0.13s ease !important;
+  border-radius: 6px !important;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
 }
 
 .layout-sider .n-menu-item-content:not(.n-menu-item-content--selected) {
@@ -466,9 +467,20 @@ body {
   --n-arrow-color-active: var(--zhimesh-primary);
 }
 
+/* 遮罩统一（Naive 硬编码 rgba(0,0,0,.4)，只能全局覆盖） */
+.n-modal-mask,
+.n-drawer-mask {
+  background-color: var(--zhimesh-mask) !important;
+}
+
 .n-modal,
-.n-dialog,
-.n-drawer,
+.n-dialog {
+  border: 1px solid var(--zhimesh-border) !important;
+  border-radius: 14px !important;
+  background: var(--zhimesh-surface) !important;
+  box-shadow: var(--zhimesh-shadow-float) !important;
+}
+
 .n-popover:not(.n-popover--raw):not(.n-tooltip) {
   border: 1px solid var(--zhimesh-border) !important;
   border-radius: 10px !important;
@@ -476,8 +488,50 @@ body {
   box-shadow: var(--zhimesh-shadow-float) !important;
 }
 
+/* 抽屉贴边：只圆朝向内容区的一侧，标题/内边距/关闭钮与弹窗同档 */
+.n-drawer {
+  border: 1px solid var(--zhimesh-border) !important;
+  background: var(--zhimesh-surface) !important;
+  box-shadow: var(--zhimesh-shadow-float) !important;
+}
+
+.n-drawer--right-placement {
+  border-radius: 14px 0 0 14px !important;
+}
+
+.n-drawer--left-placement {
+  border-radius: 0 14px 14px 0 !important;
+}
+
+.n-drawer--top-placement {
+  border-radius: 0 0 14px 14px !important;
+}
+
+.n-drawer--bottom-placement {
+  border-radius: 14px 14px 0 0 !important;
+}
+
+.n-drawer .n-drawer-header__main {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+/* 关闭钮统一：28px 方钮、圆角 6、hover 浅底（弹窗/抽屉/卡片共用） */
+.n-modal .n-card-header__close,
+.n-dialog .n-dialog__close,
+.n-drawer .n-drawer-header__close,
+.n-card .n-card-header__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+/* 命令式确认框（删除/退出等）默认 446 收敛到小档 480；页面弹窗内联宽度优先 */
 .n-dialog {
-  border-radius: 14px !important;
+  width: min(480px, calc(100vw - 32px));
 }
 
 .n-dialog .n-dialog__title {
@@ -487,7 +541,7 @@ body {
 .n-dialog .n-dialog__content {
   overflow-wrap: anywhere;
   color: var(--zhimesh-text);
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 .n-dialog .n-dialog__icon {
@@ -495,7 +549,7 @@ body {
   width: 36px;
   height: 36px;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 @supports (background: color-mix(in srgb, red 10%, transparent)) {
@@ -504,18 +558,20 @@ body {
   }
 }
 
+.n-dialog .n-dialog__action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .n-dialog .n-dialog__action .n-button {
   min-width: 76px;
   min-height: 36px;
   font-weight: 500;
 }
 
-.ai-config-modal .n-dialog__content {
-  padding: 8px 18px 4px !important;
-}
-
 .ai-config-form {
-  padding: 8px 4px 2px;
+  padding: 0;
 }
 
 .ai-config-form .n-form-item {
@@ -577,7 +633,7 @@ body {
 }
 
 .n-tag {
-  border-radius: 99px !important;
+  border-radius: 6px !important;
   font-weight: 500;
 }
 
@@ -680,7 +736,7 @@ html.dark {
 
   .proCard {
     border: 0 !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
   }
 
   .proCard > .n-card__content {
@@ -689,12 +745,12 @@ html.dark {
 
   .n-modal,
   .n-dialog {
-    width: calc(100vw - 16px) !important;
-    max-width: calc(100vw - 16px) !important;
+    width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 32px) !important;
     min-height: 0 !important;
-    max-height: calc(100dvh - 16px) !important;
-    margin: 8px !important;
-    border-radius: 16px !important;
+    max-height: calc(100dvh - 32px) !important;
+    margin: 16px !important;
+    border-radius: 14px !important;
   }
 
   .n-modal .n-card__content,
@@ -842,20 +898,20 @@ html.dark {
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .zhimesh-page-head h1 {
   margin: 0;
   color: var(--zhimesh-text);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
-  letter-spacing: -0.2px;
-  line-height: 1.35;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .zhimesh-page-head p {
-  margin: 2px 0 0;
+  margin: 6px 0 0;
   color: var(--zhimesh-text-3);
   font-size: 13px;
   line-height: 1.6;
@@ -864,7 +920,7 @@ html.dark {
 .zhimesh-page-head-actions {
   display: flex;
   flex: none;
-  gap: 10px;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -902,14 +958,14 @@ html.dark {
 
 .proCard:has(.s-table) > .n-card__content > form .n-input,
 .proCard:has(.s-table) > .n-card__content > form .n-base-selection {
-  --n-height: 34px;
-  font-size: 13.5px;
+  --n-height: 36px;
+  font-size: 14px;
 }
 
 .proCard:has(.s-table) > .n-card__content > form .n-button {
-  height: 34px;
+  height: 36px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* 面板内提示条（角色说明 / 同步状态）与筛选行同宽对齐 */
@@ -929,28 +985,29 @@ html.dark {
 }
 
 .n-data-table-th {
-  padding: 11px 16px !important;
+  padding: 10px 16px !important;
   color: var(--zhimesh-text-3);
-  font-size: 12.5px;
-  letter-spacing: 0.3px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .n-data-table-td {
-  height: 52px;
-  padding: 8px 16px !important;
+  padding: 11px 16px !important;
+  font-size: 14px;
+  line-height: 1.6;
   vertical-align: middle;
 }
 
-/* 密度 small / large 时行高随档位（仍在紧凑区间） */
+/* 密度 small / large 时行高随档位（分割线分层，不加阴影） */
 .n-data-table--small .n-data-table-td {
-  height: 44px;
-  padding: 6px 14px !important;
+  padding: 8px 14px !important;
+  font-size: 13px;
 }
 
 .n-data-table--large .n-data-table-td {
-  height: 56px;
-  padding: 10px 16px !important;
+  padding: 14px 16px !important;
 }
 
 /* 数字列右对齐（等宽字体由 .zhimesh-num-cell 提供） */
@@ -963,7 +1020,7 @@ html.dark {
 .n-tag {
   border: 0 !important;
   font-size: 12px;
-  line-height: 20px;
+  line-height: 22px;
 }
 
 .n-tag .n-tag__content {
@@ -1014,7 +1071,7 @@ html.dark {
 }
 
 .n-modal .n-card-header {
-  padding: 20px 24px 0 !important;
+  padding: 24px 24px 0 !important;
 }
 
 .n-modal .n-card-header__main {
@@ -1024,12 +1081,26 @@ html.dark {
 }
 
 .n-modal .n-card__content {
-  padding: 16px 24px 20px !important;
+  padding: 16px 24px 24px !important;
 }
 
 .n-modal .n-card__footer {
-  padding: 14px 24px 20px !important;
+  padding: 16px 24px 24px !important;
   border-top: 1px solid var(--zhimesh-border);
+}
+
+/* 弹窗底部按钮区统一右对齐、组内间距 8（覆盖各页 n-space / flex 写法） */
+.n-modal .n-card__footer > *,
+.n-modal .n-dialog__action > * {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.n-modal .n-dialog__action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .n-modal .n-card__footer .n-button {
@@ -1043,11 +1114,48 @@ html.dark {
 .n-base-select-menu {
   border: 1px solid var(--zhimesh-border);
   border-radius: 10px !important;
+  background: var(--zhimesh-surface);
   box-shadow: var(--zhimesh-shadow-float) !important;
 }
 
 .n-dropdown-option-body {
-  font-size: 13.5px;
+  font-size: 14px;
+  transition: color 0.15s ease;
+}
+
+.n-dropdown-option-body::before,
+.n-base-select-option::before {
+  border-radius: 6px !important;
+  transition: background-color 0.15s ease !important;
+}
+
+/* 分组标题：12/500 弱色，不占满菜单项高 */
+.n-dropdown-option--group .n-dropdown-option-body {
+  height: 28px;
+  line-height: 28px;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.n-base-select-group-header {
+  padding: 6px 12px 2px;
+  color: var(--zhimesh-text-3) !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.n-dropdown-divider {
+  margin: 6px 0 !important;
+  background: var(--zhimesh-border) !important;
+}
+
+/* Message / Notification 与下拉同档浮层 */
+.n-message,
+.n-notification {
+  border: 1px solid var(--zhimesh-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--zhimesh-shadow-float) !important;
 }
 
 /* 表单标签统一 13px 次文字（弹窗与系统设置页） */
@@ -1080,13 +1188,18 @@ html.dark {
 
 .thing-cell .n-thing-main__description {
   color: var(--zhimesh-text-3);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 /* 空状态与加载去默认脸 */
+.n-empty {
+  padding: 32px 16px;
+}
+
 .n-empty .n-empty__description {
   color: var(--zhimesh-text-3);
   font-size: 13px;
+  line-height: 1.6;
 }
 
 .n-spin-container .n-spin-body {
@@ -1150,7 +1263,7 @@ html.dark {
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 8px;
   color: var(--zhimesh-primary);
   background: var(--zhimesh-primary-soft);
   font-size: 13px;

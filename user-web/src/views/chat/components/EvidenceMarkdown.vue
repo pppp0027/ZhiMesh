@@ -45,6 +45,6 @@ function highlightBlock(str: string, lang?: string) {
 // 证据摘录在弹窗折叠面板内展示：宽度贴边即可，字号比聊天正文略小一档
 .evidence-markdown {
   max-width: 100%;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 </style>

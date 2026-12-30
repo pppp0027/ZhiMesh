@@ -25,7 +25,7 @@
       :show-icon="false"
       preset="card"
       :title="editFormParams.id ? t('common.edit') : t('common.create')"
-      style="width: 90%; max-width: 700px"
+      style="width: min(640px, calc(100vw - 32px))"
       closable
     >
       <div class="max-h-[600px] overflow-y-auto pr-2">
@@ -243,12 +243,10 @@
         </n-form>
       </div>
       <template #footer>
-        <div class="flex space-x-2 justify-end">
-          <n-button type="primary" size="small" :loading="formBtnLoading" @click="confirmForm">{{
+        <div class="flex justify-end gap-2">
+          <n-button @click="() => (showEditModal = false)">{{ t('common.cancel') }}</n-button>
+          <n-button type="primary" :loading="formBtnLoading" @click="confirmForm">{{
             t('common.confirm')
-          }}</n-button>
-          <n-button size="small" @click="() => (showEditModal = false)">{{
-            t('common.cancel')
           }}</n-button>
         </div>
       </template>

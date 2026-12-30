@@ -116,7 +116,7 @@ function openSettings() {
 .sider-account-user :deep(h2) {
   margin: 0;
   color: var(--zhimesh-text);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -143,7 +143,7 @@ function openSettings() {
 }
 
 .sider-account-login strong {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
 }

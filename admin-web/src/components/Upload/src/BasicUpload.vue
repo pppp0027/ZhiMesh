@@ -62,7 +62,7 @@
     preset="card"
     :title="t('upload.preview')"
     :bordered="false"
-    :style="{ width: '520px' }"
+    style="width: min(480px, calc(100vw - 32px))"
   >
     <img :src="previewUrl" />
   </n-modal>

@@ -123,9 +123,23 @@ export function createZhiMeshPalette(appTheme: string, isDark: boolean) {
   }
 }
 
+/**
+ * 精致化统一规范（第三轮）：单一事实源，App.vue 与 discrete API 共用。
+ * 弹窗三档宽 480/640/800、圆角 14、标题 16/600、内边距 24、遮罩固定值；
+ * 下拉/浮层圆角 10、菜单项高 36；按钮/输入圆角 6、卡片 8–10；
+ * 阴影只两档（轻 0 1px 3px / 重 0 8px 24px），字重只 400/500/600。
+ */
+export const zhimeshModalWidths = { small: 480, medium: 640, large: 800 } as const
+export const zhimeshMaskColor = 'rgba(15, 23, 32, 0.45)'
+export const zhimeshShadowLight = '0 1px 3px rgba(20, 35, 55, 0.08)'
+export const zhimeshShadowHeavy = '0 8px 24px rgba(20, 35, 55, 0.12)'
+export const zhimeshShadowHeavyDark = '0 8px 24px rgba(0, 0, 0, 0.45)'
+
 export function createZhiMeshDialogOverrides(isDark: boolean) {
   return {
     borderRadius: '14px',
+    fontSize: '14px',
+    lineHeight: '1.6',
     titleFontSize: '16px',
     titleFontWeight: '600',
     padding: '24px',
@@ -134,10 +148,134 @@ export function createZhiMeshDialogOverrides(isDark: boolean) {
     iconColorWarning: isDark ? '#e0a44a' : '#b97a14',
     iconColorSuccess: isDark ? '#4cc38a' : '#1e9e6a',
     iconColorInfo: isDark ? '#7aa8cf' : '#2f5d8a',
-    contentMargin: '10px 0 20px',
-    actionSpace: '10px',
+    contentMargin: '12px 0 24px',
+    actionSpace: '8px',
     closeSize: '28px',
     closeIconSize: '18px',
-    closeMargin: '14px 16px 0 0',
+    closeBorderRadius: '6px',
+    closeMargin: '16px 16px 0 0',
+  }
+}
+
+/** 下拉 / Popover / 抽屉 / Message / Notification 浮层统一（App 与 discrete 共用）。 */
+export function createZhiMeshOverlayOverrides(
+  palette: ReturnType<typeof createZhiMeshPalette>,
+  isDark: boolean
+) {
+  const heavy = isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy
+  return {
+    Dropdown: {
+      borderRadius: '10px',
+      fontSizeSmall: '13px',
+      fontSizeMedium: '14px',
+      fontSizeLarge: '14px',
+      optionHeightSmall: '32px',
+      optionHeightMedium: '36px',
+      optionHeightLarge: '36px',
+      color: palette.surface,
+      dividerColor: palette.border,
+      optionTextColor: palette.text,
+      optionTextColorHover: palette.text,
+      optionTextColorActive: palette.primary,
+      optionTextColorChildActive: palette.primary,
+      optionColorHover: palette.hover,
+      optionColorActive: palette.primarySoft,
+      optionColorActivePending: palette.primarySoftHover,
+      padding: '6px',
+      groupHeaderTextColor: palette.text3,
+      prefixColor: palette.text3,
+      suffixColor: palette.text3,
+      peers: {
+        Popover: {
+          borderRadius: '10px',
+          color: palette.surface,
+          textColor: palette.text,
+          dividerColor: palette.border,
+          boxShadow: heavy,
+          padding: '6px',
+        },
+      },
+    },
+    Popover: {
+      borderRadius: '10px',
+      fontSize: '14px',
+      color: palette.surface,
+      textColor: palette.text,
+      dividerColor: palette.border,
+      boxShadow: heavy,
+      padding: '12px',
+    },
+    Drawer: {
+      borderRadius: '14px',
+      color: palette.surface,
+      textColor: palette.text,
+      titleTextColor: palette.text,
+      titleFontSize: '16px',
+      titleFontWeight: '600',
+      headerPadding: '20px 24px 16px',
+      bodyPadding: '20px 24px 24px',
+      footerPadding: '16px 24px 20px',
+      headerBorderBottom: `1px solid ${palette.border}`,
+      footerBorderTop: `1px solid ${palette.border}`,
+      boxShadow: heavy,
+      lineHeight: '1.6',
+      closeSize: '28px',
+      closeIconSize: '18px',
+      closeBorderRadius: '6px',
+      closeIconColor: palette.text3,
+      closeIconColorHover: palette.text2,
+      closeIconColorPressed: palette.text,
+      closeColorHover: palette.hover,
+      closeColorPressed: palette.surface2,
+    },
+    Message: {
+      borderRadius: '10px',
+      fontSize: '14px',
+      lineHeight: '1.6',
+      padding: '10px 14px',
+      color: palette.surface,
+      colorInfo: palette.surface,
+      colorSuccess: palette.surface,
+      colorWarning: palette.surface,
+      colorError: palette.surface,
+      colorLoading: palette.surface,
+      textColor: palette.text,
+      textColorInfo: palette.text,
+      textColorSuccess: palette.text,
+      textColorWarning: palette.text,
+      textColorError: palette.text,
+      textColorLoading: palette.text,
+      boxShadow: heavy,
+      boxShadowInfo: heavy,
+      boxShadowSuccess: heavy,
+      boxShadowWarning: heavy,
+      boxShadowError: heavy,
+      boxShadowLoading: heavy,
+      closeBorderRadius: '6px',
+      closeIconColor: palette.text3,
+      closeIconColorHover: palette.text2,
+      closeIconColorPressed: palette.text,
+      closeColorHover: palette.hover,
+      closeColorPressed: palette.surface2,
+    },
+    Notification: {
+      borderRadius: '10px',
+      fontSize: '14px',
+      lineHeight: '1.6',
+      titleFontSize: '15px',
+      padding: '16px 20px',
+      headerFontWeight: '600',
+      color: palette.surface,
+      textColor: palette.text2,
+      headerTextColor: palette.text,
+      descriptionTextColor: palette.text3,
+      boxShadow: heavy,
+      closeBorderRadius: '6px',
+      closeIconColor: palette.text3,
+      closeIconColorHover: palette.text2,
+      closeIconColorPressed: palette.text,
+      closeColorHover: palette.hover,
+      closeColorPressed: palette.surface2,
+    },
   }
 }

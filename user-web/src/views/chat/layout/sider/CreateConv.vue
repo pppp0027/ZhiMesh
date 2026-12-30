@@ -185,16 +185,16 @@ defineExpose({ openModal })
                 <NThing content-style="margin-top: 6px;">
                   <template #header>
                     {{ presetCharacter.title }}
-                    <NTag v-if="presetCharacter.isSystem" size="tiny" type="success" style="margin-left: 6px; font-size: 11px;">
+                    <NTag v-if="presetCharacter.isSystem" size="tiny" type="success" style="margin-left: 6px; font-size: 12px;">
                       {{ t('chat.systemAgent') }}
                     </NTag>
-                    <NTag v-if="presetCharacter.used" size="tiny" type="success" style="margin-left: 6px; font-size: 11px;">
+                    <NTag v-if="presetCharacter.used" size="tiny" type="success" style="margin-left: 6px; font-size: 12px;">
                       {{ t('chat.used') }}
                     </NTag>
-                    <NTag v-if="presetMcpCount(presetCharacter)" size="tiny" type="warning" style="margin-left: 6px; font-size: 11px;">
+                    <NTag v-if="presetMcpCount(presetCharacter)" size="tiny" type="warning" style="margin-left: 6px; font-size: 12px;">
                       MCP {{ presetMcpCount(presetCharacter) }}
                     </NTag>
-                    <NTag v-if="hasPresetSystemKnowledge(presetCharacter)" size="tiny" type="success" style="margin-left: 6px; font-size: 11px;">
+                    <NTag v-if="hasPresetSystemKnowledge(presetCharacter)" size="tiny" type="success" style="margin-left: 6px; font-size: 12px;">
                       {{ t('chat.systemKnowledgeConnected') }}
                     </NTag>
                   </template>
@@ -271,7 +271,7 @@ defineExpose({ openModal })
 }
 
 :global(.character-creator-modal) {
-  width: min(600px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
 }
 

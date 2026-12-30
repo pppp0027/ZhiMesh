@@ -543,7 +543,7 @@
     width: 100%;
     padding: 6px 0;
     display: flex;
-    transition: all 0.2s ease-in-out;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 
     &-main {
       height: 32px;
@@ -597,7 +597,7 @@
             color: v-bind(getBaseColor);
             height: 32px;
             padding: 6px 16px 4px;
-            border-radius: 3px;
+            border-radius: 6px;
             margin-right: 6px;
             cursor: pointer;
             display: inline-block;
@@ -652,7 +652,7 @@
       line-height: 32px;
       text-align: center;
       background: var(--color);
-      border-radius: 2px;
+      border-radius: 6px;
       cursor: pointer;
 
       &-btn {

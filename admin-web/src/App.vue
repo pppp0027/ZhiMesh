@@ -17,7 +17,14 @@
   import { AppProvider } from '@/components/Application'
   import { useDesignSettingStore } from '@/store/modules/designSetting'
   import { useLocale } from '@/hooks/useLocale'
-  import { createZhiMeshDialogOverrides, createZhiMeshPalette } from '@/theme/zhimeshPalette'
+  import {
+    createZhiMeshDialogOverrides,
+    createZhiMeshOverlayOverrides,
+    createZhiMeshPalette,
+    zhimeshShadowHeavy,
+    zhimeshShadowHeavyDark,
+    zhimeshShadowLight,
+  } from '@/theme/zhimeshPalette'
 
   const { naiveLocalePair } = useLocale()
 
@@ -31,6 +38,7 @@
     const isDark = designStore.darkTheme
     const p = createZhiMeshPalette(designStore.appTheme, isDark)
     const focusRing = `0 0 0 3px ${p.primarySoft}`
+    const shadowHeavy = isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy
     return {
       common: {
         fontFamily:
@@ -46,8 +54,9 @@
         heightSmall: '32px',
         heightMedium: '36px',
         heightLarge: '40px',
-        borderRadius: '8px',
+        borderRadius: '6px',
         borderRadiusSmall: '6px',
+        lineHeight: '1.6',
         primaryColor: p.primary,
         primaryColorHover: p.primaryHover,
         primaryColorPressed: p.primaryPressed,
@@ -101,15 +110,9 @@
         tagColor: p.surface2,
         avatarColor: p.primarySoft,
         invertedColor: p.adminSide,
-        boxShadow1: isDark
-          ? '0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3)'
-          : '0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06)',
-        boxShadow2: isDark
-          ? '0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3)'
-          : '0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06)',
-        boxShadow3: isDark
-          ? '0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3)'
-          : '0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06)',
+        boxShadow1: zhimeshShadowLight,
+        boxShadow2: shadowHeavy,
+        boxShadow3: shadowHeavy,
         scrollbarColor: p.borderStrong,
         scrollbarColorHover: p.text3,
         scrollbarWidth: '8px',
@@ -117,9 +120,7 @@
         scrollbarBorderRadius: '4px',
         progressRailColor: p.surface2,
         railColor: p.surface3,
-        popoverBoxShadow: isDark
-          ? '0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3)'
-          : '0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06)',
+        popoverBoxShadow: shadowHeavy,
       },
       Layout: {
         color: p.pageBg,
@@ -136,9 +137,9 @@
       },
       Button: {
         borderRadiusTiny: '6px',
-        borderRadiusSmall: '7px',
-        borderRadiusMedium: '8px',
-        borderRadiusLarge: '8px',
+        borderRadiusSmall: '6px',
+        borderRadiusMedium: '6px',
+        borderRadiusLarge: '6px',
         heightTiny: '24px',
         heightSmall: '32px',
         heightMedium: '36px',
@@ -225,7 +226,7 @@
         textColorGhostPressedError: p.dangerTextPressed,
       },
       Input: {
-        borderRadius: '8px',
+        borderRadius: '6px',
         heightSmall: '32px',
         heightMedium: '36px',
         heightLarge: '40px',
@@ -254,9 +255,10 @@
         suffixTextColor: p.text3,
       },
       Select: {
+        menuBoxShadow: shadowHeavy,
         peers: {
           InternalSelection: {
-            borderRadius: '8px',
+            borderRadius: '6px',
             heightSmall: '32px',
             heightMedium: '36px',
             heightLarge: '40px',
@@ -290,6 +292,11 @@
             optionColorActive: p.primarySoft,
             optionColorActivePending: p.primarySoftHover,
             optionCheckColor: p.primary,
+            optionHeightSmall: '32px',
+            optionHeightMedium: '36px',
+            optionHeightLarge: '36px',
+            optionFontSizeMedium: '14px',
+            groupHeaderTextColor: p.text3,
             loadingColor: p.primary,
             actionDividerColor: p.border,
             actionTextColor: p.text2,
@@ -299,8 +306,8 @@
       Menu: {
         // 默认左侧深蓝灰侧边栏；顶栏水平菜单在全局 CSS 中重置为浅色
         itemHeight: '38px',
-        itemBorderRadius: '8px',
-        fontSize: '13.5px',
+        itemBorderRadius: '6px',
+        fontSize: '14px',
         borderColor: p.adminSide,
         groupTextColor: isDark ? '#5d7185' : '#5d7185',
         itemTextColor: p.adminSideText,
@@ -326,9 +333,9 @@
         dividerColor: 'rgba(255, 255, 255, 0.07)',
       },
       DataTable: {
-        borderRadius: '10px',
+        borderRadius: '8px',
         fontSizeSmall: '13px',
-        fontSizeMedium: '13.5px',
+        fontSizeMedium: '14px',
         fontSizeLarge: '14px',
         thFontWeight: '500',
         thColor: p.surface2,
@@ -337,14 +344,14 @@
         thIconColor: p.text3,
         thIconColorActive: p.primary,
         thPaddingSmall: '9px 14px',
-        thPaddingMedium: '11px 16px',
+        thPaddingMedium: '10px 16px',
         thPaddingLarge: '12px 16px',
         tdColor: p.surface,
         tdColorHover: p.rowHover,
         tdColorStriped: p.surface,
         tdTextColor: p.text,
         tdPaddingSmall: '9px 14px',
-        tdPaddingMedium: '12px 16px',
+        tdPaddingMedium: '11px 16px',
         tdPaddingLarge: '14px 16px',
         borderColor: p.border,
         borderColorModal: p.border,
@@ -363,11 +370,11 @@
         paginationMargin: '14px 0 0',
       },
       Tag: {
-        borderRadius: '99px',
+        borderRadius: '6px',
         heightSmall: '22px',
-        heightMedium: '26px',
+        heightMedium: '24px',
         fontSizeSmall: '12px',
-        fontSizeMedium: '12.5px',
+        fontSizeMedium: '12px',
         fontWeightStrong: '500',
         color: p.surface2,
         colorBordered: p.surface2,
@@ -418,6 +425,16 @@
         textColorChecked: p.onPrimary,
       },
       Dialog: createZhiMeshDialogOverrides(isDark),
+      ...createZhiMeshOverlayOverrides(p, isDark),
+      Empty: {
+        fontSizeSmall: '13px',
+        fontSizeMedium: '13px',
+        fontSizeLarge: '14px',
+        iconSizeMedium: '36px',
+        textColor: p.text3,
+        iconColor: p.placeholder,
+        extraTextColor: p.text2,
+      },
       Card: {
         borderRadius: '10px',
         color: p.surface,
@@ -445,17 +462,15 @@
       Tooltip: {
         color: isDark ? '#26313d' : '#1a2330',
         textColor: isDark ? '#e6edf3' : '#ffffff',
-        borderRadius: '8px',
-        padding: '7px 10px',
+        borderRadius: '6px',
+        padding: '6px 10px',
         fontSize: '13px',
-        boxShadow: isDark
-          ? '0 8px 28px rgba(0, 0, 0, 0.45)'
-          : '0 8px 28px rgba(20, 35, 55, 0.18)',
+        boxShadow: shadowHeavy,
       },
       Alert: {
-        borderRadius: '10px',
+        borderRadius: '8px',
         padding: '14px 16px',
-        fontSize: '13.5px',
+        fontSize: '14px',
         titleFontWeight: '600',
         colorInfo: p.infoBg,
         borderInfo: `1px solid ${p.infoBorder}`,
@@ -479,7 +494,7 @@
         iconColorError: p.danger,
       },
       Breadcrumb: {
-        fontSize: '13.5px',
+        fontSize: '13px',
         itemTextColor: p.text3,
         itemTextColorHover: p.text,
         itemTextColorPressed: p.text,
@@ -512,7 +527,7 @@
       Pagination: {
         itemSizeSmall: '28px',
         itemSizeMedium: '30px',
-        itemBorderRadius: '7px',
+        itemBorderRadius: '6px',
         itemFontSizeMedium: '13px',
         itemColor: p.surface,
         itemColorHover: p.hover,

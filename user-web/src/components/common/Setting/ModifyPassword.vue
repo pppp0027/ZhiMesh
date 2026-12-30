@@ -117,7 +117,7 @@ async function handleModifyPassword() {
 .password-field > span {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .password-field :deep(.n-input) {

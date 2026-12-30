@@ -271,8 +271,8 @@ watch(
   color: var(--zhimesh-text-muted);
   border-radius: 999px;
   background: var(--zhimesh-info-surface);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .runtime-node-card__icon {
@@ -285,7 +285,7 @@ watch(
   overflow: hidden;
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@ watch(
   padding: 3px 7px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .runtime-node-card__status.is-running {

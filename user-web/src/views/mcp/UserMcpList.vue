@@ -92,26 +92,26 @@ function transportLabel(transportType = '') {
 .mcp-grid {
   display: grid;
   width: 100%;
-  padding: 16px;
-  gap: 14px;
+  padding: 0;
+  gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
 .mcp-card {
   display: flex;
   min-height: 196px;
-  padding: 17px;
+  padding: 20px;
   flex-direction: column;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   border-radius: var(--zhimesh-radius-md);
-  background: var(--zhimesh-glass-strong);
-  box-shadow: var(--zhimesh-shadow-soft);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--zhimesh-surface);
+  box-shadow: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mcp-card:hover {
-  border-color: var(--zhimesh-primary);
-  box-shadow: var(--zhimesh-shadow);
+  border-color: var(--zhimesh-border-strong);
+  box-shadow: var(--zhimesh-shadow-light);
 }
 
 .mcp-card-header,
@@ -130,15 +130,15 @@ function transportLabel(transportType = '') {
   display: grid;
   flex: none;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-primary-soft);
 }
 
 .mcp-card-icon {
-  width: 38px;
-  height: 38px;
-  font-size: 19px;
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
 }
 
 .mcp-card-title-wrap {
@@ -151,6 +151,8 @@ function transportLabel(transportType = '') {
 .mcp-card-title-wrap strong {
   overflow: hidden;
   font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -159,34 +161,35 @@ function transportLabel(transportType = '') {
 .mcp-transport,
 .mcp-empty-state > span:last-child {
   color: var(--zhimesh-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .mcp-status {
-  padding: 4px 7px;
-  border-radius: 999px;
-  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .mcp-status.is-enabled {
-  color: #15803d;
-  background: rgba(34, 197, 94, 0.12);
+  color: var(--zhimesh-success-text);
+  background: var(--zhimesh-success-surface);
 }
 
 .mcp-status.is-disabled {
-  color: #a16207;
-  background: rgba(234, 179, 8, 0.13);
+  color: var(--zhimesh-warning-text);
+  background: var(--zhimesh-warning-surface);
 }
 
 .mcp-card-description {
   display: -webkit-box;
   min-height: 54px;
-  margin: 18px 0 12px;
+  margin: 12px 0;
   overflow: hidden;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
-  line-height: 1.65;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
@@ -213,13 +216,13 @@ function transportLabel(transportType = '') {
 }
 
 .mcp-empty-icon {
-  width: 52px;
-  height: 52px;
-  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
 }
 
 :global(.dark) .mcp-card {
-  background: rgba(30, 41, 59, 0.34);
+  background: var(--zhimesh-surface);
 }
 
 @media (max-width: 767px) {
@@ -231,8 +234,8 @@ function transportLabel(transportType = '') {
 
   .mcp-card {
     min-height: 0;
-    padding: 15px;
-    border-radius: 14px;
+    padding: 16px;
+    border-radius: 10px;
     box-shadow: none;
   }
 

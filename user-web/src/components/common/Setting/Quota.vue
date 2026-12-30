@@ -127,7 +127,7 @@ function formatNumber(value: number) {
 
 .quota-tabs :deep(.n-tabs-tab) {
   min-height: 36px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .quota-sections {
@@ -197,7 +197,7 @@ function formatNumber(value: number) {
   overflow: hidden;
   color: var(--zhimesh-text);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   text-overflow: ellipsis;
 }

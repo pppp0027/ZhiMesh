@@ -216,7 +216,7 @@ const menuOptions = computed<MenuOption[]>(() => [
   min-width: 0;
   overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -292,14 +292,14 @@ const menuOptions = computed<MenuOption[]>(() => [
   gap: 10px;
   padding: 7px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--zhimesh-text-2);
   background: transparent;
   font: inherit;
   font-size: 14px;
   text-align: left;
   cursor: pointer;
-  transition: color 0.13s ease, background-color 0.13s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .app-sidebar-action-row:hover,
@@ -321,10 +321,10 @@ const menuOptions = computed<MenuOption[]>(() => [
 .app-sidebar-menu :deep(.n-menu-item-content) {
   height: 36px;
   padding: 0 10px !important;
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--zhimesh-text-2);
   font-size: 14px;
-  transition: color 0.13s ease, background-color 0.13s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .app-sidebar-menu :deep(.n-menu-item-content__icon) {

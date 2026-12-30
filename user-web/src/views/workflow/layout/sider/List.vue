@@ -142,7 +142,7 @@ onMounted(() => {
 
 .workflow-list__count {
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-list__tabs {

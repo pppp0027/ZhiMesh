@@ -135,7 +135,7 @@ onActivated(async () => {
 <style>
 .collapse-enter-active,
 .collapse-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.15s ease;
 }
 
 .collapse-enter-from,

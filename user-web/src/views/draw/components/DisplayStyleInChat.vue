@@ -132,7 +132,7 @@ defineExpose({ gotoBottom })
         </div>
       </template>
     </div>
-    <NModal v-model:show="showDetailModal" preset="card" style="width: 95%" :bordered="true">
+    <NModal v-model:show="showDetailModal" preset="card" style="width: min(800px, calc(100vw - 32px))" :bordered="true">
       <DrawDetail from-page-type="mineInChat" :draw-uuid="selectedDraw.uuid" @draw-deleted="handleDeleted" @hide="showDetailModal = false" />
     </NModal>
   </div>

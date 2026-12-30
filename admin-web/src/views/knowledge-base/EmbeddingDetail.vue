@@ -15,7 +15,7 @@
     />
   </div>
 
-  <n-modal v-model:show="showContent" preset="card" title="片段详情" :style="{ width: '86%', maxWidth: '760px' }">
+  <n-modal v-model:show="showContent" preset="card" title="片段详情" style="width: min(640px, calc(100vw - 32px))">
     <n-scrollbar style="max-height: 460px">
       <pre class="detail-content">{{ content }}</pre>
     </n-scrollbar>

@@ -53,7 +53,7 @@ const authStore = useAuthStore()
 
 .login-tip-copy strong {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 @media (max-width: 520px) {

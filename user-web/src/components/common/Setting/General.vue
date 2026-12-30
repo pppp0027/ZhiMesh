@@ -273,7 +273,7 @@ async function logout() {
   margin: 0;
   color: var(--zhimesh-text);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -319,7 +319,7 @@ async function logout() {
 .setting-label {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .theme-options {

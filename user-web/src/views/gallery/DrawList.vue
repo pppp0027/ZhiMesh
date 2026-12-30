@@ -47,7 +47,7 @@ onMounted(() => {
 <template>
   <div class="h-full overflow-y-auto">
     <CommonDraws :draws="draws" :login-btn-enable="true" @click-draw="openDraw" @load-more="loadMore" />
-    <NModal v-model:show="showDetailModal" preset="card" style="width:95%" :bordered="true">
+    <NModal v-model:show="showDetailModal" preset="card" style="width: min(800px, calc(100vw - 32px))" :bordered="true">
       <DrawDetail :from-page-type="fromPageType" :draw-uuid="selectedDraw.uuid" @draw-deleted="handleDelDraw" @hide="showDetailModal = false" />
     </NModal>
   </div>

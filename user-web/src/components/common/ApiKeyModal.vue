@@ -139,9 +139,9 @@ async function handleCopy() {
 
 <template>
   <NModal
-    v-model:show="innerShow" class="api-access-modal" style="width: min(840px, calc(100vw - 32px))"
+    v-model:show="innerShow" class="api-access-modal" style="width: min(800px, calc(100vw - 32px))"
     preset="card" :mask-closable="false" :auto-focus="false"
-    content-style="padding: 0; max-height: min(76vh, 720px); overflow-y: auto;"
+    content-style="max-height: min(76vh, 720px); overflow-y: auto;"
   >
     <template #header>
       <div class="api-access-heading">
@@ -242,14 +242,16 @@ async function handleCopy() {
 
 .api-access-heading__icon {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   flex: none;
   place-items: center;
-  border-radius: 12px;
-  color: #fff;
-  background: var(--zhimesh-control-primary);
-  font-size: 19px;
+  border-radius: 8px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .api-access-heading__copy {
@@ -279,8 +281,8 @@ async function handleCopy() {
 
 .api-access-body {
   flex-direction: column;
-  gap: 28px;
-  padding: 22px 24px 28px;
+  gap: 24px;
+  padding: 0;
 }
 
 .credential-section {
@@ -298,8 +300,8 @@ async function handleCopy() {
 .section-heading h3 {
   margin: 0 0 4px;
   color: var(--zhimesh-text);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .section-heading p {
@@ -311,12 +313,12 @@ async function handleCopy() {
   flex: none;
   align-items: center;
   gap: 6px;
-  padding: 5px 9px;
-  border-radius: 999px;
+  padding: 4px 8px;
+  border-radius: 6px;
   color: var(--zhimesh-text-muted);
   background: var(--zhimesh-glass-soft);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .credential-status i {
@@ -341,8 +343,9 @@ async function handleCopy() {
   justify-content: space-between;
   gap: 18px;
   padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--zhimesh-glass-soft);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 10px;
+  background: var(--zhimesh-surface-2);
 }
 
 .credential-empty > div {
@@ -373,8 +376,8 @@ async function handleCopy() {
 
 @media (max-width: 680px) {
   .api-access-body {
-    gap: 22px;
-    padding: 18px 16px 22px;
+    gap: 20px;
+    padding: 0;
   }
 
   .credential-empty,

@@ -190,7 +190,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
 .endpoint-heading h4 {
   margin: 0;
   color: var(--zhimesh-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .api-doc__heading h3 {
@@ -214,7 +214,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   border-radius: 999px;
   color: var(--zhimesh-text-muted);
   background: var(--zhimesh-glass-soft);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .api-doc__key-state i {
@@ -283,7 +283,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
 
 .code-panel {
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #18212b;
   color: #dce7ef;
 }
@@ -295,8 +295,8 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   padding: 0 12px;
   border-bottom: 1px solid rgb(255 255 255 / 9%);
   color: #aebdca;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .code-panel__bar :deep(.n-button) {
