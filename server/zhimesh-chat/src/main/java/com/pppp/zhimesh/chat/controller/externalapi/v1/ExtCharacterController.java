@@ -7,7 +7,7 @@ import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.common.chat.entity.Character;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.platform.service.AiModelService;
-import com.pppp.zhimesh.common.chat.service.CharacterChatService;
+import com.pppp.zhimesh.common.chat.character.CharacterChatService;
 import com.pppp.zhimesh.common.chat.service.CharacterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

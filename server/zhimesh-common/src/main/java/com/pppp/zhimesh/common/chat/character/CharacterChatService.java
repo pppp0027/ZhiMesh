@@ -1,4 +1,13 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.AgentService;
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
+import com.pppp.zhimesh.common.chat.service.ChatContextResolver;
+import com.pppp.zhimesh.common.chat.service.ConversationService;
+import com.pppp.zhimesh.common.chat.service.PendingCheckpointService;
+import com.pppp.zhimesh.common.chat.service.WorkflowNodeService;
+import com.pppp.zhimesh.common.chat.service.WorkflowService;
 import com.pppp.zhimesh.common.chat.helper.CharacterChatHelper;
 import com.pppp.zhimesh.common.chat.helper.PromptUtil;
 import com.pppp.zhimesh.common.chat.vo.AgentRequest;

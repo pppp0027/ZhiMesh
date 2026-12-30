@@ -1,4 +1,6 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 

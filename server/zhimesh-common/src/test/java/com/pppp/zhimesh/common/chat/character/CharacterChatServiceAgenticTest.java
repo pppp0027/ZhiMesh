@@ -1,4 +1,10 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
+import com.pppp.zhimesh.common.chat.service.ChatContextResolver;
+import com.pppp.zhimesh.common.chat.service.WorkflowNodeService;
+import com.pppp.zhimesh.common.chat.service.WorkflowService;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
