@@ -169,22 +169,24 @@ class CharacterChatServiceResumeTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
+        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
+        CharacterChatCheckpointCoordinator checkpointCoordinator =
+                new CharacterChatCheckpointCoordinator(pendingCheckpointService, shortTermMemoryService, null);
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
         ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
-                new CharacterChatCheckpointCoordinator(pendingCheckpointService, shortTermMemoryService, null));
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator", checkpointCoordinator);
         ReflectionTestUtils.setField(chatService, "shortTermMemoryService", shortTermMemoryService);
-        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
         ReflectionTestUtils.setField(chatService, "retrievalService",
                 new CharacterChatRetrievalService(characterService, embeddingModel, null));
-        ReflectionTestUtils.setField(chatService, "embeddingModel", embeddingModel);
-        ReflectionTestUtils.setField(chatService, "workflowService", mock(WorkflowService.class));
-        ReflectionTestUtils.setField(chatService, "workflowNodeService", mock(WorkflowNodeService.class));
-        ReflectionTestUtils.setField(chatService, "workflowStarter",
-                mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class));
+        ReflectionTestUtils.setField(chatService, "agenticAssembler",
+                new CharacterChatAgenticAssembler(
+                        embeddingModel,
+                        mock(WorkflowService.class),
+                        mock(WorkflowNodeService.class),
+                        mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class),
+                        null, null, checkpointCoordinator));
         ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
         ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),

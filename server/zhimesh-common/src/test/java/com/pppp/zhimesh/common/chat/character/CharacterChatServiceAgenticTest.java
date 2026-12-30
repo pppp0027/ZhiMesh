@@ -102,6 +102,8 @@ class CharacterChatServiceAgenticTest {
 
     private CharacterChatService chatService;
     private CharacterChatRetrievalService retrievalService;
+    private CharacterChatCheckpointCoordinator checkpointCoordinator;
+    private CharacterChatAgenticAssembler agenticAssembler;
     private ChatContextResolver chatContextResolver;
     private CharacterService characterService;
     private SseManager sseManager;
@@ -174,19 +176,18 @@ class CharacterChatServiceAgenticTest {
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
         retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, null);
+        checkpointCoordinator = new CharacterChatCheckpointCoordinator(null, null, null);
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, null, checkpointCoordinator);
         ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
-        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
-                new CharacterChatCheckpointCoordinator(null, null, null));
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator", checkpointCoordinator);
+        ReflectionTestUtils.setField(chatService, "agenticAssembler", agenticAssembler);
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
         ReflectionTestUtils.setField(chatService, "characterMessageToolCallMapper", toolCallMapper);
         ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "embeddingModel", embeddingModel);
-        ReflectionTestUtils.setField(chatService, "workflowService", workflowService);
-        ReflectionTestUtils.setField(chatService, "workflowNodeService", workflowNodeService);
-        ReflectionTestUtils.setField(chatService, "workflowStarter", workflowStarter);
         ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
         ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
@@ -381,7 +382,10 @@ class CharacterChatServiceAgenticTest {
         // of nonAgenticCharacterKeepsRequestUntouched)
         ZhiMeshProperties properties = new ZhiMeshProperties();
         properties.getAgent().setDefaultAgenticEnabled(false);
-        ReflectionTestUtils.setField(chatService, "adiProperties", properties);
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, properties, checkpointCoordinator);
+        ReflectionTestUtils.setField(chatService, "agenticAssembler", agenticAssembler);
         runExecuteChat(Boolean.TRUE, true, null);
 
         SseAskParamCapture captured = captureAskParam();
@@ -410,7 +414,10 @@ class CharacterChatServiceAgenticTest {
         // Switch on by default (explicitly injected default config): equivalent
         // to the pre-T2 behavior — both builtin tools register as usual when
         // KBs and workflows are both available
-        ReflectionTestUtils.setField(chatService, "adiProperties", new ZhiMeshProperties());
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, new ZhiMeshProperties(), checkpointCoordinator);
+        ReflectionTestUtils.setField(chatService, "agenticAssembler", agenticAssembler);
         runExecuteChat(Boolean.TRUE, true, null,
                 List.of(workflow("周报生成", "wf-uuid-1", 1L)), Map.of());
 
@@ -694,9 +701,11 @@ class CharacterChatServiceAgenticTest {
         // past the outer timeout by a 10s floor
         ZhiMeshProperties properties = new ZhiMeshProperties();
         properties.getAgent().setToolTimeoutMs(8000);
-        ReflectionTestUtils.setField(chatService, "adiProperties", properties);
+        CharacterChatAgenticAssembler assembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, properties, checkpointCoordinator);
 
-        Long internalMs = ReflectionTestUtils.invokeMethod(chatService, "resolveRunWorkflowInternalTimeoutMs");
+        long internalMs = assembler.resolveRunWorkflowInternalTimeoutMs();
 
         assertThat(internalMs).isEqualTo(3000L);
     }

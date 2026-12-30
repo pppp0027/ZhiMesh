@@ -145,16 +145,19 @@ class CharacterChatServiceKnowledgePortTest {
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
         retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, knowledgeRetrievalPort);
+        CharacterChatCheckpointCoordinator checkpointCoordinator =
+                new CharacterChatCheckpointCoordinator(null, null, null);
+        CharacterChatAgenticAssembler agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, mock(WorkflowService.class), mock(WorkflowNodeService.class),
+                mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class),
+                knowledgeRetrievalPort, null, checkpointCoordinator);
         ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
-        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
-                new CharacterChatCheckpointCoordinator(null, null, null));
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator", checkpointCoordinator);
+        ReflectionTestUtils.setField(chatService, "agenticAssembler", agenticAssembler);
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
-        ReflectionTestUtils.setField(chatService, "knowledgeRetrievalPort", knowledgeRetrievalPort);
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
         ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "embeddingModel", embeddingModel);
         ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
         ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
@@ -338,8 +341,6 @@ class CharacterChatServiceKnowledgePortTest {
     @Test
     void agenticCharacterUsesPortAndDropsSearchToolWhenPermissionRevoked() {
         character.setIsAgentic(Boolean.TRUE);
-        ReflectionTestUtils.setField(chatService, "workflowService", mock(WorkflowService.class));
-        ReflectionTestUtils.setField(chatService, "workflowNodeService", mock(WorkflowNodeService.class));
         when(characterService.resolveCandidateKbBinding(character))
                 .thenReturn(new CharacterService.CandidateKbBinding(List.of(20L), Set.of()));
         when(knowledgeRetrievalPort.retrieve(any(KnowledgeRetrievalRequest.class)))

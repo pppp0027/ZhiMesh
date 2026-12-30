@@ -149,9 +149,6 @@ public class CharacterChatService {
     private CharacterChatService self;
 
     @Resource
-    private CharacterService characterService;
-
-    @Resource
     private CharacterMessageService characterMessageService;
 
     @Resource
@@ -159,9 +156,6 @@ public class CharacterChatService {
 
     @Resource
     private ConversationService conversationService;
-
-    @Resource
-    private ZhiMeshProperties adiProperties;
 
     @Resource
     private ShortTermMemoryService shortTermMemoryService;
@@ -187,9 +181,6 @@ public class CharacterChatService {
     private AsyncTaskExecutor chatExecutor;
 
     @Resource
-    private EmbeddingModel embeddingModel;
-
-    @Resource
     private LongTermMemoryService longTermMemoryService;
 
     @Resource
@@ -199,22 +190,13 @@ public class CharacterChatService {
     private CharacterMessageToolCallMapper characterMessageToolCallMapper;
 
     @Resource
-    private WorkflowService workflowService;
-
-    @Resource
-    private WorkflowNodeService workflowNodeService;
-
-    @Resource
-    private WorkflowStarter workflowStarter;
-
-    @Resource
-    private KnowledgeRetrievalPort knowledgeRetrievalPort;
-
-    @Resource
     private CharacterChatRetrievalService retrievalService;
 
     @Resource
     private CharacterChatCheckpointCoordinator checkpointCoordinator;
+
+    @Resource
+    private CharacterChatAgenticAssembler agenticAssembler;
 
     public SseEmitter sseAsk(AskReq askReq) {
         String sseUuid = UuidUtil.createShort();
@@ -414,8 +396,7 @@ public class CharacterChatService {
         }
         boolean resumed = null != resumeAssembly;
 
-        boolean agenticEffective = resolveAgentSettings().isDefaultAgenticEnabled()
-                && Boolean.TRUE.equals(character.getIsAgentic());
+        boolean agenticEffective = agenticAssembler.isAgenticEffective(character);
 
         CharacterChatRetrievalService.RetrievalTurnContext retrievalContext = retrievalService.retrieveForTurn(
                 resumed, agenticEffective, user, character, llmService, askReq.getPrompt(),
@@ -486,45 +467,9 @@ public class CharacterChatService {
             chatRequestParams.setResumedToolCallDepth(null != resumeCheckpoint.getToolCallDepth()
                     ? resumeCheckpoint.getToolCallDepth() : 0);
         }
-        // 11.5 Agentic 分支：生效判定 = 兜底开关 zhimesh.agent.default-agentic-enabled &&
-        // 角色 is_agentic 列值（开关关 = 全体角色回到非 agentic 现状，迁移 044 存量全开
-        // 的配置回退路径）。注册集合 = 默认集（search_knowledge / run_workflow /
-        // ask_user）∩ tool_policy 策略 ∩ 可用性——ask_user 无外部依赖恒可用，因此上下文
-        // 构造条件收敛为“筛选后的注册集非空”（策略把三件内置工具全部拒绝时才回到非
-        // agentic 行为：不构造上下文、不注册工具）。挂起接线：上下文挂 suspensionSink
-        // 回调（检查点落库闭包），恢复轮继承检查点的已耗挂起次数。混合检索——现有预检索
-        // （scope-gate 判定相关时的自动首检索）完全不动，工具是增量能力；agentic 未生效
-        // 时不构造任何对象、不触发工作流可见性查询，行为与存量逐字节等价
-        // 11.5 Agentic branch: effective = fallback switch
-        // zhimesh.agent.default-agentic-enabled AND the character's is_agentic
-        // column (switch off = every character back to non-agentic legacy, the
-        // rollback path for migration 044's all-on stock). Registration set =
-        // default set (search_knowledge / run_workflow / ask_user) ∩
-        // tool_policy ∩ availability — ask_user has no external dependency and
-        // is always available, so the context-building condition collapses to
-        // "the filtered registration set is non-empty" (only a policy denying
-        // all three builtin tools falls back to non-agentic behavior: no
-        // context, no tools). Suspension wiring: the context carries a
-        // suspensionSink callback (the checkpoint-persistence closure); a
-        // resumed round inherits the checkpoint's consumed suspension count.
-        // Hybrid retrieval — the existing pre-retrieval (the auto first search
-        // when the scope gate deems it relevant) is untouched, tools are
-        // additive; when agentic is not effective nothing is constructed, no
-        // workflow-visibility query fires, byte-for-byte legacy behavior
-        // 11.5 Agentic 分支：生效判定、注册集组装（默认集 ∩ tool_policy ∩ 可用性）、
-        // 挂起接线（suspensionSink / 恢复轮继承已耗挂起次数与审批凭证）、审批门装配
-        // ——全部收敛在 assembleAgenticBranch（方法注释含完整语义与回退口径）
-        // 11.5 Agentic branch: effectiveness decision, registration-set assembly
-        // (default set ∩ tool_policy ∩ availability), suspension wiring
-        // (suspensionSink / the resumed round inheriting the consumed
-        // suspension count and approval grant), approval-gate assembly — all
-        // collapsed into assembleAgenticBranch (its javadoc carries the full
-        // semantics and rollback posture)
-        // 完成回调仍需 toolContext（工具证据合并 / 轨迹与挂起载荷随 meta 下发）
-        // The completion callback still needs toolContext (tool-evidence
-        // merging, traces and the suspension payload on the meta event)
-        ToolContext toolContext = assembleAgenticBranch(chatContext, character, user, askReq, filteredKb,
-                authorizedKbsForTools, allowedSystemKbIdsForTools,
+        // 11.5 Agentic 分支装配
+        ToolContext toolContext = agenticAssembler.assembleAgenticBranch(chatContext, character, user, askReq,
+                filteredKb, authorizedKbsForTools, allowedSystemKbIdsForTools,
                 llmService, resumeCheckpoint, resumed, sseAskParam, chatRequestParams, agenticEffective);
         // 12.设置temperature、是否返回思考等模型参数
         sseAskParam.setHttpRequestParams(chatRequestParams);
@@ -625,365 +570,6 @@ public class CharacterChatService {
             log.error("Chat pipeline failed, userId:{}, sseUuid:{}", user.getId(), sseUuid, e);
             sseManager.sendErrorAndComplete(user.getId(), sseUuid, e.getMessage());
         }
-    }
-
-    /**
-     * 构造 Agentic 请求级工具上下文。调用条件（注册集非空 = 默认集 ∩ 策略 ∩ 可用性）由
-     * 调用方判定——ask_user 恒可用后，唯一回到非 agentic 行为的情形是策略拒绝全部内置
-     * 工具。检索依赖（filteredKb/llmService/embeddingModel）封装进 ToolRagContext，
-     * filteredKb 已过 KnowledgeBaseAccessService 鉴权，是工具检索的唯一合法范围；
-     * filteredKb 为空时 ragContext 置 null（不注册 search_knowledge，其对 null
-     * ragContext 的短路兼容保持不变）。
-     * <p>
-     * Build the request-scoped agentic tool context. The call condition
-     * (non-empty registration set = default set ∩ policy ∩ availability) is
-     * decided by the caller — with ask_user always available, the only way back
-     * to non-agentic behavior is a policy denying every builtin tool. Retrieval
-     * dependencies (filteredKb/llmService/embeddingModel) are wrapped into
-     * ToolRagContext; filteredKb is already authorization-filtered by
-     * KnowledgeBaseAccessService and is the only legal retrieval scope for
-     * tools. When filteredKb is empty, ragContext stays null (search_knowledge
-     * is not registered; its null-ragContext short-circuit compatibility is
-     * unchanged).
-     *
-     * @param character 角色 / Character
-     * @param user      当前用户 / Current user
-     * @param filteredKb 鉴权后的可用知识库 / Authorization-filtered visible KBs
-     * @param llmService 实际使用的 LLM 服务 / Resolved LLM service
-     * @param shortTermMemoryId 短期记忆ID / Short-term memory id
-     * @return 工具上下文 / Tool context
-     */
-    private ToolContext buildAgenticToolContext(Character character, User user, List<KbInfoResp> filteredKb,
-                                                List<AuthorizedKnowledgeBase> authorizedKbs,
-                                                Set<Long> allowedSystemKbIds,
-                                                AbstractLLMService llmService, String shortTermMemoryId) {
-        boolean hasKnowledgeBases = CollectionUtils.isNotEmpty(filteredKb);
-        // 记忆接线口径与预检索保持一致：上下文恒启用（2026-09-24 产品决策：
-        // understandContextEnable 开关已下线，列保留不读），恒携带短期记忆ID
-        // Memory wiring matches pre-retrieval: context is always on (2026-09-24
-        // product decision: the understandContextEnable toggle is retired, the
-        // column is kept but never read), the short-term memory id is always
-        // carried
-        String toolMemoryId = shortTermMemoryId;
-        ToolContext.ToolContextBuilder builder = ToolContext.builder()
-                .user(user)
-                .characterId(character.getId())
-                .memoryId(toolMemoryId)
-                .toolTraces(new ArrayList<>())
-                .refCollector(new ArrayList<>())
-                .knowledgeRefCollector(new ArrayList<>());
-        if (hasKnowledgeBases) {
-            builder.ragContext(ToolRagContext.builder()
-                    .filteredKb(filteredKb)
-                    .llmService(llmService)
-                    .embeddingModel(embeddingModel)
-                    .knowledgeRetrievalPort(knowledgeRetrievalPort)
-                    .authorizedKnowledgeBases(authorizedKbs)
-                    .allowedSystemKbIds(allowedSystemKbIds)
-                    .build());
-        }
-        return builder.build();
-    }
-
-    /** run_workflow 可见清单的单次查询上限（按更新时间倒序取最近 N 条，防膨胀） */
-    private static final int RUNNABLE_WORKFLOW_QUERY_LIMIT = 100;
-
-    /**
-     * 用户可调用工作流目录缓存（按 userId，30s 写后过期）：目录查询 = 两次远程 SQL
-     * （工作流清单 + 起始节点 in 查询），Agentic 路径每条消息都跑一遍。条目为不可变
-     * record，跨请求共享安全；新建/编辑工作流最迟 30s 可见（与管理端 Mcp 定义的
-     * TTL 兜底同口径）；空目录同样缓存——刚建首个工作流的用户最多等一个 TTL
-     * <p>
-     * Per-user cache of the runnable workflow catalog (30s expire-after-write):
-     * the catalog costs two remote SQL queries (workflow list + start-node
-     * in-query) and the agentic path re-ran them every message. Entries are
-     * immutable records, safe to share across requests; a new/edited workflow
-     * becomes visible within 30s (same TTL doctrine as the admin-side Mcp
-     * definition fallback); the empty catalog is cached too — a user who just
-     * created their first workflow waits at most one TTL.
-     */
-    private final Cache<Long, List<RunWorkflowTool.WorkflowOption>> runnableWorkflowCatalogCache =
-            CacheBuilder.newBuilder().expireAfterWrite(30, TimeUnit.SECONDS).build();
-
-    /**
-     * 按请求解析当前用户可调用的工作流清单（30s 目录缓存，见
-     * {@link #runnableWorkflowCatalogCache}）：缓存未命中时一次工作流列表查询
-     * （mine+public 同口径）+ 一次起始节点 in 查询，把每个工作流映射为
-     * title+uuid+起始节点首个文本输入定义的 WorkflowOption；无可调用工作流时返回空列表
-     * <p>
-     * Resolve the user's runnable workflow catalog per request (30s catalog
-     * cache, see {@link #runnableWorkflowCatalogCache}): on a cache miss, one
-     * workflow list query (mine+public scope) plus one start-node in-query,
-     * mapping each workflow to a WorkflowOption of title+uuid+the start node's
-     * first TEXT input definition; empty when nothing is runnable.
-     */
-    private List<RunWorkflowTool.WorkflowOption> listRunnableWorkflowOptions(User user) {
-        // 竞态双查无害（同值互相覆盖），不值得为此串行化
-        // A racy double load is harmless (same value overwrites) — not worth
-        // serializing loads for
-        List<RunWorkflowTool.WorkflowOption> cached = runnableWorkflowCatalogCache.getIfPresent(user.getId());
-        if (null != cached) {
-            return cached;
-        }
-        List<RunWorkflowTool.WorkflowOption> options = listRunnableWorkflowOptionsUncached(user);
-        runnableWorkflowCatalogCache.put(user.getId(), options);
-        return options;
-    }
-
-    private List<RunWorkflowTool.WorkflowOption> listRunnableWorkflowOptionsUncached(User user) {
-        List<Workflow> workflows = workflowService.listRunnableForUser(user, RUNNABLE_WORKFLOW_QUERY_LIMIT);
-        if (CollectionUtils.isEmpty(workflows)) {
-            return List.of();
-        }
-        Map<Long, WfNodeInputConfig> startInputConfigs = workflowNodeService.getStartNodeInputConfigs(
-                workflows.stream().map(Workflow::getId).toList());
-        return workflows.stream()
-                .map(workflow -> toRunnableWorkflowOption(workflow, startInputConfigs.get(workflow.getId())))
-                .toList();
-    }
-
-    /**
-     * 工作流实体 + 起始节点输入定义 → 工具可见清单条目：取首个文本类型输入参数的
-     * name/maxLength（超长截断与投递依据），并携带备注摘要与全部输入参数清单（展示名/
-     * 类型/必填）——run_workflow 的目录展示与门卫前置均以此为准；无文本输入定义时
-     * inputParamName 为 null
-     * <p>
-     * Workflow entity + start-node input definitions → one catalog entry:
-     * takes the first TEXT-typed input's name/maxLength (the truncation and
-     * delivery basis) and carries the remark digest plus the full input-param
-     * manifest (display name/type/required) — the basis for run_workflow's
-     * catalog display and input preflight; inputParamName is null when no TEXT
-     * input is defined.
-     */
-    private static RunWorkflowTool.WorkflowOption toRunnableWorkflowOption(Workflow workflow,
-                                                                           WfNodeInputConfig startInputConfig) {
-        String inputParamName = null;
-        Integer inputMaxLength = null;
-        List<RunWorkflowTool.WorkflowParamInfo> params = new ArrayList<>();
-        if (null != startInputConfig && CollectionUtils.isNotEmpty(startInputConfig.getUserInputs())) {
-            for (WfNodeIO inputDef : startInputConfig.getUserInputs()) {
-                params.add(new RunWorkflowTool.WorkflowParamInfo(inputDef.getName(),
-                        StringUtils.defaultIfBlank(inputDef.getTitle(), inputDef.getName()),
-                        inputDef.getType(), Boolean.TRUE.equals(inputDef.getRequired())));
-                if (null == inputParamName && WfIODataTypeEnum.TEXT.getValue().equals(inputDef.getType())) {
-                    inputParamName = inputDef.getName();
-                    if (inputDef instanceof WfNodeIOText textDef && null != textDef.getMaxLength()) {
-                        inputMaxLength = textDef.getMaxLength();
-                    }
-                }
-            }
-        }
-        return new RunWorkflowTool.WorkflowOption(workflow.getTitle(), workflow.getUuid(),
-                inputParamName, inputMaxLength, workflow.getRemark(), params);
-    }
-
-    /**
-     * Agentic 分支装配（executeChat 第 11.5 步）：生效判定 = 兜底开关
-     * zhimesh.agent.default-agentic-enabled && 角色 is_agentic 列值（开关关 = 全体角色
-     * 回到非 agentic 现状，迁移 044 存量全开的配置回退路径）。注册集合 = 默认集
-     * （search_knowledge / run_workflow / ask_user）∩ tool_policy 策略 ∩ 可用性——
-     * ask_user 无外部依赖恒可用，因此上下文构造条件收敛为“筛选后的注册集非空”（策略
-     * 把内置工具全部拒绝时才回到非 agentic 行为：不构造上下文、不注册工具）。挂起接线：
-     * 上下文挂 suspensionSink 回调（检查点落库闭包），恢复轮继承检查点的已耗挂起次数
-     * 与审批批准凭证。混合检索——现有预检索（scope-gate 判定相关时的自动首检索）完全
-     * 不动，工具是增量能力；agentic 未生效时不构造任何对象、不触发工作流可见性查询，
-     * 行为与存量逐字节等价。审批门：tool_policy 的 approvalRequiredMcpTools 写入请求
-     * 参数，由 AbstractLLMService.discoverRequestTools 对命中的 MCP 执行器包审批装饰器；
-     * 仅 agentic 生效时接线，集合为空不设置（无审批门，行为不变）。参数域门：tool_policy
-     * 的 argConstraints 沿同一请求参数通道写入（ArgScopeDecorator 为内层——审批装饰器
-     * 最外层使其凭证 hash 覆盖模型原始参数，审批通过后仍要过「仅限本人」校验），接线
-     * 条件与空值口径同审批门
-     * <p>
-     * Agentic branch assembly (executeChat step 11.5): effective = fallback
-     * switch zhimesh.agent.default-agentic-enabled AND the character's
-     * is_agentic column (switch off = every character back to non-agentic
-     * legacy, the rollback path for migration 044's all-on stock).
-     * Registration set = default set (search_knowledge / run_workflow /
-     * ask_user) ∩ tool_policy ∩ availability — ask_user has no external
-     * dependency and is always available, so the context-building condition
-     * collapses to "the filtered registration set is non-empty" (only a
-     * policy denying every builtin tool falls back to non-agentic behavior:
-     * no context, no tools). Suspension wiring: the context carries a
-     * suspensionSink callback (the checkpoint-persistence closure); a resumed
-     * round inherits the checkpoint's consumed suspension count and the
-     * approval grant. Hybrid retrieval — the existing pre-retrieval (the auto
-     * first search when the scope gate deems it relevant) is untouched, tools
-     * are additive; when agentic is not effective nothing is constructed, no
-     * workflow-visibility query fires, byte-for-byte legacy behavior.
-     * Approval gate: the tool_policy's approvalRequiredMcpTools ride the
-     * request params, and AbstractLLMService.discoverRequestTools wraps the
-     * hit MCP executors with the approval decorator; wired only while agentic
-     * is effective, and an empty set leaves the field unset (no gate,
-     * unchanged behavior). Argument-scope gate: the tool_policy's
-     * argConstraints ride the same request-params channel (ArgScopeDecorator,
-     * inner layer — approval outermost so its grant hash covers the model's
-     * original arguments, and an approved call still passes the
-     * self-service-only check), same wiring condition and empty-means-
-     * unchanged convention. Returns the assembled request-scoped ToolContext
-     * (null = agentic not effective) — the completion callback still needs it
-     * for tool-evidence merging, trace/meta emission. The effectiveness
-     * decision itself is computed once by the caller (executeChat, before the
-     * system-message assembly) and passed in as agenticEffective so the
-     * identity-line applicability flag and this branch share one convention.
-     */
-    private ToolContext assembleAgenticBranch(ChatContext chatContext, Character character, User user, AskReq askReq,
-                                              List<KbInfoResp> filteredKb,
-                                              List<AuthorizedKnowledgeBase> authorizedKbs,
-                                              Set<Long> allowedSystemKbIds,
-                                              AbstractLLMService llmService,
-                                              AgentPendingCheckpoint resumeCheckpoint, boolean resumed,
-                                              SseAskParam sseAskParam, ChatModelRequest chatRequestParams,
-                                              boolean agenticEffective) {
-        CharacterToolPolicy toolPolicy = CharacterToolPolicy.fromCharacter(character);
-        List<RunWorkflowTool.WorkflowOption> runnableWorkflows =
-                agenticEffective ? listRunnableWorkflowOptions(user) : List.of();
-        List<ToolExecutor> builtinTools = agenticEffective
-                ? buildBuiltinTools(filteredKb, runnableWorkflows, toolPolicy)
-                : List.of();
-        ToolContext toolContext = CollectionUtils.isNotEmpty(builtinTools)
-                ? buildAgenticToolContext(character, user, filteredKb, authorizedKbs, allowedSystemKbIds,
-                llmService, chatContext.shortTermMemoryId())
-                : null;
-        if (null != toolContext) {
-            if (resumed && null != resumeCheckpoint.getSuspensionCount()) {
-                // 恢复轮继承已耗挂起次数：max-suspensions 预算跨挂起累计
-                // A resumed round inherits the consumed suspension count: the
-                // max-suspensions budget accumulates across suspensions
-                toolContext.setSuspensionCount(resumeCheckpoint.getSuspensionCount());
-            }
-            if (resumed && StringUtils.isNotBlank(resumeCheckpoint.getApprovalGrant())) {
-                // 结构化拒绝标记（T6 拒绝按钮契约）：恢复答复以固定前缀开头 = 用户明确
-                // 拒绝，跳过凭证装配（fail-closed 硬保证——模型违背拒绝重调同工具同参数
-                // 也无凭证可匹配，照常挂起转审批）；自由文本拒绝不带前缀，维持设计明文
-                // 的「模型服从」口径
-                // The structured rejection marker (the T6 reject-button
-                // contract): a resume answer starting with the fixed prefix is
-                // an explicit user refusal, so the grant is NOT armed (a hard
-                // fail-closed guarantee — a re-invocation defying the refusal
-                // finds no grant to match and suspends for approval again); a
-                // free-text rejection carries no prefix and keeps the
-                // design-documented model-obedience posture
-                if (StringUtils.startsWith(askReq.getPrompt(), ApprovalRequiredDecorator.REJECTION_MARKER_PREFIX)) {
-                    log.info("Resume answer carries the approval rejection marker, approval grant not armed, checkpointId:{}",
-                            resumeCheckpoint.getId());
-                } else {
-                    // 恢复轮读回审批批准凭证（仅 MCP_APPROVAL 检查点携带）：装进请求级上下文，
-                    // 需审批 MCP 装饰器据此放行「同工具同参数」的真实调用；凭证随上下文存活
-                    // = 仅本恢复链有效（新一轮普通请求装配全新上下文、无凭证，须重新审批）。
-                    // 损坏 JSON fail-safe 归 null = 未批准（装饰器照常拦截），绝不因凭证问题
-                    // 拒绝恢复
-                    // The resumed round reads the approval grant back (carried by
-                    // MCP_APPROVAL checkpoints only) into the request-scoped
-                    // context, on which the approval-required MCP decorator lets
-                    // the "same tool, same arguments" real invocation through; the
-                    // grant lives as long as the context = valid only within this
-                    // resume chain (a fresh ordinary request assembles a fresh
-                    // context with no grant and must re-approve). Corrupt JSON
-                    // fails safe to null = not approved (the decorator keeps
-                    // gating); a grant problem never rejects the resume
-                    toolContext.setApprovalGrant(ApprovalGrant.fromJson(resumeCheckpoint.getApprovalGrant()));
-                }
-            }
-            checkpointCoordinator.wireSuspensionSink(toolContext, chatContext, character, user);
-            chatRequestParams.setBuiltinTools(builtinTools);
-            sseAskParam.setToolContext(toolContext);
-            log.info("Agentic mode enabled, characterId:{}, kbCount:{}, runnableWorkflowCount:{}, builtinToolNames:{}, resumed:{}",
-                    character.getId(), filteredKb.size(), runnableWorkflows.size(),
-                    builtinTools.stream().map(tool -> tool.spec().name()).toList(), resumed);
-        }
-        if (agenticEffective && CollectionUtils.isNotEmpty(toolPolicy.getApprovalRequiredMcpTools())) {
-            chatRequestParams.setApprovalRequiredTools(toolPolicy.getApprovalRequiredMcpTools());
-        }
-        // 参数域门：tool_policy 的 argConstraints 沿 approvalRequiredTools 的同一请求
-        // 参数通道写入（仅 agentic 生效时接线、非空才设置），由
-        // AbstractLLMService.discoverRequestTools 对命中的 MCP 执行器包
-        // ArgScopeDecorator（内层、先于审批装饰器——审批通过后仍要过「仅限本人」校验）
-        // Argument-scope gate: the tool_policy's argConstraints ride the same
-        // request-params channel as approvalRequiredTools (wired only while
-        // agentic is effective, set only when non-empty), and
-        // AbstractLLMService.discoverRequestTools wraps the hit MCP executors
-        // with ArgScopeDecorator (inner, before the approval decorator — an
-        // approved call still passes the self-service-only check)
-        if (agenticEffective && !toolPolicy.getArgConstraints().isEmpty()) {
-            chatRequestParams.setArgConstraints(toolPolicy.getArgConstraints());
-        }
-        return toolContext;
-    }
-
-    /**
-     * 按可用性与角色工具策略组装内置工具：filteredKb 非空 → search_knowledge；
-     * 可调用工作流非空 → run_workflow（内部超时取 tool-timeout-ms - 5000，先于外层
-     * guardrail 返回）；ask_user 与 request_human_approval 无外部依赖恒注册（挂起内核
-     * 就绪，经 ToolContext.suspensionSink 落检查点；审批工具挂起事件为 approval_request）。
-     * tool_policy 的 builtinDenylist 命中的工具不注册——注册集合 = 默认集 ∩ policy ∩
-     * 可用性（request_human_approval 与 ask_user 同口径：默认注册、策略可单独摘除）
-     * <p>
-     * Assemble builtin tools by availability and the character tool policy:
-     * search_knowledge when filteredKb is non-empty; run_workflow when runnable
-     * workflows exist (its internal timeout is tool-timeout-ms - 5000, returning
-     * ahead of the outer guardrail); ask_user and request_human_approval have
-     * no external dependency and are always registered (the suspension kernel
-     * is in place, persisting via ToolContext.suspensionSink; the approval
-     * tool's suspension event is approval_request). Tools hit by the tool_policy
-     * builtinDenylist are not registered — the registration set = default set ∩
-     * policy ∩ availability (request_human_approval follows ask_user's
-     * convention: registered by default, individually removable via policy).
-     */
-    private List<ToolExecutor> buildBuiltinTools(List<KbInfoResp> filteredKb,
-                                                 List<RunWorkflowTool.WorkflowOption> runnableWorkflows,
-                                                 CharacterToolPolicy toolPolicy) {
-        List<ToolExecutor> builtinTools = new ArrayList<>();
-        if (CollectionUtils.isNotEmpty(filteredKb) && toolPolicy.isBuiltinAllowed(SearchKnowledgeTool.NAME)) {
-            builtinTools.add(new SearchKnowledgeTool());
-        }
-        if (CollectionUtils.isNotEmpty(runnableWorkflows) && toolPolicy.isBuiltinAllowed(RunWorkflowTool.NAME)) {
-            builtinTools.add(new RunWorkflowTool(workflowStarter, runnableWorkflows,
-                    resolveRunWorkflowInternalTimeoutMs()));
-        }
-        if (toolPolicy.isBuiltinAllowed(AskUserTool.NAME)) {
-            builtinTools.add(new AskUserTool());
-        }
-        if (toolPolicy.isBuiltinAllowed(RequestHumanApprovalTool.NAME)) {
-            builtinTools.add(new RequestHumanApprovalTool());
-        }
-        return builtinTools;
-    }
-
-    /**
-     * run_workflow 的内部等待上限：比外层工具超时（tool-timeout-ms）提前 5s 返回，留出
-     * 余量先于外层 guardrail 结束，避免池线程等待被外层 cancel(true) 打断后"仍在执行中"
-     * 摘要退化为工具失败；下限 1s——内部必须始终先于外层触发，绝不能被下限抬到外层之后
-     * （否则 10s 下限在 tool-timeout-ms &lt; 15s 时反而让外层先 fire）。配置不可用时按
-     * 默认 tool-timeout-ms=60s 推导
-     * <p>
-     * Internal wait cap for run_workflow: 5s ahead of the outer tool timeout
-     * (tool-timeout-ms) so it returns before the outer guardrail fires and the
-     * pool thread's wait is never interrupted by the outer cancel(true), which
-     * would degrade the "still running" summary into a tool failure; floor 1s —
-     * the internal cap must ALWAYS fire before the outer guardrail and must never
-     * be lifted past it by a floor (a 10s floor did exactly that whenever
-     * tool-timeout-ms &lt; 15s). Falls back to the default tool-timeout-ms=60s
-     * when properties are absent.
-     */
-    private long resolveRunWorkflowInternalTimeoutMs() {
-        ZhiMeshProperties.Agent agentSettings = null != adiProperties && null != adiProperties.getAgent()
-                ? adiProperties.getAgent() : new ZhiMeshProperties.Agent();
-        return Math.max(1_000L, agentSettings.getToolTimeoutMs() - 5_000L);
-    }
-
-    /**
-     * 读取 Agent 工具循环配置；注入的配置不可用时回退到默认值（对齐
-     * AbstractLLMService#resolveAgentSettings 的防御口径——adiProperties 在
-     * 部分单测里为 null，defaultAgenticEnabled 等默认值必须照常生效）
-     * <p>
-     * Resolve the agent tool-loop settings; falls back to defaults when the
-     * injected properties are unavailable (mirroring the defensive posture of
-     * AbstractLLMService#resolveAgentSettings — adiProperties is null in some
-     * unit tests, and defaults like defaultAgenticEnabled must still apply).
-     */
-    private ZhiMeshProperties.Agent resolveAgentSettings() {
-        return null != adiProperties && null != adiProperties.getAgent()
-                ? adiProperties.getAgent() : new ZhiMeshProperties.Agent();
     }
 
     @Transactional
