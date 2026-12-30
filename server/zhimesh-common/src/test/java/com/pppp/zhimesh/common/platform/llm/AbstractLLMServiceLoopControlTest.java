@@ -1120,7 +1120,7 @@ class AbstractLLMServiceLoopControlTest {
      * streaming assembly assertions)
      */
     private static String manifest(String names) {
-        return String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE, names);
+        return String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE, names);
     }
 
     private static ChatRequestParameters toolParameters() {

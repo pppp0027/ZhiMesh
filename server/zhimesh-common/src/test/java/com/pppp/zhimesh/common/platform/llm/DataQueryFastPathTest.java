@@ -446,7 +446,7 @@ class DataQueryFastPathTest {
 
         assertThat(sent.messages()).hasSize(2);
         assertThat(((SystemMessage) sent.messages().get(0)).text())
-                .isEqualTo(SYSTEM_MESSAGE + "\n" + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE,
+                .isEqualTo(SYSTEM_MESSAGE + "\n" + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE,
                         LEAVE_BALANCE));
         assertThat(((UserMessage) sent.messages().get(1)).singleText()).isEqualTo(GOLDEN_QUESTION);
         assertThat(toolContext.getToolTraces()).isEmpty();
@@ -533,7 +533,7 @@ class DataQueryFastPathTest {
      * whose target tool is not wired lists the other assembled tool instead).
      */
     private static String manifestSystemMessage(String assembledToolName) {
-        return SYSTEM_MESSAGE + "\n" + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE, assembledToolName);
+        return SYSTEM_MESSAGE + "\n" + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE, assembledToolName);
     }
 
     /**

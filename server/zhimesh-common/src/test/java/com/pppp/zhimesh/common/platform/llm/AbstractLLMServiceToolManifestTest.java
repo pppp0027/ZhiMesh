@@ -152,7 +152,7 @@ class AbstractLLMServiceToolManifestTest {
 
         SystemMessage systemMessage = (SystemMessage) sent.messages().get(0);
         assertThat(systemMessage.text()).isEqualTo(SYSTEM_MESSAGE + "\n"
-                + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE,
+                + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE,
                 "search_knowledge，ask_user"));
         // 恰一行：清单标记在 system message 中只出现一次
         // Exactly one line: the manifest marker occurs once in the system message
@@ -182,7 +182,7 @@ class AbstractLLMServiceToolManifestTest {
         ChatRequest sent = blockingRequest(request);
 
         assertThat(((SystemMessage) sent.messages().get(0)).text()).isEqualTo(SYSTEM_MESSAGE + "\n"
-                + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE,
+                + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE,
                 "内置工具 search_knowledge，ask_user；MCP 工具 get_leave_balance，search_employee"));
         assertThat(sent.parameters().toolSpecifications())
                 .extracting(ToolSpecification::name)
@@ -206,8 +206,8 @@ class AbstractLLMServiceToolManifestTest {
         ChatRequest sent = blockingRequest(request);
 
         assertThat(((SystemMessage) sent.messages().get(0)).text()).isEqualTo(SYSTEM_MESSAGE + "\n"
-                + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE,
-                AbstractLLMService.TOOL_MANIFEST_EMPTY));
+                + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE,
+                LlmToolAssembler.TOOL_MANIFEST_EMPTY));
         assertThat(sent.parameters().toolSpecifications()).isEmpty();
     }
 
@@ -305,7 +305,7 @@ class AbstractLLMServiceToolManifestTest {
         ArgumentCaptor<ChatRequest> captor = ArgumentCaptor.forClass(ChatRequest.class);
         verify(streamingModel, times(1)).chat(captor.capture(), any(StreamingChatResponseHandler.class));
         assertThat(((SystemMessage) captor.getValue().messages().get(0)).text()).isEqualTo(SYSTEM_MESSAGE + "\n"
-                + String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE,
+                + String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE,
                 "search_knowledge，ask_user"));
     }
 

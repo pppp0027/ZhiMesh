@@ -33,13 +33,10 @@ import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.platform.languagemodel.data.InnerStreamChatParam;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
-import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalRequiredDecorator;
-import com.pppp.zhimesh.common.platform.languagemodel.tool.ArgScopeDecorator;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.DataQueryFastPath;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ForcedToolFirstPolicy;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopControlState;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopProfileResolver;
-import com.pppp.zhimesh.common.platform.languagemodel.tool.McpToolExecutor;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.RunWorkflowTool;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.SuspensionSignal;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
@@ -96,7 +93,7 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
 @Slf4j
 public abstract class AbstractLLMService extends CommonModelService {
 
-    protected StringRedisTemplate stringRedisTemplate;
+    protected volatile StringRedisTemplate stringRedisTemplate;
 
     //User#uuid => ttsJobInfo
     private final Cache<String, TtsJobInfo> ttsJobCache;
@@ -113,6 +110,8 @@ public abstract class AbstractLLMService extends CommonModelService {
      * checkpoint synthesis).
      */
     private final ToolRoundExecutor toolRoundExecutor = new ToolRoundExecutor();
+
+    private final LlmToolAssembler toolAssembler = new LlmToolAssembler(toolRoundExecutor);
 
     /**
      * 工具循环达上限后注入的收尾指令：告知模型不得再调用工具，必须基于已获取的
@@ -179,44 +178,6 @@ public abstract class AbstractLLMService extends CommonModelService {
      * the blocking path).
      */
     public static final String SUSPENSION_UNSUPPORTED_TEXT = "当前会话不支持挂起提问，请基于已有信息直接回答";
-
-    /**
-     * 实际工具清单行模板（%s = 本请求装配工具名中段：单类工具为逗号分隔平铺，
-     * 内置与 MCP 并存时按 {@link #toolManifestNames} 分组标注；空装配填
-     * {@link #TOOL_MANIFEST_EMPTY}）：agentic 生效路径在 system message 末尾追加恰
-     * 一行，告知模型真实可用的工具——角色提示词【能力清单】是静态文案，用户未启用
-     * MCP 时被点名的工具并未装配，模型据此幻觉调用并重试到轮数上限（2026-10-30
-     * 生产实测同一请求 229.8s）。逐字契约：文本变更需同步更新锁定它的
-     * AbstractLLMServiceToolManifestTest
-     * <p>
-     * Line template of the actually-assembled tool manifest (%s = this
-     * request's wired tool-name segment: flat comma-separated names with a
-     * single kind present, or the labeled grouping of
-     * {@link #toolManifestNames} when builtin and MCP tools coexist; an
-     * empty assembly fills {@link #TOOL_MANIFEST_EMPTY}): exactly one line
-     * appended to the end of the agentic system message, telling the model
-     * which tools are really available — the prompt's capability list is
-     * static copy, and when the user has not enabled MCP the named tools are
-     * not wired, from which the model hallucinated calls and retried them up
-     * to the iteration cap (229.8s measured on one production request,
-     * 2026-10-30). Verbatim contract: changing the text requires updating
-     * AbstractLLMServiceToolManifestTest, which locks it.
-     */
-    static final String TOOL_MANIFEST_LINE_TEMPLATE =
-            "当前实际可用工具：%s；未列出的工具不可用，不要尝试调用。";
-
-    /**
-     * 清单行空装配占位：agentic 生效但本请求装配 0 个工具时也必须显式注入「无」
-     * 而不是跳过（跳过会让静态【能力清单】继续误导模型），与 229.8s 事故形态直接
-     * 对应
-     * <p>
-     * The manifest line's empty-assembly placeholder: with agentic effective
-     * but zero tools wired for the request, the line must still be injected
-     * reading "none" rather than skipped (skipping would leave the static
-     * capability list misleading the model) — the exact shape of the 229.8s
-     * incident.
-     */
-    static final String TOOL_MANIFEST_EMPTY = "无";
 
     /**
      * Tier1 判定调用的 max_output_tokens 上限（F3 由 64 调至 512）：max_tokens 是
@@ -364,15 +325,15 @@ public abstract class AbstractLLMService extends CommonModelService {
         ChatModelBuilderProperties modelProperties = params.getModelProperties();
         log.info("sseChat,messageId:{}", httpRequestParams.getMemoryId());
 
-        Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
+        Map<String, ToolExecutor> requestTools = toolAssembler.discoverRequestTools(httpRequestParams);
         // 工具发现之后、请求消费之前注入实际工具清单行（此时清单才真实；开关关/
         // 非 agentic 装配时原样返回，见 injectToolManifest 的逐字节契约）
         // Inject the actually-assembled tool manifest line after tool
         // discovery and before the request is consumed (only now is the
         // manifest real; switch off / non-agentic assembly returns the
         // request untouched — see injectToolManifest's byte contract)
-        ChatRequest chatRequest = injectToolManifest(httpRequestParams, requestTools,
-                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
+        ChatRequest chatRequest = toolAssembler.injectToolManifest(httpRequestParams, requestTools,
+                createChatRequest(httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
         StreamingChatModel streamingChatModel = buildStreamingChatModel(modelProperties);
         InnerStreamChatParam innerStreamChatParam = InnerStreamChatParam.builder()
                 .uuid(params.getUuid())
@@ -465,7 +426,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
             // ttsJobCache.invalidate(params.getUser().getUuid());
             if (params.getHttpRequestParams() != null) {
-                closeMcpClients(params.getHttpRequestParams().getMcpClients());
+                toolAssembler.closeMcpClients(params.getHttpRequestParams().getMcpClients());
             }
             throw e;
         }
@@ -738,7 +699,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             public void onPartialResponse(PartialResponse response, PartialResponseContext context) {
                 try (var scope = TraceContext.open(traceId)) {
                     SseManager.forwardWhileConnected(params.getSseUuid(), context.streamingHandle(),
-                            () -> onPartialResponse(response.text()), () -> closeMcpClients(params.getMcpClients()));
+                            () -> onPartialResponse(response.text()), () -> toolAssembler.closeMcpClients(params.getMcpClients()));
                 }
             }
 
@@ -795,7 +756,7 @@ public abstract class AbstractLLMService extends CommonModelService {
                         log.error("Tool-less wrap-up round still requested tools, terminating execution");
                         SseManager.errorAndShutdown(
                                 new RuntimeException("Tool call count exceeded limit"), params.getSseUuid());
-                        closeMcpClients(params.getMcpClients());
+                        toolAssembler.closeMcpClients(params.getMcpClients());
                         return;
                     }
                     // 如果有工具执行请求：先执行非协作类同伴工具，再检查是否有协作类工具
@@ -888,7 +849,7 @@ public abstract class AbstractLLMService extends CommonModelService {
                         recordInvocationFailure(error);
                     }
                     SseManager.errorAndShutdown(error, params.getSseUuid());
-                    closeMcpClients(params.getMcpClients());
+                    toolAssembler.closeMcpClients(params.getMcpClients());
                 }
             }
         });
@@ -924,7 +885,7 @@ public abstract class AbstractLLMService extends CommonModelService {
         //结束整个对话任务
         Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
         params.getConsumer().accept(new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath), pair.getLeft(), pair.getRight());
-        closeMcpClients(params.getMcpClients());
+        toolAssembler.closeMcpClients(params.getMcpClients());
     }
 
     /**
@@ -1057,7 +1018,7 @@ public abstract class AbstractLLMService extends CommonModelService {
                 || null != httpRequestParams.getResumedMessages()
                 || (null != httpRequestParams.getResumedToolCallDepth()
                 && httpRequestParams.getResumedToolCallDepth() > 0)
-                || !agenticAssemblyWired(httpRequestParams)
+                || !LlmToolAssembler.agenticAssemblyWired(httpRequestParams)
                 || requestTools.values().stream().noneMatch(ToolExecutor::isMcpTool)) {
             return null;
         }
@@ -1415,9 +1376,9 @@ public abstract class AbstractLLMService extends CommonModelService {
      * discovery result.
      */
     private BlockingLoopControlAssembly createBlockingChatRequest(ChatModelRequest httpRequestParams) {
-        Map<String, ToolExecutor> requestTools = discoverRequestTools(httpRequestParams);
-        ChatRequest chatRequest = injectToolManifest(httpRequestParams, requestTools,
-                createChatRequest(httpRequestParams, toolSpecifications(requestTools)));
+        Map<String, ToolExecutor> requestTools = toolAssembler.discoverRequestTools(httpRequestParams);
+        ChatRequest chatRequest = toolAssembler.injectToolManifest(httpRequestParams, requestTools,
+                createChatRequest(httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
         LoopControlState loopControlState = resolveLoopControlState(httpRequestParams, requestTools);
         if (null != loopControlState) {
             chatRequest = appendLoopControlDirectives(chatRequest, loopControlState);
@@ -1774,7 +1735,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             ChatResponse chatResponse = chatModel.chat(chatRequest);
             AiMessage responseAiMessage = chatResponse.aiMessage();
             if (responseAiMessage.hasToolExecutionRequests()) {
-                Map<String, ToolExecutor> toolExecutorMap = discoverRequestTools(chatModelRequest);
+                Map<String, ToolExecutor> toolExecutorMap = toolAssembler.discoverRequestTools(chatModelRequest);
                 List<ToolExecutionResultMessage> toolExecutionMessages = toolRoundExecutor
                         .executeToolRound(responseAiMessage, toolExecutorMap, toolContext, null).resultMessages();
 
@@ -1807,7 +1768,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             return chatResponse;
         } finally {
             if (depth == 0) {
-                closeMcpClients(chatModelRequest.getMcpClients());
+                toolAssembler.closeMcpClients(chatModelRequest.getMcpClients());
             }
         }
     }
@@ -1953,252 +1914,6 @@ public abstract class AbstractLLMService extends CommonModelService {
         return budget;
     }
 
-    /**
-     * 将 MCP 客户端发现的工具包装为统一执行器，key 为工具名
-     * Wrap tools discovered from MCP clients as unified executors, keyed by tool name
-     */
-    private Map<String, ToolExecutor> getMcpToolExecutors(List<McpClient> mcpClients) {
-        Map<ToolSpecification, McpClient> tools = McpToolRegistry.discover(mcpClients,
-                name -> log.warn("Duplicate MCP tool name detected; keeping the first provider, toolName:{}", name));
-        Map<String, ToolExecutor> executors = new LinkedHashMap<>();
-        tools.forEach((spec, client) -> executors.put(spec.name(), new McpToolExecutor(spec, client)));
-        return executors;
-    }
-
-    /**
-     * 发现本次请求可用的全部工具：MCP 来源照旧（命中 argConstraints 的先包
-     * {@link ArgScopeDecorator} 参数域门、命中 approvalRequiredTools 的再包
-     * {@link ApprovalRequiredDecorator} 审批门——审批最外层，凭证 hash 基于模型原始
-     * 参数；两层都命中时审批通过后仍要过参数域校验），再合并请求级内置工具（重名时
-     * 内置优先，内置覆盖装饰器——两类门仅约束 MCP 工具）
-     * Discover all tools available for this request: MCP sources as before
-     * (those hit by argConstraints are first wrapped with the
-     * {@link ArgScopeDecorator} argument-scope gate, then those hit by
-     * approvalRequiredTools with the {@link ApprovalRequiredDecorator}
-     * approval gate — approval outermost, its grant hash computed over the
-     * model's original arguments; a tool hit by both still passes the
-     * argument-scope check after approval), then merge request-scoped builtin
-     * tools (builtin wins on name conflicts, overriding a decorator too — both
-     * gates constrain MCP tools only)
-     */
-    private Map<String, ToolExecutor> discoverRequestTools(ChatModelRequest httpRequestParams) {
-        List<McpClient> mcpClients = httpRequestParams.getMcpClients();
-        Map<String, ToolExecutor> requestTools = new LinkedHashMap<>(getMcpToolExecutors(mcpClients));
-        // 装配顺序：参数域在内层、审批在外层（审批凭证 hash 必须基于模型原始参数）
-        // Stacking order: argument scope inner, approval outer (the approval
-        // grant's hash must cover the model's original arguments)
-        wrapArgScopeTools(requestTools, httpRequestParams.getArgConstraints());
-        wrapApprovalRequiredTools(requestTools, httpRequestParams.getApprovalRequiredTools());
-        if (CollectionUtils.isNotEmpty(mcpClients)) {
-            log.info("MCP tools available, clientCount:{}, toolCount:{}, toolNames:{}",
-                    mcpClients.size(), requestTools.size(), requestTools.keySet());
-        }
-
-        List<ToolExecutor> builtinTools = httpRequestParams.getBuiltinTools();
-        if (CollectionUtils.isNotEmpty(builtinTools)) {
-            for (ToolExecutor builtinTool : builtinTools) {
-                if (null == builtinTool || null == builtinTool.spec()) {
-                    log.warn("Skipping invalid builtin tool without specification");
-                    continue;
-                }
-                String toolName = builtinTool.spec().name();
-                ToolExecutor previous = requestTools.put(toolName, builtinTool);
-                if (null != previous) {
-                    if (previous instanceof ApprovalRequiredDecorator || previous instanceof ArgScopeDecorator) {
-                        // 策略装饰器（审批门/参数域门）被内置覆盖：标记名与内置工具重名，
-                        // approvalRequiredMcpTools / argConstraints 对该名不再生效（两类门
-                        // 仅约束 MCP 工具的既有语义），显式留痕
-                        // A policy decorator (approval gate / argument-scope gate)
-                        // is overridden by a builtin: the marked name collides
-                        // with a builtin tool and approvalRequiredMcpTools /
-                        // argConstraints no longer apply to it (both gates
-                        // constrain MCP tools only), logged explicitly
-                        log.warn("Builtin tool overrides the policy-decorated MCP tool with the same name; the policy marking (approval gate / argument scope) no longer applies, toolName:{}",
-                                toolName);
-                    } else {
-                        log.warn("Builtin tool overrides MCP tool with the same name, toolName:{}", toolName);
-                    }
-                }
-            }
-        }
-        return requestTools;
-    }
-
-    /**
-     * 对命中审批标记集合的 MCP 执行器就地包审批装饰器（装配期包装，McpToolExecutor 零改动）：
-     * 未持批准凭证不执行真实调用、挂起转审批；凭证精确匹配（仅本恢复链有效）才放行。
-     * 集合为空时原样返回（无审批门，行为不变）
-     * <p>
-     * Wrap the MCP executors hit by the approval-marked set with the approval
-     * decorator in place (assembly-time wrapping, McpToolExecutor untouched):
-     * without a matching grant the real call never runs — the loop suspends for
-     * approval; an exact grant match (valid only within this resume chain)
-     * lets it through. An empty set returns the map unchanged (no approval
-     * gate, unchanged behavior).
-     */
-    static void wrapApprovalRequiredTools(Map<String, ToolExecutor> executors, Set<String> approvalRequiredTools) {
-        if (null == approvalRequiredTools || approvalRequiredTools.isEmpty()) {
-            return;
-        }
-        for (String toolName : approvalRequiredTools) {
-            ToolExecutor executor = executors.get(toolName);
-            if (null == executor || executor.isCollaborative()) {
-                // 未发现的标记名静默跳过（MCP 未绑定该工具）；已是协作类（防重复包装）
-                // Silently skip an unknown marked name (the MCP tool is not
-                // bound); already-collaborative entries prevent double wrapping
-                continue;
-            }
-            executors.put(toolName, new ApprovalRequiredDecorator(executor));
-        }
-    }
-
-    /**
-     * 对命中参数域约束的 MCP 执行器就地包参数域装饰器（装配期包装，McpToolExecutor
-     * 零改动；必须先于 {@link #wrapApprovalRequiredTools} 调用——参数域在内层、审批
-     * 在外层，审批凭证 hash 基于模型原始参数）：约束参数值 ≠ 当前对话用户名（或参数
-     * 缺失）时不执行真实调用，拒绝文本回喂模型；当前用户不可解析时 fail-open 放行。
-     * 约束映射为空时原样返回（无参数域门，行为不变）。未发现的工具名静默跳过（MCP
-     * 未绑定该工具）；已是参数域装饰器（防重复包装）或协作类（保持审批挂起语义）跳过
-     * <p>
-     * Wrap the MCP executors hit by the argument-scope constraints with the
-     * argument-scope decorator in place (assembly-time wrapping,
-     * McpToolExecutor untouched; must be called <b>before</b>
-     * {@link #wrapApprovalRequiredTools} — argument scope inner, approval
-     * outer, the approval grant's hash computed over the model's original
-     * arguments): a constrained argument value differing from the current chat
-     * user (or a missing argument) skips the real invocation and feeds the
-     * rejection text back to the model; an unresolvable current user is let
-     * through fail-open. An empty constraints map returns the map unchanged
-     * (no argument-scope gate, unchanged behavior). Unknown tool names are
-     * skipped silently (no MCP tool bound); already-wrapped argument-scope
-     * decorators (double-wrap guard) and collaborative entries (preserving the
-     * approval-suspension semantics) are skipped.
-     */
-    static void wrapArgScopeTools(Map<String, ToolExecutor> executors, Map<String, Map<String, String>> argConstraints) {
-        if (null == argConstraints || argConstraints.isEmpty()) {
-            return;
-        }
-        argConstraints.forEach((toolName, params) -> {
-            if (null == params || params.isEmpty()) {
-                return;
-            }
-            ToolExecutor executor = executors.get(toolName);
-            if (null == executor || executor.isCollaborative() || executor instanceof ArgScopeDecorator) {
-                return;
-            }
-            executors.put(toolName, new ArgScopeDecorator(executor, params));
-        });
-    }
-
-    private List<ToolSpecification> toolSpecifications(Map<String, ToolExecutor> toolExecutorMap) {
-        return toolExecutorMap.values().stream().map(ToolExecutor::spec).toList();
-    }
-
-    /**
-     * agentic 装配信号判定：ChatModelRequest 未携带显式 agentic 字段，但
-     * builtinTools / approvalRequiredTools / argConstraints 三者仅由
-     * CharacterChatService 的 agentic 分支（assembleAgenticBranch）在
-     * agenticEffective 条件下写入——任一非空即本请求走的是 agentic 装配路径；
-     * 三者皆空（非 agentic 角色、AgentNode 链路、MCP-only 存量路径、策略拒绝全部
-     * 内置工具且无策略标记的退化角）一律视为非 agentic，system message 逐字节保持
-     * 现状。mcpClients 刻意不作为信号：非 agentic 角色的存量 MCP 直连路径同样携带
-     * mcpClients，以它为信号会破坏非 agentic 路径的字节契约
-     * <p>
-     * Agentic-assembly signal: ChatModelRequest carries no explicit agentic
-     * field, but builtinTools / approvalRequiredTools / argConstraints are
-     * written only by the agentic branch of CharacterChatService
-     * (assembleAgenticBranch) under the agenticEffective guard — any of them
-     * non-empty means this request took the agentic assembly path; all empty
-     * (a non-agentic character, the AgentNode chain, the legacy MCP-only
-     * path, or the degenerate corner of a policy rejecting every builtin tool
-     * while leaving no marks) is treated as non-agentic and the system
-     * message stays byte-for-byte as-is. mcpClients is deliberately not a
-     * signal: the legacy MCP direct path of non-agentic characters carries
-     * mcpClients too, and keying on it would break the byte contract of the
-     * non-agentic paths.
-     */
-    static boolean agenticAssemblyWired(ChatModelRequest httpRequestParams) {
-        return CollectionUtils.isNotEmpty(httpRequestParams.getBuiltinTools())
-                || CollectionUtils.isNotEmpty(httpRequestParams.getApprovalRequiredTools())
-                || null != httpRequestParams.getArgConstraints() && !httpRequestParams.getArgConstraints().isEmpty();
-    }
-
-    /**
-     * 把「实际装配工具清单」行追加进已装配 ChatRequest 的 system message（messages
-     * 首元素，恰一行，{@link #TOOL_MANIFEST_LINE_TEMPLATE}）。生效条件 = 开关
-     * zhimesh.agent.tool-manifest-injection-enabled（默认 true，关闭时逐字节回到
-     * 现状）&& agentic 装配信号成立 && 非挂起恢复轮（恢复轮消息链来自检查点快照，
-     * 其 system message 已含原轮清单行，再追加即重复）。清单在工具发现之后生成才
-     * 真实：空装配不跳过、显式注入 {@link #TOOL_MANIFEST_EMPTY}。注入只改本请求的
-     * 消息副本，不回写 ChatModelRequest.systemMessage——短期记忆与 token 预算仍按
-     * 原始串记账（清单行约 20~40 token，由预算 safetyRatio 吸收），清单行保持
-     * 请求级生命周期；system message 不下发前端，前端无感
-     * <p>
-     * Append the actually-assembled tool manifest line onto the assembled
-     * ChatRequest's system message (the first element of messages, exactly
-     * one line, {@link #TOOL_MANIFEST_LINE_TEMPLATE}). Effective = the
-     * zhimesh.agent.tool-manifest-injection-enabled switch (default true;
-     * off restores the byte-for-byte status quo) AND the agentic assembly
-     * signal AND not a resumed round (a resumed round's message chain comes
-     * from the checkpoint snapshot, whose system message already carries the
-     * original round's manifest line — appending again would duplicate it).
-     * The manifest is generated after tool discovery, when it is real: an
-     * empty assembly is not skipped but stated as {@link #TOOL_MANIFEST_EMPTY}.
-     * The injection mutates only this request's message copy and never
-     * writes back to ChatModelRequest.systemMessage — short-term memory and
-     * the token budget keep accounting on the original string (the line's
-     * ~20-40 tokens are absorbed by the budget's safetyRatio), keeping the
-     * line request-scoped; the system message never reaches the frontend,
-     * which is unaware of it.
-     */
-    ChatRequest injectToolManifest(ChatModelRequest httpRequestParams,
-                                   Map<String, ToolExecutor> requestTools,
-                                   ChatRequest chatRequest) {
-        if (null != httpRequestParams.getResumedMessages()
-                || !toolRoundExecutor.resolveAgentSettings().isToolManifestInjectionEnabled()
-                || !agenticAssemblyWired(httpRequestParams)) {
-            return chatRequest;
-        }
-        List<ChatMessage> messages = chatRequest.messages();
-        if (messages.isEmpty() || !(messages.get(0) instanceof SystemMessage systemMessage)) {
-            return chatRequest;
-        }
-        String manifest = String.format(TOOL_MANIFEST_LINE_TEMPLATE, requestTools.isEmpty()
-                ? TOOL_MANIFEST_EMPTY : toolManifestNames(requestTools));
-        List<ChatMessage> injectedMessages = new ArrayList<>(messages);
-        injectedMessages.set(0, SystemMessage.from(systemMessage.text() + "\n" + manifest));
-        return ChatRequest.builder()
-                .messages(injectedMessages)
-                .parameters(chatRequest.parameters())
-                .build();
-    }
-
-    /**
-     * 清单行中段（工具名部分）的分组拼装：内置与 MCP 两组同时存在时标注组名
-     * （内置工具 …；MCP 工具 …），仅一组时直接平铺（组别自明，基础格式逐字不变）——
-     * 分组依据为执行器既有的 isMcpTool()（装饰器透传内层），不为此新增元数据结构；
-     * 组内顺序与 requestTools 装配序一致
-     * <p>
-     * Assembles the manifest line's middle segment (the tool names): when both
-     * the builtin and MCP groups are present each is labeled ("builtin
-     * tools …; MCP tools …"), and with a single group the names are listed
-     * flat (the kind is self-evident and the base format stays verbatim) —
-     * the grouping keys on the executors' existing isMcpTool() (decorators
-     * pass it through to the inner executor), adding no metadata structure;
-     * within a group the requestTools assembly order is kept.
-     */
-    static String toolManifestNames(Map<String, ToolExecutor> requestTools) {
-        List<String> builtinNames = new ArrayList<>();
-        List<String> mcpNames = new ArrayList<>();
-        requestTools.forEach((name, executor) ->
-                (executor.isMcpTool() ? mcpNames : builtinNames).add(name));
-        if (!builtinNames.isEmpty() && !mcpNames.isEmpty()) {
-            return "内置工具 " + String.join("，", builtinNames)
-                    + "；MCP 工具 " + String.join("，", mcpNames);
-        }
-        return String.join("，", !builtinNames.isEmpty() ? builtinNames : mcpNames);
-    }
-
     private ChatRequest createChatRequest(ChatModelRequest httpRequestParams,
                                           Collection<ToolSpecification> toolSpecifications) {
 
@@ -2312,18 +2027,5 @@ public abstract class AbstractLLMService extends CommonModelService {
         //Remove job info
         ttsJobCache.invalidate(params.getUser().getUuid());
         return jobInfo;
-    }
-
-    private void closeMcpClients(List<McpClient> mcpClients) {
-        if (mcpClients == null) {
-            return;
-        }
-        mcpClients.forEach(item -> {
-            try {
-                item.close();
-            } catch (Exception e) {
-                log.error("close mcp client error", e);
-            }
-        });
     }
 }

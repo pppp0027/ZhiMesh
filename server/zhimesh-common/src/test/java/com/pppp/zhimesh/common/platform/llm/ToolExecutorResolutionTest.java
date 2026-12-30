@@ -550,9 +550,8 @@ class ToolExecutorResolutionTest {
         assertThat(overridden.getToolResultMaxChars()).isEqualTo(567);
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, ToolExecutor> discoverRequestTools(ChatModelRequest request) {
-        return (Map<String, ToolExecutor>) ReflectionTestUtils.invokeMethod(llmService, "discoverRequestTools", request);
+        return new LlmToolAssembler(new ToolRoundExecutor()).discoverRequestTools(request);
     }
 
     @SuppressWarnings("unchecked")

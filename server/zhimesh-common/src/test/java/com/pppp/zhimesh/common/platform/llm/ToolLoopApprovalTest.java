@@ -513,7 +513,7 @@ class ToolLoopApprovalTest {
         executors.put("weather", weather);
         executors.put(RequestHumanApprovalTool.NAME, askUser);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors,
+        LlmToolAssembler.wrapApprovalRequiredTools(executors,
                 Set.of(TOOL_NAME, RequestHumanApprovalTool.NAME, "not_bound_tool"));
 
         assertThat(executors.get(TOOL_NAME)).isInstanceOf(ApprovalRequiredDecorator.class);
@@ -532,10 +532,10 @@ class ToolLoopApprovalTest {
         ToolExecutor submit = new CountingMcpExecutor(TOOL_NAME);
         executors.put(TOOL_NAME, submit);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors, null);
+        LlmToolAssembler.wrapApprovalRequiredTools(executors, null);
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors, Set.of());
+        LlmToolAssembler.wrapApprovalRequiredTools(executors, Set.of());
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
     }
 
@@ -557,7 +557,7 @@ class ToolLoopApprovalTest {
         executors.put(RequestHumanApprovalTool.NAME, askUser);
 
         java.util.Map<String, String> constraints = Map.of("employee_name", "@caller");
-        AbstractLLMService.wrapArgScopeTools(executors, Map.of(
+        LlmToolAssembler.wrapArgScopeTools(executors, Map.of(
                 TOOL_NAME, constraints,
                 RequestHumanApprovalTool.NAME, constraints,
                 "not_bound_tool", constraints,
@@ -579,10 +579,10 @@ class ToolLoopApprovalTest {
         ToolExecutor submit = new CountingMcpExecutor(TOOL_NAME);
         executors.put(TOOL_NAME, submit);
 
-        AbstractLLMService.wrapArgScopeTools(executors, null);
+        LlmToolAssembler.wrapArgScopeTools(executors, null);
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
 
-        AbstractLLMService.wrapArgScopeTools(executors, Map.of());
+        LlmToolAssembler.wrapArgScopeTools(executors, Map.of());
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
     }
 
