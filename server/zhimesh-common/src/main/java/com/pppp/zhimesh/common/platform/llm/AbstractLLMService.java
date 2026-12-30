@@ -1,8 +1,5 @@
 package com.pppp.zhimesh.common.platform.llm;
 import com.pppp.zhimesh.platform.languagemodel.CommonModelService;
-import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
-import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorThreadLocal;
-import com.pppp.zhimesh.common.chat.helper.ImageUtil;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
@@ -44,25 +41,17 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolRoundExecutor;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.VerifyGate;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolExecutor;
-import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
-import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryTokenBudget;
-import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryWindow;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 
 
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.*;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.memory.chat.TokenWindowChatMemory;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
-import dev.langchain4j.model.chat.request.DefaultChatRequestParameters;
-import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.ChatResponseMetadata;
 import dev.langchain4j.model.chat.response.PartialResponse;
@@ -83,10 +72,7 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.LLM_MAX_INPUT_TOKENS_DEFAULT;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
 
@@ -113,6 +99,8 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     private final LlmToolAssembler toolAssembler = new LlmToolAssembler(toolRoundExecutor);
 
+    private final LlmChatRequestAssembler requestAssembler = new LlmChatRequestAssembler();
+
     /**
      * 工具循环达上限后注入的收尾指令：告知模型不得再调用工具，必须基于已获取的
      * 信息直接作答（design 验收标准 3 的优雅收尾）
@@ -123,33 +111,6 @@ public abstract class AbstractLLMService extends CommonModelService {
      */
     static final String TOOL_LIMIT_REACHED_INSTRUCTION =
             "[系统提示] 工具调用次数已达上限，请不要再调用任何工具，直接基于以上已获取的信息生成最终回答。";
-
-    /**
-     * 构造与 original 参数等价但不携带任何工具规格的 ChatRequestParameters。
-     * LC4J 的 {@code overrideWith} 对"空集合"按未设置处理（探针实测空 list 不会
-     * 覆盖已有工具），因此这里显式逐字段拷贝、唯独不设 toolSpecifications。
-     * <p>
-     * Build a ChatRequestParameters equivalent to {@code original} but carrying no
-     * tool specifications. LC4J's {@code overrideWith} treats an empty collection
-     * as unset (probed: an empty list does not override existing tools), so every
-     * field is copied explicitly except toolSpecifications.
-     */
-    static ChatRequestParameters withoutToolSpecifications(ChatRequestParameters original) {
-        if (null == original) {
-            return null;
-        }
-        return ChatRequestParameters.builder()
-                .modelName(original.modelName())
-                .temperature(original.temperature())
-                .topP(original.topP())
-                .topK(original.topK())
-                .frequencyPenalty(original.frequencyPenalty())
-                .presencePenalty(original.presencePenalty())
-                .maxOutputTokens(original.maxOutputTokens())
-                .stopSequences(original.stopSequences())
-                .responseFormat(original.responseFormat())
-                .build();
-    }
 
     /**
      * 循环截断在前端步骤条上的标注事件名：非真实工具，仅用于向用户标明本轮被上限截断
@@ -333,7 +294,7 @@ public abstract class AbstractLLMService extends CommonModelService {
         // manifest real; switch off / non-agentic assembly returns the
         // request untouched — see injectToolManifest's byte contract)
         ChatRequest chatRequest = toolAssembler.injectToolManifest(httpRequestParams, requestTools,
-                createChatRequest(httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
+                requestAssembler.createChatRequest(this, httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
         StreamingChatModel streamingChatModel = buildStreamingChatModel(modelProperties);
         InnerStreamChatParam innerStreamChatParam = InnerStreamChatParam.builder()
                 .uuid(params.getUuid())
@@ -349,7 +310,7 @@ public abstract class AbstractLLMService extends CommonModelService {
                 // existing callers are unaffected
                 .toolContext(null != params.getToolContext()
                         ? params.getToolContext()
-                        : createToolContext(params.getUser(), httpRequestParams))
+                        : requestAssembler.createToolContext(params.getUser(), httpRequestParams))
                 .answerContentType(params.getAnswerContentType())
                 // 挂起恢复轮从检查点继承的工具迭代深度起步（跨挂起累计总迭代数）；
                 // 普通请求该值为空，从 0 开始，行为不变
@@ -677,7 +638,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             wrapUpMessages.add(UserMessage.from(TOOL_LIMIT_REACHED_INSTRUCTION));
             params.setChatRequest(ChatRequest.builder()
                     .messages(wrapUpMessages)
-                    .parameters(withoutToolSpecifications(current.parameters()))
+                    .parameters(LlmChatRequestAssembler.withoutToolSpecifications(current.parameters()))
                     .build());
             params.setToollessFinalRound(true);
             innerStreamingChat(params);
@@ -1378,7 +1339,7 @@ public abstract class AbstractLLMService extends CommonModelService {
     private BlockingLoopControlAssembly createBlockingChatRequest(ChatModelRequest httpRequestParams) {
         Map<String, ToolExecutor> requestTools = toolAssembler.discoverRequestTools(httpRequestParams);
         ChatRequest chatRequest = toolAssembler.injectToolManifest(httpRequestParams, requestTools,
-                createChatRequest(httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
+                requestAssembler.createChatRequest(this, httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
         LoopControlState loopControlState = resolveLoopControlState(httpRequestParams, requestTools);
         if (null != loopControlState) {
             chatRequest = appendLoopControlDirectives(chatRequest, loopControlState);
@@ -1616,7 +1577,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             ChatResponse chatResponse = chatModel.chat(chatRequest);
             if (chatResponse.aiMessage().hasToolExecutionRequests()) {
                 ChatResponse finalResponse = innerChat(params.getUuid(), chatModel, chatModelRequest, chatRequest,
-                        createToolContext(params.getUser(), chatModelRequest), assembly.loopControlState());
+                        requestAssembler.createToolContext(params.getUser(), chatModelRequest), assembly.loopControlState());
                 recordInvocationSuccess();
                 return finalResponse;
             }
@@ -1629,7 +1590,7 @@ public abstract class AbstractLLMService extends CommonModelService {
             // nudge bounce can happen here
             if (null != assembly.loopControlState()) {
                 ChatResponse converged = convergeBlockingFinalAnswer(params.getUuid(), chatModel,
-                        chatModelRequest, chatRequest, createToolContext(params.getUser(), chatModelRequest),
+                        chatModelRequest, chatRequest, requestAssembler.createToolContext(params.getUser(), chatModelRequest),
                         assembly.loopControlState(), 0, chatResponse);
                 if (null != converged) {
                     recordInvocationSuccess();
@@ -1710,7 +1671,7 @@ public abstract class AbstractLLMService extends CommonModelService {
                 wrapUpMessages.add(UserMessage.from(TOOL_LIMIT_REACHED_INSTRUCTION));
                 ChatResponse wrapUpResponse = chatModel.chat(ChatRequest.builder()
                         .messages(wrapUpMessages)
-                        .parameters(withoutToolSpecifications(chatRequest.parameters()))
+                        .parameters(LlmChatRequestAssembler.withoutToolSpecifications(chatRequest.parameters()))
                         .build());
                 // 收尾轮是一次真实的模型调用，token 与其余各轮一样恰好记录一次
                 // The wrap-up round is a real model call; its tokens are recorded
@@ -1787,213 +1748,12 @@ public abstract class AbstractLLMService extends CommonModelService {
         LLMTokenUtil.cacheTokenUsage(getStringRedisTemplate(), uuid, chatResponse.metadata().tokenUsage());
     }
 
-
-    private List<ChatMessage> createChatMessages(ChatModelRequest chatModelRequest,
-                                                 Collection<ToolSpecification> toolSpecifications) {
-        String memoryId = chatModelRequest.getMemoryId();
-        List<Content> userContents = new ArrayList<>();
-        userContents.add(TextContent.from(chatModelRequest.getUserMessage()));
-        List<ChatMessage> chatMessages = new ArrayList<>();
-        if (StringUtils.isNotBlank(memoryId)) {
-
-            TokenCountEstimator tokenCountEstimator = resolveTokenCountEstimator();
-            ShortTermMemoryTokenBudget tokenBudget = calculateShortTermMemoryBudget(
-                    chatModelRequest, toolSpecifications, tokenCountEstimator);
-            chatModelRequest.setMemoryWindowMaxTokens(tokenBudget.messageWindowTokens());
-
-            //滑动窗口算法限制消息长度
-            // Sliding window algorithm to limit message length
-            ShortTermMemoryService shortTermMemoryService = SpringUtil.getBean(ShortTermMemoryService.class);
-
-            //处理重复的UserMessage（上轮重试/挂起遗留的待答消息）：整表一次
-            //读出裁掉尾部，至多一次整表写回。此前是 memory.clear() 后逐条
-            // re-add——TokenWindowChatMemory 每次 add 都是一次整列表 SET，在
-            // WAN Redis（单 RTT ~60ms）上 N 条历史就是 N+1 次额外往返。
-            // Handle duplicate UserMessage (a leftover pending message from a
-            // previous round): trim with one read and at most one whole-list
-            // write, instead of memory.clear() plus N re-adds, each of which is
-            // a full-list SET on the WAN Redis (~60ms per round trip).
-            List<ChatMessage> existingMessages = shortTermMemoryService.getMessages(memoryId);
-            if (!existingMessages.isEmpty()
-                    && existingMessages.get(existingMessages.size() - 1) instanceof UserMessage) {
-                shortTermMemoryService.updateMessages(memoryId,
-                        existingMessages.subList(0, existingMessages.size() - 1));
-            }
-
-            TokenWindowChatMemory memory = ShortTermMemoryWindow.open(
-                    shortTermMemoryService, memoryId,
-                    tokenBudget.messageWindowTokens(), tokenCountEstimator);
-            if (StringUtils.isNotBlank(chatModelRequest.getSystemMessage())) {
-                memory.add(SystemMessage.from(chatModelRequest.getSystemMessage()));
-            }
-
-            memory.add(UserMessage.from(userContents));
-
-            //得到截断后符合maxTokens的文本消息
-            // Get truncated text messages that fit within maxTokens
-            List<ChatMessage> requestMemoryMessages = List.copyOf(memory.messages());
-            chatMessages.addAll(requestMemoryMessages);
-
-            // Retrieval evidence is request-scoped. Keep it in the model snapshot,
-            // but persist only the original user text in Redis short-term memory.
-            if (StringUtils.isNotBlank(chatModelRequest.getShortTermMemoryUserMessage())) {
-                ShortTermMemoryWindow.persistRawUserMessage(
-                        shortTermMemoryService,
-                        memoryId,
-                        requestMemoryMessages,
-                        UserMessage.from(chatModelRequest.getShortTermMemoryUserMessage()));
-            }
-
-            //AI services currently do not support multimodality, use the low-level API for this. https://docs.langchain4j.dev/tutorials/ai-services#multimodality
-            //重新组装用户消息及追加图片消息到chatMessage
-            // Reassemble user message and append image messages to chatMessage
-            List<Content> imageContents = ImageUtil.urlsToImageContent(chatModelRequest.getImageUrls());
-            if (CollectionUtils.isNotEmpty(imageContents)) {
-                int lastIndex = chatMessages.size() - 1;
-                UserMessage lastMessage = (UserMessage) chatMessages.get(lastIndex);
-                chatMessages.remove(lastIndex);
-                List<Content> userMessage = new ArrayList<>();
-                userMessage.addAll(lastMessage.contents());
-                userMessage.addAll(imageContents);
-                chatMessages.add(UserMessage.from(userMessage));
-            }
-            return chatMessages;
-        } else {
-            if (StringUtils.isNotBlank(chatModelRequest.getSystemMessage())) {
-                chatMessages.add(SystemMessage.from(chatModelRequest.getSystemMessage()));
-            }
-            List<Content> imageContents = ImageUtil.urlsToImageContent(chatModelRequest.getImageUrls());
-            if (CollectionUtils.isNotEmpty(imageContents)) {
-                userContents.addAll(imageContents);
-            }
-            chatMessages.add(UserMessage.from(userContents));
-        }
-        return chatMessages;
-    }
-
     public TokenCountEstimator resolveTokenCountEstimator() {
-        String tokenEstimatorName = TokenEstimatorThreadLocal.getTokenEstimator();
-        if (StringUtils.isBlank(tokenEstimatorName) && null != getTokenEstimator()) {
-            return getTokenEstimator();
-        }
-        return TokenEstimatorFactory.create(tokenEstimatorName);
-    }
-
-    private ShortTermMemoryTokenBudget calculateShortTermMemoryBudget(
-            ChatModelRequest chatModelRequest,
-            Collection<ToolSpecification> toolSpecifications,
-            TokenCountEstimator tokenCountEstimator) {
-        List<ChatMessage> fixedMessages = new ArrayList<>();
-        if (StringUtils.isNotBlank(chatModelRequest.getSystemMessage())) {
-            fixedMessages.add(SystemMessage.from(chatModelRequest.getSystemMessage()));
-        }
-        fixedMessages.add(UserMessage.from(chatModelRequest.getUserMessage()));
-        int fixedMessageTokens = tokenCountEstimator.estimateTokenCountInMessages(fixedMessages);
-        int toolTokens = toolSpecifications.stream()
-                .mapToInt(tool -> tokenCountEstimator.estimateTokenCountInText(tool.toJson()))
-                .sum();
-
-        ZhiMeshProperties.Conversation settings = SpringUtil.getBean(ZhiMeshProperties.class).getConversation();
-        ShortTermMemoryTokenBudget budget = ShortTermMemoryTokenBudget.calculate(
-                aiModel.getMaxInputTokens(),
-                settings.getShortMemoryMaxHistoryTokens(),
-                fixedMessageTokens,
-                toolTokens,
-                settings.getShortMemoryReservedOutputTokens(),
-                settings.getShortMemorySafetyRatio());
-        if (budget.overcommitted()) {
-            log.warn("Short-term memory fixed input exceeds reserved model budget, model:{}, fixedTokens:{}, "
-                            + "toolTokens:{}, outputReserve:{}, safetyTokens:{}, messageWindow:{}",
-                    aiModel.getName(), budget.fixedMessageTokens(), budget.toolTokens(),
-                    budget.reservedOutputTokens(), budget.safetyTokens(), budget.messageWindowTokens());
-        } else {
-            log.debug("Short-term memory budget, model:{}, messageWindow:{}, history:{}, fixed:{}, tools:{}",
-                    aiModel.getName(), budget.messageWindowTokens(), budget.historyTokens(),
-                    budget.fixedMessageTokens(), budget.toolTokens());
-        }
-        return budget;
-    }
-
-    private ChatRequest createChatRequest(ChatModelRequest httpRequestParams,
-                                          Collection<ToolSpecification> toolSpecifications) {
-
-        log.info("sseChat,messageId:{}", httpRequestParams.getMemoryId());
-        // 挂起恢复轮：消息链由「检查点快照 + 配对结果消息」构成，跳过常规的短期记忆
-        // 窗口装配——用户答复已由消费赢者无条件 append 进短期记忆（上下文恒启用，
-        // 2026-09-24 产品决策），跨挂起的记忆记账闭环。记账窗口仍按同口径预算计算：否则
-        // saveAfterAiResponse 追加最终 AiMessage 时 memoryWindowMaxTokens 缺失，退化为
-        // 模型全量输入上限，令本轮短期记忆超出 shortMemoryMaxHistoryTokens 预算。
-        // 其余调用方 resumedMessages 为空，走原装配不变
-        // A resumed round: the message chain is "checkpoint snapshot + paired
-        // result messages" and skips the regular short-term-memory window
-        // assembly — the consume winner has already appended the user's answer
-        // into short-term memory unconditionally (context is always on per the
-        // 2026-09-24 product decision), closing the cross-suspension memory
-        // bookkeeping. The bookkeeping
-        // window is still computed with the same budget: otherwise
-        // saveAfterAiResponse finds memoryWindowMaxTokens unset when appending
-        // the final AiMessage and degrades to the model's full input cap,
-        // letting this round's short-term memory exceed the
-        // shortMemoryMaxHistoryTokens budget. Every other caller leaves
-        // resumedMessages null and takes the original assembly unchanged
-        List<ChatMessage> chatMessages;
-        if (null != httpRequestParams.getResumedMessages()) {
-            if (StringUtils.isNotBlank(httpRequestParams.getMemoryId())
-                    && null == httpRequestParams.getMemoryWindowMaxTokens()) {
-                httpRequestParams.setMemoryWindowMaxTokens(calculateShortTermMemoryBudget(
-                        httpRequestParams, toolSpecifications, resolveTokenCountEstimator())
-                        .messageWindowTokens());
-            }
-            chatMessages = httpRequestParams.getResumedMessages();
-        } else {
-            chatMessages = createChatMessages(httpRequestParams, toolSpecifications);
-        }
-
-        DefaultChatRequestParameters.Builder<?> builder = ChatRequestParameters.builder();
-        builder.toolSpecifications(new ArrayList<>(toolSpecifications));
-
-        // Response format
-        String responseFormat = httpRequestParams.getResponseFormat();
-        log.info("Response format:{}", responseFormat);
-        if (StringUtils.isNotBlank(responseFormat)) {
-            if (aiModel.getResponseFormatTypes().contains(responseFormat)) {
-                builder.responseFormat(RESPONSE_FORMAT_TYPE_JSON_OBJECT.equals(responseFormat) ? ResponseFormat.JSON : ResponseFormat.TEXT);
-            } else {
-                log.warn("Current model does not support JSON response format (most LLMs support JSON format, please check ai_model.response_format_types for json_object), model name: {}, supported formats: {}", aiModel.getName(), aiModel.getResponseFormatTypes());
-            }
-        }
-
-        // Enable thinking
-        Map<String, Object> customParameters = new HashMap<>();
-        if (null != httpRequestParams.getReturnThinking()) {
-            customParameters.put(ENABLE_THINKING, httpRequestParams.getReturnThinking());
-        }
-        if (null != httpRequestParams.getEnableWebSearch()) {
-            customParameters.put(ENABLE_WEB_SEARCH, httpRequestParams.getEnableWebSearch());
-        }
-        ChatRequestParameters parameters = doCreateChatRequestParameters(builder.build(), customParameters);
-
-        return ChatRequest.builder()
-                .messages(chatMessages)
-                .parameters(parameters)
-                .build();
+        return requestAssembler.resolveTokenCountEstimator(this);
     }
 
     protected ChatRequestParameters doCreateChatRequestParameters(ChatRequestParameters defaultParameters, Map<String, Object> customParameters) {
         return defaultParameters;
-    }
-
-    /**
-     * 构造请求级工具上下文，一次请求构造一次并贯穿所有递归工具调用轮次
-     * Create the request-scoped tool context, constructed once per request and
-     * shared across all recursive tool-call rounds
-     */
-    private ToolContext createToolContext(User user, ChatModelRequest chatModelRequest) {
-        return ToolContext.builder()
-                .user(user)
-                .memoryId(chatModelRequest.getMemoryId())
-                .toolTraces(new ArrayList<>())
-                .build();
     }
 
     /**
