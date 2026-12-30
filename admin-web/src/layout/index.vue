@@ -185,7 +185,7 @@
 
 <style lang="less">
   .layout-side-drawer {
-    background: var(--zhimesh-glass-nav);
+    background: var(--zhimesh-admin-side);
 
     .layout-sider {
       min-height: 100vh;
@@ -211,12 +211,10 @@
       margin: 0;
       overflow: hidden;
       border: 0;
-      border-right: 1px solid var(--zhimesh-border);
+      border-right: 0;
       border-radius: 0;
-      background: var(--zhimesh-glass-nav) !important;
-      box-shadow: inset -1px 0 0 var(--zhimesh-glass-highlight), 10px 0 30px rgba(24, 45, 62, 0.04);
-      backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-      -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
+      background: var(--zhimesh-admin-side) !important;
+      box-shadow: none;
       position: relative;
       z-index: 13;
       transition: none;
@@ -234,7 +232,7 @@
 
     .layout-right-fix {
       overflow-x: hidden;
-      padding-left: 200px;
+      padding-left: 220px;
       min-height: 100vh;
       transition: all 0.2s ease-in-out;
     }
@@ -242,6 +240,7 @@
     .layout-content {
       flex: auto;
       min-height: 100vh;
+      background: var(--zhimesh-bg-admin);
     }
 
     .n-layout-header.n-layout-header--absolute-positioned {
@@ -254,13 +253,13 @@
   }
 
   .layout-content-main {
-    margin: 0 22px 22px;
+    margin: 0 24px 24px;
     position: relative;
-    padding-top: 60px;
+    padding-top: 72px;
   }
 
   .layout-content-main-fix {
-    padding-top: 60px;
+    padding-top: 72px;
   }
 
   .fluid-header {
@@ -273,14 +272,6 @@
 
   .noMultiTabs {
     padding-top: 0;
-  }
-
-  @supports not (backdrop-filter: blur(1px)) {
-    .layout .layout-sider {
-      background: var(--zhimesh-glass-strong) !important;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
   }
 
   @media (max-width: 800px) {
@@ -297,23 +288,15 @@
     }
   }
 
-  @media (prefers-reduced-transparency: reduce) {
-    .layout .layout-sider {
-      background: var(--zhimesh-glass-strong) !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-  }
-
   @media (max-width: 800px) {
     .layout-content-main {
-      margin: 0 8px 8px;
-      padding-top: calc(56px + env(safe-area-inset-top));
+      margin: 0 12px 12px;
+      padding-top: calc(64px + env(safe-area-inset-top));
       padding-bottom: env(safe-area-inset-bottom);
     }
 
     .layout-content-main-fix {
-      padding-top: calc(56px + env(safe-area-inset-top));
+      padding-top: calc(64px + env(safe-area-inset-top));
     }
 
     .main-view.mt-3 {

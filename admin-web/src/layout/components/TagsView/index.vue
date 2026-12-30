@@ -16,7 +16,7 @@
           :class="{ 'tabs-card-prev-hide': !scrollable }"
           @click="scrollPrev"
         >
-          <n-icon size="16" color="#515a6e">
+          <n-icon size="16" color="#8a99a8">
             <LeftOutlined />
           </n-icon>
         </span>
@@ -25,7 +25,7 @@
           :class="{ 'tabs-card-next-hide': !scrollable }"
           @click="scrollNext"
         >
-          <n-icon size="16" color="#515a6e">
+          <n-icon size="16" color="#8a99a8">
             <RightOutlined />
           </n-icon>
         </span>
@@ -56,7 +56,7 @@
           :options="TabsMenuOptions"
         >
           <div class="tabs-close-btn">
-            <n-icon size="16" color="#515a6e">
+            <n-icon size="16" color="#8a99a8">
               <DownOutlined />
             </n-icon>
           </div>
@@ -666,7 +666,7 @@
   }
 
   .tabs-view-default-background {
-    background: var(--zhimesh-glass-soft);
+    background: var(--zhimesh-surface-2);
   }
 
   .tabs-view-dark-background {
@@ -677,7 +677,7 @@
     position: fixed;
     z-index: 5;
     padding: 6px 10px 6px 10px;
-    left: 200px;
+    left: 220px;
   }
 
   .tabs-view-fixed-header {

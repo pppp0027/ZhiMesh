@@ -302,7 +302,7 @@
         border: 1px dashed var(--zhimesh-border);
         border-radius: 2px;
         cursor: pointer;
-        background: var(--zhimesh-glass-soft);
+        background: var(--zhimesh-surface-2);
         color: var(--zhimesh-muted);
 
         .upload-title {

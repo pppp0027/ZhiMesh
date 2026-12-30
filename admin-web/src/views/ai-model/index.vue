@@ -476,6 +476,7 @@
   const [register, { getFieldsValue }] = useForm({
     gridProps: { cols: '1 s:1 m:2 l:3 xl:4 2xl:4' },
     labelWidth: 120,
+    size: 'small',
   })
 
   function requestSucceeded(response: Recordable) {
@@ -741,15 +742,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border: 1px solid var(--zhimesh-border-subtle);
+    border: 1px solid var(--zhimesh-info-border);
     border-radius: 10px;
-    color: var(--zhimesh-info-content);
-    background: var(--zhimesh-info-surface);
+    color: var(--zhimesh-text-2);
+    background: var(--zhimesh-info-bg);
 
     time {
       flex: none;
-      color: var(--zhimesh-muted);
+      color: var(--zhimesh-text-3);
       font-size: 12px;
+      font-family: var(--zhimesh-mono);
       font-variant-numeric: tabular-nums;
     }
   }
@@ -775,7 +777,7 @@
     strong {
       color: var(--zhimesh-info-text);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
     }
   }
 
@@ -785,13 +787,13 @@
     padding: 14px 16px;
     flex-direction: column;
     gap: 4px;
-    border-radius: 12px;
-    color: var(--zhimesh-info-text);
-    background: var(--zhimesh-info-surface);
+    border-radius: 10px;
+    color: var(--zhimesh-primary);
+    background: var(--zhimesh-info-bg);
 
     strong {
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     span {
@@ -811,12 +813,12 @@
       margin: 0 0 4px;
       color: var(--zhimesh-text);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     p {
       margin: 0;
-      color: var(--zhimesh-muted);
+      color: var(--zhimesh-text-3);
       font-size: 12px;
       line-height: 1.6;
     }
@@ -830,7 +832,7 @@
 
   .field-description {
     margin: 6px 0 0;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
     font-size: 11px;
     line-height: 1.55;
   }
@@ -848,8 +850,8 @@
     padding: 10px 12px;
     align-items: center;
     gap: 12px;
-    border-radius: 12px;
-    background: var(--zhimesh-neutral-surface);
+    border-radius: 10px;
+    background: var(--zhimesh-surface-2);
   }
 
   .setting-copy {
@@ -862,11 +864,11 @@
     strong {
       color: var(--zhimesh-text);
       font-size: 13px;
-      font-weight: 650;
+      font-weight: 500;
     }
 
     small {
-      color: var(--zhimesh-muted);
+      color: var(--zhimesh-text-3);
       font-size: 11px;
       line-height: 1.45;
     }
@@ -878,7 +880,7 @@
     gap: 8px;
 
     span {
-      color: var(--zhimesh-muted);
+      color: var(--zhimesh-text-3);
       font-size: 12px;
     }
   }
@@ -886,7 +888,7 @@
   .advanced-settings {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid var(--zhimesh-border-subtle);
+    border-top: 1px solid var(--zhimesh-border);
   }
 
   .advanced-settings-grid {
@@ -900,13 +902,16 @@
 
   .field-help {
     margin-left: 8px;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
     font-size: 11px;
   }
 
   :deep(.n-form-item-label) {
-    font-weight: 650;
+    color: var(--zhimesh-text-2);
+    font-size: 13px;
+    font-weight: 500;
   }
+
 
   :deep(.n-form-item-blank) {
     width: 100%;
@@ -923,13 +928,17 @@
   :deep(.model-cell strong) {
     overflow: hidden;
     color: var(--zhimesh-text);
-    font-weight: 650;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   :deep(.model-cell small) {
     overflow: hidden;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
+    font-family: var(--zhimesh-mono);
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -939,16 +948,56 @@
     flex-direction: column;
     gap: 2px;
   }
-  :deep(.runtime-state strong) {
-    font-size: 13px;
-    font-weight: 650;
+  :deep(.runtime-state) {
+    align-items: flex-start;
   }
   :deep(.runtime-state small) {
     overflow: hidden;
-    color: var(--zhimesh-muted);
-    font-size: 11px;
+    color: var(--zhimesh-text-3);
+    font-family: var(--zhimesh-mono);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* 状态语义标签：浅底深字 + 圆点（原型 .tag） */
+  :deep(.status-tag) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  :deep(.status-tag::before) {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+  :deep(.status-tag.is-success) {
+    color: var(--zhimesh-success);
+    background: var(--zhimesh-success-bg);
+  }
+  :deep(.status-tag.is-danger) {
+    color: var(--zhimesh-danger);
+    background: var(--zhimesh-danger-bg);
+  }
+  :deep(.status-tag.is-info) {
+    color: var(--zhimesh-primary);
+    background: var(--zhimesh-info-bg);
+  }
+  :deep(.status-tag.is-neutral) {
+    color: var(--zhimesh-text-2);
+    background: var(--zhimesh-surface-2);
+  }
+  :deep(.status-tag.is-neutral::before) {
+    display: none;
   }
   :deep(.capability-tags) {
     display: flex;
@@ -956,12 +1005,14 @@
     gap: 5px;
   }
   :deep(.capability-tag) {
-    border-radius: 999px;
-    padding: 2px 7px;
-    color: var(--zhimesh-neutral-text);
-    background: var(--zhimesh-neutral-surface);
-    font-size: 11px;
-    line-height: 18px;
+    border-radius: 99px;
+    padding: 1px 9px;
+    color: var(--zhimesh-text-2);
+    background: var(--zhimesh-surface-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 20px;
+    white-space: nowrap;
   }
 
   @media (max-width: 620px) {

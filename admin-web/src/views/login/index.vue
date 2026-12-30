@@ -300,7 +300,7 @@
       margin: 0;
       border: 1px solid var(--zhimesh-border);
       border-radius: 12px;
-      background: var(--zhimesh-glass-strong);
+      background: var(--zhimesh-surface);
       box-shadow: none;
     }
 
@@ -368,7 +368,7 @@
       overflow: hidden;
       border: 1px solid var(--zhimesh-border);
       border-radius: 7px;
-      background: var(--zhimesh-glass);
+      background: var(--zhimesh-surface);
       cursor: pointer;
 
       img {

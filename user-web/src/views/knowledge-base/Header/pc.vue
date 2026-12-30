@@ -108,7 +108,7 @@ function showOrCloseModal(show: boolean) {
   overflow: hidden;
   color: var(--zhimesh-text);
   font-size: 18px;
-  font-weight: 760;
+  font-weight: 600;
   letter-spacing: -0.025em;
   text-overflow: ellipsis;
   white-space: nowrap;

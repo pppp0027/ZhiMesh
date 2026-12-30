@@ -276,11 +276,9 @@ watch(
 .mcp-page-header {
   flex: none;
   border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-nav-strong);
-  box-shadow: 0 1px 0 var(--zhimesh-glass-highlight);
-  backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-  -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-}
+  background: var(--zhimesh-surface);
+  border-bottom: 1px solid var(--zhimesh-border);
+  }
 
 .mcp-page-header-inner {
   display: flex;

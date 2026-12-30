@@ -838,7 +838,7 @@ onDeactivated(() => {
   flex-direction: column;
   border: 1px solid var(--zhimesh-border-subtle);
   border-radius: 14px;
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
   box-shadow: none;
   text-align: center;
 }
@@ -859,7 +859,7 @@ onDeactivated(() => {
   display: none;
   color: var(--zhimesh-primary);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -867,7 +867,7 @@ onDeactivated(() => {
 .chat-onboarding h1 {
   margin: 7px 0 8px;
   font-size: clamp(23px, 3vw, 32px);
-  font-weight: 760;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
 
@@ -895,7 +895,7 @@ onDeactivated(() => {
   gap: 10px;
   border: 1px solid var(--zhimesh-border-subtle);
   border-radius: 14px;
-  background: var(--zhimesh-glass-soft-alpha);
+  background: var(--zhimesh-surface-2);
   text-align: left;
 }
 
@@ -908,7 +908,7 @@ onDeactivated(() => {
   border-radius: 10px;
   color: var(--zhimesh-text-muted);
   background: rgba(100, 116, 139, 0.1);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .onboarding-status > div.complete > span {
@@ -952,14 +952,14 @@ onDeactivated(() => {
   gap: 10px;
 }
 
-/* 消息面与输入列共用同一容器几何（min(980px,100%) 居中），
+/* 消息面与输入列共用同一容器几何（min(860px,100%) 居中），
  * 消息面 p-4 与输入列桌面端 padding:0 16px 相抵，头像严格对齐输入框左缘 */
 .chat-message-surface {
-  width: min(980px, 100%);
+  width: min(860px, 100%);
 }
 
 .chat-input-layout {
-  width: min(980px, 100%);
+  width: min(860px, 100%);
   margin: 0 auto;
 }
 
@@ -992,9 +992,9 @@ onDeactivated(() => {
   justify-content: center;
   gap: 9px;
   border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
+  border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -1005,10 +1005,9 @@ onDeactivated(() => {
 
 .chat-capability-card:hover,
 .chat-capability-card:focus-visible {
-  border-color: var(--zhimesh-primary);
-  color: var(--zhimesh-primary);
+  border-color: var(--zhimesh-border-strong);
+  color: var(--zhimesh-text);
   outline: none;
-  transform: translateY(-1px);
 }
 
 .chat-capability-card-icon {
@@ -1024,11 +1023,11 @@ onDeactivated(() => {
 }
 
 :global(.dark) .chat-onboarding {
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
 }
 
 :global(.dark) .onboarding-status > div {
-  background: var(--zhimesh-glass-soft-alpha);
+  background: var(--zhimesh-surface-2);
 }
 
 @media (max-width: 767px) {
@@ -1072,7 +1071,7 @@ onDeactivated(() => {
   padding: 32px;
   border: 1px solid var(--zhimesh-border) !important;
   border-radius: 14px !important;
-  background: var(--zhimesh-glass-strong) !important;
+  background: var(--zhimesh-surface) !important;
   box-shadow: none !important;
   text-align: left;
 }
@@ -1093,9 +1092,9 @@ onDeactivated(() => {
 .chat-onboarding h1 {
   margin-top: 0;
   color: var(--zhimesh-text);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .onboarding-lead {
@@ -1113,7 +1112,7 @@ onDeactivated(() => {
   padding: 12px;
   border: 1px solid var(--zhimesh-border-subtle);
   border-radius: 8px;
-    background: var(--zhimesh-glass-soft);
+    background: var(--zhimesh-surface);
 }
 
 .onboarding-status > div.complete > span {
@@ -1131,12 +1130,12 @@ onDeactivated(() => {
 }
 
 :global(.dark) .chat-onboarding {
-  background: var(--zhimesh-glass-strong) !important;
+  background: var(--zhimesh-surface) !important;
 }
 
 :global(.dark) .onboarding-status > div {
-  background: #20333f;
-  border-color: #3a515d;
+  background: var(--zhimesh-surface-2);
+  border-color: var(--zhimesh-border);
 }
 
 @media (max-width: 767px) {
@@ -1365,7 +1364,7 @@ onDeactivated(() => {
     gap: 0;
     border: 1px solid var(--zhimesh-border-subtle);
     border-radius: 14px;
-    background: var(--zhimesh-glass-soft-alpha);
+    background: var(--zhimesh-surface-2);
   }
 
   .onboarding-status > div {
@@ -1434,11 +1433,9 @@ onDeactivated(() => {
     margin-top: auto;
     padding: 7px 10px 10px !important;
     border-top: 1px solid var(--zhimesh-border-subtle);
-    background: var(--zhimesh-glass-nav-strong);
-    box-shadow: 0 -8px 24px rgba(24, 45, 62, 0.08);
-    backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-    -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-  }
+    background: var(--zhimesh-surface);
+    border-top: 1px solid var(--zhimesh-border);
+    }
 
   .chat-input-layout {
     width: 100%;

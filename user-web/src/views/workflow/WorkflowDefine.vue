@@ -52,7 +52,7 @@ const connectionLineOptions = {
   // Keep the in-progress connection visually identical to the rendered edge, so it
   // does not snap from a straight/step path into a Bezier curve on drop.
   type: ConnectionLineType.Bezier,
-  style: { stroke: '#234a7a', strokeWidth: 2 },
+  style: { stroke: '#2f5d8a', strokeWidth: 2 },
 }
 
 let previousBodyCursor = ''

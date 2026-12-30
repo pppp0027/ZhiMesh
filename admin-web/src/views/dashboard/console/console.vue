@@ -182,9 +182,9 @@
 
 <style lang="less" scoped>
   .console {
-    max-width: 1440px;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 30px 0 48px;
+    padding: 6px 0 40px;
   }
 
   .console-header,
@@ -206,8 +206,8 @@
   }
 
   .console-header {
-    gap: 24px;
-    margin-bottom: 28px;
+    gap: 16px;
+    margin-bottom: 20px;
   }
 
   .console-error {
@@ -221,25 +221,26 @@
   }
 
   h1 {
-    margin-bottom: 8px;
+    margin-bottom: 2px;
     color: var(--zhimesh-text);
-    font-size: 31px;
-    font-weight: 720;
-    letter-spacing: -0.03em;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 1.35;
   }
 
   h2 {
     margin-bottom: 0;
     color: var(--zhimesh-text);
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .console-subtitle,
   .console-section-heading p {
     margin-bottom: 0;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
+    font-size: 13px;
     line-height: 1.6;
   }
 
@@ -250,59 +251,71 @@
   .console-overview {
     display: grid;
     grid-template-columns: minmax(280px, 0.82fr) minmax(0, 2fr);
-    gap: 14px;
+    gap: 16px;
   }
 
   .console-focus-panel {
     min-height: 236px;
-    padding: 24px;
-    border-radius: 12px;
-    color: var(--zhimesh-on-solid);
-    background: var(--zhimesh-control-primary);
+    padding: 20px;
+    border: 1px solid var(--zhimesh-border);
+    border-radius: 10px;
+    color: var(--zhimesh-text);
+    background: var(--zhimesh-surface);
+    transition: border-color 0.15s ease;
+  }
+
+  .console-focus-panel:hover {
+    border-color: var(--zhimesh-border-strong);
   }
 
   .console-focus-heading {
-    color: rgba(255, 255, 255, 0.82);
-    font-size: 13px;
-    font-weight: 650;
+    color: var(--zhimesh-text-3);
+    font-size: 12.5px;
+  }
+
+  .console-focus-heading .n-icon {
+    color: var(--zhimesh-text-3);
   }
 
   .console-focus-value {
-    min-height: 52px;
-    margin-top: 30px;
-    color: #ffffff;
-    font-size: 46px;
-    font-weight: 720;
+    min-height: 40px;
+    margin-top: 14px;
+    color: var(--zhimesh-text);
+    font-family: var(--zhimesh-mono);
+    font-size: 32px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
-    line-height: 1;
+    letter-spacing: -1px;
+    line-height: 1.25;
   }
 
   .console-focus-panel > p {
-    margin: 8px 0 0;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 13px;
+    margin: 4px 0 0;
+    color: var(--zhimesh-text-3);
+    font-size: 12.5px;
   }
 
   .console-focus-note {
-    margin-top: 34px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.22);
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 12px;
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--zhimesh-border);
+    color: var(--zhimesh-text-3);
+    font-size: 12.5px;
   }
 
   .console-focus-note strong {
-    color: #ffffff;
-    font-size: 17px;
+    color: var(--zhimesh-success);
+    font-family: var(--zhimesh-mono);
+    font-size: 14px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
   .console-metric-ledger {
     overflow: hidden;
     border: 1px solid var(--zhimesh-border);
-    border-radius: 12px;
-    background: var(--zhimesh-glass);
+    border-radius: 10px;
+    background: var(--zhimesh-surface);
   }
 
   .console-metric-row {
@@ -312,8 +325,8 @@
     align-items: center;
     grid-template-columns: minmax(96px, 1fr) minmax(80px, auto) minmax(110px, 0.8fr);
     gap: 18px;
-    border-bottom: 1px solid var(--zhimesh-border-subtle);
-    transition: background-color 160ms ease;
+    border-bottom: 1px solid var(--zhimesh-border);
+    transition: background-color 120ms ease;
   }
 
   .console-metric-row:last-child {
@@ -321,36 +334,38 @@
   }
 
   .console-metric-row:hover {
-    background: var(--zhimesh-table-cell-hover);
+    background: var(--zhimesh-row-hover);
   }
 
   .console-metric-row > span:first-child {
-    color: var(--zhimesh-text);
-    font-size: 14px;
-    font-weight: 650;
+    color: var(--zhimesh-text-3);
+    font-size: 12.5px;
   }
 
   .console-metric-value {
     color: var(--zhimesh-text);
-    font-size: 29px;
-    font-weight: 700;
+    font-family: var(--zhimesh-mono);
+    font-size: 27px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    letter-spacing: -1px;
     text-align: right;
   }
 
   .console-metric-row small {
-    color: var(--zhimesh-accent-text);
-    font-size: 12px;
+    color: var(--zhimesh-success);
+    font-family: var(--zhimesh-mono);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
 
   .console-usage {
-    margin-top: 14px;
-    padding: 22px 24px;
+    margin-top: 16px;
+    padding: 20px;
     border: 1px solid var(--zhimesh-border);
-    border-radius: 12px;
-    background: var(--zhimesh-glass);
+    border-radius: 10px;
+    background: var(--zhimesh-surface);
   }
 
   .console-section-heading {
@@ -366,7 +381,7 @@
   .console-ledger-row {
     min-height: 64px;
     padding: 10px 0;
-    border-top: 1px solid var(--zhimesh-border-subtle);
+    border-top: 1px solid var(--zhimesh-border);
   }
 
   .console-ledger-name {
@@ -385,7 +400,7 @@
 
   .console-ledger-name small {
     margin-top: 4px;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
     font-size: 12px;
   }
 
@@ -394,16 +409,21 @@
     width: 34px;
     height: 34px;
     place-items: center;
-    border-radius: 8px;
-    color: var(--zhimesh-on-solid);
+    border-radius: 9px;
   }
 
-  .console-ledger-mark.is-teal { background: var(--zhimesh-accent-solid); }
-  .console-ledger-mark.is-amber { background: #986027; }
+  .console-ledger-mark.is-teal {
+    color: var(--zhimesh-primary);
+    background: var(--zhimesh-primary-soft);
+  }
+  .console-ledger-mark.is-amber {
+    color: var(--zhimesh-warning);
+    background: var(--zhimesh-warning-bg);
+  }
 
   .console-ledger-values {
     gap: 30px;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
     font-size: 12px;
   }
 
@@ -415,13 +435,15 @@
   .console-ledger-values b {
     margin-left: 7px;
     color: var(--zhimesh-text);
+    font-family: var(--zhimesh-mono);
     font-size: 15px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
   .console-path {
-    margin-top: 34px;
-    padding-top: 26px;
+    margin-top: 28px;
+    padding-top: 24px;
     border-top: 1px solid var(--zhimesh-border);
   }
 
@@ -463,7 +485,7 @@
 
   .console-path-step small {
     margin-top: 4px;
-    color: var(--zhimesh-muted);
+    color: var(--zhimesh-text-3);
     font-size: 12px;
   }
 
@@ -477,7 +499,7 @@
   .console-path-grid > i::after {
     position: absolute;
     inset: 0;
-    background: var(--zhimesh-control-primary);
+    background: var(--zhimesh-primary);
     content: '';
     transform: scaleX(1);
     transform-origin: left center;
@@ -517,7 +539,7 @@
   @media (max-width: 640px) {
     .console { padding: 22px 0 32px; }
     .console-header { align-items: flex-start; flex-direction: column; }
-    h1 { font-size: 27px; }
+    h1 { font-size: 20px; }
     .console-focus-panel, .console-usage { padding: 19px; }
 
     .console-metric-row {

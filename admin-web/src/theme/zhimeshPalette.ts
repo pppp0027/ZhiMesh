@@ -1,8 +1,17 @@
 export const zhimeshWhite = '#ffffff'
 
+/**
+ * ZhiMesh 设计令牌（与 frontend-prototype.html 定稿一致）。
+ * 亮色主色 #2f5d8a / hover #274e74 / pressed #1e4061；
+ * 暗色主色 #7aa8cf / hover #93bcdc / pressed #a9cbe6（主色底上用深字）。
+ * appTheme 仍可由主题设置驱动：选回默认蓝时用原型精确值，
+ * 选其他预设色时按该色派生 hover/pressed 并保证白字对比度。
+ */
+export const zhimeshDefaultPrimary = '#2f5d8a'
+
 function normalizeHex(color: string) {
   const value = color.replace('#', '')
-  return /^[\da-f]{6}$/i.test(value) ? `#${value}` : '#234a7a'
+  return /^[\da-f]{6}$/i.test(value) ? `#${value.toLowerCase()}` : zhimeshDefaultPrimary
 }
 
 function shadeHex(color: string, factor: number) {
@@ -34,43 +43,101 @@ function withWhiteAaContrast(color: string) {
 }
 
 export function createZhiMeshPalette(appTheme: string, isDark: boolean) {
-  const accessibleAppTheme = withWhiteAaContrast(appTheme)
+  const normalizedTheme = normalizeHex(appTheme)
+  const isDefaultPrimary = normalizedTheme === zhimeshDefaultPrimary
+  const lightPrimary = isDefaultPrimary
+    ? zhimeshDefaultPrimary
+    : withWhiteAaContrast(normalizedTheme)
+  const lightPrimaryHover = isDefaultPrimary ? '#274e74' : shadeHex(lightPrimary, 0.86)
+  const lightPrimaryPressed = isDefaultPrimary ? '#1e4061' : shadeHex(lightPrimary, 0.74)
+
+  const primary = isDark ? '#7aa8cf' : lightPrimary
+  const primaryHover = isDark ? '#93bcdc' : lightPrimaryHover
+  const primaryPressed = isDark ? '#a9cbe6' : lightPrimaryPressed
+
   return {
-    componentPrimary: isDark ? '#91bad7' : accessibleAppTheme,
-    componentPrimaryHover: isDark ? '#b0cfe3' : shadeHex(accessibleAppTheme, 0.86),
-    componentPrimaryPressed: isDark ? '#c7ddeb' : shadeHex(accessibleAppTheme, 0.74),
-    controlPrimary: isDark ? '#315b86' : accessibleAppTheme,
-    controlPrimaryHover: isDark ? '#3d6b98' : shadeHex(accessibleAppTheme, 0.86),
-    controlPrimaryPressed: isDark ? '#274d75' : shadeHex(accessibleAppTheme, 0.74),
-    infoSolid: isDark ? '#315b86' : '#234a7a',
-    infoSolidHover: isDark ? '#3d6b98' : '#1b3c63',
-    infoSolidPressed: isDark ? '#274d75' : '#142f4e',
-    infoSurface: isDark ? '#223744' : '#e8f0f5',
-    infoSurfaceHover: isDark ? '#294553' : '#dce8ef',
-    infoText: isDark ? '#d4e7f4' : '#234a7a',
-    infoContent: isDark ? '#c1d2dc' : '#294d67',
-    infoBorder: isDark ? '#476574' : '#abc2d1',
-    dangerText: isDark ? '#ffb3bf' : '#a61b36',
-    dangerTextHover: isDark ? '#ffc7d0' : '#89132b',
-    dangerTextPressed: isDark ? '#ffd8de' : '#6f0f23',
-    dangerSolid: isDark ? '#9f2f46' : '#b4233f',
-    dangerSolidHover: isDark ? '#b83a53' : '#941c34',
-    dangerSolidPressed: isDark ? '#84253a' : '#741528',
+    // 主色（component* 为文字/图标用，control* 为实底控件用，现统一为原型主色）
+    primary,
+    primaryHover,
+    primaryPressed,
+    primarySoft: isDark ? '#1d2f42' : '#eaf1f8',
+    primarySoftHover: isDark ? '#24394f' : '#dfeaf4',
+    onPrimary: isDark ? '#0e1a26' : zhimeshWhite,
+    componentPrimary: primary,
+    componentPrimaryHover: primaryHover,
+    componentPrimaryPressed: primaryPressed,
+    controlPrimary: primary,
+    controlPrimaryHover: primaryHover,
+    controlPrimaryPressed: primaryPressed,
+
+    // 表面与背景（管理端）
+    pageBg: isDark ? '#0e141b' : '#f5f6f8',
+    surface: isDark ? '#171f28' : '#ffffff',
+    surface2: isDark ? '#1a242f' : '#f0f2f5',
+    surface3: isDark ? '#212d3a' : '#e8ecf0',
+    hover: isDark ? '#1d2835' : '#f2f5f8',
+    rowHover: isDark ? '#1a2530' : '#f7f9fb',
+    codeBg: isDark ? '#131c25' : '#f4f6f8',
+
+    // 边框与文字
+    border: isDark ? '#26313d' : '#e3e7ec',
+    borderStrong: isDark ? '#323f4d' : '#d3dae2',
+    text: isDark ? '#e6edf3' : '#1a2330',
+    text2: isDark ? '#a3b2c0' : '#5a6a7a',
+    text3: isDark ? '#75879a' : '#8a99a8',
+    placeholder: isDark ? '#5d6f81' : '#a8b5c2',
+
+    // 管理端侧边栏（深蓝灰实色，选中态恒为亮色主色底 + 白字）
+    adminSide: isDark ? '#0c131a' : '#16222e',
+    adminSideText: isDark ? '#8fa2b4' : '#9fb0c0',
+    adminSideHover: isDark ? '#16222e' : '#1e2e3e',
+    adminSideActive: '#2f5d8a',
+    adminSideActiveText: zhimeshWhite,
+
+    // 语义色与浅底
+    success: isDark ? '#4cc38a' : '#1e9e6a',
+    successBg: isDark ? '#17352a' : '#e8f7f0',
+    warning: isDark ? '#e0a44a' : '#b97a14',
+    warningBg: isDark ? '#382c17' : '#fdf3e3',
+    danger: isDark ? '#f0778a' : '#d63a4e',
+    dangerBg: isDark ? '#3d222a' : '#fdeef0',
+    infoBg: isDark ? '#1d2f42' : '#eaf1f8',
+
+    // 信息色（与主色同源，保留旧字段名兼容既有引用）
+    infoSolid: primary,
+    infoSolidHover: primaryHover,
+    infoSolidPressed: primaryPressed,
+    infoSurface: isDark ? '#1d2f42' : '#eaf1f8',
+    infoSurfaceHover: isDark ? '#24394f' : '#dfeaf4',
+    infoText: primary,
+    infoContent: isDark ? '#a3b2c0' : '#5a6a7a',
+    infoBorder: isDark ? '#2c4258' : '#c9d9e8',
+
+    // 危险色（实底按钮需保证白字对比度，故 solid 比语义文字色深一档）
+    dangerText: isDark ? '#f0778a' : '#d63a4e',
+    dangerTextHover: isDark ? '#f58fa0' : '#c22f43',
+    dangerTextPressed: isDark ? '#f9a9b6' : '#a82639',
+    dangerSolid: isDark ? '#c24357' : '#c22f43',
+    dangerSolidHover: isDark ? '#d6536a' : '#a82639',
+    dangerSolidPressed: isDark ? '#a8364a' : '#8f1f30',
   }
 }
 
 export function createZhiMeshDialogOverrides(isDark: boolean) {
   return {
     borderRadius: '14px',
-    titleFontSize: '17px',
-    titleFontWeight: '700',
-    padding: '22px 24px 20px',
+    titleFontSize: '16px',
+    titleFontWeight: '600',
+    padding: '24px',
     iconSize: '22px',
-    iconColorError: isDark ? '#ffb3bf' : '#a61b36',
+    iconColorError: isDark ? '#f0778a' : '#d63a4e',
+    iconColorWarning: isDark ? '#e0a44a' : '#b97a14',
+    iconColorSuccess: isDark ? '#4cc38a' : '#1e9e6a',
+    iconColorInfo: isDark ? '#7aa8cf' : '#2f5d8a',
     contentMargin: '10px 0 20px',
     actionSpace: '10px',
     closeSize: '28px',
     closeIconSize: '18px',
-    closeMargin: '12px 14px 0 0',
+    closeMargin: '14px 16px 0 0',
   }
 }

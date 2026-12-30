@@ -50,7 +50,11 @@ export function getColumns(): BasicColumn<AiModelData>[] {
       width: 160,
       render(row) {
         if (row.platform !== 'OpenRouter') {
-          return row.isEnable ? t('common.enable') : t('common.disable')
+          return h(
+            'span',
+            { class: `status-tag ${row.isEnable ? 'is-success' : 'is-neutral'}` },
+            row.isEnable ? t('common.enable') : t('common.disable')
+          )
         }
         const state = row.openRouterState
         const status = state?.lifecycleStatus || 'PENDING'
@@ -74,13 +78,9 @@ export function getColumns(): BasicColumn<AiModelData>[] {
             h(
               'strong',
               {
-                style: {
-                  color: failed
-                    ? 'var(--zhimesh-danger-text)'
-                    : status === 'PENDING'
-                    ? 'var(--zhimesh-muted)'
-                    : 'var(--zhimesh-accent-text)',
-                },
+                class: `status-tag ${
+                  failed ? 'is-danger' : status === 'PENDING' ? 'is-neutral' : 'is-success'
+                }`,
               },
               statusLabels[status] || status
             ),
@@ -98,13 +98,18 @@ export function getColumns(): BasicColumn<AiModelData>[] {
       key: 'billing',
       width: 110,
       render(row) {
-        return row.isFree ? t('model.freeModel') : t('model.paidModel')
+        return h(
+          'span',
+          { class: `status-tag ${row.isFree ? 'is-info' : 'is-neutral'}` },
+          row.isFree ? t('model.freeModel') : t('model.paidModel')
+        )
       },
     },
     {
       title: t('columns.updateTime'),
       key: 'updateTime',
       width: 150,
+      className: 'zhimesh-num-cell',
     },
   ]
 }

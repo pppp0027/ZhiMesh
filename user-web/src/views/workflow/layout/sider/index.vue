@@ -112,7 +112,7 @@ watch(
 }
 
 .workflow-sider-reveal:focus-visible {
-  outline: 3px solid rgba(35, 74, 122, 0.28);
+  outline: 2px solid var(--zhimesh-focus-ring);
   outline-offset: 2px;
 }
 

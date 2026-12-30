@@ -511,10 +511,21 @@ defineExpose({
 </template>
 
 <style scoped lang="less">
+/* 悬浮输入框：实色表面 + 细边框 + 大圆角，阴影只给这一层浮层 */
 .chat-composer {
   display: flex;
   align-items: flex-end;
   gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 18px;
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-input);
+  transition: border-color 0.15s ease;
+}
+
+.chat-composer:focus-within {
+  border-color: var(--zhimesh-border-strong);
 }
 
 .composer-input {
@@ -523,9 +534,15 @@ defineExpose({
 }
 
 .composer-input :deep(.n-input) {
-  min-height: 40px;
-  border-radius: 13px !important;
-  background: var(--zhimesh-glass-nav);
+  min-height: 36px;
+  border-radius: 0 !important;
+  background: transparent;
+  box-shadow: none !important;
+}
+
+.composer-input :deep(.n-input__border),
+.composer-input :deep(.n-input__state-border) {
+  display: none;
 }
 
 .composer-input :deep(.n-input-wrapper) {
@@ -535,16 +552,17 @@ defineExpose({
 .composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 40px;
-  padding: 9px 14px !important;
-  line-height: 22px;
+  min-height: 36px;
+  padding: 6px 0 !important;
+  font-size: 15px;
+  line-height: 1.65;
   text-indent: 0;
 }
 
 .composer-send {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   background: var(--zhimesh-control-primary) !important;
   box-shadow: none;
 }
@@ -566,7 +584,7 @@ defineExpose({
 }
 
 :global(.dark) .composer-input :deep(.n-input) {
-  background: var(--zhimesh-glass-soft-alpha);
+  background: transparent;
 }
 
 @media (max-width: 767px) {
@@ -576,12 +594,11 @@ defineExpose({
 
   .composer-input :deep(.n-input) {
     min-height: 44px;
-    border-radius: 16px !important;
   }
 
   .composer-input :deep(.n-input__textarea-el) {
     min-height: 44px;
-    padding: 11px 14px !important;
+    padding: 8px 0 !important;
     font-size: 16px;
   }
 

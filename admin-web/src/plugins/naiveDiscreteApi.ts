@@ -4,7 +4,6 @@ import { useDesignSetting } from '@/store/modules/designSetting'
 import {
   createZhiMeshDialogOverrides,
   createZhiMeshPalette,
-  zhimeshWhite,
 } from '@/theme/zhimeshPalette'
 
 /**
@@ -18,6 +17,7 @@ export function setupNaiveDiscreteApi() {
 
   const configProviderPropsRef = computed(() => {
     const isDark = designStore.darkTheme
+    const palette = createZhiMeshPalette(designStore.appTheme, isDark)
     const {
       componentPrimary,
       componentPrimaryHover,
@@ -35,7 +35,7 @@ export function setupNaiveDiscreteApi() {
       dangerSolid,
       dangerSolidHover,
       dangerSolidPressed,
-    } = createZhiMeshPalette(designStore.appTheme, isDark)
+    } = palette
     return {
       theme: isDark ? NaiveUI.darkTheme : undefined,
       themeOverrides: {
@@ -52,9 +52,17 @@ export function setupNaiveDiscreteApi() {
           errorColorHover: dangerTextHover,
           errorColorPressed: dangerTextPressed,
           errorColorSuppl: dangerText,
-          cardColor: isDark ? '#1d2d39' : '#ffffff',
-          modalColor: isDark ? '#1d2d39' : '#ffffff',
-          popoverColor: isDark ? '#1d2d39' : '#ffffff',
+          successColor: palette.success,
+          warningColor: palette.warning,
+          textColor1: palette.text,
+          textColor2: palette.text2,
+          textColor3: palette.text3,
+          borderColor: palette.border,
+          borderRadius: '8px',
+          bodyColor: palette.pageBg,
+          cardColor: palette.surface,
+          modalColor: palette.surface,
+          popoverColor: palette.surface,
         },
         Button: {
           colorPrimary: controlPrimary,
@@ -62,11 +70,11 @@ export function setupNaiveDiscreteApi() {
           colorPressedPrimary: controlPrimaryPressed,
           colorFocusPrimary: controlPrimaryHover,
           colorDisabledPrimary: controlPrimary,
-          textColorPrimary: zhimeshWhite,
-          textColorHoverPrimary: zhimeshWhite,
-          textColorPressedPrimary: zhimeshWhite,
-          textColorFocusPrimary: zhimeshWhite,
-          textColorDisabledPrimary: zhimeshWhite,
+          textColorPrimary: palette.onPrimary,
+          textColorHoverPrimary: palette.onPrimary,
+          textColorPressedPrimary: palette.onPrimary,
+          textColorFocusPrimary: palette.onPrimary,
+          textColorDisabledPrimary: palette.onPrimary,
           textColorTextPrimary: componentPrimary,
           textColorTextHoverPrimary: componentPrimaryHover,
           textColorTextPressedPrimary: componentPrimaryPressed,
@@ -78,11 +86,11 @@ export function setupNaiveDiscreteApi() {
           colorPressedInfo: infoSolidPressed,
           colorFocusInfo: infoSolidHover,
           colorDisabledInfo: infoSolid,
-          textColorInfo: zhimeshWhite,
-          textColorHoverInfo: zhimeshWhite,
-          textColorPressedInfo: zhimeshWhite,
-          textColorFocusInfo: zhimeshWhite,
-          textColorDisabledInfo: zhimeshWhite,
+          textColorInfo: palette.onPrimary,
+          textColorHoverInfo: palette.onPrimary,
+          textColorPressedInfo: palette.onPrimary,
+          textColorFocusInfo: palette.onPrimary,
+          textColorDisabledInfo: palette.onPrimary,
           textColorTextInfo: infoText,
           textColorGhostInfo: infoText,
           colorError: dangerSolid,
@@ -90,11 +98,11 @@ export function setupNaiveDiscreteApi() {
           colorPressedError: dangerSolidPressed,
           colorFocusError: dangerSolidHover,
           colorDisabledError: dangerSolid,
-          textColorError: zhimeshWhite,
-          textColorHoverError: zhimeshWhite,
-          textColorPressedError: zhimeshWhite,
-          textColorFocusError: zhimeshWhite,
-          textColorDisabledError: zhimeshWhite,
+          textColorError: '#ffffff',
+          textColorHoverError: '#ffffff',
+          textColorPressedError: '#ffffff',
+          textColorFocusError: '#ffffff',
+          textColorDisabledError: '#ffffff',
           textColorTextError: dangerText,
           textColorTextHoverError: dangerTextHover,
           textColorTextPressedError: dangerTextPressed,

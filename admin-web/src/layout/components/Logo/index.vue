@@ -29,14 +29,16 @@
   .logo {
     display: flex;
     align-items: center;
-    justify-content: center;
-    height: 76px;
+    justify-content: flex-start;
+    height: 56px;
+    padding: 0 18px;
     overflow: hidden;
     white-space: nowrap;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 
     img {
       width: auto;
-      height: 42px;
+      height: 28px;
     }
 
     .brand-copy {
@@ -47,18 +49,17 @@
 
     .title {
       margin: 0;
-      color: var(--zhimesh-text);
-      font-size: 18px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
+      color: #e8eef4;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
     }
 
     .subtitle {
-      margin-top: 5px;
-      color: var(--zhimesh-muted);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
+      margin-top: 1px;
+      color: #6d8093;
+      font-size: 11.5px;
+      line-height: 1.3;
     }
   }
 </style>

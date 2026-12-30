@@ -284,7 +284,7 @@
         place-items: center;
         border: 1px solid var(--zhimesh-border-subtle);
         border-radius: 7px;
-        background: var(--zhimesh-glass);
+        background: var(--zhimesh-surface);
         font-size: 16px;
         color: var(--zhimesh-muted);
         cursor: pointer;

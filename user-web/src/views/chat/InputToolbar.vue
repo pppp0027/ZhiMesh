@@ -314,9 +314,9 @@ watch(
   max-height: 34px;
   align-self: center;
   align-items: center;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   border-radius: 10px;
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
 }
 
 .model-control :deep(.n-button) {
@@ -353,9 +353,9 @@ watch(
   max-height: 34px;
   align-self: center;
   flex: none;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass);
+  background: var(--zhimesh-surface);
   font: inherit;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
@@ -366,21 +366,22 @@ watch(
   padding: 0 10px;
   align-items: center;
   gap: 5px;
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
 .capability-pill:hover,
 .menu-pill:hover {
-  border-color: var(--zhimesh-primary);
-  transform: translateY(-1px);
+  border-color: var(--zhimesh-border-strong);
+  background: var(--zhimesh-hover);
 }
 
 .capability-pill.active {
-  border-color: var(--zhimesh-primary);
+  border-color: transparent;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-primary-soft);
+  font-weight: 500;
 }
 
 .capability-state,
@@ -390,7 +391,7 @@ watch(
   border-radius: 999px;
   padding: 1px 5px;
   color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
   font-size: 9px;
   font-weight: 650;
   line-height: 16px;
@@ -398,7 +399,7 @@ watch(
 
 .capability-pill.active .capability-state {
   color: var(--zhimesh-primary);
-  background: color-mix(in srgb, var(--zhimesh-primary) 10%, transparent);
+  background: var(--zhimesh-primary-soft-hover);
 }
 
 .capability-pill:disabled {
@@ -412,8 +413,8 @@ watch(
   padding: 0 9px;
   align-items: center;
   gap: 5px;
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
@@ -423,9 +424,10 @@ watch(
 }
 
 .resource-pill.active {
-  border-color: var(--zhimesh-primary);
+  border-color: transparent;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-primary-soft);
+  font-weight: 500;
 }
 
 .resource-pill-count {

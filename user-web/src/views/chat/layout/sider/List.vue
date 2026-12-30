@@ -427,7 +427,7 @@ onMounted(() => {
   justify-content: space-between;
   color: var(--zhimesh-text-muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
@@ -485,14 +485,14 @@ onMounted(() => {
   min-height: 58px;
   padding: 8px;
   border-color: var(--zhimesh-border-subtle);
-  border-radius: 14px;
-  background: var(--zhimesh-glass);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
 }
 
 .character-card:hover,
 .character-card.is-active {
-  border-color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  border-color: var(--zhimesh-border-strong);
+  background: var(--zhimesh-surface);
 }
 
 .character-avatar {
@@ -527,7 +527,7 @@ onMounted(() => {
 .character-title {
   min-width: 0;
   font-size: 16px;
-  font-weight: 720;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 

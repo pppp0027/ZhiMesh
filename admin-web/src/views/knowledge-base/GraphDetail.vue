@@ -195,7 +195,7 @@
     min-height: 400px;
     overflow: hidden;
     border: 1px solid var(--zhimesh-border);
-    background: var(--zhimesh-glass-strong);
+    background: var(--zhimesh-surface);
   }
 
   .graph-canvas {
@@ -211,7 +211,7 @@
     padding: 14px;
     overflow-y: auto;
     border-left: 1px solid var(--zhimesh-border-subtle);
-    background: var(--zhimesh-glass);
+    background: var(--zhimesh-surface);
   }
 
   .detail-description {

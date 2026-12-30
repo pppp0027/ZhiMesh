@@ -5,86 +5,136 @@ body,
 }
 
 :root {
-	--zhimesh-primary: #234a7a;
-	--zhimesh-primary-hover: #1b3c63;
-	--zhimesh-control-primary: #234a7a;
-	--zhimesh-control-primary-hover: #1b3c63;
-	--zhimesh-control-primary-pressed: #142f4e;
+	/* 视觉令牌（原型定稿）：中性打底、海军蓝克制、实色表面+细边框，阴影只给浮层 */
+	--zhimesh-primary: #2f5d8a;
+	--zhimesh-primary-hover: #274e74;
+	--zhimesh-primary-pressed: #1e4061;
+	--zhimesh-primary-soft: #eaf1f8;
+	--zhimesh-primary-soft-hover: #dfeaf4;
+	--zhimesh-control-primary: #2f5d8a;
+	--zhimesh-control-primary-hover: #274e74;
+	--zhimesh-control-primary-pressed: #1e4061;
 	--zhimesh-on-primary: #ffffff;
-	--zhimesh-info-surface: #e6eef4;
-	--zhimesh-info-surface-hover: #dae6ee;
-	--zhimesh-info-surface-text: #1f4c71;
-	--zhimesh-info-surface-border: #b9cbd8;
-	--zhimesh-danger-solid: #b4233f;
-	--zhimesh-danger-solid-hover: #941c34;
-	--zhimesh-danger-surface: #fff0f3;
-	--zhimesh-danger-text: #a61b36;
-	--zhimesh-success-surface: #ecfdf3;
-	--zhimesh-success-text: #15803d;
-	--zhimesh-warning-surface: #fff7ed;
-	--zhimesh-warning-text: #9a5b0a;
-	--zhimesh-accent: #16877d;
-	--zhimesh-text: #172532;
-	--zhimesh-text-muted: #5d6c78;
-	--zhimesh-page-bg: #f1f5f7;
+	--zhimesh-info-surface: #eaf1f8;
+	--zhimesh-info-surface-hover: #dfeaf4;
+	--zhimesh-info-surface-text: #2f5d8a;
+	--zhimesh-info-surface-border: #c9d9e8;
+	--zhimesh-success: #1e9e6a;
+	--zhimesh-success-bg: #e8f7f0;
+	--zhimesh-warning: #b97a14;
+	--zhimesh-warning-bg: #fdf3e3;
+	--zhimesh-danger: #d63a4e;
+	--zhimesh-danger-bg: #fdeef0;
+	--zhimesh-danger-solid: #d63a4e;
+	--zhimesh-danger-solid-hover: #c02f42;
+	--zhimesh-danger-surface: #fdeef0;
+	--zhimesh-danger-text: #d63a4e;
+	--zhimesh-success-surface: #e8f7f0;
+	--zhimesh-success-text: #1e9e6a;
+	--zhimesh-warning-surface: #fdf3e3;
+	--zhimesh-warning-text: #b97a14;
+	--zhimesh-accent: #2f5d8a;
+	--zhimesh-text: #1a2330;
+	--zhimesh-text-2: #5a6a7a;
+	--zhimesh-text-3: #8a99a8;
+	--zhimesh-text-muted: #5a6a7a;
+	--zhimesh-placeholder: #a8b5c2;
+	--zhimesh-page-bg: #f7f8fa;
+	--zhimesh-surface: #ffffff;
+	--zhimesh-surface-2: #f0f2f5;
+	--zhimesh-surface-3: #e8ecf0;
+	--zhimesh-hover: #f2f5f8;
+	--zhimesh-row-hover: #f7f9fb;
+	--zhimesh-code-bg: #f4f6f8;
+	--zhimesh-bubble: #eef3f8;
+	/* 旧 glass 变量名保留兼容引用，值已改为实色表面（去玻璃拟态） */
 	--zhimesh-glass: #ffffff;
 	--zhimesh-glass-strong: #ffffff;
-	--zhimesh-glass-soft: #e9eff2;
-	/* Frosted surfaces are reserved for navigation, headers and transient layers. */
-	--zhimesh-glass-nav: rgba(255, 255, 255, 0.76);
-	--zhimesh-glass-nav-strong: rgba(255, 255, 255, 0.88);
-	--zhimesh-glass-soft-alpha: rgba(233, 239, 242, 0.72);
-	--zhimesh-glass-edge: rgba(255, 255, 255, 0.78);
-	--zhimesh-glass-highlight: rgba(255, 255, 255, 0.74);
-	--zhimesh-glass-blur: 18px;
-	--zhimesh-glass-shadow: 0 18px 42px rgba(24, 45, 62, 0.12);
-	--zhimesh-border: #d7e0e5;
-	--zhimesh-border-subtle: #e3eaee;
-	--zhimesh-shadow: 0 14px 34px rgba(24, 45, 62, 0.1);
-	--zhimesh-shadow-soft: 0 5px 16px rgba(24, 45, 62, 0.07);
-	--zhimesh-focus-ring: rgba(35, 74, 122, 0.38);
-	--zhimesh-radius-lg: 14px;
+	--zhimesh-glass-soft: #f0f2f5;
+	--zhimesh-glass-nav: #f0f2f5;
+	--zhimesh-glass-nav-strong: #ffffff;
+	--zhimesh-glass-soft-alpha: #f0f2f5;
+	--zhimesh-glass-edge: #e3e7ec;
+	--zhimesh-glass-highlight: transparent;
+	--zhimesh-glass-blur: 0px;
+	--zhimesh-glass-shadow: 0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06);
+	--zhimesh-border: #e3e7ec;
+	--zhimesh-border-subtle: #e3e7ec;
+	--zhimesh-border-strong: #d3dae2;
+	--zhimesh-border-hover: #d3dae2;
+	--zhimesh-shadow-float: 0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06);
+	--zhimesh-shadow-input: 0 4px 20px rgba(20, 35, 55, 0.08), 0 1px 3px rgba(20, 35, 55, 0.05);
+	--zhimesh-shadow: 0 8px 28px rgba(20, 35, 55, 0.12), 0 2px 6px rgba(20, 35, 55, 0.06);
+	--zhimesh-shadow-soft: 0 4px 20px rgba(20, 35, 55, 0.08), 0 1px 3px rgba(20, 35, 55, 0.05);
+	--zhimesh-focus-ring: rgba(47, 93, 138, 0.22);
+	--zhimesh-radius-sm: 6px;
 	--zhimesh-radius-md: 10px;
+	--zhimesh-radius-lg: 14px;
+	--zhimesh-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+	--zhimesh-font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
 }
 
 html.dark {
-	--zhimesh-primary: #78a6c9;
-	--zhimesh-primary-hover: #91bad7;
-	--zhimesh-control-primary: #315b86;
-	--zhimesh-control-primary-hover: #3d6b98;
-	--zhimesh-control-primary-pressed: #274d75;
-	--zhimesh-on-primary: #ffffff;
-	--zhimesh-info-surface: #243d4d;
-	--zhimesh-info-surface-hover: #2b4859;
-	--zhimesh-info-surface-text: #b8d4e6;
-	--zhimesh-info-surface-border: #496273;
-	--zhimesh-danger-solid: #9f2f46;
-	--zhimesh-danger-solid-hover: #b83a53;
-	--zhimesh-danger-surface: #422832;
-	--zhimesh-danger-text: #ffb3bf;
-	--zhimesh-success-surface: #1f3a30;
-	--zhimesh-success-text: #8fe0aa;
-	--zhimesh-warning-surface: #3c3020;
-	--zhimesh-warning-text: #e7b66a;
-	--zhimesh-accent: #4bb8ad;
-	--zhimesh-text: #e6edf1;
-	--zhimesh-text-muted: #a7b6c0;
-	--zhimesh-page-bg: #111b24;
-	--zhimesh-glass: #182631;
-	--zhimesh-glass-strong: #1d2d39;
-	--zhimesh-glass-soft: #223440;
-	--zhimesh-glass-nav: rgba(24, 38, 49, 0.78);
-	--zhimesh-glass-nav-strong: rgba(29, 45, 57, 0.9);
-	--zhimesh-glass-soft-alpha: rgba(34, 52, 64, 0.72);
-	--zhimesh-glass-edge: rgba(161, 194, 208, 0.2);
-	--zhimesh-glass-highlight: rgba(255, 255, 255, 0.12);
-	--zhimesh-glass-blur: 18px;
-	--zhimesh-glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.3);
-	--zhimesh-border: #314653;
-	--zhimesh-border-subtle: #2a3c48;
-	--zhimesh-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-	--zhimesh-shadow-soft: 0 5px 16px rgba(0, 0, 0, 0.2);
-	--zhimesh-focus-ring: rgba(145, 186, 215, 0.62);
+	--zhimesh-primary: #7aa8cf;
+	--zhimesh-primary-hover: #93bcdc;
+	--zhimesh-primary-pressed: #a9cbe6;
+	--zhimesh-primary-soft: #1d2f42;
+	--zhimesh-primary-soft-hover: #24394f;
+	--zhimesh-control-primary: #7aa8cf;
+	--zhimesh-control-primary-hover: #93bcdc;
+	--zhimesh-control-primary-pressed: #a9cbe6;
+	--zhimesh-on-primary: #0e1a26;
+	--zhimesh-info-surface: #1d2f42;
+	--zhimesh-info-surface-hover: #24394f;
+	--zhimesh-info-surface-text: #93bcdc;
+	--zhimesh-info-surface-border: #2c4258;
+	--zhimesh-success: #4cc38a;
+	--zhimesh-success-bg: #17352a;
+	--zhimesh-warning: #e0a44a;
+	--zhimesh-warning-bg: #382c17;
+	--zhimesh-danger: #f0778a;
+	--zhimesh-danger-bg: #3d222a;
+	--zhimesh-danger-solid: #d63a4e;
+	--zhimesh-danger-solid-hover: #e04a5e;
+	--zhimesh-danger-surface: #3d222a;
+	--zhimesh-danger-text: #f0778a;
+	--zhimesh-success-surface: #17352a;
+	--zhimesh-success-text: #4cc38a;
+	--zhimesh-warning-surface: #382c17;
+	--zhimesh-warning-text: #e0a44a;
+	--zhimesh-accent: #7aa8cf;
+	--zhimesh-text: #e6edf3;
+	--zhimesh-text-2: #a3b2c0;
+	--zhimesh-text-3: #75879a;
+	--zhimesh-text-muted: #a3b2c0;
+	--zhimesh-placeholder: #5d6f81;
+	--zhimesh-page-bg: #10161d;
+	--zhimesh-surface: #171f28;
+	--zhimesh-surface-2: #1a242f;
+	--zhimesh-surface-3: #212d3a;
+	--zhimesh-hover: #1d2835;
+	--zhimesh-row-hover: #1a2530;
+	--zhimesh-code-bg: #131c25;
+	--zhimesh-bubble: #22354a;
+	--zhimesh-glass: #171f28;
+	--zhimesh-glass-strong: #171f28;
+	--zhimesh-glass-soft: #1a242f;
+	--zhimesh-glass-nav: #1a242f;
+	--zhimesh-glass-nav-strong: #171f28;
+	--zhimesh-glass-soft-alpha: #1a242f;
+	--zhimesh-glass-edge: #26313d;
+	--zhimesh-glass-highlight: transparent;
+	--zhimesh-glass-blur: 0px;
+	--zhimesh-glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+	--zhimesh-border: #26313d;
+	--zhimesh-border-subtle: #26313d;
+	--zhimesh-border-strong: #323f4d;
+	--zhimesh-border-hover: #323f4d;
+	--zhimesh-shadow-float: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+	--zhimesh-shadow-input: 0 4px 20px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+	--zhimesh-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+	--zhimesh-shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+	--zhimesh-focus-ring: rgba(122, 168, 207, 0.32);
 }
 
 body {
@@ -93,7 +143,9 @@ body {
 	padding-bottom: env(safe-area-inset-bottom);
 	color: var(--zhimesh-text);
 	background: var(--zhimesh-page-bg);
-	font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-family: var(--zhimesh-font);
+	font-size: 14px;
+	line-height: 1.65;
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -130,50 +182,12 @@ body {
 	background: var(--zhimesh-page-bg) !important;
 }
 
-/*
- * Web approximation of a frosted surface. Keep this class opt-in: content
- * panels stay opaque so text, tables and forms remain easy to scan.
- */
+/* 旧玻璃拟态工具类：保留类名兼容引用，现为实色表面 + 细边框。 */
 .zhimesh-glass-surface {
 	position: relative;
 	isolation: isolate;
-	border: 1px solid var(--zhimesh-glass-edge);
-	background: var(--zhimesh-glass-nav);
-	box-shadow: var(--zhimesh-glass-shadow), inset 0 1px 0 var(--zhimesh-glass-highlight);
-}
-
-@supports (backdrop-filter: blur(1px)) {
-	.zhimesh-glass-surface {
-		backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(125%);
-		-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(125%);
-	}
-}
-
-@supports not (backdrop-filter: blur(1px)) {
-	.zhimesh-glass-surface {
-		background: var(--zhimesh-glass-strong);
-	}
-
-	.primary-navigation,
-	.conversation-sider,
-	.user-section-sider,
-	.chat-title-header,
-	.knowledge-title-header,
-	.workflow-header,
-	.zhimesh-workspace-header,
-	.mcp-page-header,
-	.login-glass-card,
-	.section-sider-reveal,
-	.workflow-sider-reveal,
-	.knowledge-sider-footer,
-	.n-dialog,
-	.n-modal,
-	.n-drawer,
-	.n-popover:not(.n-popover--raw):not(.n-tooltip) {
-		background: var(--zhimesh-glass-strong) !important;
-		backdrop-filter: none;
-		-webkit-backdrop-filter: none;
-	}
+	border: 1px solid var(--zhimesh-border);
+	background: var(--zhimesh-surface);
 }
 
 .primary-navigation {
@@ -181,11 +195,8 @@ body {
 	height: calc(100% - 24px) !important;
 	overflow: hidden;
 	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: 12px;
-	background: var(--zhimesh-glass-nav) !important;
-	box-shadow: var(--zhimesh-glass-shadow), inset 0 1px 0 var(--zhimesh-glass-highlight);
-	backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(125%);
-	-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(125%);
+	border-radius: var(--zhimesh-radius-md);
+	background: var(--zhimesh-surface-2) !important;
 }
 
 .primary-navigation .n-layout-sider-scroll-container {
@@ -215,7 +226,7 @@ body {
 	left: 0;
 	z-index: 1;
 	border-radius: 8px;
-	background: var(--zhimesh-control-primary);
+	background: var(--zhimesh-primary-soft);
 	opacity: 0;
 	pointer-events: none;
 	will-change: transform, width, height;
@@ -255,23 +266,24 @@ body {
 }
 
 .primary-navigation .n-menu-item-content--selected {
-	color: var(--zhimesh-on-primary) !important;
-	background: var(--zhimesh-control-primary) !important;
+	color: var(--zhimesh-primary) !important;
+	background: var(--zhimesh-primary-soft) !important;
 	box-shadow: none !important;
+	font-weight: 500;
 }
 
 .primary-navigation .n-menu-item-content--selected .n-menu-item-content-header,
 .primary-navigation .n-menu-item-content--selected .n-menu-item-content-header a,
 .primary-navigation .n-menu-item-content--selected .n-menu-item-content__icon {
-	color: var(--zhimesh-on-primary) !important;
+	color: var(--zhimesh-primary) !important;
 }
 
 .primary-navigation .n-menu-item-content:not(.n-menu-item-content--selected):hover {
-		background: var(--zhimesh-glass-soft) !important;
+		background: var(--zhimesh-surface-3) !important;
 }
 
 html.dark .primary-navigation .n-menu-item-content:not(.n-menu-item-content--selected):hover {
-	background: #20333f !important;
+	background: var(--zhimesh-surface-3) !important;
 }
 
 .nav-actions {
@@ -285,10 +297,9 @@ html.dark .primary-navigation .n-menu-item-content:not(.n-menu-item-content--sel
 .nav-actions .n-button {
 	width: 42px;
 	height: 42px;
-	border: 1px solid var(--zhimesh-glass-edge) !important;
-	color: var(--zhimesh-text-muted) !important;
-	background: var(--zhimesh-glass-soft-alpha);
-	box-shadow: inset 0 1px 0 var(--zhimesh-glass-highlight);
+	border: 1px solid var(--zhimesh-border) !important;
+	color: var(--zhimesh-text-2) !important;
+	background: var(--zhimesh-surface);
 	transition: color 0.18s ease, background-color 0.18s ease !important;
 }
 
@@ -298,7 +309,7 @@ html.dark .primary-navigation .n-menu-item-content:not(.n-menu-item-content--sel
 }
 
 html.dark .nav-actions .n-button:hover {
-	background: #293d49;
+	background: var(--zhimesh-hover);
 }
 
 .chat-workspace,
@@ -314,8 +325,7 @@ html.dark .nav-actions .n-button:hover {
 	overflow: hidden;
 	border: 1px solid var(--zhimesh-border) !important;
 	border-radius: var(--zhimesh-radius-lg) !important;
-	background: var(--zhimesh-glass) !important;
-	box-shadow: var(--zhimesh-shadow-soft);
+	background: var(--zhimesh-page-bg) !important;
 }
 
 /* 知识库问答 / 工作流 / MCP 页外壳统一成 chat-workspace 的悬浮卡片：
@@ -328,8 +338,7 @@ html.dark .nav-actions .n-button:hover {
 	overflow: hidden;
 	border: 1px solid var(--zhimesh-border) !important;
 	border-radius: var(--zhimesh-radius-lg) !important;
-	background: var(--zhimesh-glass) !important;
-	box-shadow: var(--zhimesh-shadow-soft);
+	background: var(--zhimesh-surface) !important;
 }
 
 /* mcp-page-shell 自带 w-full 工具类，配合左右 margin 需要回到自动宽度 */
@@ -366,13 +375,11 @@ html.dark .nav-actions .n-button:hover {
 
 .conversation-sider {
 	border-right: 1px solid var(--zhimesh-border-subtle) !important;
-	background: var(--zhimesh-glass-nav) !important;
-	backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
-	-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
+	background: var(--zhimesh-surface-2) !important;
 }
 
 html.dark .conversation-sider {
-	background: var(--zhimesh-glass-nav) !important;
+	background: var(--zhimesh-surface-2) !important;
 }
 
 .conversation-sider .n-layout-sider-scroll-container,
@@ -382,9 +389,7 @@ html.dark .conversation-sider {
 
 .user-section-sider {
 	border-right: 1px solid var(--zhimesh-border-subtle) !important;
-	background: var(--zhimesh-glass-nav) !important;
-	backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
-	-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
+	background: var(--zhimesh-surface-2) !important;
 }
 
 .user-section-sider > .n-layout-sider-scroll-container {
@@ -393,7 +398,7 @@ html.dark .conversation-sider {
 
 .knowledge-sider-heading {
 	border-bottom: 1px solid var(--zhimesh-border-subtle);
-	background: var(--zhimesh-glass-soft-alpha);
+	background: var(--zhimesh-surface-2);
 	color: var(--zhimesh-text) !important;
 }
 
@@ -412,7 +417,8 @@ html.dark .conversation-sider {
 }
 
 .resource-list-item {
-	border-color: var(--zhimesh-border-subtle) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
+	border-color: var(--zhimesh-border) !important;
 	color: var(--zhimesh-text) !important;
 	background: transparent !important;
 	transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
@@ -420,15 +426,16 @@ html.dark .conversation-sider {
 
 .resource-list-item:hover,
 .resource-list-item:focus-visible {
-	border-color: var(--zhimesh-border) !important;
-	background: var(--zhimesh-glass-soft-alpha) !important;
-	color: var(--zhimesh-primary) !important;
+	border-color: var(--zhimesh-border-strong) !important;
+	background: var(--zhimesh-surface) !important;
+	color: var(--zhimesh-text) !important;
 }
 
 .resource-list-item--active {
-	border-color: var(--zhimesh-primary) !important;
-	background: var(--zhimesh-info-surface) !important;
-	color: var(--zhimesh-info-surface-text) !important;
+	border-color: var(--zhimesh-border-strong) !important;
+	background: var(--zhimesh-surface) !important;
+	color: var(--zhimesh-text) !important;
+	font-weight: 500;
 }
 
 .resource-list-empty {
@@ -449,9 +456,8 @@ html.dark .conversation-sider {
 .workflow-sider-reveal,
 .workflow-list__collapse {
 	color: var(--zhimesh-text-muted) !important;
-	border-color: var(--zhimesh-glass-edge) !important;
-	background: var(--zhimesh-glass-soft-alpha) !important;
-	box-shadow: inset 0 1px 0 var(--zhimesh-glass-highlight), var(--zhimesh-shadow-soft) !important;
+	border-color: var(--zhimesh-border) !important;
+	background: var(--zhimesh-surface) !important;
 }
 
 .section-sider-collapse:hover,
@@ -464,7 +470,7 @@ html.dark .conversation-sider {
 .workflow-list__collapse:focus-visible {
 	color: var(--zhimesh-primary) !important;
 	border-color: var(--zhimesh-border-hover, var(--zhimesh-border)) !important;
-	background: var(--zhimesh-glass-nav-strong) !important;
+	background: var(--zhimesh-hover) !important;
 }
 
 .sider-intro {
@@ -473,9 +479,9 @@ html.dark .conversation-sider {
 
 .sider-kicker,
 .creator-kicker {
-	color: var(--zhimesh-primary);
+	color: var(--zhimesh-text-3);
 	font-size: 10px;
-	font-weight: 750;
+	font-weight: 600;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
 }
@@ -483,7 +489,7 @@ html.dark .conversation-sider {
 .sider-intro h2,
 .creator-heading h2 {
 	margin: 5px 0 4px;
-	font-weight: 750;
+	font-weight: 600;
 	letter-spacing: -0.02em;
 }
 
@@ -504,12 +510,12 @@ html.dark .conversation-sider {
 .character-add-button {
 	flex: none;
 	height: 42px !important;
-	border: 1px solid var(--zhimesh-border-subtle) !important;
-	border-radius: 8px !important;
-	color: var(--zhimesh-text-muted) !important;
-	background: var(--zhimesh-glass-soft) !important;
+	border: 1px solid var(--zhimesh-border) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
+	color: var(--zhimesh-text) !important;
+	background: var(--zhimesh-surface) !important;
 	box-shadow: none !important;
-	font-weight: 650 !important;
+	font-weight: 500 !important;
 }
 
 .character-add-button .n-button__content {
@@ -517,14 +523,14 @@ html.dark .conversation-sider {
 }
 
 .character-add-button:not(.n-button--disabled):hover {
-	border-color: var(--zhimesh-border) !important;
-	color: var(--zhimesh-primary) !important;
-	background: var(--zhimesh-glass-soft) !important;
+	border-color: var(--zhimesh-border-strong) !important;
+	color: var(--zhimesh-text) !important;
+	background: var(--zhimesh-surface) !important;
 }
 
 html.dark .character-add-button,
 html.dark .character-add-button:not(.n-button--disabled):hover {
-	background: var(--zhimesh-glass-soft) !important;
+	background: var(--zhimesh-surface) !important;
 }
 
 .sider-create-flow {
@@ -549,7 +555,7 @@ html.dark .character-add-button:not(.n-button--disabled):hover {
 	height: 42px !important;
 	border-radius: 8px !important;
 	box-shadow: none !important;
-	font-weight: 680 !important;
+	font-weight: 500 !important;
 }
 
 .n-dialog,
@@ -631,26 +637,32 @@ html.dark .creator-tab-hint {
 	background: var(--zhimesh-glass-soft);
 }
 
-.n-card,
+/* 卡片：实色表面 + 细边框分层，无阴影；hover 只加深边框。 */
+.n-card {
+	border: 1px solid var(--zhimesh-border) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
+	background: var(--zhimesh-surface) !important;
+	box-shadow: none !important;
+}
+
+.n-card.n-card--hoverable:hover {
+	border-color: var(--zhimesh-border-strong) !important;
+}
+
+.n-card .n-card-header__main {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+/* 浮层（弹窗/抽屉/气泡）才给阴影。 */
 .n-dialog,
 .n-modal,
 .n-drawer,
 .n-popover:not(.n-popover--raw):not(.n-tooltip) {
 	border-color: var(--zhimesh-border) !important;
 	border-radius: var(--zhimesh-radius-md) !important;
-	background: var(--zhimesh-glass-strong) !important;
-	box-shadow: var(--zhimesh-shadow-soft) !important;
-}
-
-/* Floating layers get the material treatment; cards remain readable and solid. */
-.n-modal,
-.n-dialog,
-.n-drawer,
-.n-popover:not(.n-popover--raw):not(.n-tooltip) {
-	background: var(--zhimesh-glass-nav-strong) !important;
-	box-shadow: var(--zhimesh-glass-shadow) !important;
-	backdrop-filter: blur(20px) saturate(125%);
-	-webkit-backdrop-filter: blur(20px) saturate(125%);
+	background: var(--zhimesh-surface) !important;
+	box-shadow: var(--zhimesh-shadow-float) !important;
 }
 
 .n-dialog {
@@ -695,8 +707,7 @@ html.dark .creator-tab-hint {
 	padding: 28px;
 	border: 1px solid var(--zhimesh-border-subtle);
 	border-radius: var(--zhimesh-radius-lg);
-	background: var(--zhimesh-glass-strong);
-	box-shadow: var(--zhimesh-shadow-soft);
+	background: var(--zhimesh-surface);
 	text-align: center;
 }
 
@@ -710,13 +721,13 @@ html.dark .creator-tab-hint {
 	color: var(--zhimesh-danger-text);
 	background: var(--zhimesh-danger-surface);
 	font-size: 22px;
-	font-weight: 750;
+	font-weight: 600;
 }
 
 .workspace-error-state h2 {
 	margin: 0;
 	font-size: 20px;
-	font-weight: 750;
+	font-weight: 600;
 	letter-spacing: -0.02em;
 }
 
@@ -786,7 +797,7 @@ html.dark .creator-tab-hint {
 
 .n-input.n-input--focus,
 .n-base-selection.n-base-selection--active {
-	box-shadow: 0 0 0 3px var(--zhimesh-focus-ring) !important;
+	box-shadow: 0 0 0 2px var(--zhimesh-focus-ring) !important;
 }
 
 .n-input__input-el,
@@ -803,21 +814,17 @@ html.dark .creator-tab-hint {
 .knowledge-title-header,
 .workflow-header,
 .zhimesh-workspace-header {
-	background: var(--zhimesh-glass-nav-strong) !important;
-	box-shadow: 0 1px 0 var(--zhimesh-glass-highlight), 0 8px 24px rgba(24, 45, 62, 0.06);
-	backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-	-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
+	background: var(--zhimesh-surface) !important;
+	border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .login-glass-card {
 	position: relative;
 	overflow: hidden;
 	border: 1px solid var(--zhimesh-border);
-	border-radius: 14px;
-	background: var(--zhimesh-glass-nav-strong);
-	box-shadow: var(--zhimesh-glass-shadow), inset 0 1px 0 var(--zhimesh-glass-highlight);
-	backdrop-filter: blur(20px) saturate(125%);
-	-webkit-backdrop-filter: blur(20px) saturate(125%);
+	border-radius: var(--zhimesh-radius-lg);
+	background: var(--zhimesh-surface);
+	box-shadow: var(--zhimesh-shadow-float);
 }
 
 .login-brand {
@@ -835,7 +842,7 @@ html.dark .creator-tab-hint {
 .login-brand-title {
 	margin: 0;
 	font-size: 20px;
-	font-weight: 750;
+	font-weight: 600;
 	letter-spacing: -0.02em;
 }
 
@@ -846,21 +853,20 @@ html.dark .creator-tab-hint {
 }
 
 ::selection {
-	color: var(--zhimesh-on-primary);
-	background: var(--zhimesh-control-primary);
+	background: var(--zhimesh-primary-soft-hover);
 }
 
 :focus-visible {
-	outline: 3px solid var(--zhimesh-focus-ring) !important;
-	outline-offset: 3px;
+	outline: 2px solid var(--zhimesh-focus-ring) !important;
+	outline-offset: 2px;
 }
 
 .n-scrollbar-rail .n-scrollbar-rail__scrollbar {
-	background: rgba(35, 74, 122, 0.3) !important;
+	background: var(--zhimesh-border-strong) !important;
 }
 
 .n-scrollbar-rail .n-scrollbar-rail__scrollbar:hover {
-	background: rgba(35, 74, 122, 0.5) !important;
+	background: var(--zhimesh-text-3) !important;
 }
 
 /* Workflow selectors render icons inside Naive UI menus. Keep those glyphs
@@ -1055,8 +1061,7 @@ html.dark {
 		padding-bottom: env(safe-area-inset-bottom);
 		border-width: 1px 0 0 !important;
 		border-radius: 0;
-		background: var(--zhimesh-glass-nav-strong) !important;
-		box-shadow: 0 -8px 24px rgba(24, 45, 62, 0.08);
+		background: var(--zhimesh-surface) !important;
 	}
 
 	.primary-navigation .n-layout-sider-scroll-container {
@@ -1126,8 +1131,8 @@ html.dark {
 
 	.primary-navigation .n-menu-item-content--selected {
 		color: var(--zhimesh-primary) !important;
-		background: transparent !important;
-		box-shadow: inset 0 -3px 0 var(--zhimesh-primary) !important;
+		background: var(--zhimesh-primary-soft) !important;
+		box-shadow: none !important;
 	}
 
 	.primary-navigation .n-menu-item-content--selected::before {
@@ -1162,10 +1167,8 @@ html.dark {
 
 	.zhimesh-workspace-header {
 		padding-top: env(safe-area-inset-top);
-		background: var(--zhimesh-glass-nav-strong) !important;
-		box-shadow: inset 0 -1px 0 var(--zhimesh-glass-highlight);
-		backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-		-webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
+		background: var(--zhimesh-surface) !important;
+		border-bottom: 1px solid var(--zhimesh-border);
 	}
 
 	.zhimesh-workspace-header > div {
@@ -1185,13 +1188,13 @@ html.dark {
 		padding: 0 10px !important;
 		color: var(--zhimesh-text);
 		font-size: 16px;
-		font-weight: 720;
+		font-weight: 600;
 		text-align: left;
 	}
 
 	.chat-capability-drawer {
 		border-radius: 20px 20px 0 0 !important;
-		background: var(--zhimesh-glass-strong) !important;
+		background: var(--zhimesh-surface) !important;
 	}
 
 	.chat-capability-drawer .n-drawer-body-content {
@@ -1272,8 +1275,6 @@ html.dark {
 	.n-drawer,
 	.n-popover:not(.n-popover--raw):not(.n-tooltip) {
 		background: var(--zhimesh-glass-strong) !important;
-		backdrop-filter: none !important;
-		-webkit-backdrop-filter: none !important;
 	}
 }
 
