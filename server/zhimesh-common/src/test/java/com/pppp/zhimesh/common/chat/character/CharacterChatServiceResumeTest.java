@@ -1,4 +1,11 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
+import com.pppp.zhimesh.common.chat.service.ChatContextResolver;
+import com.pppp.zhimesh.common.chat.service.PendingCheckpointService;
+import com.pppp.zhimesh.common.chat.service.WorkflowNodeService;
+import com.pppp.zhimesh.common.chat.service.WorkflowService;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
@@ -106,7 +113,7 @@ class CharacterChatServiceResumeTest {
     private CharacterService characterService;
     private SseManager sseManager;
     private CharacterMessageService characterMessageService;
-    private CharacterChatService self;
+    private CharacterChatPersistenceService persistenceService;
     private AbstractLLMService llmService;
     private PendingCheckpointService pendingCheckpointService;
     private ShortTermMemoryService shortTermMemoryService;
@@ -148,36 +155,45 @@ class CharacterChatServiceResumeTest {
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);
         LLMContext.addLLMService(llmService);
 
-        chatService = new CharacterChatService();
         chatContextResolver = mock(ChatContextResolver.class);
         characterService = mock(CharacterService.class);
         sseManager = mock(SseManager.class);
         characterMessageService = mock(CharacterMessageService.class);
-        self = mock(CharacterChatService.class);
         pendingCheckpointService = mock(PendingCheckpointService.class);
         shortTermMemoryService = mock(ShortTermMemoryService.class);
+        persistenceService = org.mockito.Mockito.spy(new CharacterChatPersistenceService(
+                characterMessageService, null, shortTermMemoryService, null, null, null, null));
+        org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
-        ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterService", characterService);
-        ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
-        ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
-        ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "pendingCheckpointService", pendingCheckpointService);
-        ReflectionTestUtils.setField(chatService, "shortTermMemoryService", shortTermMemoryService);
-        ReflectionTestUtils.setField(chatService, "embeddingModel", mock(EmbeddingModel.class));
-        ReflectionTestUtils.setField(chatService, "workflowService", mock(WorkflowService.class));
-        ReflectionTestUtils.setField(chatService, "workflowNodeService", mock(WorkflowNodeService.class));
-        ReflectionTestUtils.setField(chatService, "workflowStarter",
-                mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class));
-        ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
-        ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
+        EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
+        CharacterChatCheckpointCoordinator checkpointCoordinator =
+                new CharacterChatCheckpointCoordinator(pendingCheckpointService, shortTermMemoryService, null);
+        chatService = new CharacterChatService(
+                chatContextResolver,
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
-                        mock(ScheduledExecutorService.class)));
+                        mock(ScheduledExecutorService.class)),
+                null,
+                mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class),
+                sseManager,
+                null,
+                null,
+                new CharacterChatRetrievalService(characterService, embeddingModel, null),
+                checkpointCoordinator,
+                new CharacterChatAgenticAssembler(
+                        embeddingModel,
+                        mock(WorkflowService.class),
+                        mock(WorkflowNodeService.class),
+                        mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class),
+                        null, null, checkpointCoordinator),
+                persistenceService);
 
         user = new User();
         user.setId(7L);
@@ -679,7 +695,7 @@ class CharacterChatServiceResumeTest {
     private SseAskParamCapture runExecuteChat(AskReq askReq) {
         when(chatContextResolver.resolve(user, askReq))
                 .thenReturn(new ChatContext(user, character, conversation, "req-uuid", "mem-resume"));
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, askReq);
+        chatService.executeChat(SSE_UUID, user, askReq);
         return captureAskParam();
     }
 

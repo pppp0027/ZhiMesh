@@ -1,4 +1,6 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 
@@ -61,7 +63,7 @@ class CharacterChatServiceMessageLatencyTest {
     private ApplicationContext previousContext;
     private List<AbstractLLMService> previousLlmServices;
 
-    private CharacterChatService chatService;
+    private CharacterChatPersistenceService persistenceService;
     private CharacterMessageService characterMessageService;
     private LLMCallRecordService llmCallRecordService;
     private AbstractLLMService llmService;
@@ -104,13 +106,16 @@ class CharacterChatServiceMessageLatencyTest {
         // ===== 被测服务与依赖（conversation 为 null，对话分支与工具轨迹分支自然短路） =====
         // Service under test and its dependencies (conversation is null, so the
         // conversation branch and the tool-trace branch short-circuit naturally)
-        chatService = new CharacterChatService();
         characterMessageService = mock(CharacterMessageService.class);
         llmCallRecordService = mock(LLMCallRecordService.class);
-        ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
-        ReflectionTestUtils.setField(chatService, "llmCallRecordService", llmCallRecordService);
-        ReflectionTestUtils.setField(chatService, "shortTermMemoryService", mock(ShortTermMemoryService.class));
-        ReflectionTestUtils.setField(chatService, "userDayCostService", mock(UserDayCostService.class));
+        persistenceService = new CharacterChatPersistenceService(
+                characterMessageService,
+                null,
+                mock(ShortTermMemoryService.class),
+                mock(UserDayCostService.class),
+                null,
+                llmCallRecordService,
+                null);
 
         user = new User();
         user.setId(7L);
@@ -159,7 +164,7 @@ class CharacterChatServiceMessageLatencyTest {
         askReq.setModelPlatform(MODEL_PLATFORM);
         askReq.setModelName(MODEL_NAME);
 
-        chatService.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(),
+        persistenceService.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(),
                 new LLMResponseContent(null, "answer", null), questionMeta, answerMeta,
                 null, llmService, null, null);
 

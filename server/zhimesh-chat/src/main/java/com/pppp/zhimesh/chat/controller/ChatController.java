@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.chat.controller;
 
 import com.pppp.zhimesh.common.chat.dto.AskReq;
-import com.pppp.zhimesh.common.chat.service.CharacterChatService;
+import com.pppp.zhimesh.common.chat.character.CharacterChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

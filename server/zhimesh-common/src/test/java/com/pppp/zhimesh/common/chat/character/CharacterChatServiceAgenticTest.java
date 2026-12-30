@@ -1,4 +1,10 @@
-package com.pppp.zhimesh.common.chat.service;
+package com.pppp.zhimesh.common.chat.character;
+
+import com.pppp.zhimesh.common.chat.service.CharacterMessageService;
+import com.pppp.zhimesh.common.chat.service.CharacterService;
+import com.pppp.zhimesh.common.chat.service.ChatContextResolver;
+import com.pppp.zhimesh.common.chat.service.WorkflowNodeService;
+import com.pppp.zhimesh.common.chat.service.WorkflowService;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
@@ -95,17 +101,23 @@ class CharacterChatServiceAgenticTest {
     private List<AbstractLLMService> previousLlmServices;
 
     private CharacterChatService chatService;
+    private CharacterChatRetrievalService retrievalService;
+    private CharacterChatCheckpointCoordinator checkpointCoordinator;
+    private CharacterChatAgenticAssembler agenticAssembler;
+    private CharacterChatPersistenceService persistenceService;
+    private CharacterChatPersistenceService realPersistenceService;
     private ChatContextResolver chatContextResolver;
     private CharacterService characterService;
     private SseManager sseManager;
     private CharacterMessageToolCallMapper toolCallMapper;
     private CharacterMessageService characterMessageService;
-    private CharacterChatService self;
     private AbstractLLMService llmService;
     private EmbeddingModel embeddingModel;
     private WorkflowService workflowService;
     private WorkflowNodeService workflowNodeService;
     private WorkflowStarter workflowStarter;
+    private ShortTermMemoryTurnCoordinator turnCoordinator;
+    private com.pppp.zhimesh.common.platform.helper.QuotaHelper quotaHelper;
 
     private User user;
     private Character character;
@@ -149,37 +161,35 @@ class CharacterChatServiceAgenticTest {
         LLMContext.addLLMService(llmService);
 
         // ===== 被测服务与依赖 / Service under test and its dependencies =====
-        chatService = new CharacterChatService();
         chatContextResolver = mock(ChatContextResolver.class);
         characterService = mock(CharacterService.class);
         sseManager = mock(SseManager.class);
         toolCallMapper = mock(CharacterMessageToolCallMapper.class);
         characterMessageService = mock(CharacterMessageService.class);
-        self = mock(CharacterChatService.class);
+        persistenceService = mock(CharacterChatPersistenceService.class);
+        realPersistenceService = new CharacterChatPersistenceService(
+                characterMessageService, null, null, null, null, null, toolCallMapper);
         embeddingModel = mock(EmbeddingModel.class);
         workflowService = mock(WorkflowService.class);
         workflowNodeService = mock(WorkflowNodeService.class);
         workflowStarter = mock(WorkflowStarter.class);
+        quotaHelper = mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class);
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
+        turnCoordinator = new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
+                mock(ScheduledExecutorService.class));
 
-        ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterService", characterService);
-        ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
-        ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
-        ReflectionTestUtils.setField(chatService, "characterMessageToolCallMapper", toolCallMapper);
-        ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "embeddingModel", embeddingModel);
-        ReflectionTestUtils.setField(chatService, "workflowService", workflowService);
-        ReflectionTestUtils.setField(chatService, "workflowNodeService", workflowNodeService);
-        ReflectionTestUtils.setField(chatService, "workflowStarter", workflowStarter);
-        ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
-        ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
-                new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
-                        mock(ScheduledExecutorService.class)));
+        retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, null);
+        checkpointCoordinator = new CharacterChatCheckpointCoordinator(null, null, null);
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, null, checkpointCoordinator);
+        chatService = new CharacterChatService(
+                chatContextResolver, turnCoordinator, null, quotaHelper, sseManager, null, null,
+                retrievalService, checkpointCoordinator, agenticAssembler, persistenceService);
 
         user = new User();
         user.setId(7L);
@@ -242,7 +252,7 @@ class CharacterChatServiceAgenticTest {
         callbackCaptor.getValue().accept(new LLMResponseContent(null, "answer", null),
                 new PromptMeta(1, "q-uuid"), meta);
         assertThat(meta.getToolCalls()).isNull();
-        verify(self).saveAfterAiResponse(any(), any(), any(), any(), any(), any(), any(),
+        verify(persistenceService).saveAfterAiResponse(any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), eq((ToolContext) null));
 
         // 非 Agentic 路径连工作流可见性查询都不触发（零额外开销）
@@ -370,7 +380,12 @@ class CharacterChatServiceAgenticTest {
         // of nonAgenticCharacterKeepsRequestUntouched)
         ZhiMeshProperties properties = new ZhiMeshProperties();
         properties.getAgent().setDefaultAgenticEnabled(false);
-        ReflectionTestUtils.setField(chatService, "adiProperties", properties);
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, properties, checkpointCoordinator);
+        chatService = new CharacterChatService(
+                chatContextResolver, turnCoordinator, null, quotaHelper, sseManager, null, null,
+                retrievalService, checkpointCoordinator, agenticAssembler, persistenceService);
         runExecuteChat(Boolean.TRUE, true, null);
 
         SseAskParamCapture captured = captureAskParam();
@@ -399,7 +414,12 @@ class CharacterChatServiceAgenticTest {
         // Switch on by default (explicitly injected default config): equivalent
         // to the pre-T2 behavior — both builtin tools register as usual when
         // KBs and workflows are both available
-        ReflectionTestUtils.setField(chatService, "adiProperties", new ZhiMeshProperties());
+        agenticAssembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, new ZhiMeshProperties(), checkpointCoordinator);
+        chatService = new CharacterChatService(
+                chatContextResolver, turnCoordinator, null, quotaHelper, sseManager, null, null,
+                retrievalService, checkpointCoordinator, agenticAssembler, persistenceService);
         runExecuteChat(Boolean.TRUE, true, null,
                 List.of(workflow("周报生成", "wf-uuid-1", 1L)), Map.of());
 
@@ -683,9 +703,11 @@ class CharacterChatServiceAgenticTest {
         // past the outer timeout by a 10s floor
         ZhiMeshProperties properties = new ZhiMeshProperties();
         properties.getAgent().setToolTimeoutMs(8000);
-        ReflectionTestUtils.setField(chatService, "adiProperties", properties);
+        CharacterChatAgenticAssembler assembler = new CharacterChatAgenticAssembler(
+                embeddingModel, workflowService, workflowNodeService, workflowStarter,
+                null, properties, checkpointCoordinator);
 
-        Long internalMs = ReflectionTestUtils.invokeMethod(chatService, "resolveRunWorkflowInternalTimeoutMs");
+        long internalMs = assembler.resolveRunWorkflowInternalTimeoutMs();
 
         assertThat(internalMs).isEqualTo(3000L);
     }
@@ -744,7 +766,7 @@ class CharacterChatServiceAgenticTest {
         // 落库收到合并后的证据集合与同一 ToolContext
         // Persistence receives the merged evidence set and the same ToolContext
         ArgumentCaptor<List> retrieversCaptor = ArgumentCaptor.forClass(List.class);
-        verify(self).saveAfterAiResponse(any(), any(), retrieversCaptor.capture(), any(), any(), eq(meta),
+        verify(persistenceService).saveAfterAiResponse(any(), any(), retrieversCaptor.capture(), any(), any(), eq(meta),
                 any(), any(), any(), eq(toolContext));
         assertThat(retrieversCaptor.getValue()).contains(toolWrapper);
         // 回调内不直接落引用，持久化统一走 saveAfterAiResponse
@@ -763,7 +785,7 @@ class CharacterChatServiceAgenticTest {
                         .args("{\"query\":\"b\"}").resultSummary("r1").durationMs(22L).success(false).build())))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(chatService, "saveToolCallTraces", toolContext, 99L);
+        realPersistenceService.saveToolCallTraces(toolContext, 99L);
 
         ArgumentCaptor<CharacterMessageToolCall> captor = ArgumentCaptor.forClass(CharacterMessageToolCall.class);
         verify(toolCallMapper, times(2)).insert(captor.capture());
@@ -781,8 +803,8 @@ class CharacterChatServiceAgenticTest {
 
     @Test
     void saveToolCallTracesSkipsQuietlyWithoutToolContextOrTraces() {
-        ReflectionTestUtils.invokeMethod(chatService, "saveToolCallTraces", (Object) null, 99L);
-        ReflectionTestUtils.invokeMethod(chatService, "saveToolCallTraces",
+        realPersistenceService.saveToolCallTraces(null, 99L);
+        realPersistenceService.saveToolCallTraces(
                 ToolContext.builder().toolTraces(new ArrayList<>()).build(), 99L);
 
         verifyNoInteractions(toolCallMapper);
@@ -806,11 +828,10 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(firstTool, secondTool))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(preflight), toolContext);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(preflight), toolContext);
 
         assertThat(merged).containsExactly(preflight, firstTool, secondTool);
-        ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
+        realPersistenceService.createRef(merged, user, 99L);
 
         verify(characterMessageService).createEmbeddingRefs(user, 99L, Map.of("kb-emb-1", 0.9D));
         verify(characterMessageService).createEmbeddingRefs(user, 99L, Map.of("kb-emb-2", 0.7D));
@@ -829,9 +850,8 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(toolWrapper))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(preflight), toolContext);
-        ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(preflight), toolContext);
+        realPersistenceService.createRef(merged, user, 99L);
 
         // chunk-1 只落一次（预检索那次），工具侧仅补落 chunk-2
         // chunk-1 is persisted once (by pre-retrieval); the tool side only adds chunk-2
@@ -858,9 +878,8 @@ class CharacterChatServiceAgenticTest {
         ToolContext toolContext = ToolContext.builder()
                 .refCollector(new ArrayList<>(List.of(episodicTool))).build();
 
-        List<RetrieverWrapper> merged = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", List.of(semantic), toolContext);
-        ReflectionTestUtils.invokeMethod(chatService, "createRef", merged, user, 99L);
+        List<RetrieverWrapper> merged = retrievalService.mergeToolCollectedRefs(List.of(semantic), toolContext);
+        realPersistenceService.createRef(merged, user, 99L);
 
         verify(characterMessageService).createMemoryRefs(user, 99L, Map.of("mem-emb-1", 0.9D),
                 com.pppp.zhimesh.common.chat.enums.MemoryType.SEMANTIC);
@@ -871,14 +890,10 @@ class CharacterChatServiceAgenticTest {
     @Test
     void mergeWithoutToolContextReturnsPreflightListUnchanged() {
         List<RetrieverWrapper> preflight = new ArrayList<>();
-        // invokeMethod 的泛型返回值直接喂 assertThat 会与 Predicate 重载歧义，先落到局部变量
-        // Feeding invokeMethod's generic return straight into assertThat trips over
-        // the Predicate overloads; land it in a local variable first
-        Object mergedWithoutContext = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", preflight, (Object) null);
+        List<RetrieverWrapper> mergedWithoutContext = retrievalService.mergeToolCollectedRefs(preflight, null);
         assertThat(mergedWithoutContext).isSameAs(preflight);
-        Object mergedWithoutRefs = ReflectionTestUtils.invokeMethod(chatService,
-                "mergeToolCollectedRefs", preflight, ToolContext.builder().refCollector(new ArrayList<>()).build());
+        List<RetrieverWrapper> mergedWithoutRefs = retrievalService.mergeToolCollectedRefs(
+                preflight, ToolContext.builder().refCollector(new ArrayList<>()).build());
         assertThat(mergedWithoutRefs).isSameAs(preflight);
     }
 
@@ -909,7 +924,7 @@ class CharacterChatServiceAgenticTest {
         when(workflowService.listRunnableForUser(user, 100)).thenReturn(workflows);
         when(workflowNodeService.getStartNodeInputConfigs(any())).thenReturn(startInputConfigs);
 
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, askReq);
+        chatService.executeChat(SSE_UUID, user, askReq);
     }
 
     /** 可调用工作流 fixture：mine 工作流实体 / Runnable-workflow fixture: an owned workflow entity */

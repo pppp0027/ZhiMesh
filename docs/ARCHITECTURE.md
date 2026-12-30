@@ -1,10 +1,10 @@
 # ZhiMesh 后端架构与代码结构地图
 
-> 本文以 R3 knowledge 物理独立与内部重构（路线 A：纯 Maven 模块物理独立、维持 2+1 进程拓扑）及 R4 PR1（`AbstractLLMService` 拆解迁入 `platform.llm`）完成后的仓库代码实测为准，记录 2+1 进程拓扑、10 个 Maven 模块、依赖方向、`zhimesh-common` 剩余顶层包登记表、`platform.llm` 与 `zhimesh-knowledge-core` 内部结构及领域语言、服务间调用契约、数据库表归属指针、回滚模式开关及 5 套件 20 条零豁免 ArchUnit 边界守卫规则。
+> 本文以 R3 knowledge 物理独立与内部重构（路线 A：纯 Maven 模块物理独立、维持 2+1 进程拓扑）及 R4 上帝类拆解（`AbstractLLMService` 迁入 `platform.llm`、`CharacterChatService` 迁入 `chat.character`）完成后的仓库代码实测为准，记录 2+1 进程拓扑、10 个 Maven 模块、依赖方向、`zhimesh-common` 剩余顶层包登记表、`platform.llm` / `chat.character` / `zhimesh-knowledge-core` 内部结构与领域语言、服务间调用契约、数据库表归属指针、回滚模式开关及 5 套件 21 条零豁免 ArchUnit 边界守卫规则。
 
-## 1. Maven 模块总览（R4 PR1 后实测）
+## 1. Maven 模块总览（R4 拆解后实测）
 
-`server/` 下共 10 个子模块（加根 POM 共 11 个 Reactor 节点），合计 **903** 个主源码 Java 文件、**217** 个测试 Java 文件：
+`server/` 下共 10 个子模块（加根 POM 共 11 个 Reactor 节点），合计 **907** 个主源码 Java 文件、**218** 个测试 Java 文件：
 
 | 模块 | 主源码 | 测试源码 | 职责与定位 |
 | --- | ---: | ---: | --- |
@@ -12,7 +12,7 @@
 | `zhimesh-contract` | 51 | 0 | 服务间契约：三大 Port 接口（`KnowledgeRetrievalPort`、`KnowledgeWritePort`、`IndexingTaskPort`）、`KnowledgeCatalog`、`InternalKnowledgeHeaders`、`InternalKnowledgePaths`、评估请求/响应 DTO、路由枚举与纯 DTO/模型。仅依赖 `zhimesh-kernel`，零 Spring 组件 |
 | `zhimesh-platform-core` | 95 | 11 | 三进程共享运行时（`com.pppp.zhimesh.platform.*`）：基础配置（`ZhiMeshProperties`/`KnowledgeServiceProperties`/`BeanConfig` 含 SPI 扩展点）、Redis pub/sub 缓存对账（`CacheRefresh`/`Initializer`）、向量库与本地/OSS 文件基础、只读核心实体与 Mapper（`User`/`Team`/`AiModel`/`ModelPlatform`/`SysConfig`/`ZhiMeshFile`，含 `UserMapper.xml`）、`KnowledgeBaseAccessService`、轻量同步 `ChatModel` 注册表（`SyncChatModelRegistry`）、`TokenEstimatorFactory` 与共享检索重排/门控组件（`BgeReranker`/`RetrievalRelevanceGate`/`EpisodicRecencyRanker`）。零 `zhimesh-common` / `chat` / `knowledge` 依赖；另打包 `test-jar` 供下游单测复用 |
 | `zhimesh-knowledge-core` | 160 | 77 | 知识库与索引领域库（`com.pppp.zhimesh.knowledge.*`）：按 7 个聚合组织（`kb`/`document`/`retrieval`/`indexing`/`routeprofile`/`graph`/`config`），含 4 个 MyBatis XML 与 2 个路由原型 JSON。仅依赖 `zhimesh-kernel`、`zhimesh-contract`、`zhimesh-platform-core`，**零 `zhimesh-common` 依赖** |
-| `zhimesh-common` | 504 | 94 | core 专属业务层：仅保留 `platform` 与 `chat` 两个顶层域包（MyBatis XML 共 16 个：`platform` 1 + `chat` 15），包含 core 侧 `Http*Port`/`Routing*Port` 客户端与 `KnowledgeDocumentUploadCoordinator` 上传协调器、角色长期记忆检索器（`CharacterMemoryVectorRetriever`）、`platform.llm` LLM 适配模板与无状态循环协作者、工作流、OpenRouter 与计费。**编译期零依赖 `zhimesh-knowledge-core`**，`knowledge` 与 `indexing` 域代码清零 |
+| `zhimesh-common` | 508 | 95 | core 专属业务层：仅保留 `platform` 与 `chat` 两个顶层域包（MyBatis XML 共 16 个：`platform` 1 + `chat` 15），包含 core 侧 `Http*Port`/`Routing*Port` 客户端与 `KnowledgeDocumentUploadCoordinator` 上传协调器、角色长期记忆检索器（`CharacterMemoryVectorRetriever`）、`platform.llm` LLM 适配模板与无状态循环协作者、`chat.character` 角色对话薄门面与 4 个职责协作者、工作流、OpenRouter 与计费。**编译期零依赖 `zhimesh-knowledge-core`**，`knowledge` 与 `indexing` 域代码清零 |
 | `zhimesh-chat` | 32 | 2 | core 进程用户端公开控制器（27 个）与外部 API v1 控制器（5 个：`externalapi/v1`） |
 | `zhimesh-admin` | 13 | 0 | core 进程管理后台控制器（用户、模型、知识库管理、工作流、MCP、统计、系统配置等） |
 | `zhimesh-indexing-worker` | 1 | 2 | indexing-worker 独立进程薄入口（`IndexingWorkerApplication`，9998 仅健康检查）与装配/边界守卫测试。**零 `zhimesh-common` 依赖** |
@@ -81,9 +81,9 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 | 顶层域包 | 主源码 | 单测 | MyBatis XML | 职责范围 |
 | --- | ---: | ---: | ---: | --- |
 | `com.pppp.zhimesh.common.platform` | 177 | 40 | 1 | core 专属平台能力：用户/团队/认证过滤器/外部 API Key（`adi_user_ext_api_key`）、LLM 适配模板与无状态多轮执行协作者（`platform.llm`）、图像/ASR/TTS 适配器（`languagemodel`）、OpenRouter 同步、成本/配额、Web/AOP 及 knowledge HTTP/Routing 客户端与文档上传解析协调器（`knowledgeclient`） |
-| `com.pppp.zhimesh.common.chat` | 327 | 54 | 15 | 角色、会话、消息与引用快照、预设、Agent 与检查点、短期/长期记忆（`memory`，含 core 自有 `CharacterMemoryVectorRetriever`）、知识库问答及评估编排（`adi_knowledge_base_qa*`、`KnowledgeBaseQaAskService`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
+| `com.pppp.zhimesh.common.chat` | 331 | 55 | 15 | 角色对话编排（`chat.character`）、角色与预设管理、会话、消息与引用快照、Agent 与检查点、短期/长期记忆（`memory`，含 core 自有 `CharacterMemoryVectorRetriever`）、知识库问答及评估编排（`adi_knowledge_base_qa*`、`KnowledgeBaseQaAskService`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
 
-### `zhimesh-common` 域内拆分结构：`platform.llm`（R4 PR1 实测）
+### `zhimesh-common` 域内拆分结构：`platform.llm` 与 `chat.character`（R4 实测）
 
 `com.pppp.zhimesh.common.platform.llm` 共 **15** 个主源码文件（2379 行）、**12** 个测试文件，受 ArchUnit 规则约束零依赖 `common.chat.service`、`common.chat.mapper` 及公开控制器：
 
@@ -98,6 +98,16 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 | `LlmSuspensionHandler` | 113 | 协作挂起（审批/追问）检查点消息快照落库与前端挂起卡片 SSE 载荷构建 |
 | `LlmStreamingLoopExecutor` | 274 | 流式多轮 `StreamingChatModel` 执行、`TraceContext` 透传、客户端取消/429 配额失败处理、工具超限收尾与用量缓存 |
 | `LlmBlockingLoopExecutor` | 177 | 阻塞多轮 `ChatModel` 执行、验证收敛、工具超限收尾与用量缓存 |
+
+`com.pppp.zhimesh.common.chat.character` 共 **5** 个主源码文件（1839 行）、**7** 个测试文件，全部采用构造注入；除 `CharacterChatPersistenceService` 外均受 ArchUnit 规则约束零直连 `..mapper..`：
+
+| 文件 | 行数 | 职责范围 |
+| --- | ---: | --- |
+| `CharacterChatService` | 422 | 角色对话薄编排门面：`sseAsk`（SSE 并发控制与 `@Async` 派发）、`blockingAsk`（阻塞调用与租约保护）、`executeChat`（13 步流式主链路编排、模型能力/额度校验、租约与 SSE 三路径释放、`sendComplete` 先于持久化） |
+| `CharacterChatRetrievalService` | 536 | 知识库与角色记忆预检索（`KnowledgeRetrievalPort` + 兼容 fallback）、提示词与授权知识库目录拼装、以及预检索与工具检索证据合并去重及 `is_ref_*` 标志计算 |
+| `CharacterChatPersistenceService` | 353 | `@Transactional saveAfterAiResponse` 响应后置持久化：消息/重生成落库、会话标题与触活、`adi_llm_call_record`、类型化知识引用/记忆引用与工具轨迹落库、日耗累计、短期记忆追加与长期记忆异步提交 |
+| `CharacterChatCheckpointCoordinator` | 274 | 协作挂起检查点协调：前置作废/匹配、`PendingCheckpointService.consume` CAS 消费与短期记忆补记、快照消息链配对重建、答复截断/审批引导包装、挂起回调接线与 META 挂起载荷构建 |
+| `CharacterChatAgenticAssembler` | 254 | Agentic 分支装配：兜底开关判定、用户可调用工作流 30s 目录缓存（Guava Cache）、内置工具与请求级 `ToolContext` 构造、恢复轮预算/审批凭证继承及 MCP 审批/参数域策略门控接线 |
 
 ### `zhimesh-knowledge-core` 七聚合与 `zhimesh-knowledge.api` 结构（实测）
 
@@ -143,6 +153,16 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 | **循环控制与验证收敛** | `LlmLoopControlCoordinator` | 管理 Agentic 多轮工具循环的策略配置、首轮强制工具约束、流式回复在验证通过前的暂存缓冲以及 Tier1/Tier2 质量收敛重问。 |
 | **协作挂起检查点** | `LlmSuspensionHandler` | 当工具触发人工审批或追问挂起（`ToolSuspensionException`）时，将当前完整消息快照写入 `ToolContext.suspensionSink` 并发出约定 SSE 挂起卡片载荷，中断本轮模型循环等待恢复。 |
 | **多轮循环执行器** | `LlmStreamingLoopExecutor` / `LlmBlockingLoopExecutor` | 分别驱动流式与阻塞模式下的多轮“模型响应 → 工具执行/挂起 → 循环收敛 → 超限收尾 → Token 用量写入 Redis”闭环；流式回调在每个异步边界通过 `TraceContext.open` 续传 `X-Trace-Id`。 |
+
+### `chat.character` 领域语言（core 侧角色对话链路，R4 PR2 实测）
+
+| 术语 | 代码实体 | 职责与边界 |
+| --- | --- | --- |
+| **对话编排门面** | `CharacterChatService` | 统一承接 SSE 流式（`sseAsk` / `@Async asyncCheckAndChat` / `executeChat`）与阻塞（`blockingAsk`）入口；保证 HTTP 线程取 `ThreadContext` 与并发控流、短期记忆轮次租约（`TurnLease`）三路径释放，以及 `sendComplete` 先于落库的低尾延迟契约。 |
+| **预检索与证据融合** | `CharacterChatRetrievalService` | 零库角色直接短路；有库角色经 `KnowledgeRetrievalPort` 执行知识库混合检索，并由 core 侧 `CharacterMemoryVectorRetriever` 召回语义/情景长期记忆；回答完成后按通道对预检索与多轮工具证据去重融合并产出 `is_ref_*` 标志。 |
+| **检查点恢复协调** | `CharacterChatCheckpointCoordinator` | 承接 `PendingCheckpointService` 的会话级 `ACTIVE` 检查点生命周期：重问/切角色前置作废、恢复轮 CAS 抢占消费与短期记忆闭环补记、快照消息链配对（含超长截断与审批重调引导）及挂起回调接线。 |
+| **Agentic 分支装配** | `CharacterChatAgenticAssembler` | 受全局兜底开关 `default-agentic-enabled` 与角色 `is_agentic` 双门控，按 `默认集 ∩ tool_policy ∩ 可用性` 注册内置工具（`search_knowledge`/`run_workflow`/`ask_user`/`request_human_approval`），维护按用户 30s 过期的可调用工作流目录缓存，并下传 MCP 审批门与参数域约束。 |
+| **响应后置持久化** | `CharacterChatPersistenceService` | 以独立 `@Transactional` Bean 原子落库问答消息、会话标题/触活、`adi_llm_call_record`、类型化知识引用与记忆引用、工具调用轨迹与用户日耗，并追加短期记忆窗口及最佳努力异步提交长期记忆提取。 |
 
 ## 5. 服务间调用图与内部契约
 
@@ -215,9 +235,9 @@ flowchart LR
 
 另支持按调用方覆写检索模式：`zhimesh.knowledge.retrieval-callers.{character-chat,tool,workflow,qa,evaluation}`（留空继承 `mode`）。`local` 是保留的应急回滚通道，回滚操作见根目录 [`README.md`](../README.md)。
 
-## 8. 双边 ArchUnit 与 POM 架构守卫规则（5 套件 20 条，零豁免）
+## 8. 双边 ArchUnit 与 POM 架构守卫规则（5 套件 21 条，零豁免）
 
-R3/R4 在 `mvn verify` 中按模块双边强制执行 5 个边界测试套件（合计 20 条规则，零豁免）：
+R3/R4 在 `mvn verify` 中按模块双边强制执行 5 个边界测试套件（合计 21 条规则，零豁免）：
 
 | 测试套件 | 所在模块 | 规则数 | 守卫内容 |
 | --- | --- | ---: | --- |
@@ -225,4 +245,4 @@ R3/R4 在 `mvn verify` 中按模块双边强制执行 5 个边界测试套件（
 | [`KnowledgeCoreBoundaryTest`](../server/zhimesh-knowledge-core/src/test/java/com/pppp/zhimesh/knowledge/KnowledgeCoreBoundaryTest.java) | `zhimesh-knowledge-core` | 3 | ① `knowledge.*` 不得依赖 `common` / `chat` / `admin` / `worker`；② 不得包含 `@RestController`/`@Controller`（HTTP 入口仅归 `zhimesh-knowledge.api`）；③ 不得依赖 `AbstractLLMService` 或 `UserService` |
 | [`KnowledgeServiceBoundaryTest`](../server/zhimesh-knowledge/src/test/java/com/pppp/zhimesh/knowledge/KnowledgeServiceBoundaryTest.java) | `zhimesh-knowledge` | 2 | ① `knowledge.api` 不得依赖 `common` / `chat` / `admin`；② `zhimesh-knowledge/pom.xml` 不得声明 `zhimesh-common` 依赖 |
 | [`WorkerBoundaryTest`](../server/zhimesh-indexing-worker/src/test/java/com/pppp/zhimesh/worker/WorkerBoundaryTest.java) | `zhimesh-indexing-worker` | 2 | ① `worker.*` 不得依赖 `common` / `chat` / `admin`；② `zhimesh-indexing-worker/pom.xml` 不得声明 `zhimesh-common` 依赖 |
-| [`ArchitectureBoundaryTest`](../server/zhimesh-bootstrap/src/test/java/com/pppp/zhimesh/ArchitectureBoundaryTest.java) | `zhimesh-bootstrap` | 12 | ① `kernel` 零业务/契约依赖；② `contract` 零实现依赖；③ `contract` 零 Spring `@Component`；④ 公开控制器不得绕过 Port 访问 `knowledge`/`indexing`；⑤ core 域零 `indexing` 依赖；⑥ `indexing` 零 `common`/`chat`/`admin` 依赖；⑦ `knowledge` 零 `common`/`chat`/`admin` 依赖；⑧ core 域零 `knowledge` 依赖；⑨ `zhimesh-common` 顶层包与本文第 3 节登记表严格一致（仅 `platform`/`chat`）；⑩ 全仓库各模块 POM 物理依赖边界守卫（`knowledge`/`knowledge-core`/`worker`/`platform-core` 零 `common`，`common`/`chat`/`admin` 零 `knowledge-core`，`bootstrap` 零 `zhimesh-knowledge`）；⑪ 公开控制器（`chat.controller`/`admin.controller`）不得直连 `..mapper..`（R4）；⑫ `common.platform.llm` 不得依赖 `common.chat.service`/`common.chat.mapper` 或公开控制器（R4） |
+| [`ArchitectureBoundaryTest`](../server/zhimesh-bootstrap/src/test/java/com/pppp/zhimesh/ArchitectureBoundaryTest.java) | `zhimesh-bootstrap` | 13 | ① `kernel` 零业务/契约依赖；② `contract` 零实现依赖；③ `contract` 零 Spring `@Component`；④ 公开控制器不得绕过 Port 访问 `knowledge`/`indexing`；⑤ core 域零 `indexing` 依赖；⑥ `indexing` 零 `common`/`chat`/`admin` 依赖；⑦ `knowledge` 零 `common`/`chat`/`admin` 依赖；⑧ core 域零 `knowledge` 依赖；⑨ `zhimesh-common` 顶层包与本文第 3 节登记表严格一致（仅 `platform`/`chat`）；⑩ 全仓库各模块 POM 物理依赖边界守卫（`knowledge`/`knowledge-core`/`worker`/`platform-core` 零 `common`，`common`/`chat`/`admin` 零 `knowledge-core`，`bootstrap` 零 `zhimesh-knowledge`）；⑪ 公开控制器（`chat.controller`/`admin.controller`）不得直连 `..mapper..`（R4）；⑫ `common.platform.llm` 不得依赖 `common.chat.service`/`common.chat.mapper` 或公开控制器（R4）；⑬ `CharacterChatService` 及检索/检查点/Agentic 编排协作者不得直连 `..mapper..`（R4） |
