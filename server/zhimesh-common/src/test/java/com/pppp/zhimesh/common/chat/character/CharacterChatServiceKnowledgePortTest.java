@@ -146,6 +146,8 @@ class CharacterChatServiceKnowledgePortTest {
 
         retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, knowledgeRetrievalPort);
         ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
+                new CharacterChatCheckpointCoordinator(null, null, null));
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
         ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);

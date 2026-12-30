@@ -208,25 +208,13 @@ public class CharacterChatService {
     private WorkflowStarter workflowStarter;
 
     @Resource
-    private PendingCheckpointService pendingCheckpointService;
-
-    @Resource
     private KnowledgeRetrievalPort knowledgeRetrievalPort;
 
     @Resource
     private CharacterChatRetrievalService retrievalService;
 
-    /**
-     * 挂起恢复轮注入给“快照中无配对结果的其余协作请求”的占位文本（同轮第二个及之后的
-     * ask_user 请求：挂起时未执行、未产生结果，恢复轮统一补占位，引导模型单独重发）
-     * <p>
-     * Placeholder text injected at resume for the snapshot's collaborative
-     * requests without a paired result (the second and later ask_user requests
-     * of the suspending round: neither executed nor given a result at
-     * suspension); the resume round injects this uniformly, guiding the model
-     * to re-ask alone.
-     */
-    private static final String IGNORED_PEER_RESULT_TEXT = "已被忽略，请单独重新发起";
+    @Resource
+    private CharacterChatCheckpointCoordinator checkpointCoordinator;
 
     public SseEmitter sseAsk(AskReq askReq) {
         String sseUuid = UuidUtil.createShort();
@@ -390,12 +378,8 @@ public class CharacterChatService {
                 askReq.setImageUrls(Arrays.asList(originalQuestion.getAttachments().split(",")));
             }
         }
-        // 2.5 挂起恢复前置检查（详见 resolveResumeCheckpoint）：返回 ACTIVE 检查点 =
-        // 本条消息按恢复轮处理，保留检查点待第 6.5 步装配
-        // 2.5 Suspension-resume pre-check (see resolveResumeCheckpoint): a
-        // returned ACTIVE checkpoint means this message is the resumed round,
-        // kept for assembly at step 6.5
-        AgentPendingCheckpoint resumeCheckpoint = resolveResumeCheckpoint(chatContext, character, askReq);
+        // 2.5 挂起恢复前置检查
+        AgentPendingCheckpoint resumeCheckpoint = checkpointCoordinator.resolveResumeCheckpoint(chatContext, character, askReq);
 
         // 3.通知前端：正在分析问题
         SseManager.sendPartial(sseUuid, SSEEventName.STATE_CHANGED, SSEEventData.STATE_QUESTION_ANALYSING);
@@ -422,27 +406,11 @@ public class CharacterChatService {
         if (!checkModelQuota(sseUuid, user, llmService.getAiModel())) {
             return;
         }
-        // 6.5 挂起恢复装配（存在 ACTIVE 检查点时）：①幂等消费检查点先行（消费 CAS 的
-        // 赢者独占恢复权，并发消息输掉后按正常轮走、不碰短期记忆）②赢者把用户答复
-        // 原文按 understandContextEnable 门控 append 进短期记忆（跨挂起的记忆记账
-        // 闭环点，失败降级不阻断恢复）③解码快照（损坏→作废+正常轮）④构造配对结果
-        // （pendingRequestId←答复原文；无配对结果的协作请求←忽略占位）。任一失败都
-        // 降级为正常轮，绝不因检查点问题拒绝用户消息
-        // 6.5 Suspension-resume assembly (when an ACTIVE checkpoint exists):
-        // (1) the idempotent consume goes first (its CAS winner owns the
-        // resume; a concurrent loser takes the normal round without touching
-        // short-term memory); (2) the winner appends the user's raw answer
-        // into short-term memory unconditionally (context is always on — the
-        // cross-suspension memory-bookkeeping closure point; an append
-        // failure degrades without blocking the resume); (3) decode the
-        // snapshot (corrupt → supersede + normal round); (4) build the paired
-        // results (pendingRequestId ← the raw answer; collaborative requests
-        // without a paired result ← the ignored placeholder). Any failure
-        // degrades to a normal round — a checkpoint problem must never reject
-        // the user's message
-        ResumeAssembly resumeAssembly = null;
+        // 6.5 挂起恢复装配（存在 ACTIVE 检查点时）
+        CharacterChatCheckpointCoordinator.ResumeAssembly resumeAssembly = null;
         if (null != resumeCheckpoint) {
-            resumeAssembly = tryResumeFromCheckpoint(chatContext, character, askReq, resumeCheckpoint, llmService);
+            resumeAssembly = checkpointCoordinator.tryResumeFromCheckpoint(
+                    chatContext, character, askReq, resumeCheckpoint, llmService);
         }
         boolean resumed = null != resumeAssembly;
 
@@ -613,25 +581,9 @@ public class CharacterChatService {
                 if (null != toolContext && CollectionUtils.isNotEmpty(toolContext.getToolTraces())) {
                     answerMeta.setToolCalls(toolContext.getToolTraces());
                 }
-                // 挂起轮：随 meta 事件下发挂起载荷（类型/问题/选项/检查点 uuid；审批类
-                // 再带 action/summary/riskLevel），前端据此渲染问题/审批卡片；非挂起轮
-                // 保持 null 维持旧载荷形状
-                // A suspending round: ship the suspension payload (kind/question/
-                // options/checkpoint uuid; the approval kinds additionally carry
-                // action/summary/riskLevel) on the meta event for the frontend's
-                // question / approval card; null on non-suspending rounds keeps
-                // the legacy payload shape
-                if (null != toolContext && null != toolContext.getSuspensionSignal()) {
-                    SuspensionSignal signal = toolContext.getSuspensionSignal();
-                    answerMeta.setSuspension(SuspensionMeta.builder()
-                            .type(null != signal.getKind() ? signal.getKind().getCode() : null)
-                            .question(signal.getQuestion())
-                            .options(signal.getOptions())
-                            .action(signal.getAction())
-                            .summary(signal.getSummary())
-                            .riskLevel(signal.getRiskLevel())
-                            .checkpointUuid(signal.getCheckpointUuid())
-                            .build());
+                SuspensionMeta suspensionMeta = checkpointCoordinator.buildSuspensionMeta(toolContext);
+                if (null != suspensionMeta) {
+                    answerMeta.setSuspension(suspensionMeta);
                 }
                 // 持久化后移到 sendComplete 之后：META 载荷（questionMeta/answerMeta/
                 // audioInfo/conversationUuid）在 save 前已全部定形，save 对它们只读不写；
@@ -932,7 +884,7 @@ public class CharacterChatService {
                     toolContext.setApprovalGrant(ApprovalGrant.fromJson(resumeCheckpoint.getApprovalGrant()));
                 }
             }
-            wireSuspensionSink(toolContext, chatContext, character, user);
+            checkpointCoordinator.wireSuspensionSink(toolContext, chatContext, character, user);
             chatRequestParams.setBuiltinTools(builtinTools);
             sseAskParam.setToolContext(toolContext);
             log.info("Agentic mode enabled, characterId:{}, kbCount:{}, runnableWorkflowCount:{}, builtinToolNames:{}, resumed:{}",
@@ -995,354 +947,6 @@ public class CharacterChatService {
             builtinTools.add(new RequestHumanApprovalTool());
         }
         return builtinTools;
-    }
-
-    /**
-     * 挂起恢复前置检查（executeChat 第 2.5 步）：会话存在 ACTIVE 挂起检查点时本条
-     * 消息按恢复轮处理。regenerate 重问（用户对挂起问题换问法）或检查点角色与当前
-     * 会话角色不符（角色被切换/重建）→ 作废检查点（SUPERSEDED）按正常轮继续；
-     * 正常恢复返回检查点，待第 6.5 步 tryResumeFromCheckpoint 装配。必须在额度检查
-     * （第 6 步）之前作废——重问意味着用户放弃挂起问题，晚作废会让额度不足的错误
-     * 抢先挡住本应发生的作废
-     * <p>
-     * Suspension-resume pre-check (executeChat step 2.5): when the conversation
-     * holds an ACTIVE pending checkpoint this message is treated as the resumed
-     * round. A regenerate re-ask (the user rephrasing the suspended question)
-     * or a checkpoint character mismatching the current conversation character
-     * (character switched/rebuilt) invalidates the checkpoint (SUPERSEDED) and
-     * continues as a normal round; an ordinary resume returns the checkpoint
-     * for assembly at step 6.5 (tryResumeFromCheckpoint). Invalidation must
-     * happen before the quota check (step 6) — a re-ask means the user
-     * abandoned the suspended question, and a late invalidation would let the
-     * quota error preempt the supersession that should have happened.
-     */
-    private AgentPendingCheckpoint resolveResumeCheckpoint(ChatContext chatContext, Character character, AskReq askReq) {
-        if (null == chatContext.conversation()) {
-            return null;
-        }
-        AgentPendingCheckpoint activeCheckpoint =
-                pendingCheckpointService.findActive(chatContext.conversation().getId());
-        if (null == activeCheckpoint) {
-            return null;
-        }
-        boolean regenerateReAsk = StringUtils.isNotBlank(askReq.getRegenerateQuestionUuid());
-        boolean characterMismatch = !Objects.equals(activeCheckpoint.getCharacterId(), character.getId());
-        if (regenerateReAsk || characterMismatch) {
-            pendingCheckpointService.markSuperseded(activeCheckpoint.getId());
-            log.info("Pending checkpoint superseded before resume, checkpointId:{}, conversationId:{}, regenerateReAsk:{}, characterMismatch:{}",
-                    activeCheckpoint.getId(), chatContext.conversation().getId(), regenerateReAsk, characterMismatch);
-            return null;
-        }
-        return activeCheckpoint;
-    }
-
-    /**
-     * 挂起恢复轮的装配结果：resumedMessages = 检查点快照链 + 配对结果消息（快照中
-     * 末条带工具请求的 AiMessage 的每个请求都有结果：pendingRequestId←用户答复原文、
-     * 无配对结果的协作请求←忽略占位），由 AbstractLLMService.createChatRequest 直接
-     * 作为本次请求的 messages
-     * <p>
-     * Assembly outcome of a resumed round: resumedMessages = the checkpoint
-     * snapshot chain plus the paired result messages (every request of the
-     * snapshot's last AiMessage carrying tool requests gets a result:
-     * pendingRequestId ← the user's raw answer; collaborative requests without
-     * a paired result ← the ignored placeholder), used directly as the
-     * request's messages by AbstractLLMService.createChatRequest.
-     */
-    private record ResumeAssembly(List<ChatMessage> resumedMessages) {
-    }
-
-    /**
-     * 挂起恢复装配（第 6.5 步实现），任一失败返回 null 按正常轮继续：
-     * ①幂等消费检查点先行——消费 CAS 的赢者独占恢复权，并发到达的第二条消息在此
-     * 输掉后直接按正常轮走、不向短期记忆写入任何内容（若 append 先于消费，输者的
-     * 原文会永久插在赢者两轮之间，且随后撞轮次锁报错，无法自愈）；②消费赢者把答复
-     * 原文无条件 append 进短期记忆（上下文恒启用）——跨挂起的记忆记账闭环点
-     * （挂起轮的 AiMessage 已由 saveAfterAiResponse 记账，答复在此补记；append 失败
-     * 不阻断恢复：答复已进快照配对链，本轮模型可见，仅后续轮次记忆缺这一条，warn
-     * 降级记账；正常轮装配记忆窗口时会去重末尾 UserMessage，不会双写）；③解码消息
-     * 快照（SnapshotDecodeException → 作废检查点 + 正常轮 fail-safe）；④构造配对
-     * 结果消息。工具迭代深度不在此处理——由检查点经 ChatModelRequest.resumedToolCallDepth
-     * 继承
-     * <p>
-     * Suspension-resume assembly (step 6.5); any failure returns null and the
-     * message proceeds as a normal round: (1) the idempotent consume goes
-     * first — its CAS winner owns the resume exclusively, so a concurrently
-     * arriving second message loses here and takes the normal round without
-     * writing anything into short-term memory (with an append-first order the
-     * loser's raw text would sit forever between the winner's turns and then
-     * die on the turn-lease error, with no self-healing); (2) the consume
-     * winner appends the raw answer into short-term memory unconditionally
-     * (context is always on) — the cross-suspension memory-bookkeeping
-     * closure point (the suspending round's AiMessage was already recorded by
-     * saveAfterAiResponse, the answer is recorded here; an append failure
-     * never blocks the resume: the answer already rides in the snapshot
-     * pairing chain, so this round's model sees it and only later turns'
-     * memory misses the entry — warn + degraded bookkeeping; the normal
-     * round's memory-window assembly dedups a trailing UserMessage, so a
-     * later normal fallback never double-writes); (3) decode the message
-     * snapshot (SnapshotDecodeException → supersede + normal-round
-     * fail-safe); (4) build the paired result messages. The tool-iteration
-     * depth is not handled here — it is inherited from the checkpoint via
-     * ChatModelRequest.resumedToolCallDepth.
-     */
-    private ResumeAssembly tryResumeFromCheckpoint(ChatContext chatContext, Character character, AskReq askReq,
-                                                   AgentPendingCheckpoint checkpoint, AbstractLLMService llmService) {
-        String userAnswer = askReq.getPrompt();
-        if (!pendingCheckpointService.consume(checkpoint.getId())) {
-            log.info("Pending checkpoint no longer ACTIVE (consumed/expired/superseded concurrently), falling back to a normal round, checkpointId:{}",
-                    checkpoint.getId());
-            return null;
-        }
-        try {
-            // 上下文恒启用（2026-09-24 产品决策：understandContextEnable 开关已下线，
-            // 列保留不读），恢复轮无条件补记用户答复；事务/降级语义不变（append 失败
-            // 仅 warn，不阻断恢复）
-            // Context is always on (2026-09-24 product decision: the
-            // understandContextEnable toggle is retired, the column is kept but
-            // never read), so the resume round appends the user's answer
-            // unconditionally; transaction/degradation semantics are unchanged
-            // (an append failure only warns and never blocks the resume)
-            Integer maxInputTokens = llmService.getAiModel().getMaxInputTokens();
-            int maxTokens = null != maxInputTokens && maxInputTokens > 0
-                    ? maxInputTokens : LLM_MAX_INPUT_TOKENS_DEFAULT;
-            ShortTermMemoryWindow.append(
-                    shortTermMemoryService,
-                    chatContext.shortTermMemoryId(),
-                    maxTokens,
-                    llmService.resolveTokenCountEstimator(),
-                    UserMessage.from(userAnswer));
-        } catch (Exception e) {
-            log.warn("Failed to append the resume answer into short-term memory, resuming anyway (the answer rides in the snapshot pairing chain), memoryId:{}",
-                    chatContext.shortTermMemoryId(), e);
-        }
-        List<ChatMessage> snapshot;
-        try {
-            snapshot = ChatMessageSnapshotCodec.decode(checkpoint.getMessagesSnapshot());
-        } catch (ChatMessageSnapshotCodec.SnapshotDecodeException e) {
-            log.warn("Pending checkpoint snapshot undecodable, superseding and falling back to a normal round, checkpointId:{}",
-                    checkpoint.getId(), e);
-            pendingCheckpointService.markSuperseded(checkpoint.getId());
-            return null;
-        }
-        List<ChatMessage> resumedMessages = buildResumeMessages(snapshot, checkpoint.getPendingRequestId(), userAnswer,
-                isApprovalResume(checkpoint));
-        if (null == resumedMessages) {
-            log.warn("Pending tool request not found in the snapshot, superseding and falling back to a normal round, checkpointId:{}, pendingRequestId:{}",
-                    checkpoint.getId(), checkpoint.getPendingRequestId());
-            pendingCheckpointService.markSuperseded(checkpoint.getId());
-            return null;
-        }
-        log.info("Chat resumed from pending checkpoint, checkpointId:{}, toolCallDepth:{}, suspensionCount:{}, snapshotMessages:{}",
-                checkpoint.getId(), checkpoint.getToolCallDepth(), checkpoint.getSuspensionCount(), resumedMessages.size());
-        return new ResumeAssembly(resumedMessages);
-    }
-
-    /**
-     * 由检查点快照构造恢复轮消息链：定位快照中最后一条带工具请求的 AiMessage（挂起
-     * 轮），其每个请求都必须有配对结果——快照中已有结果的沿用；pendingRequestId 对应
-     * 请求的结果=用户答复原文（按工具结果同口径截断防超长）；其余无配对结果的请求
-     * （挂起时被跳过的同轮协作请求）注入忽略占位。找不到带工具请求的 AiMessage 或
-     * 匹配不到 pendingRequestId 时返回 null（调用方作废检查点按正常轮处理）
-     * <p>
-     * Build the resumed round's message chain from the checkpoint snapshot:
-     * locate the last AiMessage of the snapshot carrying tool requests (the
-     * suspending round); every one of its requests must have a paired result —
-     * existing snapshot results are reused; the pendingRequestId request's
-     * result is the user's raw answer (truncated with the tool-result
-     * convention against oversized pastes); the remaining unpaired requests
-     * (the same-round collaborative requests skipped at suspension) get the
-     * ignored placeholder. Returns null when no AiMessage with tool requests
-     * exists or the pendingRequestId cannot be matched (the caller supersedes
-     * the checkpoint and takes the normal round).
-     */
-    private List<ChatMessage> buildResumeMessages(List<ChatMessage> snapshot, String pendingRequestId, String userAnswer,
-                                                  boolean approvalResume) {
-        AiMessage suspensionRound = null;
-        for (int i = snapshot.size() - 1; i >= 0; i--) {
-            if (snapshot.get(i) instanceof AiMessage aiMessage && aiMessage.hasToolExecutionRequests()) {
-                suspensionRound = aiMessage;
-                break;
-            }
-        }
-        if (null == suspensionRound) {
-            return null;
-        }
-        Set<String> pairedIds = new HashSet<>();
-        for (ChatMessage message : snapshot) {
-            if (message instanceof ToolExecutionResultMessage resultMessage) {
-                pairedIds.add(resultMessage.id());
-            }
-        }
-        boolean pendingFound = false;
-        List<ChatMessage> resumedMessages = new ArrayList<>(snapshot);
-        for (ToolExecutionRequest request : suspensionRound.toolExecutionRequests()) {
-            if (pairedIds.contains(request.id())) {
-                continue;
-            }
-            boolean isPendingRequest = !pendingFound
-                    && StringUtils.isNotBlank(pendingRequestId)
-                    && idMatchesPending(request.id(), pendingRequestId);
-            resumedMessages.add(ToolExecutionResultMessage.from(request,
-                    isPendingRequest ? resumeAnswerToolResult(userAnswer, approvalResume) : IGNORED_PEER_RESULT_TEXT));
-            if (isPendingRequest) {
-                pendingFound = true;
-            }
-        }
-        return pendingFound ? resumedMessages : null;
-    }
-
-    /**
-     * 恢复轮答复注入工具结果消息的最终文本：审批类挂起（APPROVAL / MCP_APPROVAL）且
-     * 答复不带结构化拒绝前缀时，在截断后的答复原文外包一层机器可读引导——T8 集成剧本
-     * 实测（2026-09-23）部分模型会把注入的「同意」原文当工具结果、不重调工具并虚构
-     * 「已提交」；引导明确「这只是用户的审批意见、相关操作尚未实际执行」，让批准后的
-     * 重调不依赖模型自觉。结构化拒绝（[APPROVAL_REJECTED] 前缀）与 ASK_USER 挂起保持
-     * 原文注入：拒绝语义模型转述即可，追问的答复本身就是答案
-     * <p>
-     * Final tool-result text for the resumed round's user answer: for approval
-     * suspensions (APPROVAL / MCP_APPROVAL) whose answer lacks the structured
-     * rejection prefix, wrap the truncated raw answer in machine-readable
-     * guidance — the T8 integration script (2026-09-23) observed some models
-     * treating the injected bare "同意" as the tool's own result, skipping the
-     * re-invocation and fabricating success; the guidance makes explicit that
-     * this is only the user's approval opinion and nothing has executed yet, so
-     * the post-approval re-invocation no longer leans on model obedience alone.
-     * Structured rejections ([APPROVAL_REJECTED] prefix) and ASK_USER
-     * suspensions keep the raw-text injection: a rejection just needs relaying,
-     * and a clarifying answer is itself the answer.
-     */
-    private String resumeAnswerToolResult(String userAnswer, boolean approvalResume) {
-        String answer = truncateResumeAnswer(userAnswer);
-        if (!approvalResume || StringUtils.startsWith(userAnswer, ApprovalRequiredDecorator.REJECTION_MARKER_PREFIX)) {
-            return answer;
-        }
-        return "用户对挂起审批的回复（原文）：「" + answer + "」。注意：这只是用户的审批意见，被审批的操作尚未实际执行；若用户同意，请重新调用相应工具完成实际执行，不要凭空声称已执行。";
-    }
-
-    /**
-     * 检查点是否为审批类挂起（决定恢复答复是否包审批引导文本）
-     * <p>
-     * Whether the checkpoint is an approval suspension (decides whether the
-     * resumed answer gets the approval guidance wrapper).
-     */
-    private static boolean isApprovalResume(AgentPendingCheckpoint checkpoint) {
-        return PendingCheckpointKind.APPROVAL.getCode().equals(checkpoint.getKind())
-                || PendingCheckpointKind.MCP_APPROVAL.getCode().equals(checkpoint.getKind());
-    }
-
-    /**
-     * 挂起请求 id 与检查点 pendingRequestId 的匹配：相等，或（落库前截断到 128 的情形）
-     * 检查点值是完整 id 的前缀
-     * <p>
-     * Match a suspended request's id against the checkpoint's pendingRequestId:
-     * equal, or (for the truncated-to-128 case at persistence) the checkpoint
-     * value is a prefix of the full id.
-     */
-    private static boolean idMatchesPending(String requestId, String pendingRequestId) {
-        return StringUtils.equals(requestId, pendingRequestId)
-                || (requestId.length() > pendingRequestId.length()
-                        && StringUtils.startsWith(requestId, pendingRequestId));
-    }
-
-    /**
-     * 恢复轮用户答复的长度防护：与 AbstractLLMService 工具结果截断同口径
-     * （zhimesh.agent.tool-result-max-chars，截断时末尾追加标记）。答复以工具结果
-     * 消息形态注入快照链，不经常规轮 fixedMessageTokens 的预算度量，超长原文会把
-     * 恢复轮请求顶爆模型输入上限——届时检查点已消费，挂起链无法重来
-     * <p>
-     * Length guard for the resumed round's user answer: the same convention
-     * as AbstractLLMService's tool-result truncation
-     * (zhimesh.agent.tool-result-max-chars, marker appended when truncated).
-     * The answer is injected into the snapshot chain as a tool-result message
-     * and bypasses the ordinary round's fixedMessageTokens budgeting, so an
-     * oversized paste would blow the resumed request past the model's input
-     * cap — with the checkpoint already consumed, the suspension chain could
-     * not be retried.
-     */
-    private String truncateResumeAnswer(String answer) {
-        int maxChars = resolveAgentSettings().getToolResultMaxChars();
-        if (null == answer || answer.length() <= maxChars) {
-            return answer;
-        }
-        return answer.substring(0, maxChars) + "\n...[truncated]";
-    }
-
-    /**
-     * 给请求级工具上下文接线挂起回调（闭包捕获会话/角色/用户，AbstractLLMService 保持
-     * 无 Spring 依赖）：协作类工具挂起时由内核回调，落一条 ACTIVE 检查点并返回其 uuid。
-     * 无会话上下文（conversation 为 null 的入口）不接线——ask_user 在内核里走“不支持
-     * 挂起”的内联回答分支，行为安全
-     * <p>
-     * Wire the suspension callback onto the request-scoped tool context (the
-     * closure captures conversation/character/user, keeping AbstractLLMService
-     * free of Spring dependencies): when a collaborative tool suspends, the
-     * kernel invokes it to persist one ACTIVE checkpoint and returns its uuid.
-     * Without a conversation (conversation-null entries) nothing is wired —
-     * ask_user then takes the kernel's "suspension unsupported" inline-answer
-     * branch, which is safe.
-     */
-    private void wireSuspensionSink(ToolContext toolContext, ChatContext chatContext, Character character, User user) {
-        if (null == chatContext.conversation()) {
-            return;
-        }
-        Long conversationId = chatContext.conversation().getId();
-        toolContext.setSuspensionSink((signal, messagesSnapshot, toolCallDepth, suspensionCount) ->
-                pendingCheckpointService.create(
-                        conversationId,
-                        character.getId(),
-                        user.getId(),
-                        signal.getKind(),
-                        signal.getToolName(),
-                        signal.getRequestId(),
-                        suspensionPayload(signal),
-                        messagesSnapshot,
-                        toolCallDepth,
-                        suspensionCount,
-                        // 审批批准凭证（仅 MCP_APPROVAL 携带：装饰器在挂起信号上构造；
-                        // ASK_USER/APPROVAL 为 null，列留空）
-                        // The approval grant (carried by MCP_APPROVAL only,
-                        // built by the decorator onto the suspension signal;
-                        // null — column empty — for ASK_USER/APPROVAL)
-                        signal.getApprovalGrant()).getUuid());
-    }
-
-    /**
-     * 检查点 payload（按挂起类型分形，键名与 AgentPendingCheckpoint.payload 列注释钉死
-     * 的契约一致）：ASK_USER = question（必带）+ options（非空才带）；APPROVAL /
-     * MCP_APPROVAL = action / summary（非空才带）+ risk_level（非空才带；MCP 拦截挂起
-     * 无声明等级时省略）。question 文本不落审批 payload（消息行 remark 已承载，可由
-     * action/summary/risk_level 重建）
-     * <p>
-     * Checkpoint payload (kind-shaped; the key names follow the contract
-     * pinned by the AgentPendingCheckpoint.payload column comment): ASK_USER =
-     * question (always) + options (only when non-empty); APPROVAL /
-     * MCP_APPROVAL = action / summary (only when non-blank) + risk_level (only
-     * when non-blank; omitted for MCP interceptions with no declared level).
-     * The question text does not ride the approval payload (the message row's
-     * remark already carries it; it is rebuildable from action/summary/
-     * risk_level).
-     */
-    private Map<String, Object> suspensionPayload(SuspensionSignal signal) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        if (PendingCheckpointKind.APPROVAL == signal.getKind()
-                || PendingCheckpointKind.MCP_APPROVAL == signal.getKind()) {
-            if (StringUtils.isNotBlank(signal.getAction())) {
-                payload.put("action", signal.getAction());
-            }
-            if (StringUtils.isNotBlank(signal.getSummary())) {
-                payload.put("summary", signal.getSummary());
-            }
-            if (StringUtils.isNotBlank(signal.getRiskLevel())) {
-                payload.put("risk_level", signal.getRiskLevel());
-            }
-            return payload;
-        }
-        payload.put("question", signal.getQuestion());
-        if (CollectionUtils.isNotEmpty(signal.getOptions())) {
-            payload.put("options", signal.getOptions());
-        }
-        return payload;
     }
 
     /**

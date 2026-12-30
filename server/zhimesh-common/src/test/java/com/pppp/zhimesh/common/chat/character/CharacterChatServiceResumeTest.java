@@ -174,7 +174,8 @@ class CharacterChatServiceResumeTest {
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
         ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
         ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "pendingCheckpointService", pendingCheckpointService);
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
+                new CharacterChatCheckpointCoordinator(pendingCheckpointService, shortTermMemoryService, null));
         ReflectionTestUtils.setField(chatService, "shortTermMemoryService", shortTermMemoryService);
         EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
         ReflectionTestUtils.setField(chatService, "retrievalService",

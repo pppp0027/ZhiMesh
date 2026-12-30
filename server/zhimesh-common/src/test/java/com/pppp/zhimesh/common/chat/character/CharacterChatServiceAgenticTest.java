@@ -175,6 +175,8 @@ class CharacterChatServiceAgenticTest {
 
         retrievalService = new CharacterChatRetrievalService(characterService, embeddingModel, null);
         ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
+        ReflectionTestUtils.setField(chatService, "checkpointCoordinator",
+                new CharacterChatCheckpointCoordinator(null, null, null));
         ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
         ReflectionTestUtils.setField(chatService, "characterService", characterService);
         ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
