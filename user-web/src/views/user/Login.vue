@@ -315,7 +315,7 @@ onMounted(async () => {
 }
 
 .captcha-refresh:focus-visible {
-  outline: 2px solid #234a7a;
+  outline: 2px solid var(--zhimesh-primary);
   outline-offset: 2px;
 }
 

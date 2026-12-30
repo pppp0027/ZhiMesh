@@ -66,9 +66,7 @@ function openSettings() {
   gap: 8px;
   border-top: 1px solid var(--zhimesh-border-subtle);
   background: var(--zhimesh-glass-nav-strong);
-  backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-  -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-}
+  }
 
 .sider-account-profile,
 .sider-account-settings {
@@ -186,9 +184,7 @@ function openSettings() {
 @media (prefers-reduced-transparency: reduce) {
   .sider-account-bar {
     background: var(--zhimesh-glass-strong);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

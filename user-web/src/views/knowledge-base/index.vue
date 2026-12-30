@@ -441,7 +441,7 @@ onActivated(async () => {
     <main class="flex-1 overflow-hidden">
       <div id="scrollRef" ref="scrollRef" class="h-full overflow-hidden overflow-y-auto" @scroll="handleScroll">
         <div
-          id="image-wrapper" class="m-auto knowledge-message-surface" style="width: min(980px, 100%);"
+          id="image-wrapper" class="m-auto knowledge-message-surface" style="width: min(860px, 100%);"
           :class="[isMobile ? 'p-2' : 'p-4']"
         >
           <LoginTip v-if="!authStore.token" />
@@ -581,10 +581,10 @@ onActivated(async () => {
 </template>
 
 <style scoped lang="less">
-/* 与消息面 knowledge-message-surface（min(980px,100%) + p-4）同几何，
+/* 与消息面 knowledge-message-surface（min(860px,100%) + p-4）同几何，
  * 桌面端 0 16px 横向 padding 使输入框左缘 == 消息头像左缘 */
 .knowledge-input-layout {
-  width: min(980px, 100%);
+  width: min(860px, 100%);
   margin: 0 auto;
 }
 
@@ -609,9 +609,9 @@ onActivated(async () => {
   display: flex;
   min-height: 32px;
   align-items: center;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 10px;
-  background: var(--zhimesh-glass-soft);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 8px;
+  background: var(--zhimesh-surface);
 }
 
 .knowledge-model-control :deep(.n-button) {
@@ -628,6 +628,16 @@ onActivated(async () => {
   display: flex;
   align-items: flex-end;
   gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 18px;
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-input);
+  transition: border-color 0.15s ease;
+}
+
+.knowledge-composer:focus-within {
+  border-color: var(--zhimesh-border-strong);
 }
 
 .knowledge-composer-input {
@@ -636,9 +646,15 @@ onActivated(async () => {
 }
 
 .knowledge-composer-input :deep(.n-input) {
-  min-height: 42px;
-  border-radius: 13px !important;
-  background: var(--zhimesh-glass);
+  min-height: 36px;
+  border-radius: 0 !important;
+  background: transparent;
+  box-shadow: none !important;
+}
+
+.knowledge-composer-input :deep(.n-input__border),
+.knowledge-composer-input :deep(.n-input__state-border) {
+  display: none;
 }
 
 .knowledge-composer-input :deep(.n-input-wrapper) {
@@ -648,15 +664,16 @@ onActivated(async () => {
 .knowledge-composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 40px;
-  padding: 9px 14px !important;
-  line-height: 22px;
+  min-height: 36px;
+  padding: 6px 0 !important;
+  font-size: 15px;
+  line-height: 1.65;
   text-indent: 0;
 }
 
 .knowledge-composer-send {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex: none;
   background: var(--zhimesh-control-primary) !important;
   box-shadow: none;
@@ -701,7 +718,7 @@ onActivated(async () => {
   border: 1px solid var(--zhimesh-border-subtle);
   border-radius: 14px;
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -712,10 +729,9 @@ onActivated(async () => {
 
 .chat-capability-card:hover,
 .chat-capability-card:focus-visible {
-  border-color: var(--zhimesh-primary);
-  color: var(--zhimesh-primary);
+  border-color: var(--zhimesh-border-strong);
+  color: var(--zhimesh-text);
   outline: none;
-  transform: translateY(-1px);
 }
 
 .chat-capability-card-icon {
@@ -731,11 +747,11 @@ onActivated(async () => {
 }
 
 :global(.dark) .knowledge-composer-input :deep(.n-input) {
-  background: var(--zhimesh-glass-strong);
+  background: transparent;
 }
 
 :global(.dark) .knowledge-model-control {
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
 }
 
 @media (max-width: 767px) {
@@ -746,24 +762,21 @@ onActivated(async () => {
     margin-top: auto;
     padding: 7px 10px 10px !important;
     border-top: 1px solid var(--zhimesh-border-subtle);
-    background: var(--zhimesh-glass-nav-strong);
-    box-shadow: 0 -8px 24px rgba(24, 45, 62, 0.08);
-    backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-    -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(120%);
-  }
+    background: var(--zhimesh-surface);
+    border-top: 1px solid var(--zhimesh-border);
+    }
 
   .knowledge-composer-toolbar {
     margin-bottom: 5px;
   }
 
   .knowledge-composer-input :deep(.n-input) {
-    min-height: 46px;
-    border-radius: 16px !important;
+    min-height: 44px;
   }
 
   .knowledge-composer-input :deep(.n-input__textarea-el) {
     min-height: 44px;
-    padding: 11px 14px !important;
+    padding: 8px 0 !important;
     font-size: 16px;
   }
 

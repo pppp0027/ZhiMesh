@@ -100,7 +100,7 @@
           left: 50%;
           width: 200px;
           height: 200px;
-          background-color: #00ff6f;
+          background-color: var(--zhimesh-success);
           border-radius: 42% 38% 62% 49% / 45%;
           content: '';
           transform: translate(-50%, -50%) rotate(0);
@@ -127,14 +127,14 @@
         left: 50%;
         width: 100px;
         height: 40px;
-        background-color: #00ff6f;
+        background-color: var(--zhimesh-success);
         border-radius: 100px 100px 0 0;
         filter: blur(5px);
         transform: translate(-50%, 0);
 
         li {
           position: absolute;
-          background: #00ff6f;
+          background: var(--zhimesh-success);
           border-radius: 50%;
         }
       }

@@ -308,9 +308,9 @@ watch(phase, (p) => {
 .message-row {
   display: flex;
   width: 100%;
-  margin-bottom: 22px;
+  margin-bottom: 30px;
   align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
   overflow: visible;
 }
 
@@ -320,27 +320,26 @@ watch(phase, (p) => {
 
 .message-avatar {
   display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  margin-top: 2px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 12px;
-  background: var(--zhimesh-glass);
-  box-shadow: none;
+  border-radius: 50%;
+  background: transparent;
 }
 
 .message-body {
   display: flex;
   min-width: 0;
-  max-width: min(900px, calc(100% - 46px));
+  max-width: min(820px, calc(100% - 46px));
   flex-direction: column;
   align-items: flex-start;
 }
 
 .is-assistant .message-body {
-  width: min(900px, calc(100% - 46px));
+  width: min(820px, calc(100% - 46px));
 }
 
 .is-user .message-body {
@@ -351,8 +350,8 @@ watch(phase, (p) => {
 .message-meta {
   min-height: 18px;
   margin: 0 4px 5px;
-  color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -382,7 +381,7 @@ watch(phase, (p) => {
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  opacity: 0.66;
+  opacity: 0;
   transition: opacity 0.2s ease;
 }
 
@@ -403,10 +402,10 @@ watch(phase, (p) => {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 9px;
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--zhimesh-text-3);
+  background: transparent;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
@@ -419,9 +418,8 @@ watch(phase, (p) => {
 }
 
 .message-action-button:hover {
-  border-color: var(--zhimesh-primary);
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-hover);
 }
 
 .message-action-button:disabled {
@@ -432,18 +430,26 @@ watch(phase, (p) => {
 
 .message-actions :deep(.message-action-link) {
   height: 28px;
-  padding: 0 8px;
-  border-radius: 9px !important;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 0 10px;
+  border: 1px solid var(--zhimesh-border) !important;
+  border-radius: 8px !important;
+  color: var(--zhimesh-text-2) !important;
+  background: var(--zhimesh-surface) !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.message-actions :deep(.message-action-link:hover) {
+  border-color: var(--zhimesh-border-strong) !important;
+  color: var(--zhimesh-primary) !important;
 }
 
 .thinking-collapse {
   width: min(760px, 100%);
   padding: 3px 10px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
-  background: var(--zhimesh-glass);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
 }
 
 .thinking-collapse :deep(.n-collapse-item__header-main) {
@@ -463,8 +469,8 @@ watch(phase, (p) => {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: var(--zhimesh-accent);
-  box-shadow: 0 0 0 4px rgba(22, 135, 125, 0.12);
+  background: var(--zhimesh-primary);
+  box-shadow: 0 0 0 4px var(--zhimesh-primary-soft);
   animation: thinking-live-pulse 1.2s infinite ease-in-out;
 }
 
@@ -475,10 +481,8 @@ watch(phase, (p) => {
   }
 }
 
-:global(.dark) .message-avatar,
-:global(.dark) .message-action-button,
 :global(.dark) .thinking-collapse {
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
 }
 
 @media (max-width: 767px) {

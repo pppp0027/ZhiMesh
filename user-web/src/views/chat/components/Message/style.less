@@ -1,7 +1,8 @@
 .markdown-body {
 	background-color: transparent;
-	font-size: 14px;
-	line-height: 1.72;
+	color: var(--zhimesh-text);
+	font-size: 15px;
+	line-height: 1.75;
 
 	> :first-child {
 		margin-top: 0;
@@ -30,7 +31,20 @@
 
 	.highlight pre,
 	pre {
-		background-color: #fff;
+		border: 1px solid var(--zhimesh-border);
+		border-radius: var(--zhimesh-radius-md);
+		background-color: var(--zhimesh-code-bg);
+		font-family: var(--zhimesh-font-mono);
+		font-size: 13px;
+	}
+
+	code:not(.hljs) {
+		padding: 1px 6px;
+		border-radius: 5px;
+		color: var(--zhimesh-primary);
+		background: var(--zhimesh-surface-2);
+		font-family: var(--zhimesh-font-mono);
+		font-size: 13px;
 	}
 
 	code.hljs {
@@ -52,7 +66,7 @@
 			display: flex;
 			justify-content: flex-end;
 			align-items: center;
-			color: #b3b3b3;
+			color: var(--zhimesh-text-3);
 
 			&__copy {
 				cursor: pointer;
@@ -60,7 +74,7 @@
 				user-select: none;
 
 				&:hover {
-					color: #65a665;
+					color: var(--zhimesh-primary);
 				}
 			}
 		}
@@ -97,18 +111,18 @@
 	// 行内句末上标标记：小号圆角徽标、accent 色，暗示可点击跳转文末来源
 	sup.footnote-ref a {
 		padding: 1px 6px;
-		border: 1px solid var(--zhimesh-border-subtle);
+		border: 1px solid transparent;
 		border-radius: 999px;
-		color: var(--zhimesh-accent);
+		color: var(--zhimesh-primary);
 		font-size: 10px;
 		font-weight: 600;
 		text-decoration: none;
-		background: var(--zhimesh-glass-soft);
+		background: var(--zhimesh-primary-soft);
 		transition: border-color 0.2s ease, background 0.2s ease;
 
 		&:hover {
-			border-color: var(--zhimesh-accent);
-			background: var(--zhimesh-glass);
+			border-color: var(--zhimesh-border-strong);
+			background: var(--zhimesh-primary-soft-hover);
 		}
 	}
 
@@ -123,19 +137,27 @@
 }
 
 .message-request {
-	padding: 10px 14px;
-	border-color: rgba(34, 197, 94, 0.12);
-	border-radius: 16px 16px 5px 16px;
-	background: var(--zhimesh-success-surface);
+	padding: 12px 18px;
+	border: 0;
+	border-radius: 16px 16px 4px 16px;
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-bubble);
 	box-shadow: none;
+	font-size: 15px;
+	line-height: 1.7;
 }
 
 .message-reply {
 	width: fit-content;
-	padding: 11px 15px;
-	border-radius: 16px 16px 16px 5px;
-	background: var(--zhimesh-glass);
+	max-width: 100%;
+	padding: 2px 0;
+	border: 0;
+	border-radius: 0;
+	color: var(--zhimesh-text);
+	background: transparent;
 	box-shadow: none;
+	font-size: 15px;
+	line-height: 1.75;
 }
 
 .message-thinking-state {
@@ -162,15 +184,13 @@
 
 html.dark {
 	.message-request {
-		color: var(--zhimesh-success-text);
-		border-color: rgba(74, 222, 128, 0.16);
-		background: var(--zhimesh-success-surface);
+		color: var(--zhimesh-text);
+		background: var(--zhimesh-bubble);
 	}
 
 	.message-reply {
-		color: var(--n-text-color);
-		border-color: rgba(129, 140, 248, 0.14);
-		background: var(--zhimesh-glass-strong);
+		color: var(--zhimesh-text);
+		background: transparent;
 	}
 
 	.message-reply {
@@ -182,6 +202,6 @@ html.dark {
 
 	.highlight pre,
 	pre {
-		background-color: #282c34;
+		background-color: var(--zhimesh-code-bg);
 	}
 }

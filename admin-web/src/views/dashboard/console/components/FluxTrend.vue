@@ -21,7 +21,7 @@
         axisPointer: {
           lineStyle: {
             width: 1,
-            color: '#019680',
+            color: '#8a99a8',
           },
         },
       },
@@ -53,7 +53,7 @@
           lineStyle: {
             width: 1,
             type: 'solid',
-            color: 'rgba(226,226,226,0.5)',
+            color: 'rgba(138,153,168,0.18)',
           },
         },
         axisTick: {
@@ -71,7 +71,7 @@
           splitArea: {
             show: true,
             areaStyle: {
-              color: ['rgba(255,255,255,0.2)', 'rgba(226,226,226,0.2)'],
+              color: ['rgba(138,153,168,0.04)', 'rgba(138,153,168,0.08)'],
             },
           },
         },
@@ -85,9 +85,10 @@
             11111, 4000, 2000, 500, 333, 222, 111,
           ],
           type: 'line',
-          areaStyle: {},
+          areaStyle: { color: 'rgba(47,93,138,0.10)' },
+          lineStyle: { width: 2 },
           itemStyle: {
-            color: '#5ab1ef',
+            color: '#2f5d8a',
           },
         },
         {
@@ -97,9 +98,10 @@
             198, 60, 30, 22, 11,
           ],
           type: 'line',
-          areaStyle: {},
+          areaStyle: { color: 'rgba(138,153,168,0.08)' },
+          lineStyle: { width: 2 },
           itemStyle: {
-            color: '#019680',
+            color: '#8a99a8',
           },
         },
       ],

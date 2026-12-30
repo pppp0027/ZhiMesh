@@ -176,7 +176,7 @@ function confirmReject() {
 .suspension-title {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .suspension-tool {
@@ -192,7 +192,7 @@ function confirmReject() {
   padding: 1px 7px;
   border-radius: 7px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .suspension-risk.is-high {

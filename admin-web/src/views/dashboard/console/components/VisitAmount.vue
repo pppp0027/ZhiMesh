@@ -21,7 +21,7 @@
         axisPointer: {
           lineStyle: {
             width: 1,
-            color: '#019680',
+            color: '#8a99a8',
           },
         },
       },
@@ -40,6 +40,10 @@
           data: [3000, 2000, 3333, 5000, 3200, 4200, 3200, 2100, 3000, 5100, 6000, 3200, 4800],
           type: 'bar',
           barMaxWidth: 80,
+          itemStyle: {
+            color: '#2f5d8a',
+            borderRadius: [4, 4, 0, 0],
+          },
         },
       ],
     })

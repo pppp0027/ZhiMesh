@@ -315,7 +315,7 @@ watch(() => props.character.uuid, (val) => {
   gap: 7px;
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .required-mark {

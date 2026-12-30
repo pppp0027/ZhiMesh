@@ -591,12 +591,12 @@
   .result-panel {
     border: 1px solid var(--zhimesh-border);
     border-radius: 10px;
-    background: var(--zhimesh-glass);
+    background: var(--zhimesh-surface);
     box-shadow: none;
   }
   .overview-panel {
     padding: 18px 20px;
-    background: var(--zhimesh-glass-soft);
+    background: var(--zhimesh-surface-2);
   }
   .process-steps {
     display: grid;
@@ -708,7 +708,7 @@
     flex-direction: column;
     border: 1px dashed var(--zhimesh-border);
     border-radius: 8px;
-    background: var(--zhimesh-glass-soft);
+    background: var(--zhimesh-surface-2);
     color: inherit;
     font: inherit;
     text-align: center;

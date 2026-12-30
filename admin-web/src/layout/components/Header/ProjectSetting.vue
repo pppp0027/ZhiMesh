@@ -9,12 +9,12 @@
             <template #trigger>
               <n-switch v-model:value="designStore.darkTheme" class="dark-theme-switch">
                 <template #checked>
-                  <n-icon size="14" color="#ffd93b">
+                  <n-icon size="14" color="#e0a44a">
                     <SunnySharp />
                   </n-icon>
                 </template>
                 <template #unchecked>
-                  <n-icon size="14" color="#ffd93b">
+                  <n-icon size="14" color="#e0a44a">
                     <Moon />
                   </n-icon>
                 </template>
@@ -58,7 +58,7 @@
               </template>
               <span>{{ t('setting.leftMenuMode') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-show="settingStore.navMode === 'vertical'" />
+            <n-badge dot color="#1e9e6a" v-show="settingStore.navMode === 'vertical'" />
           </div>
 
           <div class="drawer-setting-item-style">
@@ -72,7 +72,7 @@
               </template>
               <span>{{ t('setting.topMenuMode') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-show="settingStore.navMode === 'horizontal'" />
+            <n-badge dot color="#1e9e6a" v-show="settingStore.navMode === 'horizontal'" />
           </div>
 
           <div class="drawer-setting-item-style">
@@ -86,7 +86,7 @@
               </template>
               <span>{{ t('setting.topMenuMixMode') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-show="settingStore.navMode === 'horizontal-mix'" />
+            <n-badge dot color="#1e9e6a" v-show="settingStore.navMode === 'horizontal-mix'" />
           </div>
         </div>
 
@@ -104,7 +104,7 @@
               </template>
               <span>{{ t('setting.darkSidebar') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-if="settingStore.navTheme === 'dark'" />
+            <n-badge dot color="#1e9e6a" v-if="settingStore.navTheme === 'dark'" />
           </div>
 
           <div class="drawer-setting-item-style">
@@ -118,7 +118,7 @@
               </template>
               <span>{{ t('setting.lightSidebar') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-if="settingStore.navTheme === 'light'" />
+            <n-badge dot color="#1e9e6a" v-if="settingStore.navTheme === 'light'" />
           </div>
 
           <div class="drawer-setting-item-style">
@@ -132,7 +132,7 @@
               </template>
               <span>{{ t('setting.darkHeader') }}</span>
             </n-tooltip>
-            <n-badge dot color="#19be6b" v-if="settingStore.navTheme === 'header-dark'" />
+            <n-badge dot color="#1e9e6a" v-if="settingStore.navTheme === 'header-dark'" />
           </div>
         </div>
         <n-divider title-placement="center">{{ t('setting.interfaceFunction') }}</n-divider>

@@ -120,7 +120,7 @@ watch(
   justify-content: space-between;
   color: var(--zhimesh-text);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .section-sider-collapse {
@@ -143,7 +143,7 @@ watch(
 .section-sider-collapse:focus-visible {
   color: var(--zhimesh-text);
   border-color: var(--zhimesh-border-hover, var(--zhimesh-border));
-  background: var(--zhimesh-glass-nav-strong);
+  background: var(--zhimesh-surface);
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.09);
   outline: none;
 }
@@ -180,11 +180,11 @@ watch(
   align-items: center;
   justify-content: center;
   color: var(--zhimesh-text-muted);
-  border: 1px solid var(--zhimesh-glass-edge);
+  border: 1px solid var(--zhimesh-border);
   border-left: 0;
   border-radius: 0 10px 10px 0;
-  background: var(--zhimesh-glass-soft-alpha);
-  box-shadow: var(--zhimesh-shadow-soft), inset 0 1px 0 var(--zhimesh-glass-highlight);
+  background: var(--zhimesh-surface);
+  
   cursor: pointer;
   transform: translateY(-50%);
   transition: color 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
@@ -194,8 +194,8 @@ watch(
 .section-sider-reveal:focus-visible {
   color: var(--zhimesh-primary);
   border-color: var(--zhimesh-border);
-  background: var(--zhimesh-glass-nav-strong);
-  box-shadow: var(--zhimesh-shadow-soft), inset 0 1px 0 var(--zhimesh-glass-highlight);
+  background: var(--zhimesh-surface);
+  
   outline: none;
 }
 
@@ -218,7 +218,7 @@ watch(
   z-index: 2;
   flex: none;
   border-top: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-soft-alpha);
+  background: var(--zhimesh-surface);
 }
 
 .knowledge-manage-action {
@@ -229,24 +229,5 @@ watch(
   padding: 0 16px 10px;
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .knowledge-sider-footer {
-    backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
-    -webkit-backdrop-filter: blur(var(--zhimesh-glass-blur)) saturate(115%);
-  }
-}
 
-@supports not (backdrop-filter: blur(1px)) {
-  .knowledge-sider-footer {
-    background: var(--zhimesh-glass-strong);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .knowledge-sider-footer {
-    background: var(--zhimesh-glass-strong);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
 </style>
