@@ -81,12 +81,13 @@ class CharacterChatServiceKnowledgePortTest {
 
     private CharacterChatService chatService;
     private CharacterChatRetrievalService retrievalService;
+    private CharacterChatPersistenceService persistenceService;
+    private CharacterChatPersistenceService realPersistenceService;
     private ChatContextResolver chatContextResolver;
     private CharacterService characterService;
     private CharacterMessageService characterMessageService;
     private KnowledgeRetrievalPort knowledgeRetrievalPort;
     private SseManager sseManager;
-    private CharacterChatService self;
     private EmbeddingModel embeddingModel;
     private AbstractLLMService llmService;
 
@@ -130,13 +131,14 @@ class CharacterChatServiceKnowledgePortTest {
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);
         LLMContext.addLLMService(llmService);
 
-        chatService = new CharacterChatService();
         chatContextResolver = mock(ChatContextResolver.class);
         characterService = mock(CharacterService.class);
         characterMessageService = mock(CharacterMessageService.class);
         knowledgeRetrievalPort = mock(KnowledgeRetrievalPort.class);
         sseManager = mock(SseManager.class);
-        self = mock(CharacterChatService.class);
+        persistenceService = mock(CharacterChatPersistenceService.class);
+        realPersistenceService = new CharacterChatPersistenceService(
+                characterMessageService, null, null, null, null, null, null);
         embeddingModel = mock(EmbeddingModel.class);
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
@@ -151,17 +153,19 @@ class CharacterChatServiceKnowledgePortTest {
                 embeddingModel, mock(WorkflowService.class), mock(WorkflowNodeService.class),
                 mock(com.pppp.zhimesh.common.chat.workflow.WorkflowStarter.class),
                 knowledgeRetrievalPort, null, checkpointCoordinator);
-        ReflectionTestUtils.setField(chatService, "retrievalService", retrievalService);
-        ReflectionTestUtils.setField(chatService, "checkpointCoordinator", checkpointCoordinator);
-        ReflectionTestUtils.setField(chatService, "agenticAssembler", agenticAssembler);
-        ReflectionTestUtils.setField(chatService, "chatContextResolver", chatContextResolver);
-        ReflectionTestUtils.setField(chatService, "characterMessageService", characterMessageService);
-        ReflectionTestUtils.setField(chatService, "sseManager", sseManager);
-        ReflectionTestUtils.setField(chatService, "self", self);
-        ReflectionTestUtils.setField(chatService, "quotaHelper", mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class));
-        ReflectionTestUtils.setField(chatService, "shortTermMemoryTurnCoordinator",
+        chatService = new CharacterChatService(
+                chatContextResolver,
                 new ShortTermMemoryTurnCoordinator(redisTemplate, new ZhiMeshProperties(),
-                        mock(ScheduledExecutorService.class)));
+                        mock(ScheduledExecutorService.class)),
+                null,
+                mock(com.pppp.zhimesh.common.platform.helper.QuotaHelper.class),
+                sseManager,
+                null,
+                null,
+                retrievalService,
+                checkpointCoordinator,
+                agenticAssembler,
+                persistenceService);
 
         user = new User();
         user.setId(7L);
@@ -191,7 +195,7 @@ class CharacterChatServiceKnowledgePortTest {
         when(chatContextResolver.resolve(user, askReq))
                 .thenReturn(new ChatContext(user, character, null, "req-1", "mem-1"));
 
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, askReq);
+        chatService.executeChat(SSE_UUID, user, askReq);
 
         verifyNoInteractions(knowledgeRetrievalPort, embeddingModel);
         verify(characterService, never()).filterEnableKb(any(), any(Character.class));
@@ -228,7 +232,7 @@ class CharacterChatServiceKnowledgePortTest {
             return null;
         }).when(sseManager).call(eq(llmService), sseParamCaptor.capture(), any(), any());
 
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, askReq);
+        chatService.executeChat(SSE_UUID, user, askReq);
 
         ArgumentCaptor<KnowledgeRetrievalRequest> reqCaptor = ArgumentCaptor.forClass(KnowledgeRetrievalRequest.class);
         verify(knowledgeRetrievalPort).retrieve(reqCaptor.capture());
@@ -247,11 +251,11 @@ class CharacterChatServiceKnowledgePortTest {
         assertThat(answerMeta.getIsRefGraph()).isFalse();
         assertThat(answerMeta.getIsRefBm25()).isFalse();
 
-        verify(self).saveAfterAiResponse(any(), eq(askReq), any(), any(), any(), eq(answerMeta),
+        verify(persistenceService).saveAfterAiResponse(any(), eq(askReq), any(), any(), any(), eq(answerMeta),
                 any(), eq(llmService), any(), any(), eq(refs));
 
         // Verify createKnowledgeRefs persists the typed vector references
-        ReflectionTestUtils.invokeMethod(chatService, "createKnowledgeRefs", refs, user, 99L);
+        realPersistenceService.createKnowledgeRefs(refs, user, 99L);
         verify(characterMessageService).createEmbeddingRefs(user, 99L, Map.of("emb-1", 0.95D));
     }
 
@@ -267,7 +271,7 @@ class CharacterChatServiceKnowledgePortTest {
                 .thenReturn(new ChatContext(user, character, null, "req-3", "mem-3"));
 
         ArgumentCaptor<SseAskParam> unauthCaptor = ArgumentCaptor.forClass(SseAskParam.class);
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, unauthReq);
+        chatService.executeChat(SSE_UUID, user, unauthReq);
         verify(sseManager).call(eq(llmService), unauthCaptor.capture(), any(), any());
         assertThat(unauthCaptor.getValue().getHttpRequestParams().getUserMessage())
                 .doesNotContain("[Attached knowledge bases]");
@@ -278,7 +282,7 @@ class CharacterChatServiceKnowledgePortTest {
         when(chatContextResolver.resolve(user, failReq))
                 .thenReturn(new ChatContext(user, character, null, "req-4", "mem-4"));
 
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, failReq);
+        chatService.executeChat(SSE_UUID, user, failReq);
         verify(sseManager, org.mockito.Mockito.times(2)).call(eq(llmService), any(), any(), any());
     }
 
@@ -331,7 +335,7 @@ class CharacterChatServiceKnowledgePortTest {
         assertThat(merged.graphRef().vertices()).hasSize(2);
         assertThat(merged.graphRef().edges()).hasSize(1);
 
-        ReflectionTestUtils.invokeMethod(chatService, "createKnowledgeRefs", merged, user, 101L);
+        realPersistenceService.createKnowledgeRefs(merged, user, 101L);
         verify(characterMessageService).createEmbeddingRefs(user, 101L, merged.toEmbeddingScoreMap());
         verify(characterMessageService).createGraphRefs(eq(user), eq(101L), any());
         verify(characterMessageService).createBm25Refs(eq(user), eq(101L),
@@ -351,7 +355,7 @@ class CharacterChatServiceKnowledgePortTest {
                 .thenReturn(new ChatContext(user, character, null, "req-5", "mem-5"));
 
         ArgumentCaptor<SseAskParam> sseParamCaptor = ArgumentCaptor.forClass(SseAskParam.class);
-        ReflectionTestUtils.invokeMethod(chatService, "executeChat", SSE_UUID, user, req);
+        chatService.executeChat(SSE_UUID, user, req);
 
         verify(sseManager).call(eq(llmService), sseParamCaptor.capture(), any(), any());
         verify(characterService, never()).filterEnableKb(any(), any(Character.class));

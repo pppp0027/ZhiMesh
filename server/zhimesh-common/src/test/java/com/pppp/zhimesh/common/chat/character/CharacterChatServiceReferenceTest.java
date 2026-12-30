@@ -22,9 +22,9 @@ class CharacterChatServiceReferenceTest {
 
     @Test
     void persistsSemanticAndEpisodicRefsFromDeduplicatingWrappers() {
-        CharacterChatService chatService = new CharacterChatService();
         CharacterMessageService messageService = mock(CharacterMessageService.class);
-        ReflectionTestUtils.setField(chatService, "characterMessageService", messageService);
+        CharacterChatPersistenceService persistenceService = new CharacterChatPersistenceService(
+                messageService, null, null, null, null, null, null);
         User user = new User();
         user.setId(7L);
 
@@ -35,8 +35,7 @@ class CharacterChatServiceReferenceTest {
                 ZhiMeshConstant.RetrieveContentFrom.CHARACTER_MEMORY_EPISODIC,
                 Map.of("episodic-id", 0.86D));
 
-        ReflectionTestUtils.invokeMethod(chatService, "createRef",
-                List.of(semantic, episodic), user, 99L);
+        persistenceService.createRef(List.of(semantic, episodic), user, 99L);
 
         verify(messageService).createMemoryRefs(
                 user, 99L, Map.of("semantic-id", 0.88D), MemoryType.SEMANTIC);
