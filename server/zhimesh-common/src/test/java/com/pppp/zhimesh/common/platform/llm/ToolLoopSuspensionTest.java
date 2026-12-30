@@ -159,7 +159,7 @@ class ToolLoopSuspensionTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", baseParams(streamingModel,
+        llmService.executeStreamingLoop(baseParams(streamingModel,
                 Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         // 挂起后绝不递归调用模型：模型恰好被调 1 次
@@ -234,7 +234,7 @@ class ToolLoopSuspensionTest {
         Map<String, ToolExecutor> executors = new LinkedHashMap<>();
         executors.put("weather", fixedTool("weather", "sunny"));
         executors.put("ask_user", new AskUserTool());
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, executors, toolContext, answer));
 
         // 模型仍只被调 1 次；consumer 收到第一个协作请求的问题
@@ -291,7 +291,7 @@ class ToolLoopSuspensionTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         // 循环照常续跑：两轮模型调用，最终回答正常送达
@@ -343,7 +343,7 @@ class ToolLoopSuspensionTest {
         AtomicReference<String> answer = new AtomicReference<>();
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         verify(streamingModel, times(2)).chat(any(ChatRequest.class), any(StreamingChatResponseHandler.class));
@@ -384,7 +384,7 @@ class ToolLoopSuspensionTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         assertThat(answer.get()).isEqualTo("配对问题？");

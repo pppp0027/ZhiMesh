@@ -152,7 +152,7 @@ class ToolLoopTokenAccountingTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 两轮各入账一次（中间轮 + 最终轮），共 4 个元素，不重复不少记
         // Each round is recorded exactly once (intermediate + final), 4 elements in total
@@ -229,7 +229,7 @@ class ToolLoopTokenAccountingTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 仅最终轮入账一次
         // Only the final round is recorded, exactly once

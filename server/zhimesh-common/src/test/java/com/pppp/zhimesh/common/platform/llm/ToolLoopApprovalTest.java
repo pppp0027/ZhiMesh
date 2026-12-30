@@ -190,7 +190,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -268,7 +268,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -313,7 +313,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -359,7 +359,7 @@ class ToolLoopApprovalTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -406,7 +406,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(RequestHumanApprovalTool.NAME, new RequestHumanApprovalTool()),
                         toolContext, answer));
 

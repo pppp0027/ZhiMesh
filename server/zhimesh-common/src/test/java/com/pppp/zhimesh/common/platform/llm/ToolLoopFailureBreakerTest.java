@@ -141,7 +141,7 @@ class ToolLoopFailureBreakerTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         assertThat(answer.get()).isEqualTo("fetch 不可用，基于已有信息回答");
         // 真实执行恰好 3 次（默认阈值），第 4 次被熔断拦截
@@ -214,7 +214,7 @@ class ToolLoopFailureBreakerTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         assertThat(answer.get()).isEqualTo("最终答案");
         assertThat(executions.get()).isEqualTo(3);
@@ -260,7 +260,7 @@ class ToolLoopFailureBreakerTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         assertThat(answer.get()).isEqualTo("关闭熔断时的回答");
         // 0=关闭：4 次请求全部真实执行，无熔断

@@ -143,14 +143,14 @@ class ToolLoopBlockingWrapUpTest {
         // 且追加"禁止再调用工具、直接作答"的指令
         // and append the "no more tools, answer directly" instruction
         assertThat(wrapUp.messages().get(wrapUp.messages().size() - 1).toString())
-                .contains(AbstractLLMService.TOOL_LIMIT_REACHED_INSTRUCTION);
+                .contains(LlmStreamingLoopExecutor.TOOL_LIMIT_REACHED_INSTRUCTION);
 
         // 阻塞路径无 SSE 通道，截断标注只落轨迹（META 合并与历史回放的唯一载体）
         // The blocking path has no SSE channel, so the truncation marker goes to
         // the trace only (the sole carrier for META merge and history replay)
         assertThat(toolContext.getToolTraces())
                 .anySatisfy(trace -> {
-                    assertThat(trace.getToolName()).isEqualTo(AbstractLLMService.TOOL_LIMIT_MARKER_NAME);
+                    assertThat(trace.getToolName()).isEqualTo(LlmStreamingLoopExecutor.TOOL_LIMIT_MARKER_NAME);
                     assertThat(trace.isSuccess()).isFalse();
                     assertThat(trace.getSeq()).isEqualTo(toolContext.getToolTraces().size() - 1);
                 });

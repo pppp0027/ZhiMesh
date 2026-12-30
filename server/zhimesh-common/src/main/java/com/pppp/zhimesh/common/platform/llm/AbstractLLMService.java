@@ -10,7 +10,6 @@ import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.platform.vo.TtsJobInfo;
 import com.pppp.zhimesh.common.platform.vo.TtsSetting;
-import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 
 import com.google.common.cache.Cache;
@@ -20,20 +19,16 @@ import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
-import com.pppp.zhimesh.common.chat.helper.SseManager;
 import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.platform.languagemodel.data.InnerStreamChatParam;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.LoopControlState;
-import com.pppp.zhimesh.common.platform.languagemodel.tool.SuspensionSignal;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolRoundExecutor;
 import com.pppp.zhimesh.common.chat.vo.ToolCallTrace;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolExecutor;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
-
-
 
 import dev.langchain4j.data.message.*;
 import dev.langchain4j.model.TokenCountEstimator;
@@ -42,14 +37,9 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.chat.response.PartialResponse;
-import dev.langchain4j.model.chat.response.PartialResponseContext;
-import dev.langchain4j.model.chat.response.PartialThinking;
-import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.net.InetSocketAddress;
@@ -91,24 +81,9 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     private final LlmSuspensionHandler suspensionHandler = new LlmSuspensionHandler();
 
-    /**
-     * 工具循环达上限后注入的收尾指令：告知模型不得再调用工具，必须基于已获取的
-     * 信息直接作答（design 验收标准 3 的优雅收尾）
-     * <p>
-     * Wrap-up instruction injected once the tool loop hits its cap: the model
-     * must stop calling tools and answer directly from what it already gathered
-     * (the graceful exhaustion of design acceptance criterion 3).
-     */
-    static final String TOOL_LIMIT_REACHED_INSTRUCTION =
-            "[系统提示] 工具调用次数已达上限，请不要再调用任何工具，直接基于以上已获取的信息生成最终回答。";
-
-    /**
-     * 循环截断在前端步骤条上的标注事件名：非真实工具，仅用于向用户标明本轮被上限截断
-     * <p>
-     * Event name marking loop truncation on the frontend step bar: not a real
-     * tool, it only tells the user the round was cut short by the cap.
-     */
-    static final String TOOL_LIMIT_MARKER_NAME = "loop_limit_reached";
+    private final LlmStreamingLoopExecutor streamingLoopExecutor = new LlmStreamingLoopExecutor(
+            toolRoundExecutor, toolAssembler, requestAssembler,
+            dataQueryFastPathExecutor, loopControlCoordinator, suspensionHandler);
 
     /**
      * 挂起次数达上限（zhimesh.agent.max-suspensions）时回给模型的引导文本：不挂起，
@@ -199,7 +174,7 @@ public abstract class AbstractLLMService extends CommonModelService {
      * Record a user-facing LLM invocation failure so that the model can be
      * marked UNHEALTHY after consecutive failures.
      */
-    private void recordInvocationFailure(Throwable error) {
+    void recordInvocationFailure(Throwable error) {
         try {
             ModelHealthService healthService = SpringUtil.getBean(ModelHealthService.class);
             String reason = error.getCause() != null ? error.getCause().getMessage() : error.getMessage();
@@ -212,12 +187,21 @@ public abstract class AbstractLLMService extends CommonModelService {
     /**
      * Clear stale health failures as soon as a real invocation succeeds.
      */
-    private void recordInvocationSuccess() {
+    void recordInvocationSuccess() {
         try {
             SpringUtil.getBean(ModelHealthService.class).recordSuccess(platform.getName(), aiModel.getName());
         } catch (Exception ignored) {
             // ModelHealthService may not be available (e.g. during startup)
         }
+    }
+
+    boolean isGatewayQuotaRejection(Throwable error) {
+        if (!"argusgate".equals(aiModel.getPlatform())
+                || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
+            return false;
+        }
+        var body = JsonUtil.toJsonNode(error.getMessage());
+        return body != null && "LLM_QUOTA_EXCEEDED".equals(body.at("/error/code").asText());
     }
 
     protected abstract ChatModel doBuildChatModel(ChatModelBuilderProperties properties);
@@ -244,353 +228,11 @@ public abstract class AbstractLLMService extends CommonModelService {
             log.error("Chat parameter validation failed");
             throw new BaseException(A_PARAMS_ERROR);
         }
-        ChatModelRequest httpRequestParams = params.getHttpRequestParams();
-        ChatModelBuilderProperties modelProperties = params.getModelProperties();
-        log.info("sseChat,messageId:{}", httpRequestParams.getMemoryId());
-
-        Map<String, ToolExecutor> requestTools = toolAssembler.discoverRequestTools(httpRequestParams);
-        // 工具发现之后、请求消费之前注入实际工具清单行（此时清单才真实；开关关/
-        // 非 agentic 装配时原样返回，见 injectToolManifest 的逐字节契约）
-        // Inject the actually-assembled tool manifest line after tool
-        // discovery and before the request is consumed (only now is the
-        // manifest real; switch off / non-agentic assembly returns the
-        // request untouched — see injectToolManifest's byte contract)
-        ChatRequest chatRequest = toolAssembler.injectToolManifest(httpRequestParams, requestTools,
-                requestAssembler.createChatRequest(this, httpRequestParams, toolAssembler.toolSpecifications(requestTools)));
-        StreamingChatModel streamingChatModel = buildStreamingChatModel(modelProperties);
-        InnerStreamChatParam innerStreamChatParam = InnerStreamChatParam.builder()
-                .uuid(params.getUuid())
-                .user(params.getUser())
-                .streamingChatModel(streamingChatModel)
-                .chatRequest(chatRequest)
-                .sseUuid(params.getSseUuid())
-                .mcpClients(httpRequestParams.getMcpClients())
-                .toolExecutorMap(requestTools)
-                // 聊天入口带入的请求级上下文优先（检索接线/轨迹收集贯通工具循环）；为空时自建，存量调用方零变化
-                // A request context passed in by the chat entry wins (retrieval wiring
-                // / trace collectors flow through the loop); build one when absent so
-                // existing callers are unaffected
-                .toolContext(null != params.getToolContext()
-                        ? params.getToolContext()
-                        : requestAssembler.createToolContext(params.getUser(), httpRequestParams))
-                .answerContentType(params.getAnswerContentType())
-                // 挂起恢复轮从检查点继承的工具迭代深度起步（跨挂起累计总迭代数）；
-                // 普通请求该值为空，从 0 开始，行为不变
-                // A resumed round starts the tool-loop depth inherited from its
-                // checkpoint (total iterations accumulate across suspensions);
-                // ordinary requests leave it null and start at 0, unchanged
-                .toolCallDepth(null != httpRequestParams.getResumedToolCallDepth()
-                        && httpRequestParams.getResumedToolCallDepth() > 0
-                        ? httpRequestParams.getResumedToolCallDepth() : 0)
-                .consumer(consumer)
-                // Tier1 判定调用（同步小调用）经 buildChatLLM 用本请求的模型装配参数
-                // The Tier1 verdict call (a small synchronous call) uses this
-                // request's model-builder properties via buildChatLLM
-                .modelProperties(modelProperties)
-                .build();
-        // C data_query 快路径（T3）：分流在工具发现/清单注入之后、工具循环之前——
-        // 命中「查本人假期余额」一类高置信只读问答时跳过模型决策轮，服务端以
-        // @caller 直通执行白名单只读工具并把结果注入消息链，首轮 LLM 调用即作答
-        // 轮（2~3 轮压到 1 轮）；未命中/工具未装配/执行失败/恢复轮/开关关时原样
-        // 进入正常循环，行为与现状逐字节一致
-        // C data_query fast path (T3): the diversion sits after tool discovery
-        // and manifest injection, before the tool loop — a hit on the
-        // high-confidence read-only "check my own leave balance" family skips
-        // the model's decision round: the server directly executes the
-        // whitelisted read-only tool as @caller and injects the result into
-        // the message chain, so the first LLM call is already the answer round
-        // (2-3 rounds compressed to 1); a miss / tool not wired / execution
-        // failure / a resumed round / switch off enters the normal loop
-        // untouched, byte-for-byte as before
-        // 快路径命中哨兵：唯一会在此处增加深度的动作就是快路径注入成功
-        // Fast-path-hit sentinel: the only action that raises the depth here is
-        // a successful fast-path injection
-        int toolCallDepthBeforeFastPath = innerStreamChatParam.getToolCallDepth();
-        dataQueryFastPathExecutor.apply(innerStreamChatParam, httpRequestParams, requestTools);
-        // T4 循环控制接线①（指令注入，快路径之后）：LoopProfile 判档 + TOOL_FIRST 策略行
-        // /DEEP 计划行的请求副本注入；快路径命中（深度被 +1）则整块跳过——快路径本身
-        // 就是工具调用，天然满足 ForcedToolFirst。未生效（总闸关/非 agentic/恢复轮/无
-        // MCP 工具）时什么都不注入、不建状态，路径与改造前逐字节一致
-        // T4 loop-control wiring (directive injection, after the fast path):
-        // LoopProfile resolution + the request-copy injection of the TOOL_FIRST
-        // policy line / DEEP plan line; a fast-path hit (depth +1) skips the
-        // whole block — the fast path is itself a tool call and trivially
-        // satisfies ForcedToolFirst. When not engaged (master off / non-agentic
-        // / a resumed round / no MCP tools) nothing is injected and no state is
-        // built: the path stays byte-for-byte as before the change
-        loopControlCoordinator.applyStreamingDirectives(
-                innerStreamChatParam, httpRequestParams, requestTools, toolCallDepthBeforeFastPath);
-        try {
-
-//Day
-            //如果系统设置的语音合成器类型是后端合成，并且当前聊天设置的返回内容是音频，则初始化tts任务并注册回调函数
-            // If the system TTS synthesizer is server-side and the current chat is set to return audio, initialize TTS job and register callback
-            // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面 if 块的注释
-            /*
-            if (TtsUtil.needTts(ttsSetting, params.getAnswerContentType())) {
-                String ttsJobId = UuidUtil.createShort();
-                TtsJobInfo jobInfo = new TtsJobInfo();
-                TtsModelContext ttsModelContext = new TtsModelContext();
-                jobInfo.setJobId(ttsJobId);
-                jobInfo.setTtsModelContext(ttsModelContext);
-                ttsJobCache.put(params.getUser().getUuid(), jobInfo);
-                ttsModelContext.startTtsJob(ttsJobId, params.getVoice(), (ByteBuffer audioFrame) -> {
-                    byte[] frameBytes = new byte[audioFrame.remaining()];
-                    audioFrame.get(frameBytes);
-                    String base64Audio = Base64.getEncoder().encodeToString(frameBytes);
-                    SseManager.sendAudio(params.getSseUuid(), base64Audio);
-                }, jobInfo::setFilePath, (String errorMsg) -> log.error("tts error: {}", errorMsg));
-            }
-            */
-
-            //不管是不是需要返回音频文件，都需要innerStreamingChat()
-            // Regardless of whether an audio file needs to be returned, innerStreamingChat() is always needed
-            innerStreamingChat(innerStreamChatParam);
-        } catch (Exception e) {
-            // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
-            // ttsJobCache.invalidate(params.getUser().getUuid());
-            if (params.getHttpRequestParams() != null) {
-                toolAssembler.closeMcpClients(params.getHttpRequestParams().getMcpClients());
-            }
-            throw e;
-        }
-
+        streamingLoopExecutor.streamingChat(this, params, consumer);
     }
 
-    /**
-     * 内部流式聊天方法，处理工具调用等复杂逻辑
-     * Internal streaming chat method, handling complex logic such as tool calls
-     *
-     * @param params 参数对象，包含流式聊天所需的所有信息 / Parameter object containing all info needed for streaming chat
-     */
-    private void innerStreamingChat(InnerStreamChatParam params) {
-        int maxToolIterations = toolRoundExecutor.resolveAgentSettings().getMaxToolIterations();
-        if (params.getToolCallDepth() >= maxToolIterations && !params.isToollessFinalRound()) {
-            // 达到迭代上限的优雅收尾：剥掉工具规格并追加指令，让模型基于已获取的信息
-            // 直接作答，而不是立刻向客户端发 [ERROR]；前端步骤条同时收到截断标注事件
-            // Graceful exhaustion at the iteration cap: strip tool specifications and
-            // append an instruction so the model answers directly from what it already
-            // gathered instead of an immediate client-facing [ERROR]; the frontend step
-            // bar receives a truncation-marker event alongside
-            log.warn("Tool call depth reached {} — forcing one tool-less wrap-up round", maxToolIterations);
-            SseManager.sendToolCall(params.getSseUuid(), TOOL_LIMIT_MARKER_NAME, 0L, false, null,
-                    "已达到工具调用上限，基于已获取的信息直接作答");
-            // 截断标注同步落进轨迹：META 合并与历史回放（character_message_tool_call）
-            // 都要能看到本轮被上限截断，否则刷新后前端步骤条丢失这条标注；
-            // 无 ToolContext 的入口只走 SSE，不影响收尾
-            // Record the truncation marker as a trace too: META merge and history
-            // replay (character_message_tool_call) must both show the round was cut
-            // short by the cap, or the frontend step bar loses the marker after a
-            // refresh; entries without a ToolContext keep the SSE event only
-            ToolContext markerContext = params.getToolContext();
-            if (null != markerContext && null != markerContext.getToolTraces()) {
-                List<ToolCallTrace> traces = markerContext.getToolTraces();
-                traces.add(ToolCallTrace.builder()
-                        .seq(traces.size())
-                        .toolName(TOOL_LIMIT_MARKER_NAME)
-                        .resultSummary("已达到工具调用上限，基于已获取的信息直接作答")
-                        .durationMs(0L)
-                        .success(false)
-                        .build());
-            }
-            ChatRequest current = params.getChatRequest();
-            List<ChatMessage> wrapUpMessages = new ArrayList<>(current.messages());
-            wrapUpMessages.add(UserMessage.from(TOOL_LIMIT_REACHED_INSTRUCTION));
-            params.setChatRequest(ChatRequest.builder()
-                    .messages(wrapUpMessages)
-                    .parameters(LlmChatRequestAssembler.withoutToolSpecifications(current.parameters()))
-                    .build());
-            params.setToollessFinalRound(true);
-            innerStreamingChat(params);
-            return;
-        }
-        Map<String, ToolExecutor> toolExecutorMap = params.getToolExecutorMap();
-        // F1（正文缓冲）逐轮重判：命中缓冲态的轮先攒正文不直发（判定在发起 chat()
-        // 之前，收敛点裁决 flush/discard）；其余轮显式清缓冲态——递归轮自行决定，
-        // 无缓冲请求全程零改动
-        // F1 (text buffering) re-judged each round: a buffering round accumulates
-        // text without direct sends (decided before chat() is issued; the
-        // convergence points rule flush / discard); every other round explicitly
-        // clears the state — recursive rounds decide for themselves, and requests
-        // without buffering are untouched end to end
-        params.setPartialTextBuffered(loopControlCoordinator.shouldBufferPartialText(params));
-        String traceId = TraceContext.current();
-        params.getStreamingChatModel().chat(params.getChatRequest(), new StreamingChatResponseHandler() {
-            @Override
-            public void onPartialResponse(PartialResponse response, PartialResponseContext context) {
-                try (var scope = TraceContext.open(traceId)) {
-                    SseManager.forwardWhileConnected(params.getSseUuid(), context.streamingHandle(),
-                            () -> onPartialResponse(response.text()), () -> toolAssembler.closeMcpClients(params.getMcpClients()));
-                }
-            }
-
-            @Override
-            public void onPartialResponse(String partialResponse) {
-                try (var scope = TraceContext.open(traceId)) {
-                    // F1：缓冲态命中 → 追加进缓冲不直发（打回轮的坏正文不出门）；否则
-                    // 逐字节原样直发（与改造前完全一致）。onPartialThinking 不缓冲不动
-                    // F1: in buffering state → append to the buffer without a direct
-                    // send (the bounced round's bad text never leaves); otherwise
-                    // stream byte-for-byte exactly as before. onPartialThinking is
-                    // neither buffered nor touched.
-                    if (params.isPartialTextBuffered()) {
-                        params.getPartialTextBuffer().append(partialResponse);
-                        return;
-                    }
-                    SseManager.parseAndSendPartialMsg(params.getSseUuid(), partialResponse);
-                    // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面一行的注释
-                    // ttsOnPartialMessage(params, partialResponse);
-                }
-            }
-
-            @Override
-            public void onPartialThinking(PartialThinking partialThinking) {
-                try (var scope = TraceContext.open(traceId)) {
-                    SseManager.sendThinking(params.getSseUuid(), partialThinking.text());
-                }
-            }
-
-            @Override
-            public void onCompleteResponse(ChatResponse response) {
-                try (var scope = TraceContext.open(traceId)) {
-                    finishResponse(response);
-                }
-            }
-
-            private void finishResponse(ChatResponse response) {
-                AiMessage responseAiMessage = response.aiMessage();
-                if (responseAiMessage.hasToolExecutionRequests()) {
-                    // F1：工具分支开头先冲刷本轮缓冲正文，保持「文本先于工具事件」的
-                    // 既有顺序；挂起轮在本分支内 suspendToolLoop 之前同样已冲刷。
-                    // 缓冲为空（非缓冲轮/无正文轮）时是无害 no-op
-                    // F1: flush this round's buffered text at the start of the
-                    // tool branch, keeping the existing "text before tool events"
-                    // order; a suspending round is likewise flushed here before
-                    // suspendToolLoop. With an empty buffer (non-buffering
-                    // rounds / no text this round) it is a harmless no-op.
-                    loopControlCoordinator.flushPartialTextBuffer(params);
-                    if (params.isToollessFinalRound()) {
-                        // 收尾轮（请求已无工具规格）仍产生工具请求：提供商级异常，按错误终止，绝不无限循环
-                        // The wrap-up round (whose request carries no tool specs)
-                        // still produced tool requests: a provider-level anomaly,
-                        // terminate as an error and never loop
-                        log.error("Tool-less wrap-up round still requested tools, terminating execution");
-                        SseManager.errorAndShutdown(
-                                new RuntimeException("Tool call count exceeded limit"), params.getSseUuid());
-                        toolAssembler.closeMcpClients(params.getMcpClients());
-                        return;
-                    }
-                    // 如果有工具执行请求：先执行非协作类同伴工具，再检查是否有协作类工具
-                    // （ask_user 等）把本轮挂起——挂起时不递归调用模型，改走合成收尾
-                    // If there are tool execution requests: execute the non-collaborative
-                    // peers first, then check whether a collaborative tool (ask_user etc.)
-                    // suspended this round — when suspended, no recursive model call
-                    // happens; the synthesized wrap-up path takes over
-                    ToolRoundExecutor.ToolRoundOutcome toolRound = toolRoundExecutor.executeToolRound(responseAiMessage, toolExecutorMap,
-                            params.getToolContext(), params.getSseUuid());
-                    SuspensionSignal suspensionSignal = null != params.getToolContext()
-                            ? params.getToolContext().getSuspensionSignal() : null;
-                    if (null != suspensionSignal) {
-                        suspensionHandler.suspendToolLoop(params, response, toolRound, suspensionSignal,
-                                AbstractLLMService.this::completeStreamingResponse);
-                        return;
-                    }
-                    // 中间工具轮的 token 也必须入账，否则该轮消耗被漏记导致配额少扣；
-                    // 最终轮仍由下方 calculateToken 统一入账，保证每轮恰好记录一次。
-                    // 挂起轮不在此入账——其真实 usage 由合成收尾响应经 calculateToken
-                    // 恰好入账一次
-                    // Intermediate tool rounds must also record tokens, otherwise that round is
-                    // missed and the quota is under-charged; the final round is still recorded
-                    // once by calculateToken below, keeping exactly one record per round. A
-                    // suspending round skips this cache — its real usage is recorded exactly
-                    // once by the synthesized wrap-up response through calculateToken
-                    if (response.metadata() != null && response.metadata().tokenUsage() != null) {
-                        LLMTokenUtil.cacheTokenUsage(getStringRedisTemplate(), params.getUuid(),
-                                response.metadata().tokenUsage());
-                    }
-                    List<ToolExecutionResultMessage> toolExecutionMessages = toolRound.resultMessages();
-
-                    //mcp调用消息格式参考：https://docs.langchain4j.dev/tutorials/tools/
-                    AiMessage aiMessage = AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
-                    List<ChatMessage> messages = new ArrayList<>(params.getChatRequest().messages());
-                    messages.add(aiMessage);
-                    messages.addAll(toolExecutionMessages);
-                    params.setChatRequest(ChatRequest.builder()
-                            .messages(messages)
-                            .parameters(params.getChatRequest().parameters())
-                            .build());
-                    params.setToolCallDepth(params.getToolCallDepth() + 1);
-                    // recursive call now with tool calling results
-                    innerStreamingChat(params);
-                } else {
-                    // T4 循环控制接线②（终答收敛）：nudge 打回 / Tier1 判词续环发生时
-                    // 本轮不结算、交递归轮处理；未收敛才走正常完成路径。工具规格全程
-                    // 保留（与 wrap-up 剥离工具不同），挂起/收尾轮内一切控制动作跳过
-                    // T4 loop-control wiring (final-answer convergence): when the
-                    // nudge bounce or the Tier1 verdict rejection loops again,
-                    // this round does not settle — the recursive round takes
-                    // over; otherwise the ordinary completion path runs. Tool
-                    // specifications stay on throughout (unlike wrap-up, which
-                    // strips them), and every control action is skipped inside
-                    // suspension / toolless-wrap-up rounds
-                    if (loopControlCoordinator.maybeStreamingConvergence(
-                            params, response, () -> buildChatLLM(params.getModelProperties()),
-                            AbstractLLMService.this::getStringRedisTemplate, AbstractLLMService.this::innerStreamingChat)) {
-                        loopControlCoordinator.discardPartialTextBuffer(params);
-                        return;
-                    }
-                    loopControlCoordinator.flushPartialTextBuffer(params);
-                    completeStreamingResponse(params, response);
-                }
-            }
-
-            @Override
-            public void onError(Throwable error) {
-                try (var scope = TraceContext.open(traceId)) {
-                    if (isGatewayQuotaRejection(error)) {
-                        // A daily key limit says nothing about the health of the model.
-                        error = new IllegalStateException(SpringUtil.getMessage("LLM_GATEWAY_QUOTA_EXCEEDED"));
-                    } else {
-                        recordInvocationFailure(error);
-                    }
-                    SseManager.errorAndShutdown(error, params.getSseUuid());
-                    toolAssembler.closeMcpClients(params.getMcpClients());
-                }
-            }
-        });
-    }
-
-    private boolean isGatewayQuotaRejection(Throwable error) {
-        if (!"argusgate".equals(aiModel.getPlatform())
-                || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
-            return false;
-        }
-        var body = JsonUtil.toJsonNode(error.getMessage());
-        return body != null && "LLM_QUOTA_EXCEEDED".equals(body.at("/error/code").asText());
-    }
-
-    /**
-     * 流式请求的正常完成路径（原 else 分支原样抽出，行为逐字节等价）：成功健康记录、
-     * token 结算与 meta 下发、回调消费、关闭 MCP 客户端。挂起轮的合成收尾复用同一
-     * 方法，保证 token 结算/回调/资源关闭与正常完成完全一致
-     * <p>
-     * The ordinary completion path of a streaming request (extracted verbatim
-     * from the former else branch, byte-equal behavior): success health record,
-     * token settlement and meta emission, consumer callback, MCP-client close.
-     * The suspending round's synthesized wrap-up reuses this exact method so
-     * token settlement / callback / resource cleanup match the normal
-     * completion path completely.
-     */
-    private void completeStreamingResponse(InnerStreamChatParam params, ChatResponse response) {
-        recordInvocationSuccess();
-        // [语音功能已停用] 如需启用语音输出(TTS)，请取消下面两行的注释
-        // TtsJobInfo jobInfo = ttsOnComplete(params);
-        // String filePath = null != jobInfo ? jobInfo.getFilePath() : null;
-        String filePath = null; // 语音输出已停用：始终无音频文件
-        //结束整个对话任务
-        Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
-        params.getConsumer().accept(new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath), pair.getLeft(), pair.getRight());
-        toolAssembler.closeMcpClients(params.getMcpClients());
+    void executeStreamingLoop(InnerStreamChatParam params) {
+        streamingLoopExecutor.executeLoop(this, params);
     }
 
     public ChatResponse chat(SseAskParam params) {
@@ -695,14 +337,14 @@ public abstract class AbstractLLMService extends CommonModelService {
                     List<ToolCallTrace> traces = toolContext.getToolTraces();
                     traces.add(ToolCallTrace.builder()
                             .seq(traces.size())
-                            .toolName(TOOL_LIMIT_MARKER_NAME)
+                            .toolName(LlmStreamingLoopExecutor.TOOL_LIMIT_MARKER_NAME)
                             .resultSummary("已达到工具调用上限，基于已获取的信息直接作答")
                             .durationMs(0L)
                             .success(false)
                             .build());
                 }
                 List<ChatMessage> wrapUpMessages = new ArrayList<>(chatRequest.messages());
-                wrapUpMessages.add(UserMessage.from(TOOL_LIMIT_REACHED_INSTRUCTION));
+                wrapUpMessages.add(UserMessage.from(LlmStreamingLoopExecutor.TOOL_LIMIT_REACHED_INSTRUCTION));
                 ChatResponse wrapUpResponse = chatModel.chat(ChatRequest.builder()
                         .messages(wrapUpMessages)
                         .parameters(LlmChatRequestAssembler.withoutToolSpecifications(chatRequest.parameters()))

@@ -1049,7 +1049,7 @@ class AbstractLLMServiceLoopControlTest {
                 .build();
         round.param = params;
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
         return round;
     }
 
