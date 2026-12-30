@@ -216,6 +216,18 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    void characterChatFacadeMustNotDependOnMappersDirectly() {
+        noClasses()
+                .that().haveFullyQualifiedName("com.pppp.zhimesh.common.chat.character.CharacterChatService")
+                .or().haveFullyQualifiedName("com.pppp.zhimesh.common.chat.character.CharacterChatRetrievalService")
+                .or().haveFullyQualifiedName("com.pppp.zhimesh.common.chat.character.CharacterChatCheckpointCoordinator")
+                .or().haveFullyQualifiedName("com.pppp.zhimesh.common.chat.character.CharacterChatAgenticAssembler")
+                .should().dependOnClassesThat().resideInAPackage("..mapper..")
+                .because("CharacterChatService and its orchestration collaborators must delegate DB mapper access to CharacterChatPersistenceService or domain services (R4)")
+                .check(productionClasses);
+    }
+
+    @Test
     void mavenModuleDependenciesEnforceKnowledgePhysicalIndependence() throws IOException {
         Path serverRoot = resolveRepoRoot().resolve("server");
         for (String module : java.util.List.of("zhimesh-platform-core", "zhimesh-knowledge-core",
