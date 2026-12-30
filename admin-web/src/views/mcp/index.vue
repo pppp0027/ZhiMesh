@@ -1,5 +1,12 @@
 <template>
-  <n-card :bordered="false" class="proCard" :title="t('mcp.title')">
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.mcpServers') }}</h1>
+      <p>{{ t('layout.pageDesc.mcpServers') }}</p>
+    </div>
+      <div class="zhimesh-page-head-actions"><n-button size="small" type="primary" @click="handleCreate">{{ t('common.create') }}</n-button></div>
+  </header>
+  <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
 
     <BasicTable
@@ -11,11 +18,6 @@
       @update:checked-row-keys="onCheckedRow"
       :scroll-x="1400"
     >
-      <template #tableTitle>
-        <n-button type="primary" @click="handleCreate">
-          {{ t('common.create') }}
-        </n-button>
-      </template>
     </BasicTable>
 
     <n-modal
@@ -324,7 +326,7 @@
       <template #action>
         <div class="flex justify-end space-x-2">
           <n-button @click="() => (showEditModal = false)">{{ t('common.cancel') }}</n-button>
-          <n-button type="info" :loading="formBtnLoading" @click="confirmEditForm">{{
+          <n-button type="primary" :loading="formBtnLoading" @click="confirmEditForm">{{
             t('common.confirm')
           }}</n-button>
         </div>

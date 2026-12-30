@@ -79,6 +79,19 @@
       </n-breadcrumb>
     </div>
     <div class="layout-header-right">
+      <!-- 页面搜索（按菜单标题跳转） -->
+      <div class="layout-header-search">
+        <n-auto-complete
+          v-model:value="searchKeyword"
+          :options="searchOptions"
+          :placeholder="t('layout.searchPlaceholder')"
+          clearable
+          @select="handleSearchSelect"
+        />
+        <span class="layout-header-search-icon" aria-hidden="true">
+          <n-icon size="15"><SearchOutlined /></n-icon>
+        </span>
+      </div>
       <!-- <div
         class="layout-header-trigger layout-header-trigger-min"
         v-for="item in iconList"
@@ -117,6 +130,7 @@
           <span>{{ t('setting.fullscreen') }}</span>
         </n-tooltip>
       </div> -->
+      <span class="layout-header-avatar" aria-hidden="true">{{ userInitial }}</span>
       <!-- 退出登录 -->
       <button
         type="button"
@@ -158,6 +172,7 @@
   import { websiteConfig } from '@/config/website.config'
   import { t, type Locale } from '@/locales'
   import { useLocale } from '@/hooks/useLocale'
+  import { useAsyncRouteStore } from '@/store/modules/asyncRoute'
   import { GlobalOutlined } from '@vicons/antd'
 
   export default defineComponent({
@@ -180,6 +195,46 @@
       const { locale, changeLocale } = useLocale()
 
       const drawerSetting = ref()
+      const asyncRouteStore = useAsyncRouteStore()
+      const searchKeyword = ref('')
+
+      // 搜索只覆盖已有菜单页面：拍平路由树，隐藏项不进结果
+      const searchPages = computed(() => {
+        const pages: Array<{ label: string; value: string }> = []
+        const walk = (routes: any[], parentTitle?: string) => {
+          for (const item of routes || []) {
+            if (item.meta?.hidden) continue
+            const title =
+              item.name === 'dashboard_console'
+                ? t('route.dashboard')
+                : item.meta?.title
+                ? t(item.meta.title)
+                : parentTitle
+            const visibleChildren = (item.children || []).filter((c: any) => !c.meta?.hidden)
+            if (visibleChildren.length) {
+              walk(visibleChildren, title)
+            } else if (item.name && title) {
+              pages.push({ label: title, value: item.name })
+            }
+          }
+        }
+        walk(asyncRouteStore.getMenus as any[])
+        return pages
+      })
+      const searchOptions = computed(() => {
+        const keyword = searchKeyword.value.trim().toLowerCase()
+        if (!keyword) return []
+        return searchPages.value.filter((page) => page.label.toLowerCase().includes(keyword))
+      })
+      function handleSearchSelect(name: string) {
+        searchKeyword.value = ''
+        router.push({ name })
+      }
+      const userInitial = computed(() => {
+        const info: any = userStore.getUserInfo || {}
+        const name = info.name || info.email || '管'
+        return String(name).trim().charAt(0).toUpperCase() || '管'
+      })
 
       const state = reactive({
         fullscreenIcon: 'FullscreenOutlined',
@@ -369,6 +424,10 @@
         handleMenuCollapsed,
         langOptions,
         handleLangSelect,
+        searchKeyword,
+        searchOptions,
+        handleSearchSelect,
+        userInitial,
         t,
         locale,
       }
@@ -471,8 +530,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 52px;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
       padding: 0;
       border: 0;
@@ -485,7 +544,7 @@
       .n-icon {
         display: flex;
         align-items: center;
-        height: 52px;
+        color: var(--zhimesh-text-3);
       }
 
       &:hover {
@@ -505,20 +564,68 @@
     }
 
     &-text-btn {
+      width: auto;
       height: 32px;
-      border: 1px solid var(--zhimesh-border);
+      border: 0;
       border-radius: 8px;
-      padding: 0 12px;
+      padding: 0 10px;
       font-size: 13px;
       color: var(--zhimesh-text-2);
-      background: var(--zhimesh-surface);
+      background: transparent;
       white-space: nowrap;
 
       &:hover {
-        border-color: var(--zhimesh-border-strong);
         color: var(--zhimesh-text);
         background: var(--zhimesh-hover);
       }
+    }
+
+    &-search {
+      position: relative;
+      width: 240px;
+      margin-right: 8px;
+
+      &-icon {
+        position: absolute;
+        top: 50%;
+        left: 11px;
+        z-index: 1;
+        display: flex;
+        color: var(--zhimesh-text-3);
+        pointer-events: none;
+        transform: translateY(-50%);
+      }
+
+      :deep(.n-input__input-el),
+      :deep(.n-input__placeholder) {
+        padding-left: 24px;
+      }
+
+      :deep(.n-input) {
+        height: 34px;
+        border-radius: 8px;
+        background: var(--zhimesh-surface-2);
+        --n-border: 1px solid transparent;
+        --n-border-hover: 1px solid var(--zhimesh-border-strong);
+        --n-color-focus: var(--zhimesh-surface);
+        font-size: 13px;
+      }
+    }
+
+    &-avatar {
+      display: flex;
+      width: 32px;
+      height: 32px;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      margin: 0 2px 0 6px;
+      border-radius: 50%;
+      color: #ffffff;
+      background: linear-gradient(135deg, #3a6ea3, #2a4f75);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: default;
     }
 
     .language-label-short {
@@ -576,6 +683,10 @@
       }
 
       &-reload {
+        display: none;
+      }
+
+      &-search {
         display: none;
       }
 

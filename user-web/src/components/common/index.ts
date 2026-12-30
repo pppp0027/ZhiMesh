@@ -9,5 +9,6 @@ import ImageModelSelector from './ImageModelSelector.vue'
 import ApiKeyModal from './ApiKeyModal.vue'
 import ApiDocPanel from './ApiDocPanel.vue'
 import SiderAccountBar from './SiderAccountBar.vue'
+import AppSidebar from './AppSidebar.vue'
 
-export { HoverButton, NaiveProvider, SvgIcon, UserAvatar, Setting, PromptStore, LLMSelector, ImageModelSelector, ApiKeyModal, ApiDocPanel, SiderAccountBar }
+export { HoverButton, NaiveProvider, SvgIcon, UserAvatar, Setting, PromptStore, LLMSelector, ImageModelSelector, ApiKeyModal, ApiDocPanel, SiderAccountBar, AppSidebar }

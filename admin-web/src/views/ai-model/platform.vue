@@ -1,4 +1,11 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.platformConfig') }}</h1>
+      <p>{{ t('layout.pageDesc.platformConfig') }}</p>
+    </div>
+      <div class="zhimesh-page-head-actions"><n-button size="small" type="primary" @click="addTable"><template #icon><n-icon><PlusOutlined /></n-icon></template>{{ t('common.create') }}</n-button></div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
     <BasicTable
@@ -10,14 +17,6 @@
       @update:checked-row-keys="onCheckedRow"
       :scroll-x="980"
     >
-      <template #tableTitle>
-        <n-button type="primary" @click="addTable">
-          <template #icon
-            ><n-icon><PlusOutlined /></n-icon
-          ></template>
-          {{ t('common.create') }}
-        </n-button>
-      </template>
     </BasicTable>
 
     <n-modal

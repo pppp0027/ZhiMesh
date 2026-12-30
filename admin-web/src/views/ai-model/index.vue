@@ -1,4 +1,11 @@
 <template>
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.modelList') }}</h1>
+      <p>{{ t('layout.pageDesc.modelList') }}</p>
+    </div>
+      <div class="zhimesh-page-head-actions"><n-button size="small" @click="confirmOpenRouterSync" :loading="syncLoading" :disabled="syncLoading"><template #icon><n-icon><SyncOutlined /></n-icon></template>{{ t('model.openRouterSyncNow') }}</n-button><n-button size="small" type="primary" @click="addTable"><template #icon><n-icon><PlusOutlined /></n-icon></template>{{ t('common.create') }}</n-button></div>
+  </header>
   <n-card :bordered="false" class="proCard">
     <BasicForm @register="register" @submit="handleSubmit" @reset="handleReset" />
 
@@ -26,25 +33,6 @@
       @update:checked-row-keys="onCheckedRow"
       :scroll-x="1180"
     >
-      <template #tableTitle>
-        <n-button type="primary" @click="addTable">
-          <template #icon
-            ><n-icon><PlusOutlined /></n-icon
-          ></template>
-          {{ t('common.create') }}
-        </n-button>
-        <n-button
-          class="ml-2"
-          @click="confirmOpenRouterSync"
-          :loading="syncLoading"
-          :disabled="syncLoading"
-        >
-          <template #icon
-            ><n-icon><SyncOutlined /></n-icon
-          ></template>
-          {{ t('model.openRouterSyncNow') }}
-        </n-button>
-      </template>
     </BasicTable>
 
     <n-modal

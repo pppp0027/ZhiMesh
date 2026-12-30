@@ -57,6 +57,17 @@ export function renderNew(type = 'warning', text = 'New', color: object = newTag
 }
 
 /**
+ * 状态语义标签（浅底深字，原型 .tag）；type: success/warning/error/info/default
+ */
+export function renderStatusTag(text: string, type: string = 'default') {
+  return h(NTag as any, { size: 'small', bordered: false, type }, () => text)
+}
+
+export function renderYesNoTag(value: boolean, yesText: string, noText: string) {
+  return renderStatusTag(value ? yesText : noText, value ? 'success' : 'default')
+}
+
+/**
  * 递归组装菜单格式
  */
 export function generatorMenu(routerMap: Array<any>) {

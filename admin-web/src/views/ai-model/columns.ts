@@ -11,9 +11,16 @@ export function getColumns(): BasicColumn<AiModelData>[] {
       key: 'model',
       width: 210,
       render(row) {
-        return h('div', { class: 'model-cell' }, [
-          h('strong', row.title || row.name),
-          h('small', row.name),
+        return h('div', { class: 'model-cell has-logo' }, [
+          h(
+            'span',
+            { class: 'model-logo', 'aria-hidden': 'true' },
+            (row.title || row.name || '?').trim().charAt(0).toUpperCase()
+          ),
+          h('div', { class: 'model-copy' }, [
+            h('strong', row.title || row.name),
+            h('small', row.name),
+          ]),
         ])
       },
     },

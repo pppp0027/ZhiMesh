@@ -3,7 +3,7 @@
     <img :src="websiteConfig.logo" alt="ZhiMesh logo" :class="{ 'mr-2': !collapsed }" />
     <div v-show="!collapsed" class="brand-copy">
       <h2 class="title">{{ websiteConfig.title }}</h2>
-      <span class="subtitle">知脉</span>
+      <span class="subtitle">管理控制台</span>
     </div>
   </div>
 </template>
@@ -30,7 +30,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    height: 56px;
+    height: 52px;
     padding: 0 18px;
     overflow: hidden;
     white-space: nowrap;

@@ -1,4 +1,5 @@
 import { BasicColumn } from '@/components/Table'
+import { renderStatusTag, renderYesNoTag } from '@/utils'
 import { useI18n } from '@/locales'
 import { McpInfo } from '/#/mcp'
 
@@ -25,7 +26,7 @@ export function getColumns(): BasicColumn<McpInfo>[] {
           streamable_http: t('constants.streamableHttp'),
           stdio: t('constants.stdio'),
         }
-        return types[row.transportType] || row.transportType
+        return renderStatusTag(types[row.transportType] || row.transportType, 'info')
       },
     },
     {
@@ -39,7 +40,7 @@ export function getColumns(): BasicColumn<McpInfo>[] {
           remote: t('constants.remote'),
           wasm: t('constants.wasm'),
         }
-        return types[row.installType] || row.installType
+        return renderStatusTag(types[row.installType] || row.installType)
       },
     },
     {
@@ -47,7 +48,7 @@ export function getColumns(): BasicColumn<McpInfo>[] {
       key: 'isEnable',
       width: 100,
       render(row) {
-        return row.isEnable ? t('common.yes') : t('common.no')
+        return renderYesNoTag(row.isEnable, t('common.yes'), t('common.no'))
       },
     },
     {

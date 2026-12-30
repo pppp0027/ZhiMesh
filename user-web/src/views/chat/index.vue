@@ -479,7 +479,7 @@ function handleDelete(questionUuid: string, answerUuid: string, isQuestion = fal
 
 const footerClass = computed(() => {
   // 桌面端横向 padding 交给 .chat-input-layout（0 16px），保证消息头像与输入框左缘对齐
-  let classes = ['py-4']
+  let classes: string[] = []
   if (isMobile.value)
     classes = ['sticky', 'left-0', 'bottom-0', 'right-0', 'p-2', 'pr-3', 'overflow-hidden']
   return classes
@@ -582,14 +582,14 @@ onDeactivated(() => {
       <div ref="scrollRef" class="h-full overflow-hidden overflow-y-auto" @scroll="handleScroll">
         <div
           class="chat-message-surface m-auto"
-          :class="[isMobile ? 'p-2' : 'p-4', { 'chat-empty-stage': authStore.token && !messages.length }]"
+          :class="[{ 'chat-empty-stage': authStore.token && !messages.length }]"
         >
           <template v-if="!authStore.token">
             <LoginTip />
           </template>
           <template v-else>
             <TransitionGroup name="message-list" tag="div" class="message-thread">
-              <div v-for="(qaMessage, index) of messages" :key="qaMessage.uuid" class="pb-3">
+              <div v-for="(qaMessage, index) of messages" :key="qaMessage.uuid" class="message-pair">
               <!-- 用户消息 start -->
 
               <!-- 多模态的请求消息，携带有附件 -->
@@ -738,16 +738,17 @@ onDeactivated(() => {
     </main>
     <footer v-if="canChat" class="chat-composer-footer" :class="footerClass">
       <div class="chat-input-layout">
-        <InputToolbar @images-change="imagesChange" />
-        <div class="chat-input-panel">
-          <InputEditor
-            ref="inputEditorRef" :character-uuid="curCharacterUuid" :conversation-uuid="curConversationUuid"
-            :chat-key="chatKey" :image-uuids="imageUuids"
-            @sse-started="sseStarted" @message-receiving="chatMessageReceiving" @message-complelted="messageComplelted"
-            @is-chatting="(chatting) => isChatting = chatting"
-            @mobile-tools-change="handleMobileToolsChange"
-          />
-        </div>
+        <InputEditor
+          ref="inputEditorRef" :character-uuid="curCharacterUuid" :conversation-uuid="curConversationUuid"
+          :chat-key="chatKey" :image-uuids="imageUuids"
+          @sse-started="sseStarted" @message-receiving="chatMessageReceiving" @message-complelted="messageComplelted"
+          @is-chatting="(chatting) => isChatting = chatting"
+          @mobile-tools-change="handleMobileToolsChange"
+        >
+          <template #toolbar>
+            <InputToolbar @images-change="imagesChange" />
+          </template>
+        </InputEditor>
       </div>
     </footer>
 
@@ -952,29 +953,22 @@ onDeactivated(() => {
   gap: 10px;
 }
 
-/* 消息面与输入列共用同一容器几何（min(860px,100%) 居中），
- * 消息面 p-4 与输入列桌面端 padding:0 16px 相抵，头像严格对齐输入框左缘 */
+/* 原型几何：消息列与输入框同为 820px 居中（容器 868 含两侧 24px 留白），
+ * 消息区顶部 36px 大留白，输入框悬浮于底部 22px。 */
 .chat-message-surface {
-  width: min(860px, 100%);
+  width: min(868px, 100%);
+  padding: 36px 24px 24px;
 }
 
 .chat-input-layout {
-  width: min(860px, 100%);
+  width: min(868px, 100%);
   margin: 0 auto;
-}
-
-@media (min-width: 768px) {
-  .chat-input-layout {
-    padding: 0 16px;
-  }
+  padding: 0 24px;
 }
 
 .chat-composer-footer {
   flex: none;
-}
-
-.chat-input-panel {
-  margin-top: 7px;
+  padding: 10px 0 22px;
 }
 
 .chat-capability-grid {
@@ -1060,8 +1054,12 @@ onDeactivated(() => {
     width: 100%;
   }
 
-  .chat-input-panel {
-    margin-top: 5px;
+  .chat-message-surface {
+    padding: 16px 12px 12px;
+  }
+
+  .chat-input-layout {
+    padding: 0;
   }
 }
 
@@ -1439,10 +1437,7 @@ onDeactivated(() => {
 
   .chat-input-layout {
     width: 100%;
-  }
-
-  .chat-input-panel {
-    margin-top: 4px;
+    padding: 0;
   }
 }
 

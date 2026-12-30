@@ -1,5 +1,11 @@
 <template>
-  <div class="m-4">
+      <header class="zhimesh-page-head">
+      <div>
+        <h1>{{ t('route.ttsConfig') }}</h1>
+        <p>{{ t('layout.pageDesc.ttsConfig') }}</p>
+      </div>
+    </header>
+  <div class="zhimesh-form-panel">
     <n-alert :title="t('common.remark')" type="info" :bordered="true" closable class="mb-4">
       {{ t('system.ttsExplanation') }}<br />
       1. {{ t('system.ttsExplanation1') }}<br />

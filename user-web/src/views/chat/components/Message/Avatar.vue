@@ -38,7 +38,7 @@ const platformModel = computed(() => {
   <!-- User's avatar -->
   <template v-if="name === 'user'">
     <NAvatar
-      :size="imageSize ? imageSize : 32"
+      :size="imageSize ? imageSize : 30"
       :src="resolvedAvatar"
       :fallback-src="fallbackAvatar"
       :style="{ backgroundColor: 'transparent' }"
@@ -54,6 +54,6 @@ const platformModel = computed(() => {
     :label="platformModel?.platformTitle || name"
     :host="platformModel?.platformHost"
     :icon-url="platformModel?.platformIconUrl"
-    :size="imageSize || 32"
+    :size="imageSize || 30"
   />
 </template>

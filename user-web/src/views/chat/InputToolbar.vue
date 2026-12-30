@@ -185,27 +185,6 @@ watch(
 <template>
   <div class="input-tool-bar">
     <div class="toolbar-row">
-      <div class="model-control" :title="selectedModelLabel">
-        <LLMSelector name-only />
-      </div>
-
-      <NPopover v-if="appStore.selectedLLM.isSupportWebSearch" trigger="hover">
-        <template #trigger>
-          <button
-            type="button" class="capability-pill"
-            :class="{ active: currCharacter.isEnableWebSearch }"
-            :aria-pressed="currCharacter.isEnableWebSearch"
-            :aria-label="t('chat.webSearch')"
-            @click="toogleWebSearch"
-          >
-            <SvgIcon icon="ri:global-line" />
-            <span>{{ t('chat.webSearch') }}</span>
-            <span class="capability-state">{{ currCharacter.isEnableWebSearch ? t('common.enable') : t('common.disable') }}</span>
-          </button>
-        </template>
-        <span>{{ t('chat.webSearch') }}</span>
-      </NPopover>
-
       <NUpload
         v-if="canUploadImage"
         class="image-upload-control" :action="`/api/image/upload?token=${token}`" response-type="text"
@@ -248,8 +227,28 @@ watch(
         <span class="resource-pill-count">{{ currCharacter.mcpIds.length }}</span>
       </button>
 
+      <NPopover v-if="appStore.selectedLLM.isSupportWebSearch" trigger="hover">
+        <template #trigger>
+          <button
+            type="button" class="capability-pill"
+            :class="{ active: currCharacter.isEnableWebSearch }"
+            :aria-pressed="currCharacter.isEnableWebSearch"
+            :aria-label="t('chat.webSearch')"
+            @click="toogleWebSearch"
+          >
+            <SvgIcon icon="ri:global-line" />
+            <span>{{ t('chat.webSearch') }}</span>
+            <span class="capability-state">{{ currCharacter.isEnableWebSearch ? t('common.enable') : t('common.disable') }}</span>
+          </button>
+        </template>
+        <span>{{ t('chat.webSearch') }}</span>
+      </NPopover>
+      <span class="toolbar-spacer" />
+      <div class="model-control" :title="selectedModelLabel">
+        <LLMSelector name-only />
+      </div>
     </div>
-    <NList hoverable show-divider>
+    <NList v-if="uploadedFileInfoList.length" class="uploaded-file-list" hoverable show-divider>
       <NListItem v-for="fileInfo in uploadedFileInfoList" :key="fileInfo.id">
         <div class="flex">
           <span class="flex-1 text-xs">{{ fileInfo.name }}</span>
@@ -287,6 +286,13 @@ watch(
 </template>
 
 <style scoped lang="less">
+/* 原型 composer-bar：无边框 tool-btn 一行，上传/知识库/工具在左，模型在右 */
+.input-tool-bar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
 .toolbar-row {
   display: flex;
   width: 100%;
@@ -295,7 +301,6 @@ watch(
   align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding: 1px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -304,19 +309,22 @@ watch(
   display: none;
 }
 
+.toolbar-spacer {
+  flex: 1;
+  min-width: 8px;
+}
+
 .model-control {
-  box-sizing: border-box;
   display: flex;
   min-width: max-content;
   flex: none;
-  height: 34px;
-  min-height: 34px;
-  max-height: 34px;
-  align-self: center;
   align-items: center;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 10px;
-  background: var(--zhimesh-surface);
+  border-radius: 8px;
+  transition: background-color 0.13s ease;
+}
+
+.model-control:hover {
+  background: var(--zhimesh-hover);
 }
 
 .model-control :deep(.n-button) {
@@ -324,11 +332,13 @@ watch(
   min-width: max-content;
   height: 32px;
   min-height: 32px !important;
-  padding: 0 10px;
+  padding: 0 11px;
   border: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 11px;
+  color: var(--zhimesh-text-2);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .model-control :deep(.n-button__content) {
@@ -339,7 +349,7 @@ watch(
 .model-control :deep(.model-selector-label) {
   display: block;
   min-width: 0;
-  max-width: 100%;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -347,99 +357,55 @@ watch(
 
 .capability-pill,
 .menu-pill {
-  box-sizing: border-box;
-  height: 34px;
-  min-height: 34px;
-  max-height: 34px;
-  align-self: center;
+  display: inline-flex;
+  height: 32px;
   flex: none;
-  border: 1px solid var(--zhimesh-border);
-  color: var(--zhimesh-text);
-  background: var(--zhimesh-surface);
-  font: inherit;
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
-}
-
-.capability-pill {
-  display: flex;
-  padding: 0 10px;
+  padding: 0 11px;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  border: 0;
   border-radius: 8px;
-  font-size: 12.5px;
+  color: var(--zhimesh-text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.13s ease, background-color 0.13s ease;
 }
 
 .capability-pill:hover,
 .menu-pill:hover {
-  border-color: var(--zhimesh-border-strong);
+  color: var(--zhimesh-text);
   background: var(--zhimesh-hover);
 }
 
-.capability-pill.active {
-  border-color: transparent;
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-primary-soft);
-  font-weight: 500;
-}
-
-.capability-state,
-.resource-pill-count {
-  box-sizing: border-box;
-  height: 16px;
-  border-radius: 999px;
-  padding: 1px 5px;
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-surface);
-  font-size: 9px;
-  font-weight: 650;
-  line-height: 16px;
-}
-
-.capability-pill.active .capability-state {
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-primary-soft-hover);
-}
-
-.capability-pill:disabled {
-  cursor: wait;
-  opacity: 0.65;
-  transform: none;
-}
-
-.menu-pill {
-  display: inline-flex;
-  padding: 0 9px;
-  align-items: center;
-  gap: 5px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-
-.resource-pill {
-  flex: none;
-  gap: 6px;
-}
-
+.capability-pill.active,
 .resource-pill.active {
-  border-color: transparent;
   color: var(--zhimesh-primary);
   background: var(--zhimesh-primary-soft);
   font-weight: 500;
 }
 
+.capability-state {
+  display: none;
+}
+
 .resource-pill-count {
-  box-sizing: border-box;
+  min-width: 16px;
   height: 16px;
-  min-width: 18px;
-  padding-inline: 4px;
+  padding: 0 4px;
+  border-radius: 999px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
-  text-align: center;
+  background: var(--zhimesh-primary-soft);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+}
+
+.resource-pill.active .resource-pill-count {
+  background: var(--zhimesh-primary-soft-hover);
 }
 
 .image-upload-control {
@@ -450,58 +416,38 @@ watch(
   display: block;
 }
 
-:global(.dark) .capability-pill,
-:global(.dark) .menu-pill {
-  background: rgba(30, 41, 59, 0.34);
+.uploaded-file-list {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  width: min(320px, 80vw);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 10px;
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-float);
+}
+
+.input-tool-bar .n-upload-file-list {
+  display: none;
 }
 
 @media (max-width: 767px) {
   .toolbar-row {
-    gap: 4px;
+    gap: 2px;
     overflow: hidden;
   }
 
-  .model-control,
   .capability-pill,
   .menu-pill {
-    height: 38px;
-    min-height: 38px;
-    max-height: 38px;
-  }
-
-  .model-control :deep(.n-button) {
-    width: 100%;
     min-width: 0;
     height: 36px;
-    min-height: 36px !important;
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
   }
 
-  .model-control {
-    width: clamp(86px, 28vw, 110px);
-    min-width: clamp(86px, 28vw, 110px);
-    max-width: clamp(86px, 28vw, 110px);
-    flex: 0 0 clamp(86px, 28vw, 110px);
-  }
-
-  .model-control :deep(.n-button__content) {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .model-control :deep(.n-button) {
-    padding-inline: 8px;
-    font-size: 11px;
-  }
-
-  .capability-pill,
-  .menu-pill {
-    min-width: 0;
-    padding-inline: 5px;
-    gap: 3px;
-    font-size: 10px;
-  }
-
-  .capability-pill > span:not(.capability-state),
+  .capability-pill > span,
   .menu-pill > span:not(.resource-pill-count) {
     min-width: 0;
     overflow: hidden;
@@ -509,38 +455,15 @@ watch(
     white-space: nowrap;
   }
 
-  .capability-state {
-    display: none;
-  }
-
-  .resource-pill-count {
-    box-sizing: border-box;
-    height: 16px;
-    min-width: 14px;
-    padding-inline: 3px;
-    font-size: 9px;
-  }
-}
-
-@media (max-width: 360px) {
-  .model-control {
-    width: 84px;
-    min-width: 84px;
-    max-width: 84px;
-    flex-basis: 84px;
-  }
-
   .model-control :deep(.n-button) {
-    padding-inline: 6px;
+    height: 36px;
+    min-height: 36px !important;
+    padding-inline: 7px;
+    font-size: 12px;
   }
 
-  .capability-pill,
-  .menu-pill {
-    padding-inline: 4px;
+  .model-control :deep(.model-selector-label) {
+    max-width: 92px;
   }
-}
-
-.input-tool-bar .n-upload-file-list {
-  display: none
 }
 </style>

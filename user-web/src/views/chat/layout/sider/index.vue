@@ -1,9 +1,9 @@
 <script setup lang='ts'>
 import type { CSSProperties, Ref } from 'vue'
 import { computed, inject, ref, watch } from 'vue'
-import { NButton, NLayoutSider, useMessage } from 'naive-ui'
+import { NLayoutSider, useMessage } from 'naive-ui'
 import List from './List.vue'
-import { SiderAccountBar, SvgIcon } from '@/components/common'
+import { AppSidebar, SvgIcon } from '@/components/common'
 import { useAppStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
@@ -75,56 +75,35 @@ watch(
 
 <template>
   <NLayoutSider
-    :collapsed="collapsed" :collapsed-width="0" :width="292" :show-trigger="false"
+    :collapsed="collapsed" :collapsed-width="0" :width="264" :show-trigger="false"
     position="absolute" class="conversation-sider" :style="getMobileClass" @update-collapsed="handleUpdateCollapsed"
   >
     <div class="flex flex-col h-full" :style="mobileSafeArea">
-      <main class="flex flex-col flex-1 min-h-0">
-        <div class="p-4">
-          <div class="section-sider-heading">
-            <div class="sider-intro">
-              <div class="sider-kicker">
-                {{ t('chat.chatWorkspaceTitle') }}
-              </div>
-              <h2>{{ chatStore.getCurCharacter?.title || t('chat.selectCharacterFirst') }}</h2>
-            </div>
+      <AppSidebar collapsible @collapse="handleUpdateCollapsed">
+        <template #action>
+          <template v-if="conversationEnabled">
             <button
-              v-if="!isMobile"
-              class="section-sider-collapse"
-              type="button"
-              :aria-label="t('common.collapseSidebar')"
-              :title="t('common.collapseSidebar')"
-              @click="handleUpdateCollapsed"
+              type="button" class="sidebar-new-chat-btn"
+              :disabled="!chatStore.getCurCharacter || creatingConversation"
+              @click="handleAddConversation"
             >
-              <span class="section-sider-collapse__icon" />
+              <SvgIcon icon="ri:add-line" />
+              <span>{{ t('chat.newConversation') }}</span>
             </button>
-          </div>
-          <div v-if="conversationEnabled" class="sider-create-flow">
-            <NButton class="conversation-create-button" type="primary" block :disabled="!chatStore.getCurCharacter" :loading="creatingConversation" @click="handleAddConversation">
-              <template #icon>
-                <SvgIcon icon="ri:chat-new-line" />
-              </template>
-              {{ t('chat.newConversation') }}
-            </NButton>
-            <NButton tertiary block class="character-add-button" @click="handleAddCharacter">
-              <template #icon>
-                <SvgIcon icon="ri:user-add-line" />
-              </template>
-              {{ t('chat.newOtherCharacter') }}
-            </NButton>
-          </div>
-          <NButton v-else type="primary" block @click="handleAddCharacter">
-            <template #icon>
+            <button type="button" class="sider-secondary-action" @click="handleAddCharacter">
               <SvgIcon icon="ri:user-add-line" />
-            </template>
-            {{ t('chat.newChatButton') }}
-          </NButton>
-        </div>
-        <div class="flex-1 min-h-0 pb-4 overflow-hidden">
+              <span>{{ t('chat.newOtherCharacter') }}</span>
+            </button>
+          </template>
+          <button v-else type="button" class="sidebar-new-chat-btn" @click="handleAddCharacter">
+            <SvgIcon icon="ri:add-line" />
+            <span>{{ t('chat.newChatButton') }}</span>
+          </button>
+        </template>
+        <div class="flex-1 min-h-0 overflow-hidden">
           <List />
         </div>
-      </main>
-      <SiderAccountBar v-if="isMobile" />
+      </AppSidebar>
     </div>
   </NLayoutSider>
   <button
@@ -143,56 +122,29 @@ watch(
 </template>
 
 <style scoped>
-.section-sider-heading {
+.sider-secondary-action {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.section-sider-collapse {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  margin-left: 10px;
-  padding: 0;
-  place-items: center;
-  color: var(--zhimesh-text-muted);
-  border: 1px solid var(--zhimesh-border);
+  width: 100%;
+  height: 34px;
+  margin-top: 6px;
+  padding: 0 14px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
   border-radius: 8px;
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition: color 0.13s ease, background-color 0.13s ease;
 }
 
-.section-sider-collapse:hover,
-.section-sider-collapse:focus-visible {
+.sider-secondary-action:hover,
+.sider-secondary-action:focus-visible {
   color: var(--zhimesh-text);
-  border-color: var(--zhimesh-border-hover, var(--zhimesh-border));
-  background: var(--zhimesh-surface);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.09);
+  background: var(--zhimesh-surface-3);
   outline: none;
-}
-
-.section-sider-collapse__icon {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-}
-
-.section-sider-collapse__icon::before {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 4px;
-  width: 2px;
-  border-radius: 999px;
-  background: currentColor;
-  content: '';
 }
 
 .section-sider-reveal {
@@ -211,7 +163,6 @@ watch(
   border-left: 0;
   border-radius: 0 10px 10px 0;
   background: var(--zhimesh-surface);
-  
   cursor: pointer;
   transform: translateY(-50%);
   transition: color 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
@@ -222,7 +173,6 @@ watch(
   color: var(--zhimesh-primary);
   border-color: var(--zhimesh-border);
   background: var(--zhimesh-surface);
-  
   outline: none;
 }
 

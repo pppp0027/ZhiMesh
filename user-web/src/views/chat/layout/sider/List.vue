@@ -36,6 +36,29 @@ function conversationsFor(character: Chat.Character) {
   return chatStore.getConversationsByCharacter(character.id)
 }
 
+// 仅展示层按日期分组（今天/昨天/更早），不改变会话数据与排序来源
+function conversationGroups(character: Chat.Character) {
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000
+  const groups: Array<{ key: string; label: string; items: Chat.Conversation[] }> = [
+    { key: 'today', label: t('chat.today'), items: [] },
+    { key: 'yesterday', label: t('chat.yesterday'), items: [] },
+    { key: 'earlier', label: t('chat.earlier'), items: [] },
+  ]
+  for (const conversation of conversationsFor(character)) {
+    const raw = conversation.lastMessageTime || conversation.updateTime || conversation.createTime || ''
+    const time = new Date(raw.replace(/-/g, '/')).getTime()
+    if (!Number.isNaN(time) && time >= startOfToday)
+      groups[0].items.push(conversation)
+    else if (!Number.isNaN(time) && time >= startOfYesterday)
+      groups[1].items.push(conversation)
+    else
+      groups[2].items.push(conversation)
+  }
+  return groups.filter(group => group.items.length)
+}
+
 function isActiveCharacter(uuid: string) {
   return chatStore.active === uuid
 }
@@ -370,36 +393,37 @@ onMounted(() => {
           </div>
 
           <div v-if="conversationEnabled && isCharacterExpanded(character.uuid)" class="conversation-group">
-            <div class="conversation-heading">
-              <span>{{ t('chat.conversations') }}</span>
-              <span>{{ conversationsFor(character).length }}</span>
-            </div>
             <div v-if="!conversationsFor(character).length" class="conversation-empty">
               <SvgIcon icon="ri:chat-new-line" />
               <span>{{ t('chat.noConversation') }}</span>
             </div>
-            <div
-              v-for="conversation of conversationsFor(character)"
-              :key="conversation.uuid"
-              role="button"
-              tabindex="0"
-              class="conversation-item"
-              :class="{ 'is-active': isActiveConversation(conversation.uuid) }"
-              @click="handleSelectConversation(character, conversation)"
-              @keydown.enter="handleSelectConversation(character, conversation)"
-              @keydown.space.prevent="handleSelectConversation(character, conversation)"
-            >
-              <SvgIcon icon="ri:message-3-line" />
-              <span class="conversation-title">{{ conversation.title }}</span>
-              <span class="conversation-actions">
-                <button type="button" :aria-label="t('chat.renameConversation')" :title="t('chat.renameConversation')" @click.stop="openRename(conversation)">
-                  <SvgIcon icon="carbon:edit" />
-                </button>
-                <button type="button" :aria-label="t('chat.deleteConversation')" :title="t('chat.deleteConversation')" @click.stop="handleDeleteConversation(character, conversation)">
-                  <SvgIcon icon="carbon:trash-can" />
-                </button>
-              </span>
-            </div>
+            <template v-for="group of conversationGroups(character)" :key="group.key">
+              <div class="conversation-heading">
+                <span>{{ group.label }}</span>
+              </div>
+              <div
+                v-for="conversation of group.items"
+                :key="conversation.uuid"
+                role="button"
+                tabindex="0"
+                class="conversation-item"
+                :class="{ 'is-active': isActiveConversation(conversation.uuid) }"
+                @click="handleSelectConversation(character, conversation)"
+                @keydown.enter="handleSelectConversation(character, conversation)"
+                @keydown.space.prevent="handleSelectConversation(character, conversation)"
+              >
+                <SvgIcon icon="ri:message-3-line" />
+                <span class="conversation-title">{{ conversation.title }}</span>
+                <span class="conversation-actions">
+                  <button type="button" :aria-label="t('chat.renameConversation')" :title="t('chat.renameConversation')" @click.stop="openRename(conversation)">
+                    <SvgIcon icon="carbon:edit" />
+                  </button>
+                  <button type="button" :aria-label="t('chat.deleteConversation')" :title="t('chat.deleteConversation')" @click.stop="handleDeleteConversation(character, conversation)">
+                    <SvgIcon icon="carbon:trash-can" />
+                  </button>
+                </span>
+              </div>
+            </template>
           </div>
         </section>
       </div>
@@ -408,6 +432,7 @@ onMounted(() => {
 </template>
 
 <style scoped lang="less">
+/* 原型 conv-list：12px 侧边距、分组小标题、行 hover surface-3、选中白底 + 小阴影 */
 .character-list-scroll {
   width: 100%;
   height: 100%;
@@ -417,7 +442,7 @@ onMounted(() => {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 0 14px 4px;
+  padding: 0 12px 12px;
 }
 
 .character-list-heading,
@@ -425,15 +450,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.4px;
 }
 
 .character-list-heading {
-  margin: 3px 2px 10px;
-  text-transform: uppercase;
+  padding: 18px 10px 6px;
 }
 
 .character-list-loading {
@@ -443,12 +466,9 @@ onMounted(() => {
 }
 
 .character-count {
-  border-radius: 999px;
-  background: var(--zhimesh-glass-soft);
-  color: var(--zhimesh-primary);
-  min-width: 22px;
-  padding: 2px 7px;
-  text-align: center;
+  color: var(--zhimesh-text-3);
+  font-family: var(--zhimesh-font-mono);
+  font-size: 12px;
 }
 
 .character-list,
@@ -457,22 +477,18 @@ onMounted(() => {
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
-}
-
-.character-group + .character-group {
-  margin-top: 2px;
+  gap: 1px;
 }
 
 .character-card,
 .conversation-item {
   width: 100%;
-  border: 1px solid transparent;
+  border: 0;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.13s ease, color 0.13s ease;
 }
 
 .character-card {
@@ -480,41 +496,39 @@ onMounted(() => {
   box-sizing: border-box;
   min-width: 0;
   align-items: center;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
-  gap: 8px;
-  min-height: 58px;
-  padding: 8px;
-  border-color: var(--zhimesh-border-subtle);
-  border-radius: var(--zhimesh-radius-md);
-  background: var(--zhimesh-surface);
+  grid-template-columns: 24px minmax(0, 1fr) 28px;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: transparent;
 }
 
-.character-card:hover,
+.character-card:hover {
+  background: var(--zhimesh-surface-3);
+}
+
 .character-card.is-active {
-  border-color: var(--zhimesh-border-strong);
   background: var(--zhimesh-surface);
+  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.06);
 }
 
 .character-avatar {
   display: grid;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   place-items: center;
-  border-radius: 11px;
-  color: #fff;
-  background: var(--zhimesh-control-primary);
+  border-radius: 7px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+  font-size: 14px;
 }
 
 .character-identity {
   display: flex;
-  width: fit-content;
-  max-width: 100%;
   min-width: 0;
   align-items: center;
-  /* 左对齐而非居中：多角色名称长短不一时，头像与标题在各卡片间保持同一起点 */
-  justify-self: start;
-  gap: 9px;
+  gap: 8px;
 }
 
 .character-title,
@@ -526,21 +540,21 @@ onMounted(() => {
 
 .character-title {
   min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .character-menu,
 .character-expand,
 .character-edge-placeholder {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   flex: none;
   place-items: center;
-  border-radius: 8px;
-  color: var(--zhimesh-text-muted);
+  border-radius: 6px;
+  color: var(--zhimesh-text-3);
   border: 0;
   background: transparent;
   font: inherit;
@@ -554,26 +568,30 @@ onMounted(() => {
 
 .character-menu:hover,
 .character-expand:hover {
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-3);
 }
 
 .character-menu {
-  font-size: 18px;
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity 0.13s ease;
+}
+
+.character-card:hover .character-menu,
+.character-card:focus-within .character-menu {
+  opacity: 1;
 }
 
 .conversation-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin: 0 2px 4px 22px;
-  padding-left: 12px;
-  border-left: 1px solid var(--zhimesh-border-subtle);
+  gap: 1px;
+  margin: 0 0 6px 30px;
 }
 
 .conversation-heading {
-  padding: 2px 5px 4px;
-  font-size: 11px;
+  padding: 10px 10px 4px;
 }
 
 .conversation-item {
@@ -582,17 +600,29 @@ onMounted(() => {
   align-items: center;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 7px;
-  min-height: 35px;
-  padding: 7px 8px;
-  border-radius: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
   background: transparent;
-  font-size: 12px;
+  color: var(--zhimesh-text-2);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
-.conversation-item:hover,
+.conversation-item :deep(.iconify) {
+  color: var(--zhimesh-text-3);
+  font-size: 14px;
+}
+
+.conversation-item:hover {
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-surface-3);
+}
+
 .conversation-item.is-active {
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-surface);
+  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.06);
+  font-weight: 500;
 }
 
 .conversation-title {
@@ -610,8 +640,7 @@ onMounted(() => {
 }
 
 .conversation-item:hover .conversation-actions,
-.conversation-item:focus-within .conversation-actions,
-.conversation-item.is-active .conversation-actions {
+.conversation-item:focus-within .conversation-actions {
   opacity: 1;
   visibility: visible;
 }
@@ -623,21 +652,22 @@ onMounted(() => {
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 7px;
-  color: inherit;
+  border-radius: 6px;
+  color: var(--zhimesh-text-3);
   background: transparent;
   cursor: pointer;
 }
 
 .conversation-actions > button:hover {
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-3);
 }
 
 .character-empty,
 .conversation-empty {
   display: flex;
   align-items: center;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
 }
 
 .character-empty {
@@ -645,8 +675,8 @@ onMounted(() => {
   gap: 6px;
   margin-top: 14px;
   padding: 22px 14px;
-  border: 1px dashed var(--zhimesh-border);
-  border-radius: 14px;
+  border: 1px dashed var(--zhimesh-border-strong);
+  border-radius: 10px;
   text-align: center;
 }
 
@@ -655,9 +685,9 @@ onMounted(() => {
   width: 42px;
   height: 42px;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 50%;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-primary-soft);
   font-size: 21px;
 }
 
@@ -667,20 +697,14 @@ onMounted(() => {
 
 .conversation-empty {
   gap: 6px;
-  padding: 8px;
-  font-size: 11px;
+  padding: 7px 10px;
+  font-size: 12px;
   line-height: 1.45;
-}
-
-:global(.dark) .character-card {
-  background: var(--zhimesh-glass);
 }
 
 @media (max-width: 767px) {
   .conversation-item {
-    min-height: 52px;
-    padding: 4px 4px 4px 9px;
-    grid-template-columns: 18px minmax(0, 1fr) auto;
+    min-height: 48px;
     font-size: 14px;
   }
 
@@ -693,16 +717,17 @@ onMounted(() => {
   }
 
   .conversation-actions > button {
-    width: 44px;
-    height: 44px;
-    border-radius: 9px;
-    color: var(--zhimesh-text-muted);
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    color: var(--zhimesh-text-2);
     font-size: 16px;
   }
 
-  .conversation-actions > button:active {
-    color: var(--zhimesh-primary);
-    background: var(--zhimesh-glass-soft);
+  .character-menu {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
   }
 }
 </style>

@@ -253,6 +253,36 @@
       //获取表格大小
       const getTableSize = computed(() => state.tableSize)
 
+      // 数字/时间列统一等宽，计数列右对齐（原型表格规范，各列表页自动跟随）
+      const NUMERIC_RIGHT_KEYS = new Set([
+        'id',
+        'itemCount',
+        'embeddingCount',
+        'starCount',
+        'tokens',
+        'displayOrder',
+        'ingestMaxOverlap',
+        'ingestMaxSegmentSize',
+        'retrieveMaxResults',
+      ])
+      function decorateColumns(columns: any[]): any[] {
+        return (columns || []).map((column) => {
+          if (!column || typeof column !== 'object') return column
+          const next = { ...column }
+          if (Array.isArray(next.children)) next.children = decorateColumns(next.children)
+          const key = String(next.key || '')
+          const isTime = /(Time|time)$/.test(key)
+          if (NUMERIC_RIGHT_KEYS.has(key) || key === 'uuid' || isTime) {
+            next.className = [next.className, 'zhimesh-num-cell', NUMERIC_RIGHT_KEYS.has(key) ? 'zhimesh-num-right' : '']
+              .filter(Boolean)
+              .join(' ')
+            if (NUMERIC_RIGHT_KEYS.has(key) && !next.align) next.align = 'right'
+          }
+          if (key === 'action' && !next.align) next.align = 'right'
+          return next
+        })
+      }
+
       //组装表格信息
       const getBindValues = computed(() => {
         const tableData = unref(getDataSourceRef)
@@ -260,7 +290,7 @@
         return {
           ...unref(getProps),
           loading: unref(getLoading),
-          columns: toRaw(unref(getPageColumns)),
+          columns: decorateColumns(toRaw(unref(getPageColumns)) as any[]),
           rowKey: unref(getRowKey),
           data: tableData,
           size: unref(getTableSize),
@@ -357,7 +387,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 2px 2px 14px;
+    padding: 14px 20px 12px;
 
     &-left {
       display: flex;
@@ -414,15 +444,18 @@
 
   .s-table {
     overflow: hidden;
-    border: 1px solid var(--zhimesh-border);
-    border-radius: 10px;
+    border: 0;
+    border-top: 1px solid var(--zhimesh-border);
+    border-radius: 0;
     background: var(--zhimesh-surface);
   }
 
   :deep(.n-data-table__pagination) {
     margin: 0;
-    padding: 14px 16px;
+    padding: 14px 20px;
     border-top: 1px solid var(--zhimesh-border);
+    font-size: 13px;
+    color: var(--zhimesh-text-3);
   }
 
   :deep(.tableAction > div) {
@@ -432,7 +465,7 @@
 
   @media (max-width: 800px) {
     .table-toolbar {
-      padding: 0 0 12px;
+      padding: 12px 14px;
       align-items: stretch;
       flex-direction: column;
 

@@ -1,23 +1,17 @@
 <script setup lang="ts">
-import { NButton, NConfigProvider, NIcon, NLayout, NLayoutSider, NMenu, NSpace, NTooltip } from 'naive-ui'
-import type { MenuOption } from 'naive-ui'
-import type { Component } from 'vue'
+import { NButton, NConfigProvider, NLayout, NLayoutSider } from 'naive-ui'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
-import { computed, defineAsyncComponent, h, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref, shallowRef, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
-import { AppsOutline, ChatboxEllipsesOutline, LibraryOutline, PersonCircleOutline, SettingsOutline } from '@vicons/ionicons5'
-import { ToolKit } from '@vicons/carbon'
-import { Prompt as PromptIcon } from '@vicons/tabler'
-import { NaiveProvider, PromptStore } from '@/components/common'
+import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { AppSidebar, NaiveProvider, PromptStore } from '@/components/common'
 import { useTheme } from '@/hooks/useTheme'
 import { useLanguage } from '@/hooks/useLanguage'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
-import { useAppStore, useAuthStore, useChatStore, useKbStore, useWfStore } from '@/store'
+import { useAppStore, useAuthStore, useChatStore } from '@/store'
 import { detectBrowserLocale } from '@/store/modules/app'
 import Login from '@/views/user/Login.vue'
 import api from '@/api'
-import brandLogo from '@/assets/zhimesh-logo.svg'
 import { routeLoadError } from '@/router'
 
 const Setting = defineAsyncComponent(() => import('@/components/common/Setting/index.vue'))
@@ -26,27 +20,29 @@ type SettingsMode = 'all' | 'profile' | 'account'
 
 const appStore = useAppStore()
 const chatStore = useChatStore()
-const kbStore = useKbStore()
-const wfStore = useWfStore()
 const authStore = useAuthStore()
 const { theme, themeOverrides } = useTheme()
 const { language } = useLanguage()
 const { isMobile } = useBasicLayout()
 const route = useRoute()
-const routeName = route.name as string
+const router = useRouter()
 const isChatRoute = computed(() => route.name === 'Chat' || route.name === 'ChatDetail' || route.name === 'QADetail')
-const activeKey = ref<string>('menu-chat')
+const isSectionRoute = computed(() => route.matched.some(record => ['Chat', 'QAIndex', 'WfIndex'].includes(record.name as string)))
+const showAppSider = computed(() => (isMobile.value ? !isChatRoute.value : !isSectionRoute.value))
+
+function goNewChat() {
+  router.push({
+    name: 'ChatDetail',
+    params: { uuid: chatStore.active },
+    query: chatStore.activeConversationUuid ? { conversation: chatStore.activeConversationUuid } : {},
+  })
+}
 const showPrompt = ref<boolean>(false)
 const showSetting = ref<boolean>(false)
 const settingInitialTab = ref<SettingsSection>('General')
 const settingMode = ref<SettingsMode>('all')
 const capturedWorkspaceError = shallowRef<Error | null>(null)
 const workspaceFailure = computed(() => capturedWorkspaceError.value || routeLoadError.value)
-const primaryMenuRef = ref<HTMLElement | null>(null)
-const indicatorReady = ref(false)
-const indicatorStyle = ref<Record<string, string>>({ opacity: '0' })
-let indicatorFrame = 0
-let menuResizeObserver: ResizeObserver | undefined
 let modelRefreshTimer: number | undefined
 let modelRefreshInFlight = false
 let cancelWorkspacePrefetch: (() => void) | undefined
@@ -129,93 +125,6 @@ function refreshModelsWhenVisible() {
   }
 }
 
-const menuKeyToRouteNames = new Map<string, string[]>(
-  [
-    ['chat', ['Chat', 'ChatDetail']],
-    ['knowledge-base', ['QAIndex', 'QADetail', 'KnowledgeBaseManage', 'KnowledgeBaseManageDetail', 'TeamManage']],
-    ['workflow', ['WfDetail']],
-    ['mcp', ['Mcp']],
-  ])
-
-menuKeyToRouteNames.forEach((val, key) => {
-  if (val.includes(routeName))
-    activeKey.value = `menu-${key.toLowerCase()}`
-})
-
-const menuOptions: MenuOption[] = [
-  {
-    key: 'menu-chat',
-    icon: renderIcon(ChatboxEllipsesOutline),
-    label: () =>
-      h(
-        RouterLink,
-        {
-          to: {
-            name: 'ChatDetail',
-            params: {
-              uuid: chatStore.active,
-            },
-            query: chatStore.activeConversationUuid
-              ? { conversation: chatStore.activeConversationUuid }
-              : {},
-          },
-        },
-        { default: () => t('menu.chat') },
-      ),
-  },
-  {
-    key: 'menu-knowledge-base',
-    icon: renderIcon(LibraryOutline),
-    label: () =>
-      h(
-        RouterLink,
-        {
-          to: {
-            name: 'QADetail',
-            params: {
-              kbUuid: kbStore.activeKbUuid,
-            },
-          },
-        },
-        { default: () => t('menu.knowledgeBase') },
-      ),
-  },
-  {
-    key: 'menu-workflow',
-    icon: renderIcon(AppsOutline),
-    label: () =>
-      h(
-        RouterLink,
-        {
-          to: {
-            name: 'WfDetail',
-            params: {
-              uuid: wfStore.activeUuid,
-            },
-          },
-        },
-        { default: () => t('menu.workflow') },
-      ),
-  },
-  {
-    key: 'menu-mcp',
-    icon: renderIcon(ToolKit),
-    label: () =>
-      h(
-        RouterLink,
-        {
-          to: {
-            name: 'Mcp',
-          },
-        },
-        { default: () => t('menu.mcp') },
-      ),
-  },
-]
-function renderIcon(icon: Component) {
-  return () => h(NIcon, null, { default: () => h(icon) })
-}
-
 function getWorkspaceRouteKey(viewRoute: RouteLocationNormalizedLoaded) {
   const workspaceRoute = viewRoute.matched[0]
   return String(workspaceRoute?.name || workspaceRoute?.path || viewRoute.name || viewRoute.path)
@@ -238,47 +147,6 @@ onErrorCaptured((error, _instance, info) => {
   return false
 })
 
-function updateMenuIndicator(initial = false) {
-  nextTick(() => {
-    cancelAnimationFrame(indicatorFrame)
-    indicatorFrame = requestAnimationFrame(() => {
-      const wrap = primaryMenuRef.value
-      const selected = wrap?.querySelector<HTMLElement>('.n-menu-item-content--selected')
-      if (!wrap || !selected) {
-        indicatorStyle.value = { opacity: '0' }
-        return
-      }
-
-      const wrapRect = wrap.getBoundingClientRect()
-      const selectedRect = selected.getBoundingClientRect()
-      indicatorStyle.value = {
-        opacity: '1',
-        width: `${selectedRect.width}px`,
-        height: `${selectedRect.height}px`,
-        transform: `translate3d(${selectedRect.left - wrapRect.left}px, ${selectedRect.top - wrapRect.top}px, 0)`,
-      }
-
-      if (initial)
-        requestAnimationFrame(() => (indicatorReady.value = true))
-      else
-        indicatorReady.value = true
-    })
-  })
-}
-
-watch(
-  () => route.name, // 监听 path 变化
-  (newName, _oldName) => {
-    // 代码中使用router.push()方法跳转到不同菜单的路径时，route.name会发生变化，activeKey不会变化，如果做以下处理，activeKey会是上一个路由的值，导致菜单高亮错误
-    // 这里可以根据 newName 来判断当前路由，并设置 activeKey 的值
-    menuKeyToRouteNames.forEach((val, key) => {
-      if (val.includes(newName as string) && activeKey.value !== `menu-${key.toLowerCase()}`)
-        activeKey.value = `menu-${key.toLowerCase()}`
-    })
-    updateMenuIndicator()
-  },
-)
-
 watch(
   () => route.fullPath,
   () => {
@@ -297,8 +165,6 @@ function openAppSettings(section: SettingsSection = 'General', mode: SettingsMod
 }
 
 provide('openAppSettings', openAppSettings)
-
-watch(activeKey, () => updateMenuIndicator())
 
 watch(
   () => authStore.token,
@@ -344,22 +210,12 @@ onMounted(async () => {
     refreshAvailableModels()
   }, 60 * 1000)
   document.addEventListener('visibilitychange', refreshModelsWhenVisible)
-})
-
-onMounted(() => {
-  updateMenuIndicator(true)
   scheduleNextWorkspacePrefetch()
-  if (primaryMenuRef.value && 'ResizeObserver' in window) {
-    menuResizeObserver = new ResizeObserver(() => updateMenuIndicator())
-    menuResizeObserver.observe(primaryMenuRef.value)
-  }
 })
 
 onBeforeUnmount(() => {
   workspacePrefetchCancelled = true
   cancelWorkspacePrefetch?.()
-  cancelAnimationFrame(indicatorFrame)
-  menuResizeObserver?.disconnect()
   if (modelRefreshTimer !== undefined)
     window.clearInterval(modelRefreshTimer)
   document.removeEventListener('visibilitychange', refreshModelsWhenVisible)
@@ -370,52 +226,8 @@ onBeforeUnmount(() => {
   <NConfigProvider class="h-full" :theme="theme" :theme-overrides="themeOverrides" :locale="language">
     <NaiveProvider>
       <NLayout class="h-full user-app-shell" :class="{ 'chat-mode': isMobile && isChatRoute }" has-sider>
-        <NLayoutSider v-if="!isMobile || !isChatRoute" class="primary-navigation" aria-label="能力导航" :width="72" :collapsed-width="72" collapse-mode="width" :collapsed="!isMobile">
-          <div class="brand-mark" title="知脉（ZhiMesh）">
-            <img :src="brandLogo" alt="知脉（ZhiMesh）logo">
-          </div>
-          <div ref="primaryMenuRef" class="primary-menu-motion">
-            <div
-              v-if="!isMobile"
-              class="primary-menu-indicator"
-              :class="{ 'is-ready': indicatorReady }"
-              :style="indicatorStyle"
-              aria-hidden="true"
-            />
-            <NMenu v-model:value="activeKey" class="primary-menu" :options="menuOptions" />
-          </div>
-          <NSpace v-if="!isMobile" vertical class="absolute nav-actions">
-            <NTooltip trigger="hover" placement="right" style="margin-left: 1.5rem;">
-              <template #trigger>
-                <NButton text aria-label="打开提示词库" style="font-size: 26px;" class="cursor-pointer" @click="showPrompt = true">
-                  <NIcon>
-                    <PromptIcon />
-                  </NIcon>
-                </NButton>
-              </template>
-              {{ t('store.siderButton') }}
-            </NTooltip>
-            <NTooltip v-if="authStore.token" trigger="hover" placement="right" style="margin-left: 1.5rem;">
-              <template #trigger>
-                <NButton text aria-label="打开设置" style="font-size: 26px;" class="cursor-pointer" @click="openAppSettings()">
-                  <NIcon>
-                    <SettingsOutline />
-                  </NIcon>
-                </NButton>
-              </template>
-              {{ t('setting.setting') }}
-            </NTooltip>
-            <NTooltip v-if="!authStore.token" trigger="hover" placement="right" style="margin-left: 1.5rem;">
-              <template #trigger>
-                <NButton text aria-label="打开登录" style="font-size: 26px;" class="cursor-pointer" @click="authStore.setLoginView(true)">
-                  <NIcon>
-                    <PersonCircleOutline />
-                  </NIcon>
-                </NButton>
-              </template>
-              {{ t('common.login') }}
-            </NTooltip>
-          </NSpace>
+        <NLayoutSider v-if="showAppSider" class="primary-navigation" aria-label="能力导航" :width="isMobile ? 72 : 264" :collapsed-width="72" collapse-mode="width" :collapsed="false">
+          <AppSidebar :compact="isMobile" @new-chat="goNewChat" />
         </NLayoutSider>
         <NLayout class="workspace-shell">
           <RouterView v-slot="{ Component: RouteComponent, route: viewRoute }">
