@@ -415,8 +415,7 @@ class ToolLoopSuspensionTest {
                 .question("你负责哪个部门？")
                 .checkpointUuid("ckpt-uuid-1")
                 .build();
-        Map<String, Object> payload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", withoutOptions);
+        Map<String, Object> payload = LlmSuspensionHandler.buildSuspensionEventPayload(withoutOptions);
         assertThat(payload).containsOnlyKeys("kind", "toolName", "question", "checkpointUuid");
         assertThat(payload.get("kind")).isEqualTo("ASK_USER");
         assertThat(payload.get("toolName")).isEqualTo("ask_user");
@@ -431,8 +430,7 @@ class ToolLoopSuspensionTest {
                 .options(List.of("同意", "拒绝"))
                 .checkpointUuid("ckpt-uuid-2")
                 .build();
-        Map<String, Object> optionsPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", withOptions);
+        Map<String, Object> optionsPayload = LlmSuspensionHandler.buildSuspensionEventPayload(withOptions);
         assertThat(optionsPayload).containsOnlyKeys("kind", "toolName", "question", "options", "checkpointUuid");
         assertThat(optionsPayload.get("options")).isEqualTo(List.of("同意", "拒绝"));
     }

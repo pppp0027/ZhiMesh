@@ -434,10 +434,10 @@ class ToolLoopApprovalTest {
         // The event-name dispatch basis: ASK_USER → agent_question (question
         // card); APPROVAL / MCP_APPROVAL → approval_request (approval card);
         // a defensive null falls to the question side
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.ASK_USER)).isFalse();
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.APPROVAL)).isTrue();
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.MCP_APPROVAL)).isTrue();
-        assertThat(AbstractLLMService.isApprovalKind(null)).isFalse();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.ASK_USER)).isFalse();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.APPROVAL)).isTrue();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.MCP_APPROVAL)).isTrue();
+        assertThat(LlmSuspensionHandler.isApprovalKind(null)).isFalse();
     }
 
     @Test
@@ -458,8 +458,7 @@ class ToolLoopApprovalTest {
                 .summary(ARGS)
                 .checkpointUuid("ckpt-1")
                 .build();
-        Map<String, Object> mcpPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", mcpApproval);
+        Map<String, Object> mcpPayload = LlmSuspensionHandler.buildSuspensionEventPayload(mcpApproval);
         assertThat(mcpPayload).containsOnlyKeys("kind", "toolName", "question", "action", "summary", "checkpointUuid");
         assertThat(mcpPayload.get("kind")).isEqualTo("MCP_APPROVAL");
         assertThat(mcpPayload.get("action")).isEqualTo("调用工具 " + TOOL_NAME);
@@ -477,8 +476,7 @@ class ToolLoopApprovalTest {
                 .riskLevel("HIGH")
                 .checkpointUuid("ckpt-2")
                 .build();
-        Map<String, Object> explicitPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", explicitApproval);
+        Map<String, Object> explicitPayload = LlmSuspensionHandler.buildSuspensionEventPayload(explicitApproval);
         assertThat(explicitPayload).containsOnlyKeys("kind", "toolName", "question", "action", "summary",
                 "riskLevel", "checkpointUuid");
         assertThat(explicitPayload.get("riskLevel")).isEqualTo("HIGH");
@@ -491,8 +489,7 @@ class ToolLoopApprovalTest {
                 .question("你负责哪个部门？")
                 .checkpointUuid("ckpt-3")
                 .build();
-        Map<String, Object> askPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", askUser);
+        Map<String, Object> askPayload = LlmSuspensionHandler.buildSuspensionEventPayload(askUser);
         assertThat(askPayload).containsOnlyKeys("kind", "toolName", "question", "checkpointUuid");
     }
 

@@ -19,7 +19,6 @@ import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
-import com.pppp.zhimesh.kernel.enums.PendingCheckpointKind;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
 import com.pppp.zhimesh.kernel.util.TriConsumer;
@@ -43,15 +42,12 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.chat.response.ChatResponseMetadata;
 import dev.langchain4j.model.chat.response.PartialResponse;
 import dev.langchain4j.model.chat.response.PartialResponseContext;
 import dev.langchain4j.model.chat.response.PartialThinking;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import dev.langchain4j.model.output.TokenUsage;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -93,6 +89,8 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     private final LlmLoopControlCoordinator loopControlCoordinator = new LlmLoopControlCoordinator(toolRoundExecutor);
 
+    private final LlmSuspensionHandler suspensionHandler = new LlmSuspensionHandler();
+
     /**
      * 工具循环达上限后注入的收尾指令：告知模型不得再调用工具，必须基于已获取的
      * 信息直接作答（design 验收标准 3 的优雅收尾）
@@ -131,16 +129,6 @@ public abstract class AbstractLLMService extends CommonModelService {
      * the blocking path).
      */
     public static final String SUSPENSION_UNSUPPORTED_TEXT = "当前会话不支持挂起提问，请基于已有信息直接回答";
-
-    /**
-     * adi_agent_pending_checkpoint.pending_request_id 的列宽上限：落库前截断（044 迁移
-     * varchar(128)；正常 provider 的请求 id 远短于此）
-     * <p>
-     * Column width of adi_agent_pending_checkpoint.pending_request_id:
-     * truncated before persistence (migration 044, varchar(128); normal
-     * provider request ids are far shorter).
-     */
-    static final int PENDING_REQUEST_ID_MAX_CHARS = 128;
 
     @Getter
     private final TtsSetting ttsSetting;
@@ -503,7 +491,8 @@ public abstract class AbstractLLMService extends CommonModelService {
                     SuspensionSignal suspensionSignal = null != params.getToolContext()
                             ? params.getToolContext().getSuspensionSignal() : null;
                     if (null != suspensionSignal) {
-                        suspendToolLoop(params, response, toolRound, suspensionSignal);
+                        suspensionHandler.suspendToolLoop(params, response, toolRound, suspensionSignal,
+                                AbstractLLMService.this::completeStreamingResponse);
                         return;
                     }
                     // 中间工具轮的 token 也必须入账，否则该轮消耗被漏记导致配额少扣；
@@ -602,136 +591,6 @@ public abstract class AbstractLLMService extends CommonModelService {
         Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
         params.getConsumer().accept(new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath), pair.getLeft(), pair.getRight());
         toolAssembler.closeMcpClients(params.getMcpClients());
-    }
-
-    /**
-     * 协作类工具（ask_user / request_human_approval / 需审批 MCP 装饰器）挂起本轮后的
-     * 合成收尾：不再递归调用模型。落检查点（经 ToolContext.suspensionSink 回调，
-     * AbstractLLMService 保持无 Spring 依赖），快照 = 当前请求消息链 + 本轮 AiMessage
-     * （解析后的工具请求）+ 已执行同伴的结果；检查点持久化成功后才发挂起事件
-     * （按 kind 参数化：ASK_USER→agent_question，APPROVAL/MCP_APPROVAL→
-     * approval_request；宁可不发卡，也不出现「前端已见卡片但无检查点可恢复」的半挂起态）；
-     * 随后以「问题文本」为消息内容、本轮真实 tokenUsage 构造合成 ChatResponse，复用
-     * 正常完成路径结算与收尾（挂起轮未预入账 token，由 calculateToken 恰好入账一次）
-     * <p>
-     * Synthesized wrap-up after a collaborative tool (ask_user /
-     * request_human_approval / an approval-required MCP decorator) suspends
-     * this round: no further model call. Persists the checkpoint via the
-     * ToolContext.suspensionSink callback (keeping AbstractLLMService free of
-     * Spring dependencies); the snapshot = current request message chain + this
-     * round's AiMessage (parsed tool requests) + the executed peers' results.
-     * The suspension event (parameterized by kind: ASK_USER → agent_question,
-     * APPROVAL/MCP_APPROVAL → approval_request) is emitted only after the
-     * checkpoint is durably persisted (rather send no card at all than a
-     * half-suspended state where the frontend saw a card yet no checkpoint
-     * exists to resume from). A synthetic ChatResponse carrying the question
-     * text as its content and this round's real tokenUsage then flows through
-     * the ordinary completion path (the suspending round skipped the
-     * intermediate token cache, so calculateToken records it exactly once).
-     */
-    private void suspendToolLoop(InnerStreamChatParam params, ChatResponse response,
-                                 ToolRoundExecutor.ToolRoundOutcome toolRound, SuspensionSignal signal) {
-        ToolContext toolContext = params.getToolContext();
-        // 防御：能走到这里说明协作工具绕过了 executeCollaborativeRequest 的无 sink
-        // 闸门直接置位了信号（当前不存在该形态，T5 新增审批类协作工具时防患）——
-        // 显式失败好过持久化一行时 NPE
-        // Defense: reaching here means a collaborative tool bypassed
-        // executeCollaborativeRequest's no-sink gate and raised the signal
-        // directly (no such shape exists today; guards the T5 approval tools)
-        // — failing explicitly beats an NPE mid-persist
-        if (null == toolContext.getSuspensionSink()) {
-            throw new IllegalStateException(
-                    "Collaborative tool suspended without a checkpoint sink, toolName:" + signal.getToolName());
-        }
-        // 挂起轮本身计入迭代预算：检查点存 depth+1，恢复轮从该深度续跑；恢复后续跑
-        // 达上限时复用既有 toollessFinalRound 优雅收尾
-        // The suspending round itself consumes one iteration: the checkpoint
-        // stores depth+1 and the resumed round continues from it; hitting the
-        // cap after resume reuses the existing toollessFinalRound wrap-up
-        int suspensionToolCallDepth = params.getToolCallDepth() + 1;
-        int suspensionCount = toolContext.getSuspensionCount() + 1;
-        // pendingRequestId 截断到 044 迁移的 varchar(128) 列宽
-        // Truncate pendingRequestId to the varchar(128) width of migration 044
-        signal.setRequestId(StringUtils.substring(signal.getRequestId(), 0, PENDING_REQUEST_ID_MAX_CHARS));
-        List<ChatMessage> snapshot = new ArrayList<>(params.getChatRequest().messages());
-        snapshot.add(AiMessage.aiMessage(toolRound.parsedRequests()));
-        snapshot.addAll(toolRound.resultMessages());
-        String checkpointUuid = toolContext.getSuspensionSink().persist(signal, snapshot,
-                suspensionToolCallDepth, suspensionCount);
-        signal.setCheckpointUuid(checkpointUuid);
-        // 检查点已持久化，才向前端发协作卡片（uuid 随载荷下发供卡片↔检查点关联）；
-        // 事件名按 kind 参数化：ASK_USER→agent_question（问题卡片），
-        // APPROVAL/MCP_APPROVAL→approval_request（审批卡片），旧前端对未知事件忽略
-        // The checkpoint is durably persisted, so the collaborative card is now
-        // safe to emit (the uuid rides in the payload for card↔checkpoint
-        // correlation); the event name is parameterized by kind:
-        // ASK_USER → agent_question (question card), APPROVAL/MCP_APPROVAL →
-        // approval_request (approval card); old frontends ignore unknown events
-        Map<String, Object> suspensionPayload = buildSuspensionEventPayload(signal);
-        if (isApprovalKind(signal.getKind())) {
-            SseManager.sendApprovalRequest(params.getSseUuid(), suspensionPayload);
-        } else {
-            SseManager.sendAgentQuestion(params.getSseUuid(), suspensionPayload);
-        }
-        log.info("Tool loop suspended by collaborative tool, toolName:{}, checkpointUuid:{}, suspensionCount:{}, toolCallDepth:{}",
-                signal.getToolName(), checkpointUuid, suspensionCount, suspensionToolCallDepth);
-        TokenUsage roundUsage = null != response.metadata() ? response.metadata().tokenUsage() : null;
-        ChatResponse syntheticResponse = ChatResponse.builder()
-                .aiMessage(AiMessage.aiMessage(signal.getQuestion()))
-                .metadata(null != roundUsage
-                        ? ChatResponseMetadata.builder().tokenUsage(roundUsage).build()
-                        : ChatResponseMetadata.builder().build())
-                .build();
-        completeStreamingResponse(params, syntheticResponse);
-    }
-
-    /**
-     * 挂起是否属审批类（APPROVAL / MCP_APPROVAL）：事件名分发与载荷形态的判定依据
-     * <p>
-     * Whether the suspension is an approval kind (APPROVAL / MCP_APPROVAL):
-     * the dispatch basis for both the event name and the payload shape.
-     */
-    static boolean isApprovalKind(PendingCheckpointKind kind) {
-        return PendingCheckpointKind.APPROVAL == kind || PendingCheckpointKind.MCP_APPROVAL == kind;
-    }
-
-    /**
-     * 挂起 SSE 事件的载荷：公共键 kind/toolName/question/checkpointUuid；ASK_USER 追加
-     * options（为空不带该键），审批类（APPROVAL/MCP_APPROVAL）追加 action/summary/
-     * riskLevel（可空省略）——审批卡片的渲染依据，question 为卡片正文兜底。旧前端忽略
-     * 未知事件与未知键，安全。checkpointUuid 与 AnswerMeta.suspension 载荷同源（信号
-     * 回填值），供前端卡片↔检查点关联与历史重放
-     * <p>
-     * Payload of the suspension SSE event: common keys kind/toolName/question/
-     * checkpointUuid; ASK_USER adds options (omitted when empty) and the
-     * approval kinds (APPROVAL/MCP_APPROVAL) add action/summary/riskLevel
-     * (each omitted when null) — the approval-card rendering basis, with
-     * question as the card-body fallback. Old frontends ignore unknown events
-     * and keys, so this is safe. checkpointUuid comes from the same signal
-     * backfill as the AnswerMeta.suspension payload, for frontend
-     * card↔checkpoint correlation and history replay.
-     */
-    private Map<String, Object> buildSuspensionEventPayload(SuspensionSignal signal) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("kind", null != signal.getKind() ? signal.getKind().getCode() : null);
-        payload.put("toolName", signal.getToolName());
-        payload.put("question", signal.getQuestion());
-        if (CollectionUtils.isNotEmpty(signal.getOptions())) {
-            payload.put("options", signal.getOptions());
-        }
-        if (isApprovalKind(signal.getKind())) {
-            if (null != signal.getAction()) {
-                payload.put("action", signal.getAction());
-            }
-            if (null != signal.getSummary()) {
-                payload.put("summary", signal.getSummary());
-            }
-            if (null != signal.getRiskLevel()) {
-                payload.put("riskLevel", signal.getRiskLevel());
-            }
-        }
-        payload.put("checkpointUuid", signal.getCheckpointUuid());
-        return payload;
     }
 
     public ChatResponse chat(SseAskParam params) {
