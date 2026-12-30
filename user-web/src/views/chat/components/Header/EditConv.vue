@@ -96,13 +96,13 @@ watch(
 .character-settings-heading-icon {
   display: grid;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   place-items: center;
-  border-radius: 12px;
-  color: #fff;
-  background: var(--zhimesh-control-primary);
-  font-size: 19px;
+  border-radius: 8px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+  font-size: 17px;
 }
 
 .character-settings-heading > div {
@@ -111,17 +111,19 @@ watch(
 }
 
 .character-settings-heading strong {
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .character-settings-heading span:last-child {
   margin-top: 2px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .character-settings-modal {
-  width: min(600px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
 }
 

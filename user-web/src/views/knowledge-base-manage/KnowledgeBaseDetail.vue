@@ -578,7 +578,7 @@ watch(showUploadModal, (show) => {
   </div>
 
   <NModal
-    v-model:show="showItemEditModal" style="width: 90%; max-width: 550px;" preset="card"
+    v-model:show="showItemEditModal" style="width: min(640px, calc(100vw - 32px));" preset="card"
     :title="t('knowledgeBase.knowledgeItemAddEdit')"
   >
     <div class="flex flex-col space-y-2">
@@ -596,19 +596,19 @@ watch(showUploadModal, (show) => {
       </div>
     </div>
     <template #footer>
-      <div class="flex space-x-2 justify-end">
-        <NButton type="primary" :disabled="inputStatus" @click="() => { saveOrUpdate() }">
-          {{ t('common.confirm') }}
-        </NButton>
+      <div class="flex gap-2 justify-end">
         <NButton :disabled="submitting" @click="showItemEditModal = false">
           {{ t('common.cancel') }}
+        </NButton>
+        <NButton type="primary" :disabled="inputStatus" @click="() => { saveOrUpdate() }">
+          {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>
   </NModal>
 
   <!-- Upload files -->
-  <NModal v-model:show="showUploadModal" style="width: 90%; max-width: 700px;" preset="card" :title="t('knowledgeBase.knowledgeItemUpload')">
+  <NModal v-model:show="showUploadModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.knowledgeItemUpload')">
     <NCard style="margin-top: 12px" :title="t('knowledgeBase.uploadDocToGenerate')" hoverable>
       <NSpace vertical>
         <NUpload
@@ -664,13 +664,13 @@ watch(showUploadModal, (show) => {
     </NCard>
   </NModal>
 
-  <NModal v-model:show="showEmbeddingListModal" style="width: 90%; max-width: 700px;" preset="card" :title="t('knowledgeBase.embeddingList')">
+  <NModal v-model:show="showEmbeddingListModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.embeddingList')">
     <ItemEmbeddingList :kb-item-uuid="kbItemUuidForEmbeddingList" />
   </NModal>
-  <NModal v-model:show="showGraphModal" class="graph-modal" style="width: 90%; max-width: 700px;" display-directive="show" preset="card" :title="t('knowledgeBase.graphLabel')">
+  <NModal v-model:show="showGraphModal" class="graph-modal" style="width: min(800px, calc(100vw - 32px));" display-directive="show" preset="card" :title="t('knowledgeBase.graphLabel')">
     <ItemGraph :kb-item-uuid="kbItemUuidForGraph" />
   </NModal>
-  <NModal v-model:show="showIndexModal" style="width: 90%; max-width:550px" preset="card" :title="t('knowledgeBase.selectIndexType')">
+  <NModal v-model:show="showIndexModal" style="width: min(480px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.selectIndexType')">
     <NFlex vertical>
       <NAlert :title="t('common.tip')" type="info">
         {{ t('knowledgeBase.indexTypeExplanation') }}
@@ -701,7 +701,7 @@ watch(showUploadModal, (show) => {
       </NButton>
     </NFlex>
   </NModal>
-  <NModal v-model:show="showFileContentModal" style="width: 90%; max-width: 700px;" preset="card" :title="`${t('workflow.filePreviewTitle')}${previewFileName}`">
+  <NModal v-model:show="showFileContentModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="`${t('workflow.filePreviewTitle')}${previewFileName}`">
     <div style="text-align: center;max-height:700px;overflow-y: auto">
       <div v-if="previewFileUrl && previewMimeType === 'text/plain'">
         {{ previewFileContent }}

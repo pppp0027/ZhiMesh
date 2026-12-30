@@ -134,7 +134,7 @@ function confirmReject() {
   margin-bottom: 6px;
   padding: 11px 14px;
   border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--zhimesh-glass);
 }
 
@@ -185,13 +185,13 @@ function confirmReject() {
   border-radius: 7px;
   color: var(--zhimesh-text-muted);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .suspension-risk {
   padding: 1px 7px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 

@@ -149,8 +149,8 @@ async function handleForgotPassword() {
 </script>
 
 <template>
-  <NModal :show="visible" style="width: 90%; max-width: 640px">
-    <div class="p-10 bg-white rounded dark:bg-slate-800">
+  <NModal :show="visible" style="width: min(480px, calc(100vw - 32px))">
+    <div class="permission-card">
       <div class="space-y-4">
         <header class="space-y-2">
           <!-- <p class="text-base text-center text-slate-500 dark:text-slate-500">

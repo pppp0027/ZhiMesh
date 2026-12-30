@@ -41,7 +41,7 @@
       preset="dialog"
       :title="editFormParams.label"
       class="ai-config-modal"
-      style="width: min(94vw, 800px)"
+      style="width: min(800px, calc(100vw - 32px))"
     >
       <n-form
         :model="editFormParams"
@@ -815,7 +815,7 @@
   .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
+    column-gap: 16px;
   }
 
   .field-description {
@@ -882,7 +882,7 @@
   .advanced-settings-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
+    column-gap: 16px;
   }
   .advanced-field-wide {
     grid-column: 1 / -1;
@@ -943,7 +943,7 @@
     overflow: hidden;
     color: var(--zhimesh-text-3);
     font-family: var(--zhimesh-mono);
-    font-size: 11.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -954,11 +954,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 1px 9px;
-    border-radius: 99px;
+    padding: 0 8px;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 22px;
     white-space: nowrap;
   }
   :deep(.status-tag::before) {
@@ -993,13 +993,13 @@
     gap: 5px;
   }
   :deep(.capability-tag) {
-    border-radius: 99px;
-    padding: 1px 9px;
+    border-radius: 6px;
+    padding: 0 8px;
     color: var(--zhimesh-text-2);
     background: var(--zhimesh-surface-2);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    line-height: 20px;
+    line-height: 22px;
     white-space: nowrap;
   }
 

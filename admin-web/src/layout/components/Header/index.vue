@@ -146,7 +146,7 @@
       <!-- <div class="layout-header-trigger layout-header-trigger-min" @click="openSetting">
         <n-tooltip placement="bottom-end">
           <template #trigger>
-            <n-icon size="18" style="font-weight: bold">
+            <n-icon size="18">
               <SettingOutlined />
             </n-icon>
           </template>
@@ -486,7 +486,7 @@
       .n-breadcrumb {
         display: inline-block;
         overflow: hidden;
-        font-size: 13.5px;
+        font-size: 14px;
         text-overflow: ellipsis;
         white-space: nowrap;
 
@@ -532,14 +532,14 @@
       justify-content: center;
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 6px;
       padding: 0;
       border: 0;
       color: var(--zhimesh-text);
       background: transparent;
       font: inherit;
       cursor: pointer;
-      transition: color 0.16s ease, background-color 0.16s ease;
+      transition: color 0.15s ease, background-color 0.15s ease;
 
       .n-icon {
         display: flex;
@@ -567,7 +567,7 @@
       width: auto;
       height: 32px;
       border: 0;
-      border-radius: 8px;
+      border-radius: 6px;
       padding: 0 10px;
       font-size: 13px;
       color: var(--zhimesh-text-2);
@@ -603,7 +603,7 @@
 
       :deep(.n-input) {
         height: 34px;
-        border-radius: 8px;
+        border-radius: 6px;
         background: var(--zhimesh-surface-2);
         --n-border: 1px solid transparent;
         --n-border-hover: 1px solid var(--zhimesh-border-strong);
@@ -716,7 +716,7 @@
         width: 44px;
         height: 44px;
         padding: 0;
-        border-radius: 8px;
+        border-radius: 6px;
       }
 
       .language-label-long {

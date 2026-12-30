@@ -73,7 +73,7 @@ watch(() => innerShow.value, (val) => {
 </script>
 
 <template>
-  <NModal v-model:show="innerShow" :title="knowledgeBase.title" style="width: 90%; max-width: 640px" preset="card">
+  <NModal v-model:show="innerShow" :title="knowledgeBase.title" style="width: min(640px, calc(100vw - 32px))" preset="card">
     <NFlex vertical>
       <NFlex justify="space-between">
         <NTag size="medium" :bordered="false" round>

@@ -1,7 +1,7 @@
 <template>
   <n-tooltip trigger="hover">
     <template #trigger>
-      <n-popover trigger="click" :width="230" class="toolbar-popover" placement="bottom-end">
+      <n-popover trigger="click" :width="260" class="toolbar-popover" placement="bottom-end">
         <template #trigger>
           <button
             type="button"
@@ -271,24 +271,26 @@
 <style lang="less">
   .table-toolbar {
     &-inner-popover-title {
-      padding: 3px 0;
+      padding: 2px 4px 10px;
+      border-bottom: 1px solid var(--zhimesh-border);
+      margin-bottom: 6px;
     }
 
     &-right {
       &-icon {
         display: grid;
-        width: 40px;
-        height: 40px;
+        width: 32px;
+        height: 32px;
         margin: 0;
         padding: 0;
         place-items: center;
         border: 1px solid var(--zhimesh-border-subtle);
-        border-radius: 7px;
+        border-radius: 6px;
         background: var(--zhimesh-surface);
         font-size: 16px;
         color: var(--zhimesh-muted);
         cursor: pointer;
-        transition: color 0.16s ease, background-color 0.16s ease;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 
         &:hover {
           color: var(--zhimesh-primary);
@@ -302,7 +304,10 @@
     &-checkbox {
       display: flex;
       align-items: center;
-      padding: 10px 14px;
+      min-height: 36px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background-color 0.15s ease;
 
       &:hover {
         background: var(--zhimesh-table-cell-hover);
@@ -327,8 +332,8 @@
 
       .column-pin-button {
         display: grid;
-        width: 30px;
-        height: 30px;
+        width: 28px;
+        height: 28px;
         padding: 0;
         place-items: center;
         border: 0;

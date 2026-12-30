@@ -603,7 +603,7 @@ onActivated(async () => {
   flex-direction: column;
   padding: 14px 16px 10px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--zhimesh-surface);
   box-shadow: var(--zhimesh-shadow-input);
   transition: border-color 0.15s ease;
@@ -658,7 +658,7 @@ onActivated(async () => {
   display: flex;
   align-items: center;
   border-radius: 8px;
-  transition: background-color 0.13s ease;
+  transition: background-color 0.15s ease;
 }
 
 .knowledge-model-control:hover {
@@ -687,7 +687,6 @@ onActivated(async () => {
 }
 
 .knowledge-composer-send:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .knowledge-composer-send--expand {
@@ -736,7 +735,7 @@ onActivated(async () => {
   background: var(--zhimesh-surface);
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;

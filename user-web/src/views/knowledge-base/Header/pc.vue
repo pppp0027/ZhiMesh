@@ -74,7 +74,7 @@ function showOrCloseModal(show: boolean) {
 
 .knowledge-title-header-inner {
   display: flex;
-  min-height: 54px;
+  min-height: 48px;
   align-items: center;
   gap: 12px;
   padding: 0 24px;
@@ -92,9 +92,9 @@ function showOrCloseModal(show: boolean) {
   max-width: min(60vw, 680px);
   margin: 0;
   overflow: hidden;
-  color: var(--zhimesh-text);
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

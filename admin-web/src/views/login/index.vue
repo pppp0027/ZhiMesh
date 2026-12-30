@@ -359,7 +359,7 @@
       font-weight: 500;
       text-decoration: none;
       text-underline-offset: 4px;
-      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
 
       &:hover {
         color: var(--zhimesh-accent);
@@ -374,7 +374,7 @@
       padding: 0;
       overflow: hidden;
       border: 1px solid var(--zhimesh-border);
-      border-radius: 7px;
+      border-radius: 6px;
       background: var(--zhimesh-surface);
       cursor: pointer;
 

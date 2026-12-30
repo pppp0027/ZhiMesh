@@ -85,7 +85,7 @@ watch(() => props.msgUuid, value => load(value))
 .keyword-terms-label {
   color: var(--zhimesh-text-muted);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .keyword-term-list {
@@ -97,7 +97,7 @@ watch(() => props.msgUuid, value => load(value))
 .keyword-score {
   margin-left: 8px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

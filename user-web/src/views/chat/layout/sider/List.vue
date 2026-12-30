@@ -321,7 +321,7 @@ onMounted(() => {
 
 <template>
   <EditConv v-model:showModal="showEditModal" :character="editCharacter" @show-modal="show => showEditModal = show" />
-  <NModal v-model:show="showRenameModal" preset="card" closable :title="t('chat.renameConversation')" style="width: min(480px, 92vw);">
+  <NModal v-model:show="showRenameModal" preset="card" closable :title="t('chat.renameConversation')" style="width: min(480px, calc(100vw - 32px));">
     <NInput v-model:value="renameTitle" :maxlength="100" show-count @keyup.enter="submitRename" />
     <template #footer>
       <div class="flex justify-end gap-2">
@@ -452,7 +452,7 @@ onMounted(() => {
   justify-content: space-between;
   color: var(--zhimesh-text-3);
   font-size: 12px;
-  letter-spacing: 0.4px;
+  font-weight: 500;
 }
 
 .character-list-heading {
@@ -488,7 +488,7 @@ onMounted(() => {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.13s ease, color 0.13s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .character-card {
@@ -499,7 +499,7 @@ onMounted(() => {
   grid-template-columns: 24px minmax(0, 1fr) 28px;
   gap: 6px;
   padding: 7px 8px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
 }
 
@@ -509,7 +509,7 @@ onMounted(() => {
 
 .character-card.is-active {
   background: var(--zhimesh-surface);
-  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.06);
+  box-shadow: var(--zhimesh-shadow-light);
 }
 
 .character-avatar {
@@ -540,7 +540,7 @@ onMounted(() => {
 
 .character-title {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.5;
 }
@@ -575,7 +575,7 @@ onMounted(() => {
 .character-menu {
   font-size: 16px;
   opacity: 0;
-  transition: opacity 0.13s ease;
+  transition: opacity 0.15s ease;
 }
 
 .character-card:hover .character-menu,
@@ -601,10 +601,10 @@ onMounted(() => {
   grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 7px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--zhimesh-text-2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -621,7 +621,7 @@ onMounted(() => {
 .conversation-item.is-active {
   color: var(--zhimesh-text);
   background: var(--zhimesh-surface);
-  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.06);
+  box-shadow: var(--zhimesh-shadow-light);
   font-weight: 500;
 }
 

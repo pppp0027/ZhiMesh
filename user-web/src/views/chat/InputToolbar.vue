@@ -265,7 +265,7 @@ watch(
     >
       <ConvKnowledgeSelector :tmp-save="false" :character="currCharacter" @submitted="handleKnowledgeSave" />
     </NModal>
-    <NModal v-model:show="mcpModalShow" style="width: min(640px, 92vw);" preset="card" :title="t('chat.configMcp')">
+    <NModal v-model:show="mcpModalShow" style="width: min(640px, calc(100vw - 32px));" preset="card" :title="t('chat.configMcp')">
       <NCheckboxGroup v-model:value="tmpMcpIds" class="my-2 flex flex-wrap space-x-2">
         <NCheckbox
           v-for="userMcp in mcpStore.myUserMcpList" :key="userMcp.uuid" :value="userMcp.mcpInfo.id"
@@ -277,9 +277,14 @@ watch(
         <NButton type="primary" text tag="a" @click="gotoMcp">
           {{ t('chat.goEnableMoreTools') }}
         </NButton>
-        <NButton type="primary" :loading="savingMcps" :disabled="savingMcps" @click="handleSaveMcps()">
-          {{ t('common.save') }}
-        </NButton>
+        <NFlex :wrap="false" :size="8">
+          <NButton @click="mcpModalShow = false">
+            {{ t('common.cancel') }}
+          </NButton>
+          <NButton type="primary" :loading="savingMcps" :disabled="savingMcps" @click="handleSaveMcps()">
+            {{ t('common.save') }}
+          </NButton>
+        </NFlex>
       </NFlex>
     </NModal>
   </div>
@@ -319,8 +324,8 @@ watch(
   min-width: max-content;
   flex: none;
   align-items: center;
-  border-radius: 8px;
-  transition: background-color 0.13s ease;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
 }
 
 .model-control:hover {
@@ -364,14 +369,14 @@ watch(
   align-items: center;
   gap: 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--zhimesh-text-2);
   background: transparent;
   font: inherit;
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.13s ease, background-color 0.13s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .capability-pill:hover,
@@ -395,10 +400,10 @@ watch(
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--zhimesh-primary);
   background: var(--zhimesh-primary-soft);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 16px;
   text-align: center;

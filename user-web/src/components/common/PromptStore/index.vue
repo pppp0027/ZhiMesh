@@ -322,7 +322,7 @@ watch(
     preset="card"
     :title="t('store.siderButton')"
     :style="{
-      width: isMobile ? 'calc(100vw - 24px)' : 'min(920px, calc(100vw - 48px))',
+      width: isMobile ? 'calc(100vw - 24px)' : 'min(800px, calc(100vw - 32px))',
       maxHeight: 'calc(100vh - 24px)',
     }"
   >
@@ -386,7 +386,7 @@ watch(
     preset="card"
     :title="modalMode === 'add' ? t('common.add') : modalMode === 'modify' ? t('common.edit') : t('common.import')"
     :style="{
-      width: isMobile ? 'calc(100vw - 24px)' : 'min(640px, calc(100vw - 48px))',
+      width: isMobile ? 'calc(100vw - 24px)' : 'min(640px, calc(100vw - 32px))',
       maxHeight: 'calc(100vh - 24px)',
     }"
   >
@@ -420,9 +420,11 @@ watch(
       </template>
     </div>
     <template #footer>
+      <NButton @click="showModal = false">
+        {{ t('common.cancel') }}
+      </NButton>
       <NButton
         v-if="modalMode === 'add' || modalMode === 'modify'"
-        block
         type="primary"
         :disabled="inputStatus"
         @click="() => { modalMode === 'add' ? addPromptTemplate() : modifyPromptTemplate() }"
@@ -431,7 +433,6 @@ watch(
       </NButton>
       <NButton
         v-else
-        block
         type="primary"
         :disabled="inputStatus"
         @click="() => { importPromptTemplate('local') }"
@@ -509,7 +510,7 @@ watch(
 .prompt-field-label {
   color: var(--zhimesh-text-muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .prompt-field-label:not(:first-child) {

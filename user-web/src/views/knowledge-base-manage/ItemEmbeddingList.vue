@@ -105,7 +105,7 @@ watch(
     :pagination="paginationReactive" :single-line="false" :bordered="true" @update:page="onHandlePageChange"
   />
 
-  <NModal v-model:show="showModal" style="width: 90%; max-width: 700px;" preset="card" :title="t('common.detail')">
+  <NModal v-model:show="showModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="t('common.detail')">
     <NScrollbar style="max-height: 400px">
       {{ modalContent }}
     </NScrollbar>

@@ -159,11 +159,11 @@ function truncate(text: string | undefined | null, max: number): string {
   border: none;
   border-radius: 7px;
   color: inherit;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   background: transparent;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.15s ease, color 0.2s ease;
 }
 
 .tool-steps-summary:hover {
@@ -173,7 +173,7 @@ function truncate(text: string | undefined | null, max: number): string {
 
 .tool-steps-arrow {
   font-size: 12px;
-  transition: transform 0.2s ease;
+  transition: transform 0.15s ease;
 }
 
 .tool-steps-arrow.is-open {
@@ -213,7 +213,7 @@ function truncate(text: string | undefined | null, max: number): string {
   flex-wrap: wrap;
   gap: 3px 8px;
   padding: 3px 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -287,7 +287,7 @@ function truncate(text: string | undefined | null, max: number): string {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px dashed var(--zhimesh-border-subtle);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 

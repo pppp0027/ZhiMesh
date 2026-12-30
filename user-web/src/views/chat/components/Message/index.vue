@@ -308,7 +308,7 @@ watch(phase, (p) => {
 .message-row {
   display: flex;
   width: 100%;
-  margin-bottom: 34px;
+  margin-bottom: 32px;
   align-items: flex-start;
   gap: 14px;
   overflow: visible;
@@ -363,7 +363,7 @@ watch(phase, (p) => {
 }
 
 .message-meta-item :deep(.iconify) {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .message-tool-steps {
@@ -382,7 +382,7 @@ watch(phase, (p) => {
   gap: 5px;
   flex-wrap: wrap;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.15s ease;
 }
 
 .message-row:hover .message-actions,
@@ -403,18 +403,18 @@ watch(phase, (p) => {
   justify-content: center;
   gap: 5px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--zhimesh-text-3);
   background: transparent;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .message-action-button.is-regenerate {
   width: auto;
   padding: 0 9px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .message-action-button:hover {
@@ -450,10 +450,10 @@ watch(phase, (p) => {
   border-radius: 10px !important;
   color: var(--zhimesh-text) !important;
   background: var(--zhimesh-surface) !important;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
-  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .message-refs :deep(.message-action-link .n-button__content) {
@@ -463,8 +463,6 @@ watch(phase, (p) => {
 .message-refs :deep(.message-action-link:hover) {
   border-color: var(--zhimesh-border-strong) !important;
   color: var(--zhimesh-primary) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(20, 35, 55, 0.07);
 }
 
 .thinking-collapse {
@@ -485,7 +483,7 @@ watch(phase, (p) => {
   gap: 7px;
   color: var(--zhimesh-text-muted);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .thinking-section-title i {
@@ -493,7 +491,7 @@ watch(phase, (p) => {
   height: 6px;
   border-radius: 999px;
   background: var(--zhimesh-primary);
-  box-shadow: 0 0 0 4px var(--zhimesh-primary-soft);
+  
   animation: thinking-live-pulse 1.2s infinite ease-in-out;
 }
 

@@ -25,7 +25,7 @@
       preset="dialog"
       :title="editFormParams.label"
       class="ai-config-modal"
-      style="width: min(94vw, 760px)"
+      style="width: min(640px, calc(100vw - 32px))"
     >
       <n-form
         :model="editFormParams"
@@ -335,13 +335,13 @@
     padding: 14px 16px;
     flex-direction: column;
     gap: 4px;
-    border-radius: 12px;
+    border-radius: 8px;
     color: var(--zhimesh-info-text);
     background: var(--zhimesh-info-surface);
 
     strong {
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     span {
@@ -361,7 +361,7 @@
       margin: 0 0 4px;
       color: var(--zhimesh-text);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     p {
@@ -375,7 +375,7 @@
   .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
+    column-gap: 16px;
   }
 
   .form-field-wide {

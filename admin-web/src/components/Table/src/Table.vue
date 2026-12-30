@@ -400,7 +400,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 600;
       }
     }
@@ -421,13 +421,13 @@
         margin: 0;
         padding: 0;
         border: 1px solid var(--zhimesh-border);
-        border-radius: 8px;
+        border-radius: 6px;
         background: var(--zhimesh-surface);
         font-size: 16px;
         font-family: inherit;
         cursor: pointer;
         color: var(--zhimesh-text-3);
-        transition: color 0.16s ease, background-color 0.16s ease;
+        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 
         &:hover {
           color: var(--zhimesh-text);
@@ -490,7 +490,7 @@
 
     .s-table {
       overflow: hidden;
-      border-radius: 12px;
+      border-radius: 8px;
     }
 
     :deep(.n-data-table__pagination) {

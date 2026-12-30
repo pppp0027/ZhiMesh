@@ -157,7 +157,7 @@ function submitForm() {
       {{ t('workflow.nodeAddNew') }}
     </NButton>
   </div>
-  <NModal v-model:show="showModal" style="width: 90%; max-height: 700px; max-width: 600px" preset="card" :title="t('workflow.nodeSetting')">
+  <NModal v-model:show="showModal" style="width: min(640px, calc(100vw - 32px)); max-height: 700px" preset="card" :title="t('workflow.nodeSetting')">
     <div class="start-input-modal flex flex-col w-full">
       <div class="start-input-modal__field">
         <label>{{ t('workflow.variableType') }}</label>
@@ -207,7 +207,7 @@ function submitForm() {
 .start-node-property__section-title {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .start-input-list {
@@ -242,7 +242,7 @@ function submitForm() {
 .start-input-card__title {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .start-input-card__name {

@@ -87,7 +87,7 @@ const avatarStyle = computed(() => ({
   background: var(--platform-avatar-bg);
   color: var(--platform-avatar-fg);
   font-size: calc(var(--platform-avatar-size) * 0.43);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
 }

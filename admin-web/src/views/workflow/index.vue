@@ -23,6 +23,7 @@
       :show-icon="false"
       preset="dialog"
       :title="editFormParams.label"
+      style="width: min(480px, calc(100vw - 32px))"
     >
       <n-form
         :model="editFormParams"

@@ -12,6 +12,10 @@ export function openDeleteDialog(dialog: DialogProviderInst, options: DeleteDial
   const onPositiveClick = options.onPositiveClick
   const instance: DialogReactive = dialog.error({
     ...options,
+    // 底部按钮统一：次按钮白底边框（默认）、危险主按钮语义色，右对齐由全局样式控制
+    negativeButtonProps: {
+      ...options.negativeButtonProps,
+    },
     positiveButtonProps: {
       type: 'error',
       ...options.positiveButtonProps,

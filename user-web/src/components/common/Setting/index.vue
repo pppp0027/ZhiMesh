@@ -44,13 +44,13 @@ const show = computed({
 const modalStyle = computed(() => {
   if (props.mode === 'profile') {
     return {
-      width: 'min(460px, calc(100vw - 24px))',
+      width: 'min(480px, calc(100vw - 32px))',
       height: 'min(450px, calc(100dvh - 24px))',
     }
   }
 
   return {
-    width: 'min(500px, calc(100vw - 24px))',
+    width: 'min(480px, calc(100vw - 32px))',
     height: 'min(500px, calc(100dvh - 24px))',
   }
 })
@@ -193,9 +193,10 @@ onMounted(() => {
 .settings-heading h2 {
   margin: 0;
   color: var(--zhimesh-text);
-  font-size: 18px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 
 .settings-heading p {
@@ -221,7 +222,7 @@ onMounted(() => {
 }
 
 .settings-tabs .n-tabs-tab {
-  min-height: 42px;
+  min-height: 40px;
   padding-inline: 10px;
 }
 

@@ -183,8 +183,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <NModal v-model:show="authStore.showLoginModal" style="width: 90%; max-width: 640px">
-    <div class="p-8 sm:p-10 login-glass-card">
+  <NModal v-model:show="authStore.showLoginModal" style="width: min(480px, calc(100vw - 32px))">
+    <div class="login-glass-card">
       <div class="space-y-4">
         <header class="login-brand">
           <img :src="brandLogo" alt="ZhiMesh logo">
@@ -204,7 +204,7 @@ onMounted(async () => {
               />
               <NSpace :wrap-item="false">
                 <NInput
-                  v-if="loginCaptchaId" v-model:value="loginCaptchaCode" style="flex:1;height:40px;"
+                  v-if="loginCaptchaId" v-model:value="loginCaptchaCode" style="flex:1"
                   :placeholder="t('common.captcha')"
                 />
                 <button
@@ -234,19 +234,19 @@ onMounted(async () => {
 
           <NTabPane name="register" :tab="t('common.register')">
             <NSpace vertical>
-              <NInput v-model:value="email" type="text" size="large" :placeholder="t('common.email')" :input-props="{ autocomplete: 'email' }" />
+              <NInput v-model:value="email" type="text" :placeholder="t('common.email')" :input-props="{ autocomplete: 'email' }" />
               <NInput
-                v-model:value="password" type="password" size="large" show-password-on="click"
+                v-model:value="password" type="password" show-password-on="click"
                 :placeholder="`${t('common.password')}（至少 8 位）`" :input-props="{ autocomplete: 'new-password' }"
               />
               <NInput
-                v-model:value="confirmPassword" type="password" size="large" show-password-on="click"
+                v-model:value="confirmPassword" type="password" show-password-on="click"
                 :placeholder="t('common.confirmPassword')" :status="confirmPasswordStatus" :input-props="{ autocomplete: 'new-password' }"
               />
               <NSpace :wrap-item="false">
                 <NInput
                   v-if="registerCaptchaId" v-model:value="registerCaptchaCode" size="large"
-                  style="flex:1;height:40px;" :placeholder="t('common.captcha')"
+                  style="flex:1" :placeholder="t('common.captcha')"
                   :input-props="{ maxlength: 6, autocomplete: 'off' }"
                 />
                 <button
@@ -282,7 +282,7 @@ onMounted(async () => {
 
           <NTabPane name="forgotPassword" tab="">
             <NSpace vertical>
-              <NInput v-model:value="email" type="text" size="large" :placeholder="t('common.email')" />
+              <NInput v-model:value="email" type="text" :placeholder="t('common.email')" />
               <NTag v-if="resetPasswordReturnMsg" :type="resetPasswordReturnMsg ? 'success' : 'error'">
                 {{ resetPasswordReturnMsg }}
                 <template #icon>
@@ -304,7 +304,7 @@ onMounted(async () => {
 .captcha-refresh {
   flex: 0 0 auto;
   width: clamp(124px, 30vw, 184px);
-  height: 40px;
+  height: 36px;
   padding: 0;
   overflow: hidden;
   line-height: 0;

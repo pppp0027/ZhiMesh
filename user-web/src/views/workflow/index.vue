@@ -120,25 +120,26 @@ function showView(viewType: string) {
   flex-direction: column;
   text-align: center;
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-page-bg);
 }
 
 .workflow-empty-state__icon {
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 40px;
+  height: 40px;
   margin-bottom: 16px;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 10px;
   color: var(--zhimesh-primary);
   background: var(--zhimesh-info-surface);
-  font-size: 25px;
+  font-size: 20px;
 }
 
 .workflow-empty-state h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .workflow-empty-state p {
@@ -153,7 +154,7 @@ function showView(viewType: string) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 @media (max-width: 767px) {

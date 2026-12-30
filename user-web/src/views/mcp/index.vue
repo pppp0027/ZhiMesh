@@ -176,9 +176,9 @@ watch(
       />
     </main>
 
-    <NModal v-model:show="showConfigModal" style="width: 90%; max-width: 1000px;" preset="card">
+    <NModal v-model:show="showConfigModal" style="width: min(800px, calc(100vw - 32px));" preset="card">
       <template #header>
-        <h2 class="text-xl font-bold">
+        <h2 class="mcp-modal-title">
           {{ selectedMcp.title }}-<span v-if="selectedTab === 'configTab'">{{ t('mcp.configLabel') }}</span><span
             v-if="selectedTab === 'introTab'"
           >{{ t('mcp.introLabel') }}</span>
@@ -201,7 +201,7 @@ watch(
               {{ t('mcp.noConfigRequired') }}
             </NAlert>
             <div v-if="selectedMcp.customizedParamDefinitions.length > 0" class="flex flex-col space-y-2">
-              <div class="font-bold text-base">
+              <div class="mcp-modal-section">
                 {{ t('mcp.serviceParam') }}<span class="text-sm text-gray-500">{{ t('mcp.pleaseReferIntroConfig') }}</span>
               </div>
               <NTable :bordered="false" :single-line="false">
@@ -242,7 +242,7 @@ watch(
               </NTable>
             </div>
             <div class="pt-4 flex flex-col space-y-2">
-              <div class="font-bold text-base">
+              <div class="mcp-modal-section">
                 {{ t('mcp.statusLabel') }}
               </div>
               <NRadioGroup v-model:value="selectedUserMcp.isEnable" name="enableGroup">
@@ -254,7 +254,10 @@ watch(
                 </NRadio>
               </NRadioGroup>
             </div>
-            <div class="flex justify-end p-2">
+            <div class="flex justify-end gap-2 pt-4">
+              <NButton @click="showConfigModal = false">
+                {{ t('common.cancel') }}
+              </NButton>
               <NButton type="primary" @click="onSaveConfig">
                 {{ t('common.confirm') }}
               </NButton>
@@ -273,6 +276,20 @@ watch(
   background: transparent;
 }
 
+.mcp-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.mcp-modal-section {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .mcp-page-header {
   flex: none;
   border-bottom: 1px solid var(--zhimesh-border);
@@ -281,7 +298,7 @@ watch(
 
 .mcp-page-header-inner {
   display: flex;
-  min-height: 54px;
+  min-height: 48px;
   max-width: 1120px;
   margin: 0 auto;
   padding: 8px 40px;
@@ -343,12 +360,12 @@ watch(
   margin: 0;
   padding: 4px 13px;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .mcp-view-switch :deep(.n-radio--checked) {
   background: var(--zhimesh-surface);
-  box-shadow: 0 1px 3px rgba(20, 35, 55, 0.1);
+  box-shadow: var(--zhimesh-shadow-light);
   font-weight: 500;
 }
 

@@ -437,7 +437,7 @@ watch(
   </div>
 
   <NModal
-    v-model:show="showModal" :title="tmpKb.id === '0' ? t('common.newCreate') : t('common.edit')" style="width: 90%; max-width: 700px; "
+    v-model:show="showModal" :title="tmpKb.id === '0' ? t('common.newCreate') : t('common.edit')" style="width: min(640px, calc(100vw - 32px));"
     preset="card"
   >
     <div class="max-h-[600px] overflow-y-auto pr-2">
@@ -607,12 +607,12 @@ watch(
       </div>
     </div>
     <template #footer>
-      <div class="flex space-x-2 justify-end">
-        <NButton type="primary" size="small" :disabled="inputStatus" @click="() => { saveOrUpdateKb() }">
-          {{ t('common.confirm') }}
-        </NButton>
-        <NButton size="small" :disabled="inputStatus" @click="() => { showModal = false }">
+      <div class="flex gap-2 justify-end">
+        <NButton :disabled="inputStatus" @click="() => { showModal = false }">
           {{ t('common.cancel') }}
+        </NButton>
+        <NButton type="primary" :disabled="inputStatus" @click="() => { saveOrUpdateKb() }">
+          {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>
@@ -622,7 +622,7 @@ watch(
 
   <NModal
     v-model:show="showTransferModal" :title="t('knowledgeBase.transferToTeam')"
-    style="width: 90%; max-width: 440px;" preset="card"
+    style="width: min(480px, calc(100vw - 32px));" preset="card"
   >
     <div class="flex flex-col space-y-2">
       <div class="text-sm">
@@ -638,12 +638,12 @@ watch(
       </div>
     </div>
     <template #footer>
-      <div class="flex space-x-2 justify-end">
-        <NButton type="primary" size="small" :disabled="transferSubmitting" @click="confirmTransferToTeam">
-          {{ t('common.confirm') }}
-        </NButton>
-        <NButton size="small" :disabled="transferSubmitting" @click="showTransferModal = false">
+      <div class="flex gap-2 justify-end">
+        <NButton :disabled="transferSubmitting" @click="showTransferModal = false">
           {{ t('common.cancel') }}
+        </NButton>
+        <NButton type="primary" :disabled="transferSubmitting" @click="confirmTransferToTeam">
+          {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>
@@ -653,37 +653,37 @@ watch(
 <style scoped>
 .kb-page { width: 100%; max-width: 1120px; height: 100%; margin: 0 auto; padding: 40px 40px 56px; overflow-y: auto; }
 .kb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 14px 0 8px; flex-wrap: wrap; }
-.kb-title { font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--zhimesh-text); margin: 0; }
+.kb-title { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--zhimesh-text); margin: 0; }
 .kb-search { display: flex; gap: 8px; width: min(420px, 100%); }
-.kb-search :deep(.n-input) { height: 38px; border-radius: 10px; }
-.kb-search :deep(.n-button) { height: 38px; border-radius: 10px; }
-.kb-stats { display: flex; gap: 28px; margin: 26px 0 22px; padding: 16px 20px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 12px; flex-wrap: wrap; }
+.kb-search :deep(.n-input) { height: 36px; border-radius: 6px; }
+.kb-search :deep(.n-button) { height: 36px; border-radius: 6px; }
+.kb-stats { display: flex; gap: 28px; margin: 24px 0; padding: 16px 20px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; flex-wrap: wrap; }
 .kb-stat { display: flex; flex-direction: column; gap: 0; }
 .kb-stat-num { font-size: 20px; font-weight: 600; font-family: var(--zhimesh-font-mono); letter-spacing: -0.5px; line-height: 1.35; color: var(--zhimesh-text); }
-.kb-stat-label { font-size: 12.5px; color: var(--zhimesh-text-3); }
+.kb-stat-label { font-size: 12px; color: var(--zhimesh-text-3); }
 .kb-chips { display: flex; gap: 8px; margin-bottom: 18px; }
-.kb-chip { height: 32px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--zhimesh-border); background: var(--zhimesh-surface); color: var(--zhimesh-text-2); font-size: 13.5px; cursor: pointer; transition: all .13s; }
+.kb-chip { height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--zhimesh-border); background: var(--zhimesh-surface); color: var(--zhimesh-text-2); font-size: 14px; cursor: pointer; transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
 .kb-chip:hover { border-color: var(--zhimesh-border-strong); color: var(--zhimesh-text); }
 .kb-chip.active { background: var(--zhimesh-text); border-color: var(--zhimesh-text); color: var(--zhimesh-surface); font-weight: 500; }
 .kb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 1024px) { .kb-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .kb-grid { grid-template-columns: 1fr; } .kb-page { padding: 20px 16px 40px; } }
-.kb-card { background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 14px; padding: 20px; cursor: pointer; transition: transform .16s, border-color .16s, box-shadow .16s; display: flex; flex-direction: column; gap: 8px; min-height: 196px; text-align: left; }
-.kb-card:hover { transform: translateY(-2px); border-color: var(--zhimesh-border-strong); box-shadow: 0 8px 24px rgba(20,35,55,.08); }
+.kb-card { background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; padding: 20px; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; display: flex; flex-direction: column; gap: 8px; min-height: 196px; text-align: left; }
+.kb-card:hover { border-color: var(--zhimesh-border-strong); box-shadow: var(--zhimesh-shadow-light); }
 .kb-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
-.kb-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
+.kb-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
 .kb-menu-btn { border: none; background: transparent; color: var(--zhimesh-text-3); font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .kb-card:hover .kb-menu-btn { opacity: 1; }
 .kb-menu-btn:hover { background: var(--zhimesh-hover); color: var(--zhimesh-text); }
-.kb-card-title { font-size: 15.5px; line-height: 1.45; font-weight: 600; color: var(--zhimesh-text); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kb-card-desc { font-size: 13.5px; line-height: 1.65; color: var(--zhimesh-text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+.kb-card-title { font-size: 15px; line-height: 1.4; font-weight: 600; color: var(--zhimesh-text); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-card-desc { font-size: 14px; line-height: 1.6; color: var(--zhimesh-text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
 .kb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.kb-meta { display: flex; align-items: center; gap: 14px; margin-top: auto; font-size: 12.5px; color: var(--zhimesh-text-3); border-top: 1px solid var(--zhimesh-border); padding-top: 14px; }
+.kb-meta { display: flex; align-items: center; gap: 14px; margin-top: auto; font-size: 12px; color: var(--zhimesh-text-3); border-top: 1px solid var(--zhimesh-border); padding-top: 14px; }
 .kb-meta b { font-variant-numeric: tabular-nums; color: var(--zhimesh-text-2); font-weight: 600; }
 .kb-owner { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-card-new { border: 1.5px dashed var(--zhimesh-border-strong); align-items: center; justify-content: center; gap: 10px; color: var(--zhimesh-text-3); font-size: 14.5px; font-weight: 500; background: transparent; }
-.kb-card-new:hover { color: var(--zhimesh-primary); border-color: var(--zhimesh-primary); background: var(--zhimesh-primary-soft); box-shadow: none; transform: none; }
-.kb-new-plus { display: grid; width: 42px; height: 42px; place-items: center; border: 1.5px dashed currentColor; border-radius: 50%; font-size: 22px; font-weight: 300; line-height: 1; }
-.kb-empty { padding: 64px 0; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 14px; }
+.kb-card-new:hover { color: var(--zhimesh-primary); border-color: var(--zhimesh-primary); background: var(--zhimesh-primary-soft); box-shadow: none; }
+.kb-new-plus { display: grid; width: 32px; height: 32px; place-items: center; border: 1.5px dashed currentColor; border-radius: 50%; font-size: 20px; font-weight: 400; line-height: 1; }
+.kb-empty { padding: 48px 16px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; }
 .kb-pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
 </style>

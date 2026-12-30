@@ -224,7 +224,7 @@ watch(() => props.character.uuid, (val) => {
             </NTag>
           </div>
           <NModal
-            v-model:show="knowledgeModalShow" display-directive="show" style="width: min(860px, 92vw);"
+            v-model:show="knowledgeModalShow" display-directive="show" style="width: min(800px, calc(100vw - 32px));"
             preset="card" :title="t('chat.configCharacterKnowledge')"
           >
             <ConvKnowledgeSelector

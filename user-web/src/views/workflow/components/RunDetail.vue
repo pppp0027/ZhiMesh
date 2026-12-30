@@ -603,13 +603,13 @@ onUnmounted(() => {
 .workflow-run-detail__title {
   color: var(--zhimesh-text);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workflow-run-detail__hint {
   margin-top: 3px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-run-detail__execution {
@@ -649,7 +649,7 @@ onUnmounted(() => {
   margin: 0 0 10px;
   padding: 12px 14px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--zhimesh-glass);
   box-shadow: none;
   overscroll-behavior: contain;
@@ -662,7 +662,7 @@ onUnmounted(() => {
   margin-bottom: 10px;
   color: var(--zhimesh-primary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workflow-run-detail__final-output :deep(.markdown-body) {
@@ -711,9 +711,9 @@ onUnmounted(() => {
   min-height: 0;
   padding: 14px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--zhimesh-glass);
-  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.035);
+  box-shadow: none;
 }
 
 .workflow-run-detail__input-section {
@@ -744,13 +744,13 @@ onUnmounted(() => {
 .workflow-run-detail__input-title {
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workflow-run-detail__input-hint {
   margin-top: 2px;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .workflow-run-detail__field :deep(.n-upload-dragger) {

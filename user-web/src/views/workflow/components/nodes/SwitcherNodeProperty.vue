@@ -124,7 +124,7 @@ function onDelCase(nodeCase: Workflow.NodeConfigSwitcherCase) {
       </NCollapseItem>
     </NCollapse>
     <NButton class="mt-2" dashed @click="onAddCase">
-      <span class="font-bold">{{ t('workflow.newCondition') }}</span>
+      <span class="font-semibold">{{ t('workflow.newCondition') }}</span>
     </NButton>
   </div>
 </template>

@@ -115,7 +115,7 @@ function extApiKey() {
   <header
     class="workflow-header sticky top-0 left-0 z-30 border-b dark:border-neutral-800"
   >
-    <div class="workflow-header__inner relative flex items-center justify-between px-6 min-h-[54px]">
+    <div class="workflow-header__inner relative flex items-center justify-between px-6 min-h-[48px]">
       <div class="workflow-header__identity flex items-center min-w-0">
         <div class="workflow-header__icon flex items-center justify-center mr-3">
           <SvgIcon class="text-xl" icon="carbon:flow-data" />
@@ -193,9 +193,9 @@ function extApiKey() {
 
 .workflow-header__title {
   max-width: min(42vw, 560px);
-  color: var(--zhimesh-text);
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 @media (max-width: 900px) {

@@ -47,7 +47,7 @@ watch(
 </script>
 
 <template>
-  <aside v-if="!hidePropertyPanel && wfNode" class="workflow-property-panel absolute right-4 top-4 bottom-4 rounded-xl shadow-xl">
+  <aside v-if="!hidePropertyPanel && wfNode" class="workflow-property-panel absolute right-4 top-4 bottom-4">
     <div class="workflow-property-panel__inner flex flex-col h-full">
       <div class="workflow-property-panel__header flex items-start gap-2 px-4 pt-4 pb-3">
         <div class="workflow-property-panel__icon" :class="getIconClassByComponentName(wfNode.wfComponent.name)">
@@ -192,14 +192,14 @@ watch(
 .workflow-property-panel__title-input :deep(.n-input__input-el) {
   color: var(--zhimesh-text);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workflow-property-panel__description {
   display: -webkit-box;
   overflow: hidden;
   color: var(--zhimesh-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -224,7 +224,7 @@ watch(
 .workflow-property-panel__body :deep(.text-xl) {
   color: var(--zhimesh-text);
   font-size: 13px !important;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -277,7 +277,7 @@ watch(
   padding: 0 11px !important;
   color: var(--zhimesh-text) !important;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   background: var(--zhimesh-glass-soft);
 }
 

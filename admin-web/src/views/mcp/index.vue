@@ -26,7 +26,7 @@
       preset="card"
       :title="editFormParams.label"
       class="mcp-editor-modal"
-      :style="{ width: 'min(760px, calc(100vw - 32px))' }"
+      style="width: min(800px, calc(100vw - 32px))"
     >
       <div class="mcp-editor-body">
         <n-form
@@ -656,9 +656,6 @@
 </script>
 <style lang="less" scoped>
   .mcp-editor-modal {
-    border: 1px solid rgba(119, 102, 255, 0.16);
-    border-radius: 20px;
-    box-shadow: 0 24px 80px rgba(49, 46, 129, 0.18);
 
     .mcp-editor-body {
       max-height: min(66vh, 580px);
@@ -669,7 +666,7 @@
     .mcp-editor-form {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 18px;
+      gap: 0 16px;
       padding: 4px 2px 8px;
     }
 
@@ -681,22 +678,10 @@
       margin-bottom: 14px;
     }
 
-    ::v-deep(.n-form-item-label__text) {
-      font-weight: bold;
-      border-left: 1px solid var(--zhimesh-primary);
-      color: var(--zhimesh-text);
-      padding-left: 0.45rem;
-    }
-
     .mcp-parameter-table {
-      border-radius: 12px;
+      border: 1px solid var(--zhimesh-border);
+      border-radius: 8px;
       overflow: hidden;
-      box-shadow: var(--zhimesh-shadow);
-    }
-
-    ::v-deep(.n-card__footer) {
-      padding-top: 12px;
-      border-top: 1px solid var(--zhimesh-border-subtle);
     }
   }
 

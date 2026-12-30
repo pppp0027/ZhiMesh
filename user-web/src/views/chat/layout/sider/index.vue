@@ -137,7 +137,7 @@ watch(
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: color 0.13s ease, background-color 0.13s ease;
+  transition: color 0.15s ease, background-color 0.13s ease;
 }
 
 .sider-secondary-action:hover,

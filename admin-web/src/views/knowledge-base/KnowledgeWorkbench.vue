@@ -2,7 +2,7 @@
   <n-modal
     :show="show"
     preset="card"
-    :style="{ width: '92%', maxWidth: '1080px' }"
+    style="width: min(800px, calc(100vw - 32px))"
     class="workbench-modal"
     @update:show="emit('update:show', $event)"
   >
@@ -201,7 +201,7 @@
     v-model:show="showDetail"
     preset="card"
     :title="detailTitle"
-    :style="{ width: '90%', maxWidth: '1020px' }"
+    style="width: min(800px, calc(100vw - 32px))"
   >
     <EmbeddingDetail
       v-if="detailMode === 'embedding' && detailItemUuid"
@@ -577,8 +577,10 @@
   }
   .title-main {
     color: var(--zhimesh-text);
-    font-size: 20px;
-    font-weight: 750;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+    font-weight: 600;
   }
   .title-sub {
     margin-top: 3px;
@@ -627,11 +629,11 @@
     border-radius: 7px;
     background: var(--zhimesh-control-primary);
     color: white;
-    font-weight: 700;
+    font-weight: 600;
   }
   .step-title {
     color: var(--zhimesh-text);
-    font-weight: 700;
+    font-weight: 600;
   }
   .step-desc {
     margin-top: 2px;
@@ -655,7 +657,10 @@
   }
   .summary-item strong {
     color: var(--zhimesh-text);
+    font-family: var(--zhimesh-mono);
     font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .summary-item small {
     font-size: 12px;
@@ -682,8 +687,8 @@
   }
   .panel-title {
     color: var(--zhimesh-text);
-    font-size: 17px;
-    font-weight: 750;
+    font-size: 16px;
+    font-weight: 600;
   }
   .panel-description {
     margin-top: 4px;
@@ -712,7 +717,7 @@
     color: inherit;
     font: inherit;
     text-align: center;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.15s ease;
   }
   .upload-zone:hover {
     border-color: var(--zhimesh-primary);
@@ -730,7 +735,7 @@
   .upload-title {
     margin-top: 13px;
     color: var(--zhimesh-text);
-    font-weight: 700;
+    font-weight: 600;
   }
   .upload-help,
   .setting-help {
@@ -746,7 +751,7 @@
     padding: 4px 0;
   }
   .setting-group {
-    transition: opacity 0.2s;
+    transition: opacity 0.15s ease;
   }
   .setting-group.muted {
     opacity: 0.58;
@@ -755,7 +760,7 @@
     margin-bottom: 8px;
     color: var(--zhimesh-text);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
   }
   .hidden-file-input {
     display: none;
@@ -790,7 +795,7 @@
     font-size: 11px;
   }
   :deep(.n-data-table) {
-    border-radius: 14px;
+    border-radius: 8px;
     overflow: hidden;
   }
   @media (max-width: 820px) {

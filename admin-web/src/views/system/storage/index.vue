@@ -8,7 +8,7 @@
     </header>
     <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true">
       {{ t('system.currentStorageLocation')
-      }}<span class="font-bold">{{
+      }}<span class="font-semibold">{{
         selectedStorageLocation === 1 ? t('system.localStorage') : t('system.aliyunOss')
       }}</span>
     </n-alert>
