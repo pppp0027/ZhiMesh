@@ -184,7 +184,7 @@ class ToolLoopTokenAccountingTest {
                 .parameters(ChatRequestParameters.builder().build())
                 .build();
 
-        ChatResponse finalResponse = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse finalResponse = llmService.executeBlockingLoopWithDepth(
                 UUID_KEY, chatModel, chatModelRequest, chatRequest,
                 ToolContext.builder().toolTraces(new ArrayList<>()).build(), 0);
 

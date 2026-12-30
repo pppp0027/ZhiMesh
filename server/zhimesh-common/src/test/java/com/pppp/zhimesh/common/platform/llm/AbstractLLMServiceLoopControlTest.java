@@ -908,7 +908,7 @@ class AbstractLLMServiceLoopControlTest {
                 .parameters(toolParameters())
                 .build();
 
-        ChatResponse finalResponse = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse finalResponse = llmService.executeBlockingLoopWithDepth(
                 "loop-control-blocking-tier1-uuid", chatModel,
                 // 执行器经 discoverRequestTools(chatModelRequest) 重新发现：内置
                 // query_weather 随请求装配，工具轮真实执行

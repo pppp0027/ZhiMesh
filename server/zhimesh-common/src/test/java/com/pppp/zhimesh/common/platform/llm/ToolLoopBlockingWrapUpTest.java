@@ -127,7 +127,7 @@ class ToolLoopBlockingWrapUpTest {
         // depth=7 plus this round's tool request makes depth hit the default cap
         // (8); the next round must be the tool-less wrap-up
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
-        ChatResponse response = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse response = llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid", chatModel, chatModelRequest(), chatRequest(), toolContext, 7);
 
         // 不抛 B_LLM_SERVICE_DISABLED：收尾轮文本作为正常结果返回
@@ -166,7 +166,7 @@ class ToolLoopBlockingWrapUpTest {
                 chatResponse(AiMessage.aiMessage(List.of(toolRequest("weather"))), new TokenUsage(100, 20)));
 
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        assertThatThrownBy(() -> llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid-2", chatModel, chatModelRequest(), chatRequest(), toolContext, 8))
                 .isInstanceOf(BaseException.class)
                 .satisfies(error -> assertThat(((BaseException) error).getCode())
@@ -186,7 +186,7 @@ class ToolLoopBlockingWrapUpTest {
         when(chatModel.chat(any(ChatRequest.class))).thenAnswer(invocation ->
                 chatResponse(AiMessage.aiMessage("无上下文的收尾回答"), new TokenUsage(10, 5)));
 
-        ChatResponse response = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse response = llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid-3", chatModel, chatModelRequest(), chatRequest(), null, 8);
 
         assertThat(response.aiMessage().text()).isEqualTo("无上下文的收尾回答");
