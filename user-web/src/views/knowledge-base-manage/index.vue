@@ -1,11 +1,10 @@
 <script setup lang='ts'>
-import type { DataTableColumns, DropdownOption } from 'naive-ui'
-import { computed, h, reactive, ref, watch } from 'vue'
-import { NBreadcrumb, NBreadcrumbItem, NButton, NCollapse, NCollapseItem, NDataTable, NDropdown, NIcon, NInput, NInputNumber, NModal, NRadio, NRadioButton, NRadioGroup, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import type { DropdownOption } from 'naive-ui'
+import { computed, reactive, ref, watch } from 'vue'
+import { NBreadcrumb, NBreadcrumbItem, NButton, NCollapse, NCollapseItem, NDropdown, NEmpty, NPagination, NSpin, NIcon, NInput, NInputNumber, NModal, NRadio, NRadioGroup, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
+import { useRoute, useRouter } from 'vue-router'
 import { QuestionCircle16Regular } from '@vicons/fluent'
 import { ApiKeyModal } from '@/components/common'
-import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { useAppStore, useAuthStore, useKbStore } from '@/store'
 import { knowledgeBaseEmptyInfo } from '@/utils/functions'
 import { SPLIT_STRATEGY, TOKEN_ESTIMATOR } from '@/utils/constant'
@@ -35,7 +34,6 @@ const searchValue = ref<string>('')
 const tmpKb = reactive<KnowledgeBase.Info>(knowledgeBaseEmptyInfo())
 // 控制 input 按钮
 const inputStatus = computed(() => tmpKb.title.trim().length < 1 || submitting.value)
-const { isMobile } = useBasicLayout()
 const authStore = useAuthStore()
 const kbStore = useKbStore()
 const token = ref<string>(authStore.token)
@@ -95,119 +93,6 @@ const changeShowModal = (selected: KnowledgeBase.Info = knowledgeBaseEmptyInfo()
   if (!tmpKb.ingestTokenEstimator)
     tmpKb.ingestTokenEstimator = TOKEN_ESTIMATOR[0].value
 }
-// table相关
-const createColumns = (): DataTableColumns<KnowledgeBase.Info> => {
-  return [
-    {
-      title: t('common.title'),
-      key: 'title',
-      width: 200,
-      render(row) {
-        return h(
-          RouterLink,
-          {
-            class: 'hljs-link',
-            to: {
-              name: 'KnowledgeBaseManageDetail',
-              params: {
-                kbUuid: row.uuid,
-              },
-            },
-          },
-          { default: () => row.title },
-        )
-      },
-    },
-    {
-      title: t('common.description'),
-      key: 'remark',
-    },
-    {
-      title: t('knowledgeBase.ownership'),
-      key: 'ownerType',
-      width: 110,
-      render(row) {
-        // 三档归属统一 NTag：个人 default / 团队 info / 企业 warning
-        if (row.ownerType === 'TEAM')
-          return h(NTag, { size: 'small', type: 'info', bordered: false }, { default: () => row.teamName || t('knowledgeBase.ownerTypeTeam') })
-        if (row.ownerType === 'COMPANY')
-          return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => t('knowledgeBase.ownerTypeCompany') })
-        return h(NTag, { size: 'small', type: 'default', bordered: false }, { default: () => t('knowledgeBase.ownerTypePersonal') })
-      },
-    },
-    {
-      title: t('knowledgeBase.isStrict'),
-      key: 'isStrict',
-      width: 100,
-      render(row) {
-        return h(NTag, { size: 'small', type: row.isStrict ? 'success' : 'default', bordered: false }, { default: () => row.isStrict ? t('common.yes') : t('common.no') })
-      },
-    },
-    {
-      title: t('common.action'),
-      key: 'actions',
-      width: 200,
-      align: 'center',
-      render(row) {
-        // Settings change and deletion are management-grade; the backend
-        // resolves the effective access level per tier. Actions the current
-        // user lacks permission for are simply not rendered.
-        const canManage = row.accessLevel === 'MANAGE'
-        const canTransferToTeam = row.ownerType !== 'TEAM' && row.ownerType !== 'COMPANY' && myTeams.value.length > 0
-        const canTransferToPersonal = row.ownerType === 'TEAM' && row.myRole === 'OWNER'
-        const moreOptions: DropdownOption[] = []
-        if (canManage) {
-          moreOptions.push({ label: t('extApi.apiAccess'), key: 'api' })
-          moreOptions.push({ label: t('common.delete'), key: 'delete' })
-        }
-        if (canTransferToTeam)
-          moreOptions.push({ label: t('knowledgeBase.transferToTeam'), key: 'transferTeam' })
-        if (canTransferToPersonal)
-          moreOptions.push({ label: t('knowledgeBase.transferToPersonal'), key: 'transferPersonal' })
-        return h('div', { class: 'flex items-center justify-center gap-1' }, {
-          default: () => [
-            h(
-              NButton,
-              {
-                tertiary: true,
-                class: 'readable-accent-button',
-                size: 'tiny',
-                type: 'info',
-                onClick: () => router.push({ name: 'KnowledgeBaseManageDetail', params: { kbUuid: row.uuid } }),
-              },
-              { default: () => t('common.view') },
-            ),
-            ...(canManage
-              ? [h(
-                NButton,
-                {
-                  tertiary: true,
-                  class: 'readable-accent-button',
-                  size: 'tiny',
-                  type: 'info',
-                  onClick: () => changeShowModal(row),
-                },
-                { default: () => t('common.edit') },
-              )]
-              : []),
-            ...(moreOptions.length > 0
-              ? [h(
-                NDropdown,
-                {
-                  trigger: 'click',
-                  options: moreOptions,
-                  onSelect: (key: string | number) => onKbActionSelect(key, row),
-                },
-                { default: () => h(NButton, { tertiary: true, class: 'readable-accent-button', size: 'tiny', type: 'info' }, { default: () => t('common.more') }) },
-              )]
-              : []),
-          ],
-        })
-      },
-    },
-  ]
-}
-
 function onKbActionSelect(key: string | number, row: KnowledgeBase.Info) {
   switch (key) {
     case 'api':
@@ -228,7 +113,40 @@ function onKbActionSelect(key: string | number, row: KnowledgeBase.Info) {
   }
 }
 
-const columns = createColumns()
+
+// 卡片网格辅助
+const ICON_PALETTE = [
+  ['#eaf1f8', '#2f5d8a'], ['#e8f7f0', '#1e7a52'], ['#fdf3e3', '#9a6212'],
+  ['#fdeef0', '#b02a3e'], ['#eef0fb', '#4a55a5'], ['#e6f4f6', '#1f6f7a'],
+]
+function iconStyle(row: KnowledgeBase.Info) {
+  let hash = 0
+  for (const ch of row.title || row.uuid) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  const [bg, fg] = ICON_PALETTE[hash % ICON_PALETTE.length]
+  return { background: bg, color: fg }
+}
+function iconText(row: KnowledgeBase.Info) { return (row.title || '知').trim().slice(0, 1) }
+const pageDocTotal = computed(() => infoList.value.reduce((n, r) => n + (r.itemCount || 0), 0))
+const pageEmbeddingTotal = computed(() => infoList.value.reduce((n, r) => n + (r.embeddingCount || 0), 0))
+function cardMenuOptions(row: KnowledgeBase.Info): DropdownOption[] {
+  const canManage = row.accessLevel === 'MANAGE'
+  const opts: DropdownOption[] = [{ label: t('common.view'), key: 'view' }]
+  if (canManage) opts.push({ label: t('common.edit'), key: 'edit' }, { label: t('extApi.apiAccess'), key: 'api' })
+  if (row.ownerType !== 'TEAM' && row.ownerType !== 'COMPANY' && myTeams.value.length > 0)
+    opts.push({ label: t('knowledgeBase.transferToTeam'), key: 'transferTeam' })
+  if (row.ownerType === 'TEAM' && row.myRole === 'OWNER')
+    opts.push({ label: t('knowledgeBase.transferToPersonal'), key: 'transferPersonal' })
+  if (canManage) opts.push({ type: 'divider', key: 'd1' }, { label: t('common.delete'), key: 'delete' })
+  return opts
+}
+function onCardMenu(key: string | number, row: KnowledgeBase.Info) {
+  if (key === 'view') router.push({ name: 'KnowledgeBaseManageDetail', params: { kbUuid: row.uuid } })
+  else if (key === 'edit') changeShowModal(row)
+  else onKbActionSelect(key, row)
+}
+function openDetail(row: KnowledgeBase.Info) {
+  router.push({ name: 'KnowledgeBaseManageDetail', params: { kbUuid: row.uuid } })
+}
 
 async function onHandlePageChange(currentPage: number) {
   search(currentPage)
@@ -444,7 +362,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex flex-col w-full p-4">
+  <div class="kb-page">
     <NBreadcrumb separator=">">
       <NBreadcrumbItem href="/">
         {{ t('common.home') }}
@@ -456,31 +374,66 @@ watch(
         {{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}
       </NBreadcrumbItem>
     </NBreadcrumb>
-    <div class="flex gap-3 mb-2 mt-1" :class="[isMobile ? 'flex-col' : 'flex-row justify-between']">
-      <div class="flex items-center space-x-4">
-        <NRadioGroup v-model:value="ownerScope" name="owner-scope" size="small">
-          <NRadioButton value="mine">
-            {{ t('knowledgeBase.ownerTypePersonal') }}
-          </NRadioButton>
-          <NRadioButton value="team">
-            {{ t('knowledgeBase.ownerTypeTeam') }}
-          </NRadioButton>
-        </NRadioGroup>
-        <NButton type="primary" size="small" @click="changeShowModal()">
-          {{ t('common.add') }}
-        </NButton>
-      </div>
-      <div class="flex justify-between gap-2">
-        <NInput v-model:value="searchValue" style="width: 100%" @keyup="onKeyUpSearch" />
-        <NButton type="primary" ghost @click="search(1)">
-          {{ t('common.search') }}
-        </NButton>
+
+    <div class="kb-head">
+      <h1 class="kb-title">{{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}</h1>
+      <div class="kb-search">
+        <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" />
+        <NButton type="primary" @click="search(1)">{{ t('common.search') }}</NButton>
       </div>
     </div>
-    <NDataTable
-      remote :loading="loading" :columns="columns" :data="infoList" :pagination="paginationReactive"
-      :single-line="false" :bordered="true" @update:page="onHandlePageChange"
-    />
+
+    <div class="kb-stats">
+      <div class="kb-stat"><span class="kb-stat-num">{{ paginationReactive.itemCount }}</span><span class="kb-stat-label">{{ t('menu.knowledgeBase') }}</span></div>
+      <div class="kb-stat"><span class="kb-stat-num">{{ pageDocTotal }}</span><span class="kb-stat-label">文档</span></div>
+      <div class="kb-stat"><span class="kb-stat-num">{{ pageEmbeddingTotal }}</span><span class="kb-stat-label">向量切片</span></div>
+    </div>
+
+    <div class="kb-chips">
+      <button class="kb-chip" :class="{ active: ownerScope === 'mine' }" @click="ownerScope = 'mine'">{{ t('knowledgeBase.ownerTypePersonal') }}</button>
+      <button class="kb-chip" :class="{ active: ownerScope === 'team' }" @click="ownerScope = 'team'">{{ t('knowledgeBase.ownerTypeTeam') }}</button>
+    </div>
+
+    <NSpin :show="loading">
+      <div v-if="infoList.length" class="kb-grid">
+        <article v-for="row in infoList" :key="row.uuid" class="kb-card" @click="openDetail(row)">
+          <div class="kb-card-top">
+            <div class="kb-icon" :style="iconStyle(row)">{{ iconText(row) }}</div>
+            <NDropdown trigger="click" :options="cardMenuOptions(row)" @select="(k: string | number) => onCardMenu(k, row)">
+              <button class="kb-menu-btn" @click.stop>···</button>
+            </NDropdown>
+          </div>
+          <h3 class="kb-card-title">{{ row.title }}</h3>
+          <p class="kb-card-desc">{{ row.remark || '—' }}</p>
+          <div class="kb-tags">
+            <NTag v-if="row.ownerType === 'TEAM'" size="small" type="info" :bordered="false">{{ row.teamName || t('knowledgeBase.ownerTypeTeam') }}</NTag>
+            <NTag v-else-if="row.ownerType === 'COMPANY'" size="small" type="warning" :bordered="false">{{ t('knowledgeBase.ownerTypeCompany') }}</NTag>
+            <NTag v-else size="small" :bordered="false">{{ t('knowledgeBase.ownerTypePersonal') }}</NTag>
+            <NTag v-if="row.isStrict" size="small" type="success" :bordered="false">{{ t('knowledgeBase.isStrict') }}</NTag>
+          </div>
+          <div class="kb-meta">
+            <span><b>{{ row.itemCount ?? 0 }}</b> 文档</span>
+            <span><b>{{ row.embeddingCount ?? 0 }}</b> 切片</span>
+            <span v-if="row.ownerName" class="kb-owner">{{ row.ownerName }}</span>
+          </div>
+        </article>
+        <button class="kb-card kb-card-new" @click="changeShowModal()">
+          <span class="kb-new-plus">+</span>
+          <span>{{ t('common.add') }}{{ t('menu.knowledgeBase') }}</span>
+        </button>
+      </div>
+      <div v-else-if="!loading" class="kb-empty">
+        <NEmpty :description="searchValue ? '无搜索结果' : '暂无知识库'">
+          <template #extra>
+            <NButton type="primary" size="small" @click="changeShowModal()">{{ t('common.add') }}{{ t('menu.knowledgeBase') }}</NButton>
+          </template>
+        </NEmpty>
+      </div>
+    </NSpin>
+
+    <div v-if="paginationReactive.itemCount > paginationReactive.pageSize" class="kb-pagination">
+      <NPagination :page="paginationReactive.page" :page-size="paginationReactive.pageSize" :item-count="paginationReactive.itemCount" @update:page="onHandlePageChange" />
+    </div>
   </div>
 
   <NModal
@@ -696,3 +649,39 @@ watch(
     </template>
   </NModal>
 </template>
+
+<style scoped>
+.kb-page { width: 100%; max-width: 1100px; margin: 0 auto; padding: 20px 24px 40px; }
+.kb-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 16px; flex-wrap: wrap; }
+.kb-title { font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--zhimesh-text); margin: 0; }
+.kb-search { display: flex; gap: 8px; width: min(420px, 100%); }
+.kb-stats { display: flex; gap: 32px; padding: 14px 18px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.kb-stat { display: flex; align-items: baseline; gap: 8px; }
+.kb-stat-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--zhimesh-text); }
+.kb-stat-label { font-size: 12px; color: var(--zhimesh-text-3); }
+.kb-chips { display: flex; gap: 8px; margin-bottom: 16px; }
+.kb-chip { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--zhimesh-border); background: var(--zhimesh-surface); color: var(--zhimesh-text-2); font-size: 13px; cursor: pointer; transition: all .15s; }
+.kb-chip:hover { border-color: var(--zhimesh-primary); color: var(--zhimesh-primary); }
+.kb-chip.active { background: var(--zhimesh-text); border-color: var(--zhimesh-text); color: var(--zhimesh-surface); }
+.kb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 1024px) { .kb-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .kb-grid { grid-template-columns: 1fr; } .kb-page { padding: 16px; } }
+.kb-card { background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; padding: 18px; cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; display: flex; flex-direction: column; gap: 8px; min-height: 168px; text-align: left; }
+.kb-card:hover { transform: translateY(-2px); border-color: var(--zhimesh-primary); box-shadow: 0 8px 28px rgba(20,35,55,.10); }
+.kb-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.kb-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
+.kb-menu-btn { border: none; background: transparent; color: var(--zhimesh-text-3); font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.kb-card:hover .kb-menu-btn { opacity: 1; }
+.kb-menu-btn:hover { background: var(--zhimesh-hover); color: var(--zhimesh-text); }
+.kb-card-title { font-size: 16px; font-weight: 600; color: var(--zhimesh-text); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-card-desc { font-size: 13px; line-height: 1.6; color: var(--zhimesh-text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+.kb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb-meta { display: flex; gap: 16px; font-size: 12px; color: var(--zhimesh-text-3); border-top: 1px solid var(--zhimesh-border); padding-top: 10px; }
+.kb-meta b { font-variant-numeric: tabular-nums; color: var(--zhimesh-text-2); font-weight: 600; }
+.kb-owner { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-card-new { border-style: dashed; align-items: center; justify-content: center; color: var(--zhimesh-text-3); font-size: 14px; background: transparent; }
+.kb-card-new:hover { color: var(--zhimesh-primary); border-color: var(--zhimesh-primary); box-shadow: none; }
+.kb-new-plus { font-size: 28px; font-weight: 300; line-height: 1; }
+.kb-empty { padding: 64px 0; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; }
+.kb-pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
+</style>
