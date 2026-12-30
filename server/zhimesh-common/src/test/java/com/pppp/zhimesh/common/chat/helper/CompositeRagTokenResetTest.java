@@ -36,7 +36,7 @@ class CompositeRagTokenResetTest {
     private ApplicationContext context;
     private ApplicationContext previousContext;
     private StringRedisTemplate redisTemplate;
-    private List<com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService> previousLlmServices;
+    private List<com.pppp.zhimesh.common.platform.llm.AbstractLLMService> previousLlmServices;
 
     @BeforeEach
     void setUp() {

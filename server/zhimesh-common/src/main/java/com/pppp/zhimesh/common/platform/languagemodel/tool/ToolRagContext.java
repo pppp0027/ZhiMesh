@@ -3,7 +3,7 @@ package com.pppp.zhimesh.common.platform.languagemodel.tool;
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.contract.knowledge.retrieval.AuthorizedKnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalPort;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

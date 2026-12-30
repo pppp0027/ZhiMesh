@@ -193,6 +193,29 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    void publicControllersMustNotAccessMappersDirectly() {
+        noClasses()
+                .that().resideInAnyPackage("com.pppp.zhimesh.chat.controller..", "com.pppp.zhimesh.admin.controller..")
+                .should().dependOnClassesThat().resideInAPackage("..mapper..")
+                .because("Public core controllers must go through service facades and never access MyBatis mappers directly (R4)")
+                .check(productionClasses);
+    }
+
+    @Test
+    void platformLlmPackageMustNotDependOnChatServicesOrMappers() {
+        noClasses()
+                .that().resideInAPackage("com.pppp.zhimesh.common.platform.llm..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.pppp.zhimesh.common.chat.service..",
+                        "com.pppp.zhimesh.common.chat.mapper..",
+                        "com.pppp.zhimesh.chat..",
+                        "com.pppp.zhimesh.admin.."
+                )
+                .because("platform.llm collaborators must stay decoupled from chat services, mappers, and controllers (R4)")
+                .check(productionClasses);
+    }
+
+    @Test
     void mavenModuleDependenciesEnforceKnowledgePhysicalIndependence() throws IOException {
         Path serverRoot = resolveRepoRoot().resolve("server");
         for (String module : java.util.List.of("zhimesh-platform-core", "zhimesh-knowledge-core",

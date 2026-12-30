@@ -7,7 +7,7 @@ import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.platform.service.ModelHealthService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;

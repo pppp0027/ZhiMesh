@@ -20,7 +20,7 @@ import com.pppp.zhimesh.common.platform.entity.LLMCallRecord;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.platform.helper.InputAdaptor;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorThreadLocal;
 import com.pppp.zhimesh.platform.service.AiModelService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;

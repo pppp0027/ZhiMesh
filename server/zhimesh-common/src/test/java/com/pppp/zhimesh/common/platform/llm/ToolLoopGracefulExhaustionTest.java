@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
@@ -141,7 +141,7 @@ class ToolLoopGracefulExhaustionTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 无 [ERROR]：最终文本经 consumer 正常送达
         // No [ERROR]: the final text reaches the consumer normally
@@ -156,7 +156,7 @@ class ToolLoopGracefulExhaustionTest {
         // 且追加"禁止再调用工具、直接作答"的系统指令
         // and append the "no more tools, answer directly" instruction
         assertThat(wrapUp.messages().get(wrapUp.messages().size() - 1).toString())
-                .contains(AbstractLLMService.TOOL_LIMIT_REACHED_INSTRUCTION);
+                .contains(LlmStreamingLoopExecutor.TOOL_LIMIT_REACHED_INSTRUCTION);
 
         // 截断标注同时落进轨迹：META 合并与历史回放都要能看到"本轮被上限截断"，
         // 否则刷新后步骤条丢失这条标注
@@ -165,7 +165,7 @@ class ToolLoopGracefulExhaustionTest {
         // step bar loses the marker after a refresh
         assertThat(params.getToolContext().getToolTraces())
                 .anySatisfy(trace -> {
-                    assertThat(trace.getToolName()).isEqualTo(AbstractLLMService.TOOL_LIMIT_MARKER_NAME);
+                    assertThat(trace.getToolName()).isEqualTo(LlmStreamingLoopExecutor.TOOL_LIMIT_MARKER_NAME);
                     assertThat(trace.isSuccess()).isFalse();
                     assertThat(trace.getSeq()).isEqualTo(params.getToolContext().getToolTraces().size() - 1);
                 });
@@ -199,7 +199,7 @@ class ToolLoopGracefulExhaustionTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         assertThat(answer.get()).isEqualTo("无上下文的收尾回答");
         verify(streamingModel, times(1)).chat(any(ChatRequest.class), any(StreamingChatResponseHandler.class));
@@ -236,7 +236,7 @@ class ToolLoopGracefulExhaustionTest {
                         answer.set(content.getContent()))
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 终止为错误：consumer 不收到文本，模型恰好被调 2 次（上限轮 + 收尾轮），无无限循环
         // Terminated as an error: the consumer gets no text and the model is called

@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -190,7 +190,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -268,7 +268,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -313,7 +313,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -359,7 +359,7 @@ class ToolLoopApprovalTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(TOOL_NAME, new ApprovalRequiredDecorator(inner)),
                         toolContext, answer));
 
@@ -406,7 +406,7 @@ class ToolLoopApprovalTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of(RequestHumanApprovalTool.NAME, new RequestHumanApprovalTool()),
                         toolContext, answer));
 
@@ -434,10 +434,10 @@ class ToolLoopApprovalTest {
         // The event-name dispatch basis: ASK_USER → agent_question (question
         // card); APPROVAL / MCP_APPROVAL → approval_request (approval card);
         // a defensive null falls to the question side
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.ASK_USER)).isFalse();
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.APPROVAL)).isTrue();
-        assertThat(AbstractLLMService.isApprovalKind(PendingCheckpointKind.MCP_APPROVAL)).isTrue();
-        assertThat(AbstractLLMService.isApprovalKind(null)).isFalse();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.ASK_USER)).isFalse();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.APPROVAL)).isTrue();
+        assertThat(LlmSuspensionHandler.isApprovalKind(PendingCheckpointKind.MCP_APPROVAL)).isTrue();
+        assertThat(LlmSuspensionHandler.isApprovalKind(null)).isFalse();
     }
 
     @Test
@@ -458,8 +458,7 @@ class ToolLoopApprovalTest {
                 .summary(ARGS)
                 .checkpointUuid("ckpt-1")
                 .build();
-        Map<String, Object> mcpPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", mcpApproval);
+        Map<String, Object> mcpPayload = LlmSuspensionHandler.buildSuspensionEventPayload(mcpApproval);
         assertThat(mcpPayload).containsOnlyKeys("kind", "toolName", "question", "action", "summary", "checkpointUuid");
         assertThat(mcpPayload.get("kind")).isEqualTo("MCP_APPROVAL");
         assertThat(mcpPayload.get("action")).isEqualTo("调用工具 " + TOOL_NAME);
@@ -477,8 +476,7 @@ class ToolLoopApprovalTest {
                 .riskLevel("HIGH")
                 .checkpointUuid("ckpt-2")
                 .build();
-        Map<String, Object> explicitPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", explicitApproval);
+        Map<String, Object> explicitPayload = LlmSuspensionHandler.buildSuspensionEventPayload(explicitApproval);
         assertThat(explicitPayload).containsOnlyKeys("kind", "toolName", "question", "action", "summary",
                 "riskLevel", "checkpointUuid");
         assertThat(explicitPayload.get("riskLevel")).isEqualTo("HIGH");
@@ -491,8 +489,7 @@ class ToolLoopApprovalTest {
                 .question("你负责哪个部门？")
                 .checkpointUuid("ckpt-3")
                 .build();
-        Map<String, Object> askPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", askUser);
+        Map<String, Object> askPayload = LlmSuspensionHandler.buildSuspensionEventPayload(askUser);
         assertThat(askPayload).containsOnlyKeys("kind", "toolName", "question", "checkpointUuid");
     }
 
@@ -513,7 +510,7 @@ class ToolLoopApprovalTest {
         executors.put("weather", weather);
         executors.put(RequestHumanApprovalTool.NAME, askUser);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors,
+        LlmToolAssembler.wrapApprovalRequiredTools(executors,
                 Set.of(TOOL_NAME, RequestHumanApprovalTool.NAME, "not_bound_tool"));
 
         assertThat(executors.get(TOOL_NAME)).isInstanceOf(ApprovalRequiredDecorator.class);
@@ -532,10 +529,10 @@ class ToolLoopApprovalTest {
         ToolExecutor submit = new CountingMcpExecutor(TOOL_NAME);
         executors.put(TOOL_NAME, submit);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors, null);
+        LlmToolAssembler.wrapApprovalRequiredTools(executors, null);
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
 
-        AbstractLLMService.wrapApprovalRequiredTools(executors, Set.of());
+        LlmToolAssembler.wrapApprovalRequiredTools(executors, Set.of());
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
     }
 
@@ -557,7 +554,7 @@ class ToolLoopApprovalTest {
         executors.put(RequestHumanApprovalTool.NAME, askUser);
 
         java.util.Map<String, String> constraints = Map.of("employee_name", "@caller");
-        AbstractLLMService.wrapArgScopeTools(executors, Map.of(
+        LlmToolAssembler.wrapArgScopeTools(executors, Map.of(
                 TOOL_NAME, constraints,
                 RequestHumanApprovalTool.NAME, constraints,
                 "not_bound_tool", constraints,
@@ -579,10 +576,10 @@ class ToolLoopApprovalTest {
         ToolExecutor submit = new CountingMcpExecutor(TOOL_NAME);
         executors.put(TOOL_NAME, submit);
 
-        AbstractLLMService.wrapArgScopeTools(executors, null);
+        LlmToolAssembler.wrapArgScopeTools(executors, null);
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
 
-        AbstractLLMService.wrapArgScopeTools(executors, Map.of());
+        LlmToolAssembler.wrapArgScopeTools(executors, Map.of());
         assertThat(executors.get(TOOL_NAME)).isSameAs(submit);
     }
 

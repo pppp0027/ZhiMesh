@@ -5,7 +5,7 @@ import com.pppp.zhimesh.common.chat.entity.WorkflowNode;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
 import com.pppp.zhimesh.kernel.enums.WfIODataTypeEnum;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;

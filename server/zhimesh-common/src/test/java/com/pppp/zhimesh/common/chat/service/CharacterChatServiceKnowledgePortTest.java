@@ -18,7 +18,7 @@ import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeRetrievalResult;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeSourceRef;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.SearchKnowledgeTool;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;

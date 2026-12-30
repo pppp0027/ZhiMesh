@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -159,7 +159,7 @@ class ToolLoopSuspensionTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", baseParams(streamingModel,
+        llmService.executeStreamingLoop(baseParams(streamingModel,
                 Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         // 挂起后绝不递归调用模型：模型恰好被调 1 次
@@ -234,7 +234,7 @@ class ToolLoopSuspensionTest {
         Map<String, ToolExecutor> executors = new LinkedHashMap<>();
         executors.put("weather", fixedTool("weather", "sunny"));
         executors.put("ask_user", new AskUserTool());
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, executors, toolContext, answer));
 
         // 模型仍只被调 1 次；consumer 收到第一个协作请求的问题
@@ -291,7 +291,7 @@ class ToolLoopSuspensionTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         // 循环照常续跑：两轮模型调用，最终回答正常送达
@@ -343,7 +343,7 @@ class ToolLoopSuspensionTest {
         AtomicReference<String> answer = new AtomicReference<>();
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         verify(streamingModel, times(2)).chat(any(ChatRequest.class), any(StreamingChatResponseHandler.class));
@@ -384,7 +384,7 @@ class ToolLoopSuspensionTest {
                 .build();
         AtomicReference<String> answer = new AtomicReference<>();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat",
+        llmService.executeStreamingLoop(
                 baseParams(streamingModel, Map.of("ask_user", new AskUserTool()), toolContext, answer));
 
         assertThat(answer.get()).isEqualTo("配对问题？");
@@ -415,8 +415,7 @@ class ToolLoopSuspensionTest {
                 .question("你负责哪个部门？")
                 .checkpointUuid("ckpt-uuid-1")
                 .build();
-        Map<String, Object> payload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", withoutOptions);
+        Map<String, Object> payload = LlmSuspensionHandler.buildSuspensionEventPayload(withoutOptions);
         assertThat(payload).containsOnlyKeys("kind", "toolName", "question", "checkpointUuid");
         assertThat(payload.get("kind")).isEqualTo("ASK_USER");
         assertThat(payload.get("toolName")).isEqualTo("ask_user");
@@ -431,8 +430,7 @@ class ToolLoopSuspensionTest {
                 .options(List.of("同意", "拒绝"))
                 .checkpointUuid("ckpt-uuid-2")
                 .build();
-        Map<String, Object> optionsPayload = ReflectionTestUtils.invokeMethod(
-                llmService, "buildSuspensionEventPayload", withOptions);
+        Map<String, Object> optionsPayload = LlmSuspensionHandler.buildSuspensionEventPayload(withOptions);
         assertThat(optionsPayload).containsOnlyKeys("kind", "toolName", "question", "options", "checkpointUuid");
         assertThat(optionsPayload.get("options")).isEqualTo(List.of("同意", "拒绝"));
     }

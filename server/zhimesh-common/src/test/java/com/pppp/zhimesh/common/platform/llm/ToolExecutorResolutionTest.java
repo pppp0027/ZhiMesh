@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -430,7 +430,7 @@ class ToolExecutorResolutionTest {
                 .chatRequest(withTools)
                 .toolCallDepth(2)
                 .build();
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", exhausted);
+        llmService.executeStreamingLoop(exhausted);
 
         // 未达上限的轮次照常携带原工具规格进入模型
         // A round below the cap enters the model with the original tool specs intact
@@ -442,7 +442,7 @@ class ToolExecutorResolutionTest {
                 .chatRequest(withTools)
                 .toolCallDepth(1)
                 .build();
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", proceeding);
+        llmService.executeStreamingLoop(proceeding);
 
         // 两次调用一起捕获：第 1 次是无工具收尾轮，第 2 次保留原工具规格
         // Both calls captured together: the 1st is the tool-less wrap-up, the
@@ -452,7 +452,7 @@ class ToolExecutorResolutionTest {
         assertThat(captor.getAllValues().get(0).parameters().toolSpecifications()).isEmpty();
         assertThat(captor.getAllValues().get(0).messages()
                 .get(captor.getAllValues().get(0).messages().size() - 1).toString())
-                .contains(AbstractLLMService.TOOL_LIMIT_REACHED_INSTRUCTION);
+                .contains(LlmStreamingLoopExecutor.TOOL_LIMIT_REACHED_INSTRUCTION);
         assertThat(captor.getAllValues().get(1).parameters().toolSpecifications()).hasSize(1);
     }
 
@@ -550,9 +550,8 @@ class ToolExecutorResolutionTest {
         assertThat(overridden.getToolResultMaxChars()).isEqualTo(567);
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, ToolExecutor> discoverRequestTools(ChatModelRequest request) {
-        return (Map<String, ToolExecutor>) ReflectionTestUtils.invokeMethod(llmService, "discoverRequestTools", request);
+        return new LlmToolAssembler(new ToolRoundExecutor()).discoverRequestTools(request);
     }
 
     @SuppressWarnings("unchecked")

@@ -9,7 +9,7 @@ import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceContentInjector;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;

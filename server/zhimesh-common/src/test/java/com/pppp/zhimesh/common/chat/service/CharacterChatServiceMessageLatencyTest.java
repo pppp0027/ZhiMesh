@@ -13,7 +13,7 @@ import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.common.chat.memory.MemoryRetrievalPolicy;

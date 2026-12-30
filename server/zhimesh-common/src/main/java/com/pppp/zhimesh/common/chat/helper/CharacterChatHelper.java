@@ -10,7 +10,7 @@ import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceFormatter;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.CharacterMemoryVectorRetriever;
 import com.pppp.zhimesh.platform.languagemodel.SyncChatModelHandle;
 import com.pppp.zhimesh.platform.languagemodel.SyncChatModelRegistry;

@@ -16,7 +16,7 @@ import com.pppp.zhimesh.kernel.enums.PendingCheckpointStatus;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
 import com.pppp.zhimesh.common.chat.helper.SseManager;
 import com.pppp.zhimesh.kernel.util.TriConsumer;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalGrant;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalRequiredDecorator;

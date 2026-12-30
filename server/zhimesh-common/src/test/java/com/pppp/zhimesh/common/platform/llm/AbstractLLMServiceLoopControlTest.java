@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
@@ -908,7 +908,7 @@ class AbstractLLMServiceLoopControlTest {
                 .parameters(toolParameters())
                 .build();
 
-        ChatResponse finalResponse = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse finalResponse = llmService.executeBlockingLoopWithDepth(
                 "loop-control-blocking-tier1-uuid", chatModel,
                 // 执行器经 discoverRequestTools(chatModelRequest) 重新发现：内置
                 // query_weather 随请求装配，工具轮真实执行
@@ -1049,7 +1049,7 @@ class AbstractLLMServiceLoopControlTest {
                 .build();
         round.param = params;
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
         return round;
     }
 
@@ -1120,7 +1120,7 @@ class AbstractLLMServiceLoopControlTest {
      * streaming assembly assertions)
      */
     private static String manifest(String names) {
-        return String.format(AbstractLLMService.TOOL_MANIFEST_LINE_TEMPLATE, names);
+        return String.format(LlmToolAssembler.TOOL_MANIFEST_LINE_TEMPLATE, names);
     }
 
     private static ChatRequestParameters toolParameters() {

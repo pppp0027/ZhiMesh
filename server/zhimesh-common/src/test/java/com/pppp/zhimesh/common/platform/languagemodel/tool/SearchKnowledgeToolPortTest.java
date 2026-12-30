@@ -75,7 +75,7 @@ class SearchKnowledgeToolPortTest {
         SearchKnowledgeTool tool = new SearchKnowledgeTool() {
             @Override
             List<RetrieverWrapper> retrieveMemoryForTool(Long characterId,
-                                                         com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService llmService,
+                                                         com.pppp.zhimesh.common.platform.llm.AbstractLLMService llmService,
                                                          dev.langchain4j.model.embedding.EmbeddingModel embeddingModel,
                                                          String query) {
                 return List.of();

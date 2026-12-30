@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
@@ -127,7 +127,7 @@ class ToolLoopBlockingWrapUpTest {
         // depth=7 plus this round's tool request makes depth hit the default cap
         // (8); the next round must be the tool-less wrap-up
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
-        ChatResponse response = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse response = llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid", chatModel, chatModelRequest(), chatRequest(), toolContext, 7);
 
         // 不抛 B_LLM_SERVICE_DISABLED：收尾轮文本作为正常结果返回
@@ -143,14 +143,14 @@ class ToolLoopBlockingWrapUpTest {
         // 且追加"禁止再调用工具、直接作答"的指令
         // and append the "no more tools, answer directly" instruction
         assertThat(wrapUp.messages().get(wrapUp.messages().size() - 1).toString())
-                .contains(AbstractLLMService.TOOL_LIMIT_REACHED_INSTRUCTION);
+                .contains(LlmStreamingLoopExecutor.TOOL_LIMIT_REACHED_INSTRUCTION);
 
         // 阻塞路径无 SSE 通道，截断标注只落轨迹（META 合并与历史回放的唯一载体）
         // The blocking path has no SSE channel, so the truncation marker goes to
         // the trace only (the sole carrier for META merge and history replay)
         assertThat(toolContext.getToolTraces())
                 .anySatisfy(trace -> {
-                    assertThat(trace.getToolName()).isEqualTo(AbstractLLMService.TOOL_LIMIT_MARKER_NAME);
+                    assertThat(trace.getToolName()).isEqualTo(LlmStreamingLoopExecutor.TOOL_LIMIT_MARKER_NAME);
                     assertThat(trace.isSuccess()).isFalse();
                     assertThat(trace.getSeq()).isEqualTo(toolContext.getToolTraces().size() - 1);
                 });
@@ -166,7 +166,7 @@ class ToolLoopBlockingWrapUpTest {
                 chatResponse(AiMessage.aiMessage(List.of(toolRequest("weather"))), new TokenUsage(100, 20)));
 
         ToolContext toolContext = ToolContext.builder().toolTraces(new ArrayList<>()).build();
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        assertThatThrownBy(() -> llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid-2", chatModel, chatModelRequest(), chatRequest(), toolContext, 8))
                 .isInstanceOf(BaseException.class)
                 .satisfies(error -> assertThat(((BaseException) error).getCode())
@@ -186,7 +186,7 @@ class ToolLoopBlockingWrapUpTest {
         when(chatModel.chat(any(ChatRequest.class))).thenAnswer(invocation ->
                 chatResponse(AiMessage.aiMessage("无上下文的收尾回答"), new TokenUsage(10, 5)));
 
-        ChatResponse response = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse response = llmService.executeBlockingLoopWithDepth(
                 "blocking-uuid-3", chatModel, chatModelRequest(), chatRequest(), null, 8);
 
         assertThat(response.aiMessage().text()).isEqualTo("无上下文的收尾回答");

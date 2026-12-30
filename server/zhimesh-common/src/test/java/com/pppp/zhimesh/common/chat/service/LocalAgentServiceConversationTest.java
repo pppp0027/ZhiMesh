@@ -123,9 +123,9 @@ class LocalAgentServiceConversationTest {
         verify(userDayCostService).appendCostToUser(any(), anyInt(), anyBoolean());
     }
 
-    private com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService llmService(boolean isFree) {
-        com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService llmService =
-                mock(com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService.class);
+    private com.pppp.zhimesh.common.platform.llm.AbstractLLMService llmService(boolean isFree) {
+        com.pppp.zhimesh.common.platform.llm.AbstractLLMService llmService =
+                mock(com.pppp.zhimesh.common.platform.llm.AbstractLLMService.class);
         com.pppp.zhimesh.platform.entity.AiModel aiModel = new com.pppp.zhimesh.platform.entity.AiModel();
         aiModel.setIsFree(isFree);
         when(llmService.getAiModel()).thenReturn(aiModel);

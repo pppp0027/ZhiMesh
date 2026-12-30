@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
@@ -152,7 +152,7 @@ class ToolLoopTokenAccountingTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 两轮各入账一次（中间轮 + 最终轮），共 4 个元素，不重复不少记
         // Each round is recorded exactly once (intermediate + final), 4 elements in total
@@ -184,7 +184,7 @@ class ToolLoopTokenAccountingTest {
                 .parameters(ChatRequestParameters.builder().build())
                 .build();
 
-        ChatResponse finalResponse = ReflectionTestUtils.invokeMethod(llmService, "innerChatWithDepth",
+        ChatResponse finalResponse = llmService.executeBlockingLoopWithDepth(
                 UUID_KEY, chatModel, chatModelRequest, chatRequest,
                 ToolContext.builder().toolTraces(new ArrayList<>()).build(), 0);
 
@@ -229,7 +229,7 @@ class ToolLoopTokenAccountingTest {
                 })
                 .build();
 
-        ReflectionTestUtils.invokeMethod(llmService, "innerStreamingChat", params);
+        llmService.executeStreamingLoop(params);
 
         // 仅最终轮入账一次
         // Only the final round is recorded, exactly once
