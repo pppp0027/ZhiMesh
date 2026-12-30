@@ -1,6 +1,6 @@
 package com.pppp.zhimesh.common.chat.helper;
 
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.memory.shortterm.ShortTermMemoryService;
 import com.pppp.zhimesh.platform.util.QueryContextRules;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;

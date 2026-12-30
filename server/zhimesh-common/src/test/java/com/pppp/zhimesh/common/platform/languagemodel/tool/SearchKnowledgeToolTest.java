@@ -6,7 +6,7 @@ import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
 import com.pppp.zhimesh.platform.entity.TeamMember;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.enums.TeamRoleEnum;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.platform.mapper.TeamMemberMapper;
 import com.pppp.zhimesh.platform.service.KnowledgeBaseAccessService;
 import com.pppp.zhimesh.platform.vo.RetrieverWrapper;

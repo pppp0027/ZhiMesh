@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.platform.languagemodel.data;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import lombok.Data;
 
 @Data

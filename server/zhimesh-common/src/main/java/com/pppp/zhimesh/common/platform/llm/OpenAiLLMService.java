@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 
 import com.knuddels.jtokkit.api.ModelType;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;

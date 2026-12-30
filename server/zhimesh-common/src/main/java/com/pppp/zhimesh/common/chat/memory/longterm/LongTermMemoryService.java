@@ -10,7 +10,7 @@ import com.pppp.zhimesh.common.chat.memory.vo.ExtractedEpisodicEvent;
 import com.pppp.zhimesh.common.chat.memory.vo.ExtractedFact;
 import com.pppp.zhimesh.common.chat.memory.vo.ExtractedMemories;
 import com.pppp.zhimesh.common.chat.memory.vo.MemoryAddParam;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;

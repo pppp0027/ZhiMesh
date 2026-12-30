@@ -1,4 +1,4 @@
-package com.pppp.zhimesh.common.platform.languagemodel;
+package com.pppp.zhimesh.common.platform.llm;
 import com.pppp.zhimesh.platform.languagemodel.CommonModelService;
 import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorFactory;
 import com.pppp.zhimesh.platform.languagemodel.TokenEstimatorThreadLocal;

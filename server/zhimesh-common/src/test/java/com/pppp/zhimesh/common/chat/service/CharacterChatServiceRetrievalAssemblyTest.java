@@ -1,7 +1,7 @@
 package com.pppp.zhimesh.common.chat.service;
 
 import com.pppp.zhimesh.contract.knowledge.dto.KbInfoResp;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.chat.helper.CharacterChatHelper;
 import com.pppp.zhimesh.platform.vo.RetrieverWrapper;
 import dev.langchain4j.model.embedding.EmbeddingModel;

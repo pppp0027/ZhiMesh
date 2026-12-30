@@ -65,7 +65,7 @@ import com.pppp.zhimesh.platform.rag.CompositeContentRetriever;
 import com.pppp.zhimesh.platform.rag.GraphEvidenceRetriever;
 import com.pppp.zhimesh.platform.rag.KnowledgeWrapperReferenceExtractor;
 import com.pppp.zhimesh.platform.rag.VectorEvidenceRetriever;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractLLMService;
+import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalGrant;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ApprovalRequiredDecorator;
