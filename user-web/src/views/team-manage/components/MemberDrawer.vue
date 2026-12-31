@@ -198,31 +198,33 @@ function roleLabel(role: Team.TeamRole) {
 </script>
 
 <template>
-  <NDrawer v-model:show="innerShow" :width="480" placement="right">
+  <NDrawer v-model:show="innerShow" width="min(520px, 100vw)" placement="right">
     <NDrawerContent :title="`${t('team.memberManage')} · ${team?.name || ''}`" closable>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-4">
         <div v-if="isOwner" class="member-invite-row">
-          <div class="text-sm font-medium">
+          <div class="member-invite-title">
             {{ t('team.inviteMember') }}
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <NInput
-              v-model:value="inviteEmail" size="small" :placeholder="t('team.inviteEmailPlaceholder')"
+              v-model:value="inviteEmail" class="flex-1 min-w-[160px]" size="small" :placeholder="t('team.inviteEmailPlaceholder')"
               @keyup.enter="invite"
             />
-            <NSelect v-model:value="inviteRole" size="small" :options="roleOptions.filter(item => item.value !== 'OWNER')" style="width: 130px" />
+            <NSelect v-model:value="inviteRole" size="small" :options="roleOptions.filter(item => item.value !== 'OWNER')" style="width: 120px" />
             <NButton size="small" type="primary" :loading="inviteSubmitting" :disabled="inviteSubmitting" @click="invite">
               {{ t('team.invite') }}
             </NButton>
           </div>
-          <div class="text-xs opacity-60">
+          <div class="member-invite-hint">
             {{ t('team.inviteRoleHint') }}
           </div>
         </div>
-        <NDataTable
-          size="small" :loading="loading" :columns="columns" :data="members" :bordered="true"
-          :single-line="false" :max-height="undefined"
-        />
+        <div class="member-table-wrap">
+          <NDataTable
+            size="small" :loading="loading" :columns="columns" :data="members" :bordered="false"
+            :single-line="true" :max-height="undefined"
+          />
+        </div>
       </div>
     </NDrawerContent>
   </NDrawer>
@@ -232,9 +234,28 @@ function roleLabel(role: Team.TeamRole) {
 .member-invite-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--zhimesh-border-subtle, #efeff5);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface-2);
+}
+
+.member-invite-title {
+  color: var(--zhimesh-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.member-invite-hint {
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.member-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
 }
 </style>

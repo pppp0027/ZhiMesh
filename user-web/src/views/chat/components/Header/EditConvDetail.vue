@@ -276,9 +276,9 @@ watch(() => props.character.uuid, (val) => {
 
 <style scoped lang="less">
 .settings-scroll {
-  max-height: min(700px, calc(100vh - 210px));
+  max-height: min(680px, calc(100vh - 210px));
   overflow-y: auto;
-  padding: 2px 8px 8px 2px;
+  padding: 2px 6px 8px 2px;
 }
 
 .settings-body {
@@ -288,9 +288,9 @@ watch(() => props.character.uuid, (val) => {
 
 .settings-field,
 .settings-section {
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 15px;
-  background: var(--zhimesh-glass-soft-alpha);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface-2);
 }
 
 .settings-field {
@@ -305,7 +305,7 @@ watch(() => props.character.uuid, (val) => {
   display: flex;
   padding: 14px;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
 .settings-label,
@@ -320,12 +320,12 @@ watch(() => props.character.uuid, (val) => {
 
 .required-mark {
   color: var(--zhimesh-danger-text);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .settings-field-hint {
-  margin-top: 7px;
-  color: var(--zhimesh-text-muted);
+  margin-top: 6px;
+  color: var(--zhimesh-text-3);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -335,7 +335,7 @@ watch(() => props.character.uuid, (val) => {
 }
 
 .settings-field :deep(.n-input) {
-  background: var(--zhimesh-glass-soft-alpha);
+  background: var(--zhimesh-surface);
 }
 
 .settings-choice-row {
@@ -352,39 +352,30 @@ watch(() => props.character.uuid, (val) => {
 
 .settings-tool-grid :deep(.n-checkbox) {
   margin: 0;
-  padding: 10px 11px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 11px;
-  background: var(--zhimesh-glass-soft);
+  padding: 9px 11px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface);
 }
 
 .settings-tool-grid :deep(.n-checkbox--checked) {
   border-color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-primary-soft);
 }
 
 .settings-empty {
   padding: 12px;
-  border: 1px dashed var(--zhimesh-border);
-  border-radius: 11px;
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass-soft);
-  font-size: 12px;
+  border: 1px dashed var(--zhimesh-border-strong);
+  border-radius: var(--zhimesh-radius-sm);
+  color: var(--zhimesh-text-3);
+  background: var(--zhimesh-surface);
+  font-size: 12.5px;
   line-height: 1.55;
 }
 
 .settings-footer {
   margin-top: 14px;
-  padding-top: 13px;
-  border-top: 1px solid var(--zhimesh-border-subtle);
-}
-
-:global(.dark) .settings-field,
-:global(.dark) .settings-section {
-  background: rgba(30, 41, 59, 0.3);
-}
-
-:global(.dark) .settings-field :deep(.n-input) {
-  background: rgba(15, 23, 42, 0.38);
+  padding-top: 14px;
+  border-top: 1px solid var(--zhimesh-border);
 }
 </style>

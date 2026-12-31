@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import type { MenuOption } from 'naive-ui'
-import { NIcon, NMenu } from 'naive-ui'
-import type { Component } from 'vue'
+import { NMenu } from 'naive-ui'
 import { computed, h, inject, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
-import { AppsOutline, ChatboxEllipsesOutline, LibraryOutline } from '@vicons/ionicons5'
-import { ToolKit } from '@vicons/carbon'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import SiderAccountBar from './SiderAccountBar.vue'
 import SvgIcon from './SvgIcon/index.vue'
 import brandLogo from '@/assets/zhimesh-logo.svg'
 import { t } from '@/locales'
-import { useAuthStore, useChatStore, useKbStore, useWfStore } from '@/store'
+import { useChatStore, useKbStore, useWfStore } from '@/store'
 
 interface Props {
-  /** 移动端底部导航形态：只渲染菜单 */
+  /** Mobile bottom navigation bar mode */
   compact?: boolean
-  /** 是否显示收起侧边栏按钮（分区侧栏） */
+  /** Whether to show collapse toggle button */
   collapsible?: boolean
 }
 
@@ -29,17 +26,36 @@ const emit = defineEmits<{
   (e: 'newChat'): void
 }>()
 
-type SettingsSection = 'General' | 'Quota' | 'ModifyPassword'
-type SettingsMode = 'all' | 'profile' | 'account'
-
 const route = useRoute()
-const authStore = useAuthStore()
+const router = useRouter()
 const chatStore = useChatStore()
 const kbStore = useKbStore()
 const wfStore = useWfStore()
 
 const openPromptStore = inject<() => void>('openPromptStore', () => {})
-const openAppSettings = inject<(section?: SettingsSection, mode?: SettingsMode) => void>('openAppSettings', () => {})
+
+const defaultAction = computed(() => {
+  const name = route.name as string
+  if (name === 'KnowledgeBaseManage' || name === 'KnowledgeBaseManageDetail') {
+    return {
+      icon: 'ri:book-open-line',
+      label: t('menu.knowledgeBase'),
+      run: () => router.push({ name: 'QADetail', params: { kbUuid: kbStore.activeKbUuid } }),
+    }
+  }
+  if (name === 'TeamManage') {
+    return {
+      icon: 'ri:folder-settings-line',
+      label: t('chat.knowledgeBaseManage'),
+      run: () => router.push({ name: 'KnowledgeBaseManage' }),
+    }
+  }
+  return {
+    icon: 'ri:chat-new-line',
+    label: t('chat.newConversation'),
+    run: () => emit('newChat'),
+  }
+})
 
 const menuKeyToRouteNames = new Map<string, string[]>([
   ['chat', ['Chat', 'ChatDetail']],
@@ -65,14 +81,14 @@ watch(
   },
 )
 
-function renderIcon(icon: Component) {
-  return () => h(NIcon, null, { default: () => h(icon) })
+function renderIcon(icon: string) {
+  return () => h(SvgIcon, { icon })
 }
 
 const menuOptions = computed<MenuOption[]>(() => [
   {
     key: 'menu-chat',
-    icon: renderIcon(ChatboxEllipsesOutline),
+    icon: renderIcon('ri:chat-3-line'),
     label: () =>
       h(
         RouterLink,
@@ -90,7 +106,7 @@ const menuOptions = computed<MenuOption[]>(() => [
   },
   {
     key: 'menu-knowledge-base',
-    icon: renderIcon(LibraryOutline),
+    icon: renderIcon('ri:book-2-line'),
     label: () =>
       h(
         RouterLink,
@@ -105,7 +121,7 @@ const menuOptions = computed<MenuOption[]>(() => [
   },
   {
     key: 'menu-workflow',
-    icon: renderIcon(AppsOutline),
+    icon: renderIcon('ri:apps-2-line'),
     label: () =>
       h(
         RouterLink,
@@ -120,7 +136,7 @@ const menuOptions = computed<MenuOption[]>(() => [
   },
   {
     key: 'menu-mcp',
-    icon: renderIcon(ToolKit),
+    icon: renderIcon('ri:tools-line'),
     label: () =>
       h(
         RouterLink,
@@ -136,9 +152,9 @@ const menuOptions = computed<MenuOption[]>(() => [
     <template v-if="!compact">
       <div class="app-sidebar-brand">
         <span class="app-sidebar-brand-mark">
-          <img :src="brandLogo" alt="知脉（ZhiMesh）logo">
+          <img :src="brandLogo" alt="知脉 ZhiMesh">
         </span>
-        <span class="app-sidebar-brand-name">知脉 ZhiMesh</span>
+        <span class="app-sidebar-brand-name">知脉 <small>ZhiMesh</small></span>
         <button
           v-if="collapsible"
           class="app-sidebar-collapse"
@@ -147,35 +163,34 @@ const menuOptions = computed<MenuOption[]>(() => [
           :title="t('common.collapseSidebar')"
           @click="emit('collapse')"
         >
-          <span class="app-sidebar-collapse-icon" />
+          <SvgIcon icon="ri:side-bar-line" />
         </button>
       </div>
       <div class="app-sidebar-action">
         <slot name="action">
-          <button type="button" class="sidebar-new-chat-btn" @click="emit('newChat')">
-            <SvgIcon icon="ri:add-line" />
-            <span>{{ t('chat.newConversation') }}</span>
+          <button type="button" class="sidebar-new-chat-btn" @click="defaultAction.run">
+            <SvgIcon :icon="defaultAction.icon" />
+            <span>{{ defaultAction.label }}</span>
           </button>
         </slot>
       </div>
     </template>
     <NMenu v-model:value="activeKey" class="primary-menu app-sidebar-menu" :options="menuOptions" />
     <template v-if="!compact">
+      <div class="app-sidebar-divider" aria-hidden="true" />
       <div class="app-sidebar-body">
         <slot />
       </div>
-      <div class="app-sidebar-actions">
-        <button type="button" class="app-sidebar-action-row" @click="openPromptStore">
-          <SvgIcon icon="ri:book-marked-line" />
-          <span>{{ t('store.siderButton') }}</span>
-        </button>
-        <button v-if="authStore.token" type="button" class="app-sidebar-action-row" @click="openAppSettings()">
-          <SvgIcon icon="ri:settings-3-line" />
-          <span>{{ t('setting.setting') }}</span>
-        </button>
+      <div class="app-sidebar-footer-group">
+        <slot name="footer" />
+        <div class="app-sidebar-utility">
+          <button type="button" class="app-sidebar-action-row" @click="openPromptStore">
+            <SvgIcon icon="ri:book-marked-line" />
+            <span>{{ t('store.siderButton') }}</span>
+          </button>
+        </div>
+        <SiderAccountBar />
       </div>
-      <slot name="footer" />
-      <SiderAccountBar />
     </template>
   </div>
 </template>
@@ -191,23 +206,25 @@ const menuOptions = computed<MenuOption[]>(() => [
 .app-sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 16px 16px 10px;
+  gap: 10px;
+  height: 52px;
+  padding: 0 12px 0 14px;
+  flex: none;
 }
 
 .app-sidebar-brand-mark {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   flex: none;
   place-items: center;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 7px;
 }
 
 .app-sidebar-brand-mark img {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: block;
 }
 
@@ -216,61 +233,59 @@ const menuOptions = computed<MenuOption[]>(() => [
   min-width: 0;
   overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.app-sidebar-brand-name small {
+  margin-left: 3px;
+  color: var(--zhimesh-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .app-sidebar-collapse {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   color: var(--zhimesh-text-3);
   background: transparent;
+  font-size: 17px;
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .app-sidebar-collapse:hover,
 .app-sidebar-collapse:focus-visible {
-  color: var(--zhimesh-text-2);
+  color: var(--zhimesh-text);
   background: var(--zhimesh-surface-3);
   outline: none;
 }
 
-.app-sidebar-collapse-icon {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-  border: 1.8px solid currentColor;
-  border-radius: 4px;
-}
-
-.app-sidebar-collapse-icon::before {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 4px;
-  width: 1.8px;
-  border-radius: 999px;
-  background: currentColor;
-  content: '';
-}
-
 .app-sidebar-action {
-  padding: 4px 12px 14px;
+  padding: 2px 12px 10px;
+  flex: none;
 }
 
 .app-sidebar-menu {
   flex: none;
-  padding: 0 12px;
+  padding: 0 10px;
+}
+
+.app-sidebar-divider {
+  height: 1px;
+  margin: 10px 14px 4px;
+  background: var(--zhimesh-border);
+  flex: none;
 }
 
 .app-sidebar-body {
@@ -280,23 +295,29 @@ const menuOptions = computed<MenuOption[]>(() => [
   min-height: 0;
 }
 
-.app-sidebar-actions {
+.app-sidebar-footer-group {
   flex: none;
-  padding: 6px 12px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-sidebar-utility {
+  padding: 4px 10px 6px;
 }
 
 .app-sidebar-action-row {
   display: flex;
   width: 100%;
+  height: 34px;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
+  gap: 9px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--zhimesh-text-2);
   background: transparent;
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
@@ -310,26 +331,30 @@ const menuOptions = computed<MenuOption[]>(() => [
 }
 
 .app-sidebar-action-row :deep(.iconify) {
-  font-size: 17px;
+  font-size: 16px;
+  color: var(--zhimesh-text-3);
 }
 
-/* 导航菜单：原型 side-nav —— 36px 行、8px 圆角、选中浅蓝底 + 主色字 */
+.app-sidebar-action-row:hover :deep(.iconify) {
+  color: var(--zhimesh-text-2);
+}
+
 .app-sidebar-menu :deep(.n-menu-item) {
   margin-bottom: 2px;
 }
 
 .app-sidebar-menu :deep(.n-menu-item-content) {
-  height: 36px;
+  height: 34px;
   padding: 0 10px !important;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--zhimesh-text-2);
-  font-size: 14px;
+  font-size: 13.5px;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .app-sidebar-menu :deep(.n-menu-item-content__icon) {
-  margin-right: 10px !important;
-  font-size: 17px;
+  margin-right: 9px !important;
+  font-size: 16px;
 }
 
 .app-sidebar-menu :deep(.n-menu-item-content-header),
@@ -364,7 +389,7 @@ const menuOptions = computed<MenuOption[]>(() => [
     width: 100%;
     min-width: 0;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 4px 3px;
+    padding: 4px 6px;
   }
 
   .app-sidebar--compact .app-sidebar-menu :deep(.n-menu-item) {
@@ -374,23 +399,23 @@ const menuOptions = computed<MenuOption[]>(() => [
 
   .app-sidebar--compact .app-sidebar-menu :deep(.n-menu-item-content) {
     display: flex;
-    height: 58px;
-    padding: 6px 2px !important;
+    height: 54px;
+    padding: 5px 2px !important;
     justify-content: center;
     flex-direction: column;
     gap: 3px;
-    border-radius: 11px;
+    border-radius: 10px;
   }
 
   .app-sidebar--compact .app-sidebar-menu :deep(.n-menu-item-content__icon) {
     margin: 0 !important;
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .app-sidebar--compact .app-sidebar-menu :deep(.n-menu-item-content-header) {
     width: 100%;
     overflow: hidden;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.15;
     text-align: center;

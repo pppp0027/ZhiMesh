@@ -163,7 +163,6 @@ defineExpose({ openModal })
 <template>
   <NModal v-model:show="showModal" class="character-creator-modal" preset="card">
     <div class="creator-heading">
-      <div class="creator-kicker">{{ t('chat.characterCreatorKicker') }}</div>
       <h2>{{ t('chat.characterCreatorTitle') }}</h2>
     </div>
     <NTabs v-model:value="activeTab" type="line" justify-content="space-evenly" animated>
@@ -260,9 +259,9 @@ defineExpose({ openModal })
   flex-direction: column;
   gap: 3px;
   padding: 9px 10px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 11px;
-  background: var(--zhimesh-glass-soft);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 8px;
+  background: var(--zhimesh-surface-2);
   font-size: 12px;
 }
 

@@ -48,7 +48,6 @@ async function loadNextPage(callback: Function) {
     }
 
     callback()
-    console.log('draw loadNextPage')
   } catch (error) {
     console.error(error)
   } finally {
@@ -93,7 +92,6 @@ watch(
   () => authStore.token,
   () => {
     if (authStore.token) {
-      console.log('draw first load', authStore.token)
       handleLoadMoreDraws(() => {
         chatStyleViewRef.value.gotoBottom()
         galleryStyleViewRef.value.gotoTop()

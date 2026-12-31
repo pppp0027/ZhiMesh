@@ -53,16 +53,16 @@ function isSelectionDisabled(row: KnowledgeBase.Info) {
 // 归属标签：团队库显示团队名、企业库显示企业标记，其余沿用创建者/我的
 function ownerTierTag(row: KnowledgeBase.Info) {
   if (row.ownerType === 'TEAM') {
-    return h(NTag, { tertiary: true, size: 'small', type: 'info' }, {
-      default: () => row.teamName ? `${t('knowledgeBase.ownerTypeTeam')}·${row.teamName}` : t('knowledgeBase.ownerTypeTeam'),
+    return h(NTag, { bordered: false, size: 'small', type: 'info' }, {
+      default: () => row.teamName ? `${t('knowledgeBase.ownerTypeTeam')} · ${row.teamName}` : t('knowledgeBase.ownerTypeTeam'),
     })
   }
   if (row.ownerType === 'COMPANY') {
-    return h(NTag, { tertiary: true, size: 'small', type: 'warning' }, {
+    return h(NTag, { bordered: false, size: 'small', type: 'warning' }, {
       default: () => t('knowledgeBase.ownerTypeCompany'),
     })
   }
-  return h(NTag, { tertiary: true, size: 'small' }, {
+  return h(NTag, { bordered: false, size: 'small' }, {
     default: () => row.ownerName === userStore.userInfo?.name ? t('common.mine') : row.ownerName,
   })
 }
@@ -77,14 +77,17 @@ const createColumns = (): DataTableColumns<KnowledgeBase.Info> => {
       title: t('chat.characterKnowledgeTitle'),
       key: 'title',
       width: 200,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('chat.characterKnowledgeDescription'),
       key: 'remark',
+      ellipsis: { tooltip: true },
     },
     {
       title: t('chat.characterKnowledgeAttribute'),
-      key: 'remark',
+      key: 'ownerType',
+      width: 140,
       render(row) {
         return h('div', { class: 'flex items-center space-x-1' }, {
           default: () => [ownerTierTag(row)],
@@ -211,17 +214,19 @@ watch(() => props.character.kbIds, (newVal) => {
       }) }}
     </div>
     <div>
-      <div class="flex justify-between mb-3">
-        <NInput v-model:value="searchValue" class="mr-2" :placeholder="t('chat.searchTitlePlaceholder')" clearable @keyup="onKeyUpSearch" />
-        <NButton type="primary" ghost @click="search(1)">
+      <div class="flex items-center gap-2 mb-3">
+        <NInput v-model:value="searchValue" class="flex-1" :placeholder="t('chat.searchTitlePlaceholder')" clearable @keyup="onKeyUpSearch" />
+        <NButton @click="search(1)">
           {{ t('common.search') }}
         </NButton>
       </div>
-      <NDataTable
-        v-model:checked-row-keys="tmpKnowledgeIds" remote striped :loading="loading" :columns="columns"
-        :data="knowledgeList" :pagination="paginationReactive" :single-line="false" :row-key="(row) => row.id"
-        :bordered="true" @update:page="onHandlePageChange" @update:checked-row-keys="onHandleCheck"
-      />
+      <div class="kb-selector-table-wrap">
+        <NDataTable
+          v-model:checked-row-keys="tmpKnowledgeIds" remote :loading="loading" :columns="columns"
+          :data="knowledgeList" :pagination="paginationReactive" :single-line="true" :row-key="(row) => row.id"
+          :bordered="false" @update:page="onHandlePageChange" @update:checked-row-keys="onHandleCheck"
+        />
+      </div>
       <div v-if="!tmpSave" class="flex justify-end mt-4">
         <NButton type="primary" :loading="saving" :disabled="saving" @click="handleSubmit">
           {{ t('common.save') }}
@@ -234,8 +239,14 @@ watch(() => props.character.kbIds, (newVal) => {
 <style scoped lang="less">
 .knowledge-limit-hint {
   margin-bottom: 4px;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
-  line-height: 1.45;
+  color: var(--zhimesh-text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.kb-selector-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
 }
 </style>

@@ -165,7 +165,7 @@ watch(
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto h-full w-full max-w-[1120px] m-auto px-10 pt-8 pb-14 mcp-page-main">
+    <main class="flex-1 overflow-y-auto h-full w-full max-w-[1120px] m-auto mcp-page-main">
       <McpInfoList
         v-show="publicOrUser === 'serversView'" @show-info-modal="onShowInfoModal"
         @show-config-modal="onShowConfigModal"
@@ -209,16 +209,18 @@ watch(
                   <tr>
                     <th>{{ t('common.param') }}</th>
                     <th>{{ t('common.value') }}</th>
-                    <th class="flex justify-center">
-                      {{ t('common.sensitiveInfo') }}
-                      <NTooltip trigger="hover">
-                        <template #trigger>
-                          <NIcon style="padding-top: 0.1rem">
-                            <QuestionCircle16Regular />
-                          </NIcon>
-                        </template>
-                        <span>{{ t('common.sensitiveInfoEncryptTip') }}</span>
-                      </NTooltip>
+                    <th class="text-center">
+                      <div class="inline-flex items-center justify-center gap-1">
+                        <span>{{ t('common.sensitiveInfo') }}</span>
+                        <NTooltip trigger="hover">
+                          <template #trigger>
+                            <NIcon>
+                              <QuestionCircle16Regular />
+                            </NIcon>
+                          </template>
+                          <span>{{ t('common.sensitiveInfoEncryptTip') }}</span>
+                        </NTooltip>
+                      </div>
                     </th>
                   </tr>
                 </thead>
@@ -233,9 +235,9 @@ watch(
                         :placeholder="`${t('common.pleaseInputValue')}${uninitParam.name}`"
                       />
                     </td>
-                    <td class="flex justify-center">
+                    <td class="text-center">
                       <span v-if="uninitParam.require_encrypt">{{ t('common.yes') }}</span>
-                      <span v-if="!uninitParam.require_encrypt">{{ t('common.no') }}</span>
+                      <span v-else>{{ t('common.no') }}</span>
                     </td>
                   </tr>
                 </tbody>
@@ -298,10 +300,10 @@ watch(
 
 .mcp-page-header-inner {
   display: flex;
-  min-height: 48px;
+  min-height: 52px;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 8px 40px;
+  padding: 8px 32px;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
@@ -379,6 +381,7 @@ watch(
 
 .mcp-page-main {
   width: 100%;
+  padding: 24px 32px 48px;
 }
 
 :deep(.markdown-body ul) {
@@ -390,6 +393,10 @@ watch(
 }
 
 @media (max-width: 767px) {
+  .mcp-page-main {
+    padding: 16px 14px 36px;
+  }
+
   .mcp-page-header {
     padding-top: env(safe-area-inset-top);
   }

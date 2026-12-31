@@ -19,7 +19,6 @@ function llmSelected(aiModel: AiModelInfo) {
 
 <template>
   <div class="flex flex-col w-full">
-    <!-- <div>welcome word</div> -->
     <NodePropertyInput :workflow="workflow" :wf-node="wfNode" :show-var-name="false" />
     <div class="mt-6">
       <div class="text-xl mb-1">

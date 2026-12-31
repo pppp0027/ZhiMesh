@@ -18,18 +18,19 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
       title: t('knowledgeBase.itemTitle'),
       key: 'title',
       width: 200,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('knowledgeBase.brief'),
       key: 'brief',
-      render(row) {
-        return row.brief.substring(0, 50)
-      },
+      minWidth: 160,
+      ellipsis: { tooltip: true },
     },
     createIndexStatusColumn({
       title: t('knowledgeBase.vectorize'),
       key: 'embeddingStatus',
       doneLabel: t('knowledgeBase.statusVectorized'),
+      width: 122,
       getStatus: row => row.embeddingStatus,
       getTime: row => row.embeddingStatusChangeTime,
       // 处理中/已完成均可查看已生成的嵌入
@@ -41,6 +42,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
       title: t('knowledgeBase.graphLabel'),
       key: 'graphicalStatus',
       doneLabel: t('knowledgeBase.statusGraphitized'),
+      width: 122,
       getStatus: row => row.graphicalStatus,
       getTime: row => row.graphicalStatusChangeTime,
       canView: row => row.graphicalStatus === 'DOING' || row.graphicalStatus === 'DONE',
@@ -51,6 +53,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
       title: t('knowledgeBase.fulltextStatus'),
       key: 'fulltextStatus',
       doneLabel: t('knowledgeBase.statusFulltextIndexed'),
+      width: 104,
       getStatus: row => row.fulltextStatus || 'NONE',
       getTime: row => row.fulltextStatusChangeTime,
       canView: () => false,
@@ -61,7 +64,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
     {
       title: t('knowledgeBase.attachment'),
       key: 'sourceFileName',
-      width: 150,
+      width: 140,
       render(row) {
         const soureFile = !!row.sourceFileUuid
         if (soureFile) {
@@ -73,7 +76,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
             default: () => [h(
               NEllipsis,
               {
-                lineClamp: 3,
+                lineClamp: 1,
                 style: 'color:var(--zhimesh-primary);cursor:pointer',
               },
               { default: () => row.sourceFileName || row.title },
@@ -89,12 +92,13 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
       // 创建/更新时间信息重复，仅保留更新时间
       title: t('knowledgeBase.updateTime'),
       key: 'updateTime',
-      width: 180,
+      width: 146,
     },
     {
       title: t('common.action'),
       key: 'actions',
-      width: 110,
+      width: 108,
+      fixed: 'right',
       align: 'center',
       render(row) {
         // 只读访问级别（READER / 非成员公开库 / 企业库）不提供条目写操作
@@ -138,6 +142,7 @@ function createIndexStatusColumn(options: {
   title: string
   key: string
   doneLabel: string
+  width?: number
   getStatus: (row: KnowledgeBase.Item) => string
   getTime: (row: KnowledgeBase.Item) => string
   canView: (row: KnowledgeBase.Item) => boolean
@@ -147,7 +152,7 @@ function createIndexStatusColumn(options: {
   return {
     title: options.title,
     key: options.key,
-    width: 150,
+    width: options.width ?? 124,
     render(row) {
       const status = options.getStatus(row)
       let tagType: 'default' | 'info' | 'success' | 'error' = 'default'

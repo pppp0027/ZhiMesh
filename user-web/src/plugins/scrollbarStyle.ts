@@ -1,27 +1,26 @@
-import { darkTheme, lightTheme } from 'naive-ui'
-
 const setupScrollbarStyle = () => {
   const style = document.createElement('style')
-  const styleContent = `
+  style.innerHTML = `
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--zhimesh-border-strong, #d4d4d8) transparent;
+    }
     ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
       background-color: transparent;
-      width: ${lightTheme.Scrollbar.common?.scrollbarWidth};
+    }
+    ::-webkit-scrollbar-track {
+      background-color: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background-color: ${lightTheme.Scrollbar.common?.scrollbarColor};
-      border-radius: ${lightTheme.Scrollbar.common?.scrollbarBorderRadius};
+      background-color: var(--zhimesh-border-strong, #d4d4d8);
+      border-radius: 999px;
     }
-    html.dark ::-webkit-scrollbar {
-      background-color: transparent;
-      width: ${darkTheme.Scrollbar.common?.scrollbarWidth};
-    }
-    html.dark ::-webkit-scrollbar-thumb {
-      background-color: ${darkTheme.Scrollbar.common?.scrollbarColor};
-      border-radius: ${darkTheme.Scrollbar.common?.scrollbarBorderRadius};
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--zhimesh-text-3, #71717a);
     }
   `
-
-  style.innerHTML = styleContent
   document.head.appendChild(style)
 }
 

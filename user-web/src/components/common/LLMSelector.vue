@@ -3,6 +3,7 @@ import { computed, h, ref } from 'vue'
 import { NButton, NDropdown, NTooltip } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import PlatformAvatar from '@/components/common/PlatformAvatar.vue'
+import SvgIcon from '@/components/common/SvgIcon/index.vue'
 import { useAppStore } from '@/store'
 import api from '@/api'
 import { t } from '@/locales'
@@ -20,8 +21,6 @@ const isRefreshing = ref(false)
 
 const currentLLM = computed(() => {
   const id = appStore.selectedLLM.modelId
-  // Keep the selected model's platform metadata while the refreshed list is
-  // loading, so the selector never briefly loses the same logo used in chat.
   return (id ? appStore.getLLMById(id) : undefined) || appStore.selectedLLM
 })
 
@@ -35,7 +34,7 @@ function renderLabel(option: DropdownOption) {
       'span',
       {
         'class': `model-health-dot ${isUnhealthy ? 'is-unhealthy' : 'is-healthy'}`,
-        'aria-label': isUnhealthy ? '模型异常' : '模型可用',
+        'aria-label': isUnhealthy ? t('common.fail') : t('common.enable'),
       },
     ),
     h(
@@ -45,7 +44,7 @@ function renderLabel(option: DropdownOption) {
         label: platformLabel,
         host: llm?.platformHost,
         iconUrl: llm?.platformIconUrl,
-        size: 24,
+        size: 22,
       },
     ),
     h(
@@ -86,10 +85,10 @@ async function handleVisibilityChange(show: boolean) {
 
 <template>
   <NDropdown
-    size="small" placement="top-start" trigger="click" :show-arrow="true" :render-label="renderLabel"
+    size="small" placement="top-start" trigger="click" :show-arrow="false" :render-label="renderLabel"
     :options="appStore.llms" @select="handleSelect" @update:show="handleVisibilityChange"
   >
-    <NButton icon-placement="right" :loading="isRefreshing">
+    <NButton icon-placement="right" :loading="isRefreshing" class="llm-selector-trigger">
       <PlatformAvatar
         v-if="!props.nameOnly && currentLLM"
         class="mr-1.5"
@@ -97,9 +96,10 @@ async function handleVisibilityChange(show: boolean) {
         :label="currentLLM.platformTitle"
         :host="currentLLM.platformHost"
         :icon-url="currentLLM.platformIconUrl"
-        :size="22"
+        :size="20"
       />
       <span class="model-selector-label">{{ currentLLM?.modelTitle || currentLLM?.modelName || t('draw.noModel') }}</span>
+      <SvgIcon class="model-selector-caret" icon="ri:arrow-down-s-line" />
     </NButton>
   </NDropdown>
 </template>
@@ -109,42 +109,46 @@ async function handleVisibilityChange(show: boolean) {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 9px;
-  padding: 1px 0;
+  gap: 8px;
+  padding: 2px 0;
 }
 
 .model-health-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
   border-radius: 50%;
-  background: #2fba6d;
-  box-shadow: 0 0 0 2px rgb(47 186 109 / 12%);
+  background: var(--zhimesh-success);
 }
 
 .model-health-dot.is-unhealthy {
-  background: #c93d56;
-  box-shadow: 0 0 0 2px rgb(201 61 86 / 12%);
+  background: var(--zhimesh-danger);
 }
 
 .model-option-name {
   min-width: 0;
   overflow: hidden;
   color: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* line-height 默认继承按钮的 1，11px 字号下 g/p/y 等下伸部会被 overflow 裁掉 */
 .model-selector-label {
   line-height: 1.4;
   white-space: nowrap;
 }
 
+.model-selector-caret {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--zhimesh-text-3);
+  flex: none;
+}
+
 .model-option-name.is-disabled {
-  opacity: 0.58;
+  opacity: 0.52;
 }
 </style>

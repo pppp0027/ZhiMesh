@@ -210,33 +210,34 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   flex: none;
   align-items: center;
   gap: 6px;
-  padding: 5px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-3);
+  background: var(--zhimesh-surface-2);
   font-size: 12px;
+  font-weight: 500;
 }
 
 .api-doc__key-state i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9aa4ad;
+  background: var(--zhimesh-text-3);
 }
 
 .api-doc__key-state.is-ready {
-  color: #19724a;
-  background: rgb(47 186 109 / 10%);
+  color: var(--zhimesh-success-text);
+  background: var(--zhimesh-success-surface);
 }
 
 .api-doc__key-state.is-ready i {
-  background: #2fba6d;
+  background: var(--zhimesh-success);
 }
 
 .endpoint-block + .endpoint-block {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid var(--zhimesh-border-subtle);
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .endpoint-heading {
@@ -256,19 +257,21 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  background: var(--zhimesh-glass-soft);
+  padding: 8px 12px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface-2);
 }
 
 .endpoint-address > span {
   flex: none;
-  padding: 3px 7px;
+  padding: 2px 7px;
   border-radius: 6px;
-  color: #fff;
+  color: var(--zhimesh-control-primary-text);
   background: var(--zhimesh-control-primary);
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .endpoint-address code {
@@ -276,6 +279,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   flex: 1;
   overflow: hidden;
   color: var(--zhimesh-text);
+  font-family: var(--zhimesh-font-mono);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -283,31 +287,32 @@ function handleCopyEndpoint(index: number, endpoint: string) {
 
 .code-panel {
   overflow: hidden;
-  border-radius: 10px;
-  background: #18212b;
-  color: #dce7ef;
+  border: 1px solid #27272c;
+  border-radius: var(--zhimesh-radius-md);
+  background: #131316;
+  color: #f4f4f6;
 }
 
 .code-panel__bar {
-  min-height: 38px;
+  min-height: 36px;
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  border-bottom: 1px solid rgb(255 255 255 / 9%);
-  color: #aebdca;
+  border-bottom: 1px solid #27272c;
+  color: #a1a1aa;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .code-panel__bar :deep(.n-button) {
-  color: #dce7ef;
+  color: #f4f4f6;
 }
 
 .code-panel pre,
 .response-example {
   margin: 0;
   overflow-x: auto;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--zhimesh-font-mono);
   font-size: 12px;
   line-height: 1.65;
 }
@@ -336,7 +341,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
 .request-headers span {
   width: 112px;
   flex: none;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   font-size: 12px;
 }
 
@@ -344,6 +349,7 @@ function handleCopyEndpoint(index: number, endpoint: string) {
   min-width: 0;
   overflow: hidden;
   color: var(--zhimesh-text);
+  font-family: var(--zhimesh-font-mono);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -351,8 +357,9 @@ function handleCopyEndpoint(index: number, endpoint: string) {
 
 .response-example {
   padding: 13px 15px;
-  border-radius: 10px;
-  background: var(--zhimesh-glass-soft);
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-code-bg);
   color: var(--zhimesh-text);
   white-space: pre-wrap;
   word-break: break-word;

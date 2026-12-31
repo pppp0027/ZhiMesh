@@ -24,7 +24,7 @@ watch(() => [props.iconUrl, props.name, props.label, props.host], () => {
 })
 
 const identity = computed(() => props.label || props.name || props.host || 'AI')
-const accessibleLabel = computed(() => `${identity.value} 平台`)
+const accessibleLabel = computed(() => `${identity.value} platform`)
 const initials = computed(() => {
   const words = identity.value.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   if (words.length > 1)
@@ -32,31 +32,20 @@ const initials = computed(() => {
   return (words[0] || 'AI').slice(0, 2).toUpperCase()
 })
 
-const palettes = [
-  { background: '#e7f0f7', border: '#b7cddd', foreground: '#234a67' },
-  { background: '#eeeaf7', border: '#cbc0df', foreground: '#4d3d71' },
-  { background: '#e6f2ed', border: '#b6d5c8', foreground: '#285846' },
-  { background: '#f5ece4', border: '#dec7b5', foreground: '#6b4429' },
-  { background: '#f3e9ee', border: '#d9bdca', foreground: '#703c52' },
-  { background: '#ecefed', border: '#c6ceca', foreground: '#3f5148' },
-]
-
-const palette = computed(() => {
+const toneIndex = computed(() => {
   const hash = [...identity.value].reduce((value, character) => ((value * 31) + character.codePointAt(0)!) >>> 0, 0)
-  return palettes[hash % palettes.length]
+  return hash % 5
 })
 
 const avatarStyle = computed(() => ({
   '--platform-avatar-size': `${props.size}px`,
-  '--platform-avatar-bg': palette.value.background,
-  '--platform-avatar-border': palette.value.border,
-  '--platform-avatar-fg': palette.value.foreground,
 }))
 </script>
 
 <template>
   <span
     class="platform-avatar"
+    :class="`is-tone-${toneIndex}`"
     :style="avatarStyle"
     role="img"
     :aria-label="accessibleLabel"
@@ -82,21 +71,31 @@ const avatarStyle = computed(() => ({
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--platform-avatar-border);
+  border: 1px solid var(--zhimesh-border);
   border-radius: 6px;
-  background: var(--platform-avatar-bg);
-  color: var(--platform-avatar-fg);
-  font-size: calc(var(--platform-avatar-size) * 0.43);
+  font-size: calc(var(--platform-avatar-size) * 0.42);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
 }
+
+.platform-avatar.is-tone-0 { background: #f4f4f5; color: #18181b; border-color: #e4e4e7; }
+.platform-avatar.is-tone-1 { background: #f1f2f4; color: #27272a; border-color: #e2e4e9; }
+.platform-avatar.is-tone-2 { background: #eceef2; color: #334155; border-color: #dce0e8; }
+.platform-avatar.is-tone-3 { background: #f3f3f6; color: #3f3f46; border-color: #e4e4ea; }
+.platform-avatar.is-tone-4 { background: #ededf0; color: #18181b; border-color: #dedee3; }
+
+:global(.dark) .platform-avatar.is-tone-0 { background: #232328; color: #f4f4f6; border-color: #34343c; }
+:global(.dark) .platform-avatar.is-tone-1 { background: #212227; color: #e4e4e7; border-color: #32343c; }
+:global(.dark) .platform-avatar.is-tone-2 { background: #1f242d; color: #cbd5e1; border-color: #313846; }
+:global(.dark) .platform-avatar.is-tone-3 { background: #26262c; color: #d4d4d8; border-color: #383842; }
+:global(.dark) .platform-avatar.is-tone-4 { background: #202025; color: #f4f4f6; border-color: #32323a; }
 
 .platform-avatar img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   padding: 2px;
-  background: #fff;
+  background: var(--zhimesh-surface);
 }
 </style>

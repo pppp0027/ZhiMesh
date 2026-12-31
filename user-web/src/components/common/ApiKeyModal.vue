@@ -287,7 +287,7 @@ async function handleCopy() {
 
 .credential-section {
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
+  border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .section-heading {
@@ -313,10 +313,10 @@ async function handleCopy() {
   flex: none;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--zhimesh-text-3);
+  background: var(--zhimesh-surface-2);
   font-size: 12px;
   font-weight: 500;
 }
@@ -325,16 +325,16 @@ async function handleCopy() {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9aa4ad;
+  background: var(--zhimesh-text-3);
 }
 
 .credential-status.is-ready {
-  color: #19724a;
-  background: rgb(47 186 109 / 10%);
+  color: var(--zhimesh-success-text);
+  background: var(--zhimesh-success-surface);
 }
 
 .credential-status.is-ready i {
-  background: #2fba6d;
+  background: var(--zhimesh-success);
 }
 
 .credential-empty {

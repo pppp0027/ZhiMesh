@@ -412,38 +412,26 @@ export function getIconByComponentName(name: string) {
 
 export function getIconClassByComponentName(name: string) {
   switch (name.toLowerCase()) {
-    case 'answer':
-      return 'text-green-800'
-    case 'classifier':
-      return 'text-violet-900'
-    case 'knowledgeretrieval':
-      return 'text-stone-900'
-    case 'documentextractor':
-      return 'text-rose-900'
-    case 'keywordextractor':
-      return 'text-cyan-900'
-    case 'faqextractor':
-      return 'text-teal-600'
-    case 'switcher':
-      return 'text-yellow-900'
-    case 'template':
-      return 'text-sky-800'
-    case 'texttransform':
-      return 'text-teal-700'
-    case 'variableaggregator':
-      return 'text-indigo-700'
-    case 'google':
-      return 'text-emerald-900'
-    case 'humanfeedback':
-      return 'text-zinc-800'
-    case 'mailsend':
-      return 'text-amber-800'
-    case 'httprequest':
-      return 'text-slate-800'
-    case 'end':
-      return 'text-orange-800'
     case 'start':
-      return 'text-blue-900'
+    case 'end':
+      return 'text-zinc-900 dark:text-zinc-100'
+    case 'answer':
+    case 'classifier':
+    case 'keywordextractor':
+    case 'faqextractor':
+      return 'text-zinc-800 dark:text-zinc-200'
+    case 'knowledgeretrieval':
+    case 'documentextractor':
+    case 'template':
+      return 'text-slate-700 dark:text-slate-300'
+    case 'switcher':
+    case 'humanfeedback':
+    case 'texttransform':
+    case 'variableaggregator':
+    case 'google':
+    case 'mailsend':
+    case 'httprequest':
+      return 'text-zinc-700 dark:text-zinc-300'
     default:
       return ''
   }

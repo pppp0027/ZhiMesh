@@ -33,8 +33,6 @@ interface Emit {
 }
 const prompt = ref<string>('')
 const { isMobile } = useBasicLayout()
-// 全角空格(U+3000)前缀：让占位提示右移一个字宽，与输入光标起点对齐
-const placeholderPrefix = String.fromCharCode(0x3000)
 const { addMessage, updateMessageSomeFields, appendChunk } = useChat()
 const appStore = useAppStore()
 const chatStore = useChatStore()
@@ -482,7 +480,7 @@ defineExpose({
       <template #default="{ handleInput, handleBlur, handleFocus }">
         <NInput
           ref="inputRef" v-model:value="prompt" type="textarea"
-          :placeholder="placeholderPrefix + t('chat.placeholder')"
+          :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
           :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }" @input="handleInput" @focus="handleFocus"
           @blur="handleBlur" @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter"
         />
@@ -495,7 +493,6 @@ defineExpose({
         :class="{ 'composer-send--expand': isMobile && !hasPrompt }"
         type="primary"
         circle
-        size="large"
         :title="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
         :aria-label="isMobile && !hasPrompt ? t('chat.resourcesAndTools') : t('chat.sendMessage')"
         :disabled="composerActionDisabled"
@@ -503,7 +500,7 @@ defineExpose({
       >
         <template #icon>
           <Transition name="composer-action-icon" mode="out-in">
-            <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
+            <span :key="composerActionIcon">
               <SvgIcon :icon="composerActionIcon" />
             </span>
           </Transition>
@@ -514,21 +511,20 @@ defineExpose({
 </template>
 
 <style scoped lang="less">
-/* 输入框是聊天页视觉焦点：白底、强边框、轻阴影，聚焦时主色边框 + 焦点环 */
 .chat-composer {
   display: flex;
   flex-direction: column;
   padding: 14px 16px 10px;
   border: 1px solid var(--zhimesh-border-strong);
-  border-radius: 14px;
+  border-radius: var(--zhimesh-radius-lg);
   background: var(--zhimesh-surface);
-  box-shadow: var(--zhimesh-shadow-light);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: var(--zhimesh-shadow-input);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .chat-composer:focus-within {
   border-color: var(--zhimesh-primary);
-  box-shadow: 0 0 0 2px var(--zhimesh-focus-ring);
+  box-shadow: 0 0 0 3px var(--zhimesh-focus-ring), var(--zhimesh-shadow-input);
 }
 
 .composer-input {
@@ -554,10 +550,10 @@ defineExpose({
 .composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 48px;
-  padding: 0 !important;
-  font-size: 15px;
-  line-height: 1.6;
+  min-height: 44px;
+  padding: 2px 2px 4px !important;
+  font-size: 14.5px;
+  line-height: 1.65;
   text-indent: 0;
 }
 
@@ -566,36 +562,46 @@ defineExpose({
   align-items: center;
   gap: 6px;
   margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .composer-send {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   margin-left: auto;
-  background: var(--zhimesh-control-primary) !important;
+  border-radius: 9999px !important;
+  color: var(--zhimesh-on-ink) !important;
+  background: var(--zhimesh-ink) !important;
+  border-color: var(--zhimesh-ink) !important;
   box-shadow: none;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .composer-send:hover:not(:disabled) {
-  background: var(--zhimesh-control-primary-hover) !important;
+  background: var(--zhimesh-ink-hover) !important;
+  border-color: var(--zhimesh-ink-hover) !important;
+}
+
+.composer-send:disabled {
+  opacity: 0.35;
 }
 
 .composer-action-icon-enter-active,
 .composer-action-icon-leave-active {
   display: inline-flex;
-  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .composer-action-icon-enter-from {
   opacity: 0;
-  transform: scale(0.7) rotate(-12deg);
+  transform: scale(0.75);
 }
 
 .composer-action-icon-leave-to {
   opacity: 0;
-  transform: scale(0.7) rotate(12deg);
+  transform: scale(0.75);
 }
 
 :global(.dark) .composer-input :deep(.n-input) {
@@ -605,22 +611,28 @@ defineExpose({
 @media (max-width: 767px) {
   .chat-composer {
     padding: 10px 12px 8px;
+    border-radius: 14px;
   }
 
   .composer-input :deep(.n-input__textarea-el) {
-    min-height: 40px;
+    min-height: 38px;
     font-size: 16px;
   }
 
   .composer-send {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
 
   .composer-send--expand {
+    --n-border: 1px solid transparent !important;
+    --n-border-hover: 1px solid transparent !important;
+    --n-border-pressed: 1px solid transparent !important;
+    --n-border-focus: 1px solid transparent !important;
+    --n-border-disabled: 1px solid transparent !important;
     color: var(--zhimesh-primary) !important;
-    background: var(--zhimesh-info-surface) !important;
-    border: 1px solid var(--zhimesh-border) !important;
+    background: var(--zhimesh-primary-soft) !important;
+    border-color: transparent !important;
   }
 }
 </style>

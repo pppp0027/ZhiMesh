@@ -1,6 +1,6 @@
 <script setup lang='ts'>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { NAlert, NBreadcrumb, NBreadcrumbItem, NButton, NCard, NCheckbox, NCheckboxGroup, NDataTable, NFlex, NIcon, NInput, NModal, NP, NSpace, NTag, NText, NUpload, NUploadDragger, useDialog, useMessage } from 'naive-ui'
+import { NAlert, NBreadcrumb, NBreadcrumbItem, NButton, NCheckbox, NCheckboxGroup, NDataTable, NFlex, NIcon, NInput, NModal, NP, NSpace, NTag, NText, NUpload, NUploadDragger, useDialog, useMessage } from 'naive-ui'
 import { ArchiveOutline } from '@vicons/ionicons5'
 import { Building24Regular, PeopleTeam24Regular, Person24Regular } from '@vicons/fluent'
 import { useRoute } from 'vue-router'
@@ -8,6 +8,7 @@ import type { UploadFileInfo, UploadInst } from 'naive-ui'
 import ItemEmbeddingList from './ItemEmbeddingList.vue'
 import ItemGraph from './ItemGraph.vue'
 import { createColumns } from './itemColumns'
+import { SvgIcon } from '@/components/common'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { useAuthStore, useKbStore, useUserStore } from '@/store'
 import { knowledgeBaseEmptyInfo, knowledgeBaseEmptyItem } from '@/utils/functions'
@@ -520,7 +521,7 @@ watch(showUploadModal, (show) => {
 </script>
 
 <template>
-  <div class="p-4">
+  <div class="kb-detail-page">
     <NBreadcrumb separator=">">
       <NBreadcrumbItem href="/">
         {{ t('common.home') }}
@@ -532,66 +533,88 @@ watch(showUploadModal, (show) => {
         {{ curKnowledgeBase.title }}
       </NBreadcrumbItem>
     </NBreadcrumb>
-    <NCard
-      style="margin-top: 12px"
-      :title="`${t('knowledgeBase.knowledgeBase')}: ${curKnowledgeBase.title}(${ownerTierLabel(curKnowledgeBase)})`" hoverable
-    >
-      <template #header-extra>
-        <NTag v-if="!canWrite" size="small" type="warning" class="mr-2">
-          {{ t('knowledgeBase.readOnlyKb') }}
-        </NTag>
-        <NIcon v-if="curKnowledgeBase.ownerType === 'COMPANY'" :component="Building24Regular" />
-        <NIcon v-else-if="curKnowledgeBase.ownerType === 'TEAM'" :component="PeopleTeam24Regular" />
-        <NIcon v-else :component="Person24Regular" />
-      </template>
-      {{ curKnowledgeBase.remark }}
-    </NCard>
-    <NCard style="margin-top: 12px" :title="t('knowledgeBase.generatedKnowledge')" hoverable>
-      <div class="flex gap-3 mb-4" :class="[isMobile ? 'flex-col' : 'flex-row justify-between']">
-        <div class="flex items-left gap-2">
-          <NButton v-if="canWrite" type="primary" size="small" @click="changeEditModal()">
-            {{ t('knowledgeBase.addByForm') }}
-          </NButton>
-          <NButton v-if="canWrite" type="primary" size="small" @click="() => showUploadModal = !showUploadModal">
-            {{ t('knowledgeBase.addByFile') }}
-          </NButton>
-          <NButton v-if="canWrite" type="primary" size="small" @click="changeIndexModal()">
+
+    <header class="kb-detail-head">
+      <div class="kb-detail-head-main">
+        <div class="kb-detail-title-row">
+          <h1>{{ curKnowledgeBase.title || t('knowledgeBase.knowledgeBase') }}</h1>
+          <NTag size="small" :bordered="false" :type="curKnowledgeBase.ownerType === 'COMPANY' ? 'warning' : curKnowledgeBase.ownerType === 'TEAM' ? 'info' : 'default'">
+            <template #icon>
+              <NIcon v-if="curKnowledgeBase.ownerType === 'COMPANY'" :component="Building24Regular" />
+              <NIcon v-else-if="curKnowledgeBase.ownerType === 'TEAM'" :component="PeopleTeam24Regular" />
+              <NIcon v-else :component="Person24Regular" />
+            </template>
+            {{ ownerTierLabel(curKnowledgeBase) }}
+          </NTag>
+          <NTag v-if="!canWrite" size="small" type="warning" :bordered="false">
+            {{ t('knowledgeBase.readOnlyKb') }}
+          </NTag>
+        </div>
+        <p v-if="curKnowledgeBase.remark" class="kb-detail-desc">
+          {{ curKnowledgeBase.remark }}
+        </p>
+      </div>
+      <div v-if="canWrite" class="kb-detail-head-actions">
+        <NButton @click="changeEditModal()">
+          <template #icon><SvgIcon icon="ri:file-add-line" /></template>
+          {{ t('knowledgeBase.addByForm') }}
+        </NButton>
+        <NButton type="primary" @click="() => showUploadModal = !showUploadModal">
+          <template #icon><SvgIcon icon="ri:upload-2-line" /></template>
+          {{ t('knowledgeBase.addByFile') }}
+        </NButton>
+      </div>
+    </header>
+
+    <section class="kb-detail-panel">
+      <div class="kb-detail-toolbar" :class="[isMobile ? 'is-mobile' : '']">
+        <div class="kb-detail-toolbar-left">
+          <span class="kb-detail-section-title">{{ t('knowledgeBase.generatedKnowledge') }}</span>
+          <NButton
+            v-if="canWrite"
+            size="small"
+            secondary
+            type="primary"
+            :disabled="checkedItemRowKeys.length === 0"
+            @click="changeIndexModal()"
+          >
             {{ t('knowledgeBase.indexSelected') }}
             <template v-if="checkedItemRowKeys.length > 0">
-              ({{ checkedItemRowKeys.length }}{{ t('knowledgeBase.item') }})
+              ({{ checkedItemRowKeys.length }})
             </template>
           </NButton>
         </div>
-        <div class="flex items-center gap-2">
-          <NInput v-model:value="searchValue" style="width: 100%" @keyup="onKeyUpSearch" />
-          <NButton type="primary" ghost @click="search(1)">
+        <div class="kb-detail-search">
+          <NInput v-model:value="searchValue" clearable :placeholder="t('common.search')" @keyup="onKeyUpSearch" />
+          <NButton @click="search(1)">
             {{ t('common.search') }}
           </NButton>
         </div>
       </div>
+
       <NDataTable
         remote :loading="loading" :max-height="tableMaxHeight" :columns="columns" :data="itemList" :pagination="paginationReactive"
-        :single-line="false" :bordered="true" :scroll-x="1240" :row-key="rowKey" :checked-row-keys="checkedItemRowKeys"
+        :single-line="true" :bordered="false" :scroll-x="1040" :row-key="rowKey" :checked-row-keys="checkedItemRowKeys"
         @update:checked-row-keys="onHandleCheckedRowKeys" @update:page="onHandlePageChange"
       />
-    </NCard>
+    </section>
   </div>
 
   <NModal
     v-model:show="showItemEditModal" style="width: min(640px, calc(100vw - 32px));" preset="card"
     :title="t('knowledgeBase.knowledgeItemAddEdit')"
   >
-    <div class="flex flex-col space-y-2">
+    <div class="flex flex-col space-y-3">
       <div :class="itemBoxClass">
-        <div>{{ t('common.title') }}<span class="text-red-400"> *</span></div>
+        <div class="kb-detail-field-label">{{ t('common.title') }}<span class="kb-detail-required"> *</span></div>
         <NInput v-model:value="tmpItem.title" maxlength="100" show-count />
       </div>
       <div :class="itemBoxClass">
-        <div>{{ t('knowledgeBase.brief') }}</div>
+        <div class="kb-detail-field-label">{{ t('knowledgeBase.brief') }}</div>
         <NInput v-model:value="tmpItem.brief" type="textarea" show-count :autosize="{ minRows: 2, maxRows: 5 }" />
       </div>
       <div :class="itemBoxClass">
-        <div>{{ t('common.content') }}</div>
+        <div class="kb-detail-field-label">{{ t('common.content') }}</div>
         <NInput v-model:value="tmpItem.remark" type="textarea" show-count :rows="10" />
       </div>
     </div>
@@ -600,68 +623,71 @@ watch(showUploadModal, (show) => {
         <NButton :disabled="submitting" @click="showItemEditModal = false">
           {{ t('common.cancel') }}
         </NButton>
-        <NButton type="primary" :disabled="inputStatus" @click="() => { saveOrUpdate() }">
+        <NButton type="primary" :loading="submitting" :disabled="inputStatus" @click="() => { saveOrUpdate() }">
           {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>
   </NModal>
 
-  <!-- Upload files -->
-  <NModal v-model:show="showUploadModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.knowledgeItemUpload')">
-    <NCard style="margin-top: 12px" :title="t('knowledgeBase.uploadDocToGenerate')" hoverable>
-      <NSpace vertical>
-        <NUpload
-          ref="uploadRef" multiple v-model:file-list="fileList" directory-dnd
-          :action="uploadAction"
-          :file-list-style="{ maxHeight: '260px', overflowY: 'auto' }"
-          :default-upload="false" :max="20" :headers="headers" @before-upload="onUploadBefore" @finish="onUploadFinish"
-          @change="onUploadChange"
-        >
-          <NUploadDragger>
-            <div style="margin-bottom: 12px">
-              <NIcon size="48" :depth="3">
-                <ArchiveOutline />
-              </NIcon>
-            </div>
-            <NText style="font-size: 16px">
-              {{ t('knowledgeBase.clickOrDragToUpload') }}
-            </NText>
-            <NP depth="3" style="margin: 8px 0 0 0">
-              {{ t('knowledgeBase.supportedFileFormats') }}<br>
-              {{ t('knowledgeBase.fileSizeLimit') }}
-            </NP>
-          </NUploadDragger>
-        </NUpload>
-        <div class="rounded border border-solid border-gray-200 p-3">
-          <NFlex vertical size="small">
-            <NCheckbox v-model:checked="indexAfterUpload">
-              {{ t('knowledgeBase.indexAfterUpload') }}
-            </NCheckbox>
-            <NCheckboxGroup v-if="indexAfterUpload" v-model:value="indexTypeSelected">
-              <NFlex wrap>
-                <NCheckbox value="embedding" :label="t('knowledgeBase.vectorize')" />
-                <NCheckbox value="graphical" :label="t('knowledgeBase.graphitize')" />
-                <NCheckbox value="fulltext" :label="t('knowledgeBase.fulltextIndex')" />
-              </NFlex>
-            </NCheckboxGroup>
-            <NText v-if="indexAfterUpload" depth="3">
-              {{ t('knowledgeBase.fulltextExplanation') }}
-            </NText>
-          </NFlex>
-        </div>
-        <NFlex>
-          <NButton
-            type="primary"
-            :loading="uploadInFlight"
-            :disabled="!fileListLength || (indexAfterUpload && indexTypeSelected.length === 0)"
-            @click="onUploadSubmit"
-          >
-            {{ t('knowledgeBase.uploadAndGenerate') }}
-          </NButton>
+  <!-- Upload files (no nested NCard inside NModal preset="card") -->
+  <NModal v-model:show="showUploadModal" style="width: min(680px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.knowledgeItemUpload')">
+    <NSpace vertical :size="16">
+      <NUpload
+        ref="uploadRef" multiple v-model:file-list="fileList" directory-dnd
+        :action="uploadAction"
+        :file-list-style="{ maxHeight: '240px', overflowY: 'auto' }"
+        :default-upload="false" :max="20" :headers="headers" @before-upload="onUploadBefore" @finish="onUploadFinish"
+        @change="onUploadChange"
+      >
+        <NUploadDragger>
+          <div class="mb-3">
+            <NIcon size="40" :depth="3">
+              <ArchiveOutline />
+            </NIcon>
+          </div>
+          <NText class="text-[15px] font-medium">
+            {{ t('knowledgeBase.clickOrDragToUpload') }}
+          </NText>
+          <NP depth="3" style="margin: 6px 0 0 0; font-size: 12.5px;">
+            {{ t('knowledgeBase.supportedFileFormats') }}<br>
+            {{ t('knowledgeBase.fileSizeLimit') }}
+          </NP>
+        </NUploadDragger>
+      </NUpload>
+      <div class="kb-upload-options">
+        <NFlex vertical size="small">
+          <NCheckbox v-model:checked="indexAfterUpload">
+            {{ t('knowledgeBase.indexAfterUpload') }}
+          </NCheckbox>
+          <NCheckboxGroup v-if="indexAfterUpload" v-model:value="indexTypeSelected">
+            <NFlex wrap>
+              <NCheckbox value="embedding" :label="t('knowledgeBase.vectorize')" />
+              <NCheckbox value="graphical" :label="t('knowledgeBase.graphitize')" />
+              <NCheckbox value="fulltext" :label="t('knowledgeBase.fulltextIndex')" />
+            </NFlex>
+          </NCheckboxGroup>
+          <NText v-if="indexAfterUpload" depth="3" style="font-size: 12px;">
+            {{ t('knowledgeBase.fulltextExplanation') }}
+          </NText>
         </NFlex>
-      </NSpace>
-    </NCard>
+      </div>
+    </NSpace>
+    <template #footer>
+      <div class="flex gap-2 justify-end">
+        <NButton :disabled="uploadInFlight" @click="showUploadModal = false">
+          {{ t('common.cancel') }}
+        </NButton>
+        <NButton
+          type="primary"
+          :loading="uploadInFlight"
+          :disabled="!fileListLength || (indexAfterUpload && indexTypeSelected.length === 0)"
+          @click="onUploadSubmit"
+        >
+          {{ t('knowledgeBase.uploadAndGenerate') }}
+        </NButton>
+      </div>
+    </template>
   </NModal>
 
   <NModal v-model:show="showEmbeddingListModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.embeddingList')">
@@ -671,21 +697,21 @@ watch(showUploadModal, (show) => {
     <ItemGraph :kb-item-uuid="kbItemUuidForGraph" />
   </NModal>
   <NModal v-model:show="showIndexModal" style="width: min(480px, calc(100vw - 32px));" preset="card" :title="t('knowledgeBase.selectIndexType')">
-    <NFlex vertical>
+    <NFlex vertical :size="12">
       <NAlert :title="t('common.tip')" type="info">
         {{ t('knowledgeBase.indexTypeExplanation') }}
       </NAlert>
-      <NCheckboxGroup v-model:value="indexTypeSelected" class="my-2">
-        <NFlex vertical>
+      <NCheckboxGroup v-model:value="indexTypeSelected" class="my-1">
+        <NFlex vertical :size="8">
           <NCheckbox value="embedding" :label="t('knowledgeBase.vectorize')" />
           <NCheckbox value="graphical" :label="t('knowledgeBase.graphitize')" />
           <NCheckbox value="fulltext" :label="t('knowledgeBase.fulltextIndex')" />
         </NFlex>
       </NCheckboxGroup>
-      <div class="flex flex-wrap space-x-2">
+      <div class="flex flex-wrap gap-1.5">
         <NTag
           v-for="checkedItem in checkedItems" :key="`_${checkedItem.uuid}`" :bordered="false" type="info" closable
-          size="small" class="mt-1" @close="removeCheckedItem(checkedItem)"
+          size="small" @close="removeCheckedItem(checkedItem)"
         >
           {{ checkedItem.title }}
         </NTag>
@@ -693,24 +719,36 @@ watch(showUploadModal, (show) => {
           {{ t('knowledgeBase.selectKnowledgeFirst') }}
         </NTag>
       </div>
-      <NButton
-        type="primary" size="small" :disabled="checkedItems.length === 0 || indexTypeSelected.length === 0"
-        @click="textIndexing()"
-      >
-        {{ t('common.confirm') }}
-      </NButton>
     </NFlex>
+    <template #footer>
+      <div class="flex gap-2 justify-end">
+        <NButton @click="showIndexModal = false">
+          {{ t('common.cancel') }}
+        </NButton>
+        <NButton
+          type="primary"
+          :disabled="checkedItems.length === 0 || indexTypeSelected.length === 0"
+          @click="textIndexing()"
+        >
+          {{ t('common.confirm') }}
+        </NButton>
+      </div>
+    </template>
   </NModal>
   <NModal v-model:show="showFileContentModal" style="width: min(800px, calc(100vw - 32px));" preset="card" :title="`${t('workflow.filePreviewTitle')}${previewFileName}`">
-    <div style="text-align: center;max-height:700px;overflow-y: auto">
-      <div v-if="previewFileUrl && previewMimeType === 'text/plain'">
-        {{ previewFileContent }}
-      </div>
+    <div class="kb-file-preview">
+      <pre v-if="previewFileUrl && previewMimeType === 'text/plain'" class="kb-file-preview-text">{{ previewFileContent }}</pre>
+      <iframe
+        v-else-if="previewFileUrl && previewMimeType === 'application/pdf'"
+        :src="previewFileUrl"
+        class="kb-file-preview-frame"
+        :title="previewFileName"
+      />
       <object
-        v-if="previewFileUrl && previewMimeType !== 'text/plain' && previewMimeType !== 'application/pdf'"
-        :data="previewFileUrl" width="100%" height="90%" :type="previewMimeType"
+        v-else-if="previewFileUrl"
+        :data="previewFileUrl" width="100%" height="560" :type="previewMimeType"
       >
-        <p>{{ t('workflow.browserNotSupportEmbed') }}</p>
+        <p class="kb-file-preview-fallback">{{ t('workflow.browserNotSupportEmbed') }}</p>
       </object>
     </div>
     <template #footer>
@@ -720,3 +758,160 @@ watch(showUploadModal, (show) => {
     </template>
   </NModal>
 </template>
+
+<style scoped>
+.kb-detail-page {
+  width: 100%;
+  max-width: 1180px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 36px 40px 56px;
+  overflow-y: auto;
+}
+
+.kb-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 14px 0 22px;
+  flex-wrap: wrap;
+}
+
+.kb-detail-head-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.kb-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kb-detail-title-row h1 {
+  margin: 0;
+  color: var(--zhimesh-text);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.kb-detail-desc {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.kb-detail-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb-detail-panel {
+  overflow: hidden;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
+}
+
+.kb-detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--zhimesh-border);
+  flex-wrap: wrap;
+}
+
+.kb-detail-toolbar.is-mobile {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.kb-detail-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kb-detail-section-title {
+  color: var(--zhimesh-text);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.kb-detail-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(320px, 100%);
+}
+
+.kb-detail-field-label {
+  color: var(--zhimesh-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.kb-detail-required {
+  color: var(--zhimesh-danger);
+}
+
+.kb-upload-options {
+  padding: 12px 14px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface-2);
+}
+
+.kb-file-preview {
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.kb-file-preview-text {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-code-bg);
+  color: var(--zhimesh-text);
+  font-family: var(--zhimesh-font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.kb-file-preview-frame {
+  width: 100%;
+  height: 560px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-page-bg);
+}
+
+.kb-file-preview-fallback {
+  padding: 24px;
+  color: var(--zhimesh-text-3);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .kb-detail-page {
+    padding: 20px 16px 40px;
+  }
+
+  .kb-detail-search {
+    width: 100%;
+  }
+}
+</style>

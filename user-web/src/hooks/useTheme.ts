@@ -5,14 +5,12 @@ import { useAppStore } from '@/store'
 
 export function useTheme() {
   const appStore = useAppStore()
-
   const OsTheme = useOsTheme()
 
   const isDark = computed(() => {
     if (appStore.theme === 'auto')
       return OsTheme.value === 'dark'
-    else
-      return appStore.theme === 'dark'
+    return appStore.theme === 'dark'
   })
 
   const theme = computed(() => {
@@ -21,42 +19,61 @@ export function useTheme() {
 
   const themeOverrides = computed<GlobalThemeOverrides>(() => {
     const dark = isDark.value
-    // 令牌与 styles/global.less 的 --zhimesh-* 一一对应（原型定稿，亮/暗两套）
-    const primary = dark ? '#7aa8cf' : '#2f5d8a'
-    const primaryHover = dark ? '#93bcdc' : '#274e74'
-    const primaryPressed = dark ? '#a9cbe6' : '#1e4061'
-    const primarySoft = dark ? '#1d2f42' : '#eaf1f8'
-    const primarySoftHover = dark ? '#24394f' : '#dfeaf4'
-    const onPrimary = dark ? '#0e1a26' : '#ffffff'
-    const pageBg = dark ? '#10161d' : '#f7f8fa'
-    const surface = dark ? '#171f28' : '#ffffff'
-    const surface2 = dark ? '#1a242f' : '#f0f2f5'
-    const surface3 = dark ? '#212d3a' : '#e8ecf0'
-    const hover = dark ? '#1d2835' : '#f2f5f8'
-    const rowHover = dark ? '#1a2530' : '#f7f9fb'
-    const border = dark ? '#26313d' : '#e3e7ec'
-    const borderStrong = dark ? '#323f4d' : '#d3dae2'
-    const text = dark ? '#e6edf3' : '#1a2330'
-    const text2 = dark ? '#a3b2c0' : '#5a6a7a'
-    const text3 = dark ? '#75879a' : '#8a99a8'
-    const placeholder = dark ? '#5d6f81' : '#a8b5c2'
-    const success = dark ? '#4cc38a' : '#1e9e6a'
-    const successBg = dark ? '#17352a' : '#e8f7f0'
-    const warning = dark ? '#e0a44a' : '#b97a14'
-    const warningBg = dark ? '#382c17' : '#fdf3e3'
-    const danger = dark ? '#f0778a' : '#d63a4e'
-    const dangerBg = dark ? '#3d222a' : '#fdeef0'
-    const dangerSolid = '#d63a4e'
-    const dangerSolidHover = dark ? '#e04a5e' : '#c02f42'
-    const dangerSolidPressed = dark ? '#c02f42' : '#a82639'
-    // 阴影两档：轻（卡片/选中态）与重（弹窗/下拉/浮层），全站不再出现第三档
-    const shadowLight = dark ? '0 1px 3px rgba(0, 0, 0, 0.35)' : '0 1px 3px rgba(20, 35, 55, 0.08)'
+
+    // Crisp Alabaster & Pure Architectural Monochrome Ink (Notion / Linear minimalism)
+    const primary = dark ? '#fafafa' : '#18181b'
+    const primaryHover = dark ? '#e4e4e7' : '#27272a'
+    const primaryPressed = dark ? '#d4d4d8' : '#09090b'
+    const primarySoft = dark ? '#26262b' : '#efeff1'
+    const primarySoftHover = dark ? '#303036' : '#e4e4e7'
+    const onPrimary = dark ? '#0f0f11' : '#ffffff'
+
+    // Ink solid CTA
+    const ink = dark ? '#fafafa' : '#18181b'
+    const inkHover = dark ? '#e4e4e7' : '#27272a'
+    const inkPressed = dark ? '#d4d4d8' : '#3f3f46'
+    const onInk = dark ? '#0f0f11' : '#ffffff'
+
+    // Layered neutral surfaces (pure white canvas + whisper-light neutral rail)
+    const pageBg = dark ? '#0f0f11' : '#ffffff'
+    const surface = dark ? '#18181b' : '#ffffff'
+    const surface2 = dark ? '#202024' : '#f4f4f5'
+    const surface3 = dark ? '#2a2a30' : '#ebebee'
+    const hover = dark ? '#232328' : '#f4f4f5'
+    const rowHover = dark ? '#1c1c20' : '#fafafa'
+    const border = dark ? '#27272c' : '#e6e6e9'
+    const borderStrong = dark ? '#383840' : '#d4d4d8'
+
+    // Ink text ladder (AA >= 4.5:1 across body, labels, and placeholders)
+    const text = dark ? '#f4f4f6' : '#111113'
+    const text2 = dark ? '#a1a1aa' : '#52525b'
+    const text3 = dark ? '#8b8b95' : '#71717a'
+    const placeholder = dark ? '#7e7e88' : '#76767f'
+
+    // Restrained semantic states (color reserved exclusively for real status cues)
+    const success = dark ? '#4ade80' : '#15803d'
+    const successBg = dark ? '#14291e' : '#eef7f1'
+    const warning = dark ? '#fbbf24' : '#b45309'
+    const warningBg = dark ? '#2b2112' : '#fef6e7'
+    const danger = dark ? '#f87171' : '#dc2626'
+    const dangerBg = dark ? '#2f171a' : '#fef0f0'
+    const dangerSolid = dark ? '#dc2626' : '#dc2626'
+    const dangerSolidHover = dark ? '#ef4444' : '#b91c1c'
+    const dangerSolidPressed = dark ? '#b91c1c' : '#991b1b'
+
+    const shadowLight = dark
+      ? '0 1px 3px rgba(0, 0, 0, 0.36)'
+      : '0 1px 2px rgba(9, 9, 11, 0.04), 0 1px 3px rgba(9, 9, 11, 0.03)'
     const shadowFloat = dark
-      ? '0 8px 24px rgba(0, 0, 0, 0.45)'
-      : '0 8px 24px rgba(20, 35, 55, 0.12)'
-    const focusRing = dark ? '0 0 0 2px rgba(122, 168, 207, 0.32)' : '0 0 0 2px rgba(47, 93, 138, 0.22)'
-    const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
-    const fontMono = '"JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace'
+      ? '0 16px 40px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.32)'
+      : '0 12px 32px rgba(9, 9, 11, 0.09), 0 2px 6px rgba(9, 9, 11, 0.04)'
+    const focusRing = dark
+      ? '0 0 0 3px rgba(250, 250, 250, 0.20)'
+      : '0 0 0 3px rgba(24, 24, 27, 0.14)'
+
+    const font = '"Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
+    const fontMono = '"JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+
     return {
       common: {
         fontFamily: font,
@@ -91,9 +108,9 @@ export function useTheme() {
         placeholderColor: placeholder,
         iconColor: text3,
         iconColorHover: text2,
-        iconColorPressed: text2,
-        borderRadius: '6px',
-        borderRadiusSmall: '6px',
+        iconColorPressed: text,
+        borderRadius: '8px',
+        borderRadiusSmall: '8px',
         borderColor: border,
         dividerColor: border,
         bodyColor: pageBg,
@@ -111,19 +128,21 @@ export function useTheme() {
         boxShadow3: shadowFloat,
       },
       Button: {
-        borderRadiusTiny: '6px',
-        borderRadiusSmall: '6px',
-        borderRadiusMedium: '6px',
-        borderRadiusLarge: '6px',
-        heightTiny: '32px',
+        borderRadiusTiny: '8px',
+        borderRadiusSmall: '8px',
+        borderRadiusMedium: '8px',
+        borderRadiusLarge: '10px',
+        heightTiny: '28px',
         heightSmall: '32px',
         heightMedium: '36px',
-        heightLarge: '36px',
+        heightLarge: '40px',
+        paddingTiny: '0 10px',
         paddingSmall: '0 12px',
         paddingMedium: '0 16px',
-        paddingLarge: '0 16px',
+        paddingLarge: '0 18px',
+        fontSizeTiny: '12px',
         fontSizeSmall: '13px',
-        fontSizeMedium: '14px',
+        fontSizeMedium: '13.5px',
         fontSizeLarge: '14px',
         fontWeight: '500',
         color: surface,
@@ -140,20 +159,22 @@ export function useTheme() {
         borderPressed: `1px solid ${borderStrong}`,
         borderFocus: `1px solid ${borderStrong}`,
         borderDisabled: `1px solid ${border}`,
-        colorPrimary: primary,
-        colorHoverPrimary: primaryHover,
-        colorPressedPrimary: primaryPressed,
-        colorFocusPrimary: primaryHover,
-        colorDisabledPrimary: primary,
-        textColorPrimary: onPrimary,
-        textColorHoverPrimary: onPrimary,
-        textColorPressedPrimary: onPrimary,
-        textColorFocusPrimary: onPrimary,
-        textColorDisabledPrimary: onPrimary,
-        borderPrimary: `1px solid ${primary}`,
-        borderHoverPrimary: `1px solid ${primaryHover}`,
-        borderPressedPrimary: `1px solid ${primaryPressed}`,
-        borderFocusPrimary: `1px solid ${primaryHover}`,
+        // Solid primary uses editorial ink for quiet authority
+        colorPrimary: ink,
+        colorHoverPrimary: inkHover,
+        colorPressedPrimary: inkPressed,
+        colorFocusPrimary: inkHover,
+        colorDisabledPrimary: ink,
+        textColorPrimary: onInk,
+        textColorHoverPrimary: onInk,
+        textColorPressedPrimary: onInk,
+        textColorFocusPrimary: onInk,
+        textColorDisabledPrimary: onInk,
+        borderPrimary: `1px solid ${ink}`,
+        borderHoverPrimary: `1px solid ${inkHover}`,
+        borderPressedPrimary: `1px solid ${inkPressed}`,
+        borderFocusPrimary: `1px solid ${inkHover}`,
+        // Text & ghost primary use mineral pine-teal
         textColorTextPrimary: primary,
         textColorTextHoverPrimary: primaryHover,
         textColorTextPressedPrimary: primaryPressed,
@@ -199,10 +220,10 @@ export function useTheme() {
         textColorGhostPressedError: dangerSolidPressed,
       },
       Input: {
-        borderRadius: '6px',
+        borderRadius: '8px',
         heightSmall: '32px',
         heightMedium: '36px',
-        heightLarge: '36px',
+        heightLarge: '40px',
         fontSizeSmall: '13px',
         fontSizeMedium: '14px',
         fontSizeLarge: '14px',
@@ -219,15 +240,15 @@ export function useTheme() {
         boxShadowFocus: focusRing,
         iconColor: text3,
         iconColorHover: text2,
-        iconColorPressed: text2,
+        iconColorPressed: text,
       },
       Select: {
         peers: {
           InternalSelection: {
-            borderRadius: '6px',
+            borderRadius: '8px',
             heightSmall: '32px',
             heightMedium: '36px',
-            heightLarge: '36px',
+            heightLarge: '40px',
             color: surface,
             colorActive: surface,
             textColor: text,
@@ -240,21 +261,24 @@ export function useTheme() {
             boxShadowActive: focusRing,
             arrowColor: text3,
           },
-          InternalOptionMenu: {
-            borderRadius: '10px',
+          InternalSelectMenu: {
+            borderRadius: '12px',
             optionHeightMedium: '36px',
-            optionFontSizeMedium: '14px',
+            optionFontSizeMedium: '13.5px',
             color: surface,
             optionColorPending: hover,
+            optionColorActive: primarySoft,
+            optionColorActivePending: primarySoftHover,
             groupHeaderTextColor: text3,
             optionTextColor: text,
             optionTextColorActive: primary,
+            optionCheckColor: primary,
           },
         },
       },
       Menu: {
         itemHeight: '36px',
-        borderRadius: '6px',
+        borderRadius: '8px',
         itemColorHover: surface3,
         itemColorActive: primarySoft,
         itemColorActiveHover: primarySoftHover,
@@ -265,7 +289,7 @@ export function useTheme() {
         itemTextColorActiveHover: primary,
         itemTextColorActiveHorizontal: primary,
         itemTextColorActiveHoverHorizontal: primary,
-        itemIconColor: text2,
+        itemIconColor: text3,
         itemIconColorHover: text,
         itemIconColorActive: primary,
         itemIconColorActiveHover: primary,
@@ -303,7 +327,7 @@ export function useTheme() {
         borderError: '1px solid transparent',
         closeIconColor: text3,
         closeIconColorHover: text2,
-        closeIconColorPressed: text2,
+        closeIconColorPressed: text,
         closeIconColorPrimary: primary,
         closeIconColorInfo: primary,
         closeIconColorSuccess: success,
@@ -318,11 +342,11 @@ export function useTheme() {
         color: surface,
         textColor: text2,
         titleTextColor: text,
-        borderRadius: '14px',
+        borderRadius: '16px',
         padding: '24px',
         titleFontSize: '16px',
         titleFontWeight: '600',
-        iconSize: '22px',
+        iconSize: '20px',
         iconColorInfo: primary,
         iconColorSuccess: success,
         iconColorWarning: warning,
@@ -343,7 +367,7 @@ export function useTheme() {
         textColor: text,
         titleTextColor: text,
         borderColor: border,
-        borderRadius: '10px',
+        borderRadius: '12px',
         titleFontSizeMedium: '16px',
         titleFontWeight: '600',
         paddingMedium: '20px',
@@ -354,21 +378,21 @@ export function useTheme() {
         lineHeight: '1.6',
       },
       DataTable: {
-        borderRadius: '10px',
+        borderRadius: '12px',
         borderColor: border,
         thColor: surface2,
         thColorHover: surface3,
-        thTextColor: text2,
+        thTextColor: text3,
         thFontWeight: '500',
-        thPaddingMedium: '8px 12px',
+        thPaddingMedium: '10px 14px',
         tdColor: surface,
         tdColorHover: rowHover,
         tdColorStriped: rowHover,
         tdTextColor: text,
-        tdPaddingMedium: '10px 12px',
+        tdPaddingMedium: '11px 14px',
         thFontSizeMedium: '12px',
-        fontSizeMedium: '14px',
-        lineHeight: '1.6',
+        fontSizeMedium: '13.5px',
+        lineHeight: '1.55',
       },
       Tabs: {
         colorSegment: surface2,
@@ -376,7 +400,7 @@ export function useTheme() {
         tabTextColorSegment: text2,
         tabTextColorHoverSegment: text,
         tabTextColorActiveSegment: text,
-        tabBorderRadius: '6px',
+        tabBorderRadius: '8px',
         barColor: primary,
         tabTextColorLine: text2,
         tabTextColorHoverLine: text,
@@ -389,7 +413,7 @@ export function useTheme() {
         tabTextColorActiveCard: primary,
       },
       Alert: {
-        borderRadius: '10px',
+        borderRadius: '12px',
         padding: '12px 16px',
         titleFontWeight: '600',
         color: surface2,
@@ -419,19 +443,19 @@ export function useTheme() {
         iconColorError: danger,
       },
       Tooltip: {
-        color: dark ? '#2a3644' : '#1a2330',
-        textColor: '#e6edf3',
-        borderRadius: '6px',
+        color: dark ? '#27272c' : '#18181b',
+        textColor: '#fafafa',
+        borderRadius: '8px',
         padding: '6px 10px',
         fontSize: '12px',
         boxShadow: shadowFloat,
       },
       Dropdown: {
         color: surface,
-        borderRadius: '10px',
+        borderRadius: '12px',
         padding: '4px',
         optionHeightMedium: '36px',
-        fontSizeMedium: '14px',
+        fontSizeMedium: '13.5px',
         optionIconSizeMedium: '16px',
         groupHeaderTextColor: text3,
         dividerColor: border,
@@ -446,8 +470,8 @@ export function useTheme() {
       Popover: {
         color: surface,
         textColor: text,
-        borderRadius: '10px',
-        padding: '12px 16px',
+        borderRadius: '12px',
+        padding: '12px 14px',
         boxShadow: shadowFloat,
       },
       Drawer: {
@@ -472,13 +496,13 @@ export function useTheme() {
       Modal: {
         color: surface,
         textColor: text,
-        borderRadius: '14px',
+        borderRadius: '16px',
         boxShadow: shadowFloat,
       },
       Message: {
         color: surface,
         textColor: text,
-        borderRadius: '10px',
+        borderRadius: '12px',
         boxShadow: shadowFloat,
         iconColorInfo: primary,
         iconColorSuccess: success,
@@ -489,14 +513,16 @@ export function useTheme() {
         color: surface,
         textColor: text2,
         titleTextColor: text,
-        borderRadius: '10px',
+        borderRadius: '12px',
         boxShadow: shadowFloat,
       },
       Switch: {
         railColor: surface3,
-        railColorActive: primary,
+        railColorActive: dark ? '#16a34a' : '#18181b',
+        buttonColor: '#ffffff',
       },
       Checkbox: {
+        borderRadius: '4px',
         color: surface,
         colorChecked: primary,
         border: `1px solid ${borderStrong}`,
@@ -523,7 +549,7 @@ export function useTheme() {
         itemBorder: `1px solid ${border}`,
         itemBorderHover: `1px solid ${borderStrong}`,
         itemBorderActive: `1px solid ${primary}`,
-        itemBorderRadius: '6px',
+        itemBorderRadius: '8px',
         itemSizeMedium: '32px',
       },
       Collapse: {
@@ -534,7 +560,7 @@ export function useTheme() {
         titleFontWeight: '500',
       },
       Breadcrumb: {
-        itemTextColor: text2,
+        itemTextColor: text3,
         itemTextColorHover: text,
         itemTextColorActive: text,
         itemColorHover: hover,
@@ -560,7 +586,7 @@ export function useTheme() {
         arrowColor: text3,
       },
       Upload: {
-        draggerColor: surface,
+        draggerColor: pageBg,
         draggerBorder: `1px dashed ${borderStrong}`,
         draggerBorderHover: `1px dashed ${primary}`,
       },
@@ -597,24 +623,24 @@ export function useTheme() {
           Popover: {
             color: surface,
             textColor: text,
-            borderRadius: '10px',
+            borderRadius: '12px',
             padding: '16px',
             boxShadow: shadowFloat,
           },
         },
       },
       Cascader: {
-        menuBorderRadius: '10px',
+        menuBorderRadius: '12px',
         menuColor: surface,
         menuBoxShadow: shadowFloat,
         optionHeight: '36px',
-        optionFontSize: '14px',
+        optionFontSize: '13.5px',
         optionTextColor: text,
         optionColorHover: hover,
         optionTextColorActive: primary,
       },
       DatePicker: {
-        panelBorderRadius: '10px',
+        panelBorderRadius: '12px',
         panelColor: surface,
         panelBoxShadow: shadowFloat,
         panelTextColor: text,
@@ -624,7 +650,7 @@ export function useTheme() {
       TimePicker: {
         panelColor: surface,
         panelBoxShadow: shadowFloat,
-        itemBorderRadius: '6px',
+        itemBorderRadius: '8px',
         itemColorHover: hover,
         itemTextColor: text,
         itemTextColorActive: primary,
@@ -632,16 +658,16 @@ export function useTheme() {
       ColorPicker: {
         color: surface,
         textColor: text,
-        borderRadius: '6px',
+        borderRadius: '8px',
         boxShadow: shadowFloat,
       },
       AutoComplete: {
         peers: {
           InternalSelectMenu: {
-            borderRadius: '10px',
+            borderRadius: '12px',
             color: surface,
             optionHeightMedium: '36px',
-            optionFontSizeMedium: '14px',
+            optionFontSizeMedium: '13.5px',
             optionColorPending: hover,
             groupHeaderTextColor: text3,
             optionTextColor: text,
@@ -650,7 +676,7 @@ export function useTheme() {
         },
       },
       TreeSelect: {
-        menuBorderRadius: '10px',
+        menuBorderRadius: '12px',
         menuColor: surface,
         menuBoxShadow: shadowFloat,
       },

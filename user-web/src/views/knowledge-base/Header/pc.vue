@@ -33,12 +33,12 @@ const options = [
 function handleSelect(key: string) {
   if (!authStore.checkLoginOrShow())
     return
-  if (key === 'detail') {
+  if (key === 'detail')
     showEditModal.value = true
-  } else if (key === 'api') {
+  else if (key === 'api')
     showApiKeyModal.value = true
-  }
 }
+
 function showOrCloseModal(show: boolean) {
   showEditModal.value = show
 }
@@ -48,10 +48,13 @@ function showOrCloseModal(show: boolean) {
   <header class="knowledge-title-header">
     <div class="knowledge-title-header-inner">
       <div class="knowledge-title-group">
-        <h1>{{ knowledgeBase?.title ?? '' }}</h1>
+        <span class="knowledge-title-badge" aria-hidden="true">
+          <SvgIcon icon="ri:book-2-line" />
+        </span>
+        <h1>{{ knowledgeBase?.title || t('menu.knowledgeBase') }}</h1>
       </div>
-      <NDropdown :options="options" @select="handleSelect">
-        <NButton class="knowledge-header-actions" quaternary circle size="small">
+      <NDropdown v-if="knowledgeBase?.uuid && knowledgeBase.uuid !== 'default'" :options="options" @select="handleSelect">
+        <NButton class="knowledge-header-actions" quaternary circle size="small" :aria-label="t('common.more')">
           <template #icon>
             <SvgIcon icon="ri:more-fill" />
           </template>
@@ -74,8 +77,9 @@ function showOrCloseModal(show: boolean) {
 
 .knowledge-title-header-inner {
   display: flex;
-  min-height: 48px;
+  min-height: 52px;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 0 24px;
 }
@@ -88,13 +92,26 @@ function showOrCloseModal(show: boolean) {
   gap: 9px;
 }
 
+.knowledge-title-badge {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+  font-size: 14px;
+}
+
 .knowledge-title-group h1 {
-  max-width: min(60vw, 680px);
+  max-width: min(60vw, 640px);
   margin: 0;
   overflow: hidden;
-  color: var(--zhimesh-text-2);
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--zhimesh-text);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

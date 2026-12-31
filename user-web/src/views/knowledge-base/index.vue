@@ -309,9 +309,6 @@ const qaRecords = computed(() => {
   return kbStore.getRecords(currKbUuid)
 })
 
-// 全角空格(U+3000)前缀：让占位提示右移一个字宽，与输入光标起点对齐（同 chat/InputEditor）
-const placeholderPrefix = String.fromCharCode(0x3000)
-
 const buttonDisabled = computed(() => {
   return sseRequesting.value || !prompt.value || prompt.value.trim() === ''
 })
@@ -444,20 +441,21 @@ onActivated(async () => {
           id="image-wrapper" class="m-auto knowledge-message-surface"
         >
           <LoginTip v-if="!authStore.token" />
-          <div v-else-if="noKbAvailable" class="resource-list-empty flex flex-col items-center mt-16 text-center">
-            <SvgIcon icon="ri:book-2-line" class="mb-2 text-3xl" />
-            <span>{{ t('knowledgeBase.emptyNoKbTitle') }}</span>
-            <span class="mt-1 mb-4 text-xs">{{ t('knowledgeBase.emptyNoKbDesc') }}</span>
+          <div v-else-if="noKbAvailable" class="kb-qa-empty">
+            <span class="kb-qa-empty-icon"><SvgIcon icon="ri:book-2-line" /></span>
+            <h2>{{ t('knowledgeBase.emptyNoKbTitle') }}</h2>
+            <p>{{ t('knowledgeBase.emptyNoKbDesc') }}</p>
             <NButton type="primary" @click="goCreateKb">
               {{ t('knowledgeBase.goCreateKb') }}
             </NButton>
           </div>
-          <div v-else-if="loadingCurrRecords && !qaRecords.length" class="flex justify-center py-8">
+          <div v-else-if="loadingCurrRecords && !qaRecords.length" class="flex justify-center py-12">
             <NSpin size="small" />
           </div>
-          <div v-else-if="!qaRecords.length" class="resource-list-empty flex flex-col items-center mt-4 text-center">
-            <SvgIcon icon="ri:inbox-line" class="mb-2 text-3xl" />
-            <span>{{ t('knowledgeBase.emptyRecords') }}</span>
+          <div v-else-if="!qaRecords.length" class="kb-qa-empty">
+            <span class="kb-qa-empty-icon"><SvgIcon icon="ri:book-open-line" /></span>
+            <h2>{{ kbStore.getSelectedKb?.title || t('menu.knowledgeBase') }}</h2>
+            <p>{{ t('knowledgeBase.emptyRecords') }}</p>
           </div>
 
           <template v-else>
@@ -476,16 +474,22 @@ onActivated(async () => {
               >
                 <template #actions>
                   <NButton
-                    v-if="!!qaRecord.answer && !qaRecord.loading && qaRecord.isRefEmbedding" class="message-action-link readable-accent-button" size="tiny" quaternary type="primary"
+                    v-if="!!qaRecord.answer && !qaRecord.loading && qaRecord.isRefEmbedding" class="message-action-link" size="tiny" quaternary
                     @click="handleReferenceClick(qaRecord.uuid)"
                   >
+                    <template #icon>
+                      <SvgIcon icon="ri:book-open-line" />
+                    </template>
                     {{ t('chat.reference') }}
                   </NButton>
 
                   <NButton
-                    v-if="!!qaRecord.answer && !qaRecord.loading && qaRecord.isRefGraph" class="message-action-link readable-accent-button" size="tiny" quaternary type="primary"
+                    v-if="!!qaRecord.answer && !qaRecord.loading && qaRecord.isRefGraph" class="message-action-link" size="tiny" quaternary
                     @click="handleGraphClick(qaRecord.uuid)"
                   >
+                    <template #icon>
+                      <SvgIcon icon="ri:mind-map" />
+                    </template>
                     {{ t('chat.graph') }}
                   </NButton>
                 </template>
@@ -494,8 +498,8 @@ onActivated(async () => {
           </template>
         </div>
       </div>
-      <div class="sticky bottom-0 left-0 flex justify-center">
-        <NButton v-if="sseRequesting" size="tiny" @click="handleStop">
+      <div class="sticky bottom-0 left-0 flex justify-center py-2">
+        <NButton v-if="sseRequesting" size="small" type="primary" secondary round @click="handleStop">
           <template #icon>
             <SvgIcon icon="ri:stop-circle-line" />
           </template>
@@ -507,7 +511,7 @@ onActivated(async () => {
       <div class="knowledge-input-layout">
         <div class="knowledge-composer">
           <NInput
-            ref="inputRef" v-model:value="prompt" class="knowledge-composer-input" type="textarea" :placeholder="placeholderPrefix + t('chat.placeholder')"
+            ref="inputRef" v-model:value="prompt" class="knowledge-composer-input" type="textarea" :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
             :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }" :disabled="noKbAvailable" @keypress="handleEnter"
           />
           <div class="knowledge-composer-bar">
@@ -516,13 +520,13 @@ onActivated(async () => {
               <LLMSelector name-only />
             </div>
             <NButton
-              class="knowledge-composer-send" type="primary" circle size="large" :title="t('chat.sendMessage')"
+              class="knowledge-composer-send" type="primary" circle :title="t('chat.sendMessage')"
               :class="{ 'knowledge-composer-send--expand': isMobile && !hasPrompt }"
               :disabled="composerActionDisabled" @click="handleComposerAction"
             >
               <template #icon>
                 <Transition name="knowledge-composer-action-icon" mode="out-in">
-                  <span :key="composerActionIcon" :class="{ 'dark:text-black': !isMobile || hasPrompt }">
+                  <span :key="composerActionIcon">
                     <SvgIcon :icon="composerActionIcon" />
                   </span>
                 </Transition>
@@ -581,36 +585,74 @@ onActivated(async () => {
 </template>
 
 <style scoped lang="less">
-/* 与聊天页同几何：820px 居中列、悬浮输入框、模型收进框内底行 */
 .knowledge-message-surface {
-  width: min(868px, 100%);
-  padding: 36px 24px 24px;
+  width: min(828px, 100%);
+  padding: 32px 24px 24px;
+}
+
+.kb-qa-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 460px;
+  margin: 64px auto 24px;
+  text-align: center;
+}
+
+.kb-qa-empty-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  place-items: center;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 12px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-light);
+  font-size: 20px;
+}
+
+.kb-qa-empty h2 {
+  margin: 0;
+  color: var(--zhimesh-text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.kb-qa-empty p {
+  margin: 8px 0 18px;
+  color: var(--zhimesh-text-2);
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 
 .knowledge-input-layout {
-  width: min(868px, 100%);
+  width: min(828px, 100%);
   margin: 0 auto;
   padding: 0 24px;
 }
 
 .knowledge-composer-footer {
   flex: none;
-  padding: 10px 0 22px;
+  padding: 8px 0 20px;
 }
 
 .knowledge-composer {
   display: flex;
   flex-direction: column;
   padding: 14px 16px 10px;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 14px;
+  border: 1px solid var(--zhimesh-border-strong);
+  border-radius: var(--zhimesh-radius-lg);
   background: var(--zhimesh-surface);
   box-shadow: var(--zhimesh-shadow-input);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .knowledge-composer:focus-within {
-  border-color: var(--zhimesh-border-strong);
+  border-color: var(--zhimesh-primary);
+  box-shadow: 0 0 0 3px var(--zhimesh-focus-ring), var(--zhimesh-shadow-input);
 }
 
 .knowledge-composer-input {
@@ -636,9 +678,9 @@ onActivated(async () => {
 .knowledge-composer-input :deep(.n-input__textarea-el) {
   display: block;
   box-sizing: border-box;
-  min-height: 52px;
-  padding: 0 !important;
-  font-size: 15px;
+  min-height: 44px;
+  padding: 2px 2px 4px !important;
+  font-size: 14.5px;
   line-height: 1.65;
   text-indent: 0;
 }
@@ -648,6 +690,8 @@ onActivated(async () => {
   align-items: center;
   gap: 6px;
   margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .knowledge-composer-spacer {
@@ -668,7 +712,7 @@ onActivated(async () => {
 .knowledge-model-control :deep(.n-button) {
   height: 32px;
   min-height: 32px;
-  padding: 0 11px;
+  padding: 0 10px;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -681,38 +725,39 @@ onActivated(async () => {
   width: 34px;
   height: 34px;
   flex: none;
-  background: var(--zhimesh-control-primary) !important;
+  border-radius: 9999px !important;
+  color: var(--zhimesh-on-ink) !important;
+  background: var(--zhimesh-ink) !important;
+  border-color: var(--zhimesh-ink) !important;
   box-shadow: none;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .knowledge-composer-send:hover:not(:disabled) {
+  background: var(--zhimesh-ink-hover) !important;
+  border-color: var(--zhimesh-ink-hover) !important;
+}
+
+.knowledge-composer-send:disabled {
+  opacity: 0.35;
 }
 
 .knowledge-composer-send--expand {
   color: var(--zhimesh-primary) !important;
-  background: var(--zhimesh-info-surface) !important;
-  border: 1px solid var(--zhimesh-border) !important;
+  background: var(--zhimesh-primary-soft) !important;
+  border: 1px solid transparent !important;
 }
 
 .knowledge-composer-action-icon-enter-active,
 .knowledge-composer-action-icon-leave-active {
   display: inline-flex;
-  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.knowledge-composer-action-icon-enter-from {
-  opacity: 0;
-  transform: scale(0.7) rotate(-12deg);
-}
-
+.knowledge-composer-action-icon-enter-from,
 .knowledge-composer-action-icon-leave-to {
   opacity: 0;
-  transform: scale(0.7) rotate(12deg);
-}
-
-:global(.dark) .knowledge-composer-input :deep(.n-input) {
-  background: transparent;
+  transform: scale(0.75);
 }
 
 .chat-capability-grid {
@@ -724,27 +769,27 @@ onActivated(async () => {
 .chat-capability-card {
   display: flex;
   min-width: 0;
-  min-height: 68px;
+  min-height: 64px;
   padding: 12px 10px;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 14px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-text);
   background: var(--zhimesh-surface);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .chat-capability-card:hover,
 .chat-capability-card:focus-visible {
   border-color: var(--zhimesh-border-strong);
-  color: var(--zhimesh-text);
+  background: var(--zhimesh-hover);
   outline: none;
 }
 
@@ -754,18 +799,10 @@ onActivated(async () => {
   height: 30px;
   flex: none;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
-  font-size: 18px;
-}
-
-:global(.dark) .knowledge-composer-input :deep(.n-input) {
-  background: transparent;
-}
-
-:global(.dark) .knowledge-model-control {
-  background: var(--zhimesh-surface);
+  background: var(--zhimesh-primary-soft);
+  font-size: 17px;
 }
 
 @media (max-width: 767px) {
@@ -774,14 +811,13 @@ onActivated(async () => {
     z-index: 20;
     bottom: 0;
     margin-top: auto;
-    padding: 7px 10px 10px !important;
-    border-top: 1px solid var(--zhimesh-border-subtle);
-    background: var(--zhimesh-surface);
+    padding: 8px 10px 10px !important;
     border-top: 1px solid var(--zhimesh-border);
-    }
+    background: var(--zhimesh-page-bg);
+  }
 
   .knowledge-message-surface {
-    padding: 16px 12px 12px;
+    padding: 16px 14px 12px;
   }
 
   .knowledge-input-layout {
@@ -790,16 +826,17 @@ onActivated(async () => {
 
   .knowledge-composer {
     padding: 10px 12px 8px;
+    border-radius: 14px;
   }
 
   .knowledge-composer-input :deep(.n-input__textarea-el) {
-    min-height: 40px;
+    min-height: 38px;
     font-size: 16px;
   }
 
   .knowledge-composer-send {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
 }
 </style>

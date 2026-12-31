@@ -112,13 +112,11 @@ function extApiKey() {
 </script>
 
 <template>
-  <header
-    class="workflow-header sticky top-0 left-0 z-30 border-b dark:border-neutral-800"
-  >
-    <div class="workflow-header__inner relative flex items-center justify-between px-6 min-h-[48px]">
+  <header class="workflow-header sticky top-0 left-0 z-30">
+    <div class="workflow-header__inner relative flex items-center justify-between px-6 min-h-[52px]">
       <div class="workflow-header__identity flex items-center min-w-0">
-        <div class="workflow-header__icon flex items-center justify-center mr-3">
-          <SvgIcon class="text-xl" icon="carbon:flow-data" />
+        <div class="workflow-header__icon flex items-center justify-center">
+          <SvgIcon icon="carbon:flow-data" />
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -136,24 +134,24 @@ function extApiKey() {
       </div>
       <div class="workflow-header__actions flex items-center gap-2 ml-4">
         <nav class="workflow-header__view-switch" :aria-label="t('workflow.workspaceView')">
-          <NButton
-            size="small" :type="showViewType === 'workflowDefine' ? 'primary' : 'default'"
-            :secondary="showViewType !== 'workflowDefine'" @click="toogleView('workflowDefine')"
+          <button
+            type="button"
+            class="workflow-view-tab"
+            :class="{ 'is-active': showViewType === 'workflowDefine' }"
+            @click="toogleView('workflowDefine')"
           >
-            <template #icon>
-              <SvgIcon icon="carbon:flow-data" />
-            </template>
-            {{ t('workflow.designWorkspace') }}
-          </NButton>
-          <NButton
-            size="small" :type="showViewType === 'instanceList' ? 'primary' : 'default'"
-            :secondary="showViewType !== 'instanceList'" @click="toogleView('instanceList')"
+            <SvgIcon icon="carbon:flow-data" />
+            <span>{{ t('workflow.designWorkspace') }}</span>
+          </button>
+          <button
+            type="button"
+            class="workflow-view-tab"
+            :class="{ 'is-active': showViewType === 'instanceList' }"
+            @click="toogleView('instanceList')"
           >
-            <template #icon>
-              <SvgIcon icon="ri:history-line" />
-            </template>
-            {{ t('workflow.runHistory') }}
-          </NButton>
+            <SvgIcon icon="ri:history-line" />
+            <span>{{ t('workflow.runHistory') }}</span>
+          </button>
         </nav>
         <NDropdown :options="options" @select="handleSelect">
           <NButton quaternary circle size="small" :aria-label="t('workflow.moreActions')">
@@ -169,33 +167,64 @@ function extApiKey() {
 </template>
 
 <style scoped>
+.workflow-header {
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-page-bg);
+}
+
 .workflow-header__view-switch {
-  display: flex;
+  display: inline-flex;
   gap: 2px;
   padding: 3px;
+  border: 1px solid var(--zhimesh-border);
   border-radius: 8px;
   background: var(--zhimesh-surface-2);
 }
 
-.workflow-header__view-switch :deep(.n-button) {
+.workflow-view-tab {
+  display: inline-flex;
+  height: 26px;
+  padding: 0 10px;
+  align-items: center;
+  gap: 5px;
+  border: 0;
   border-radius: 6px;
+  color: var(--zhimesh-text-2);
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.workflow-view-tab:hover {
+  color: var(--zhimesh-text);
+}
+
+.workflow-view-tab.is-active {
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-light);
 }
 
 .workflow-header__icon {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   margin-right: 10px;
+  flex: none;
   color: var(--zhimesh-primary);
   border-radius: 8px;
   background: var(--zhimesh-primary-soft);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .workflow-header__title {
-  max-width: min(42vw, 560px);
-  color: var(--zhimesh-text-2);
-  font-size: 14px;
-  font-weight: 500;
+  margin: 0;
+  max-width: min(42vw, 520px);
+  color: var(--zhimesh-text);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 @media (max-width: 900px) {

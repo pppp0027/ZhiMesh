@@ -45,7 +45,7 @@ interface Emit {
 }
 function handleDelDraw(uuid: string, prompt: string) {
   openDeleteDialog(dialog, {
-    title: `${t('draw.deleteDrawConfirm')}${prompt.substring(0, 11)}]?`,
+    title: `${t('draw.deleteDrawConfirm')}「${prompt.substring(0, 11)}」?`,
     content: t('draw.deleteDrawContent'),
     positiveText: t('common.delete'),
     negativeText: t('common.cancel'),
@@ -250,29 +250,29 @@ watch(
           </template>
         </template>
       </NFlex>
-      <div class="flex flex-col w-[400px]">
+      <div class="flex flex-col w-full max-w-[400px]">
         <div>
           <DrawDetailFuncBar :draw="currentDraw" @set-public="handleSetPublic" @del-draw="handleDelDraw" />
         </div>
-        <NCard :title="t('draw.comment')" size="small" class="mt-10">
+        <NCard :title="t('draw.comment')" size="small" class="mt-6">
           <NFlex vertical>
             <div :style="`max-height: ${defaultImageHeight / 2}px`" class="overflow-y-auto">
               <NList hoverable>
                 <NListItem v-for="comment in comments" :key="comment.uuid">
                   <NThing content-style="margin-top: 10px;">
                     <template #description>
-                      <NFlex style="margin-top: 4px" justify="space-between">
-                        <NTag :bordered="false" :color="{ color: '#ff000000' }">
+                      <NFlex style="margin-top: 4px" justify="space-between" align="center">
+                        <NTag :bordered="false" style="background: transparent">
                           {{ comment.userName }}
                           <template #avatar>
                             <NAvatar
                               :src="getUserAvatarUrl(comment.userUuid)"
                               :fallback-src="getAvatarPoolUrl(comment.userUuid || comment.userName)"
-                              size="large" color="#ff0000000"
+                              size="large"
                             />
                           </template>
                         </NTag>
-                        <div class="text-xs">
+                        <div class="text-xs draw-comment-time">
                           {{ comment.createTime }}
                         </div>
                       </NFlex>
@@ -293,11 +293,11 @@ watch(
                 minRows: 2,
               }"
             />
-            <div class="flex justify-between">
-              <NButton type="primary" text tag="a" target="_blank" :disable="submitDisable" @click="openDrawTab">
+            <div class="flex items-center justify-between">
+              <NButton type="primary" text @click="openDrawTab">
                 {{ t('draw.drawSame') }}
               </NButton>
-              <NButton type="primary" ghost :disable="submitDisable" @click="handleSubmit">
+              <NButton type="primary" secondary :disabled="submitDisable" :loading="submitting" @click="handleSubmit">
                 {{ t('common.submit') }}
               </NButton>
             </div>
@@ -309,10 +309,10 @@ watch(
       <template #trigger>
         <NFloatButton
           :right="isMobile ? 15 : 490" :top="defaultImageHeight / 2" position="fixed"
-          style="border:1px solid lightgray; --n-box-shadow: 0 0px 1px 0px black;" @click="fetchPrev"
+          class="draw-nav-float-btn" @click="fetchPrev"
         >
           <NIcon>
-            <ArrowUp style="color:gray" />
+            <ArrowUp />
           </NIcon>
         </NFloatButton>
       </template>
@@ -322,10 +322,10 @@ watch(
       <template #trigger>
         <NFloatButton
           :right="isMobile ? 15 : 490" :top="defaultImageHeight / 2 + 50" position="fixed"
-          style="border:1px solid lightgray; --n-box-shadow: 0 0px 1px 0px black;" @click="fetchNext"
+          class="draw-nav-float-btn" @click="fetchNext"
         >
           <NIcon>
-            <ArrowDown style="color:gray" />
+            <ArrowDown />
           </NIcon>
         </NFloatButton>
       </template>
@@ -335,35 +335,39 @@ watch(
 </template>
 
 <style scoped>
+.draw-comment-time {
+  color: var(--zhimesh-text-3);
+}
+
+.draw-nav-float-btn {
+  border: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-surface);
+  color: var(--zhimesh-text-2);
+  box-shadow: var(--zhimesh-shadow-soft);
+}
+
 .custom-dots {
   display: flex;
   margin: 0;
-  padding: 0;
+  padding: 12px 0;
   position: absolute;
-  bottom: 5px;
+  bottom: 6px;
   left: 20px;
-  padding-top: 15px;
-  padding-bottom: 15px;
 }
 
 .custom-dots li {
   display: inline-block;
-  width: 12px;
-  height: 8px;
+  width: 10px;
+  height: 6px;
   margin: 0 3px;
-  border-width: 1px;
-  border-radius: 4px;
-  border-color: lightgrey;
-  background-color: #fff;
-  transition:
-    width 0.3s,
-    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.55);
+  transition: width 0.25s ease, background-color 0.25s ease;
   cursor: pointer;
 }
 
 .custom-dots li.is-active {
-  width: 40px;
-  border-color: lightgrey;
-  background: #fff;
+  width: 28px;
+  background: #ffffff;
 }
 </style>

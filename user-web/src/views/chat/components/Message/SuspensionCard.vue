@@ -131,25 +131,22 @@ function confirmReject() {
 <style scoped lang="less">
 .suspension-card {
   width: min(760px, 100%);
-  margin-bottom: 6px;
-  padding: 11px 14px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 10px;
-  background: var(--zhimesh-glass);
-}
-
-:global(.dark) .suspension-card {
-  background: var(--zhimesh-glass-strong);
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
 }
 
 .suspension-card.is-interactive {
   border-color: var(--zhimesh-primary);
+  box-shadow: var(--zhimesh-shadow-light);
 }
 
 .suspension-head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -159,83 +156,83 @@ function confirmReject() {
   height: 26px;
   flex: none;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 15px;
 }
 
 .suspension-icon.is-ask {
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
+  background: var(--zhimesh-primary-soft);
 }
 
 .suspension-icon.is-approval {
   color: var(--zhimesh-warning-text);
-  background: rgba(234, 179, 8, 0.12);
+  background: var(--zhimesh-warning-surface);
 }
 
 .suspension-title {
   color: var(--zhimesh-text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
 .suspension-tool {
-  padding: 1px 7px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 7px;
-  color: var(--zhimesh-text-muted);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  padding: 1px 8px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 6px;
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-2);
+  font-family: var(--zhimesh-font-mono);
   font-size: 12px;
 }
 
 .suspension-risk {
-  padding: 1px 7px;
-  border-radius: 7px;
+  padding: 1px 8px;
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .suspension-risk.is-high {
   color: var(--zhimesh-danger-text);
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--zhimesh-danger-surface);
 }
 
 .suspension-risk.is-medium {
   color: var(--zhimesh-warning-text);
-  background: rgba(234, 179, 8, 0.14);
+  background: var(--zhimesh-warning-surface);
 }
 
 .suspension-risk.is-low {
-  color: var(--zhimesh-text-muted);
-  background: var(--zhimesh-glass-soft);
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-2);
 }
 
 .suspension-hint {
   margin-top: 8px;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
+  color: var(--zhimesh-text-3);
+  font-size: 12.5px;
 }
 
 .suspension-question {
   margin-top: 8px;
   color: var(--zhimesh-text);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .suspension-detail {
   margin-top: 5px;
-  color: var(--zhimesh-text);
-  font-size: 12px;
+  color: var(--zhimesh-text-2);
+  font-size: 12.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
-  opacity: 0.85;
 }
 
 .suspension-detail-label {
   margin-right: 4px;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
 }
 
 .suspension-options {
@@ -248,7 +245,7 @@ function confirmReject() {
 
 .suspension-actions {
   display: flex;
-  margin-top: 10px;
+  margin-top: 12px;
   align-items: center;
   gap: 8px;
 }
@@ -260,7 +257,7 @@ function confirmReject() {
 .suspension-reject-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 7px;
+  margin-top: 8px;
   gap: 6px;
 }
 </style>

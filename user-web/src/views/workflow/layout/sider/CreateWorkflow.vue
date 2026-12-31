@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NAvatar, NButton, NDivider, NFlex, NFormItem, NInput, NModal, NPopconfirm, NSwitch, NTag, NTooltip, useMessage } from 'naive-ui'
 import { SvgIcon } from '@/components/common'
 import { useUserStore, useWfStore } from '@/store'
@@ -72,7 +72,6 @@ async function onDelete() {
 }
 
 const viewStyle = computed(() => {
-  console.log(tmpWorkflow.value)
   if (wfStore.createOrEditWfUuid) {
     if (tmpWorkflow.value.userUuid === userStore.userInfo.uuid)
       return 'edit'
@@ -92,12 +91,7 @@ const title = computed(() => {
     return t('common.view')
 })
 
-onMounted(() => {
-  console.log('CreateWorkflow mounted')
-})
-
 watch(() => wfStore.createOrEditWfUuid, (val) => {
-  console.log('CreateWorkflow watch createOrEditWfUuid', val)
   if (val) {
     tmpWorkflow.value.uuid = val
     const wf = wfStore.getWorkflowInfo(val)
@@ -121,20 +115,20 @@ watch(() => wfStore.createOrEditWfUuid, (val) => {
     preset="card"
   >
     <NFlex vertical>
-      <NFlex v-show="viewStyle === 'read'" justify="space-between">
-        <NTag size="large" :bordered="false" :color="{ color: '#ff000000' }">
+      <NFlex v-show="viewStyle === 'read'" justify="space-between" align="center">
+        <NTag size="large" :bordered="false" style="background: transparent">
           {{ tmpWorkflow.userName || userStore.userInfo.name }}
           <template #avatar>
             <NAvatar
               :src="getUserAvatarUrl(tmpWorkflow.userUuid || userStore.userInfo.uuid)" size="large"
-              :fallback-src="getAvatarPoolUrl(tmpWorkflow.userUuid || userStore.userInfo.uuid)" color="#ff0000000"
+              :fallback-src="getAvatarPoolUrl(tmpWorkflow.userUuid || userStore.userInfo.uuid)"
             />
           </template>
         </NTag>
         <NFlex>
           <NTooltip trigger="hover">
             <template #trigger>
-              <NTag size="medium" :bordered="false" round :color="{ color: '#ff000000' }">
+              <NTag size="medium" :bordered="false" round>
                 {{ tmpWorkflow.nodes.length }}
                 <template #icon>
                   <SvgIcon icon="healthicons:lymph-nodes-outline" />

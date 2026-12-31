@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { NButton } from 'naive-ui'
 import { useRouter } from 'vue-router'
-import Icon500 from '@/icons/500.vue'
+import { SvgIcon } from '@/components/common'
 
 const router = useRouter()
 
@@ -11,22 +11,60 @@ function goHome() {
 </script>
 
 <template>
-  <div class="flex h-full dark:bg-neutral-800">
-    <div class="px-4 m-auto space-y-4 text-center max-[400px]">
-      <header class="space-y-2">
-        <h2 class="text-2xl font-semibold text-center text-slate-800 dark:text-neutral-200">
-          500
-        </h2>
-        <p class="text-base text-center text-slate-500 dark:text-slate-500">
-          Server error
-        </p>
-        <div class="flex items-center justify-center text-center">
-          <Icon500 class="w-[300px]" />
-        </div>
-      </header>
-      <NButton type="primary" @click="goHome">
-        Go to Home
+  <div class="exception-page">
+    <div class="exception-panel">
+      <span class="exception-code">500</span>
+      <h1>服务暂时不可用</h1>
+      <p>服务器处理请求时出现异常，请稍后刷新或返回首页重试。</p>
+      <NButton type="primary" size="large" @click="goHome">
+        <template #icon>
+          <SvgIcon icon="ri:arrow-left-line" />
+        </template>
+        返回首页
       </NButton>
     </div>
   </div>
 </template>
+
+<style scoped>
+.exception-page {
+  display: flex;
+  height: 100%;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  background: var(--zhimesh-page-bg);
+}
+
+.exception-panel {
+  display: flex;
+  max-width: 400px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.exception-code {
+  color: var(--zhimesh-danger);
+  font-family: var(--zhimesh-font-mono);
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.exception-panel h1 {
+  margin: 16px 0 8px;
+  color: var(--zhimesh-text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.exception-panel p {
+  margin: 0 0 24px;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+</style>

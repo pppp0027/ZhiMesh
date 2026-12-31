@@ -122,7 +122,8 @@ function formatNumber(value: number) {
 
 .quota-tabs :deep(.n-tabs-rail) {
   padding: 4px;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-surface-2);
 }
 
 .quota-tabs :deep(.n-tabs-tab) {
@@ -145,7 +146,7 @@ function formatNumber(value: number) {
   margin: 0 0 8px;
   color: var(--zhimesh-text);
   font-size: 13px;
-  font-weight: 680;
+  font-weight: 600;
 }
 
 .quota-metrics {
@@ -153,18 +154,19 @@ function formatNumber(value: number) {
   overflow: hidden;
   margin: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 8px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface);
 }
 
 .quota-metric {
   min-width: 0;
   padding: 11px 12px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
+  border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .quota-metric:nth-child(odd) {
-  border-right: 1px solid var(--zhimesh-border-subtle);
+  border-right: 1px solid var(--zhimesh-border);
 }
 
 .quota-metric:nth-last-child(-n + 2) {
@@ -177,7 +179,7 @@ function formatNumber(value: number) {
 
 .quota-metric dt {
   overflow-wrap: anywhere;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   font-size: 12px;
   line-height: 1.45;
 }

@@ -265,27 +265,31 @@ watch(
     >
       <ConvKnowledgeSelector :tmp-save="false" :character="currCharacter" @submitted="handleKnowledgeSave" />
     </NModal>
-    <NModal v-model:show="mcpModalShow" style="width: min(640px, calc(100vw - 32px));" preset="card" :title="t('chat.configMcp')">
-      <NCheckboxGroup v-model:value="tmpMcpIds" class="my-2 flex flex-wrap space-x-2">
+    <NModal v-model:show="mcpModalShow" style="width: min(560px, calc(100vw - 32px));" preset="card" :title="t('chat.configMcp')">
+      <NCheckboxGroup v-if="mcpStore.myUserMcpList.length > 0" v-model:value="tmpMcpIds" class="mcp-modal-grid">
         <NCheckbox
           v-for="userMcp in mcpStore.myUserMcpList" :key="userMcp.uuid" :value="userMcp.mcpInfo.id"
           :label="userMcp.mcpInfo.title"
         />
       </NCheckboxGroup>
-      <span v-if="mcpStore.myUserMcpList.length === 0" class="mr-1">{{ t('common.noData') }}</span>
-      <NFlex justify="space-between" class="mt-4">
-        <NButton type="primary" text tag="a" @click="gotoMcp">
-          {{ t('chat.goEnableMoreTools') }}
-        </NButton>
-        <NFlex :wrap="false" :size="8">
-          <NButton @click="mcpModalShow = false">
-            {{ t('common.cancel') }}
+      <div v-else class="mcp-modal-empty">
+        {{ t('mcp.emptyMineHint') }}
+      </div>
+      <template #footer>
+        <div class="mcp-modal-footer">
+          <NButton type="primary" text tag="a" @click="gotoMcp">
+            {{ t('chat.goEnableMoreTools') }}
           </NButton>
-          <NButton type="primary" :loading="savingMcps" :disabled="savingMcps" @click="handleSaveMcps()">
-            {{ t('common.save') }}
-          </NButton>
-        </NFlex>
-      </NFlex>
+          <NFlex :wrap="false" :size="8">
+            <NButton @click="mcpModalShow = false">
+              {{ t('common.cancel') }}
+            </NButton>
+            <NButton type="primary" :loading="savingMcps" :disabled="savingMcps" @click="handleSaveMcps()">
+              {{ t('common.save') }}
+            </NButton>
+          </NFlex>
+        </div>
+      </template>
     </NModal>
   </div>
 </template>
@@ -414,11 +418,12 @@ watch(
 }
 
 .image-upload-control {
+  width: auto;
   flex: none;
 }
 
 .image-upload-control :deep(.n-upload-trigger) {
-  display: block;
+  display: inline-flex;
 }
 
 .uploaded-file-list {
@@ -437,38 +442,85 @@ watch(
   display: none;
 }
 
+.mcp-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.mcp-modal-grid :deep(.n-checkbox) {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface-2);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mcp-modal-grid :deep(.n-checkbox--checked) {
+  border-color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+}
+
+.mcp-modal-empty {
+  padding: 20px 16px;
+  border: 1px dashed var(--zhimesh-border-strong);
+  border-radius: var(--zhimesh-radius-md);
+  color: var(--zhimesh-text-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.mcp-modal-footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 @media (max-width: 767px) {
   .toolbar-row {
-    gap: 2px;
+    gap: 3px;
     overflow: hidden;
+  }
+
+  .toolbar-spacer {
+    min-width: 2px;
   }
 
   .capability-pill,
   .menu-pill {
-    min-width: 0;
-    height: 36px;
-    padding-inline: 7px;
-    gap: 4px;
+    flex: none;
+    height: 34px;
+    padding-inline: 6px;
+    gap: 3px;
     font-size: 12px;
   }
 
   .capability-pill > span,
   .menu-pill > span:not(.resource-pill-count) {
+    display: none;
+  }
+
+  .model-control {
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .model-control :deep(.n-button) {
-    height: 36px;
-    min-height: 36px !important;
-    padding-inline: 7px;
+    min-width: 0;
+    max-width: 100%;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0 7px;
     font-size: 12px;
   }
 
   .model-control :deep(.model-selector-label) {
-    max-width: 92px;
+    max-width: 74px;
   }
 }
 </style>
