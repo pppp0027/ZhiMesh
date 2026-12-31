@@ -41,7 +41,7 @@
           type: 'bar',
           barMaxWidth: 80,
           itemStyle: {
-            color: '#2f5d8a',
+            color: '#18181b',
             borderRadius: [4, 4, 0, 0],
           },
         },

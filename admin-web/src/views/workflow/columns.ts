@@ -19,7 +19,7 @@ export function getColumns(): BasicColumn<Data>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 76,
     },
     {
       title: t('columns.title'),

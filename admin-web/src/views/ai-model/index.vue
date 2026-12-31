@@ -31,7 +31,7 @@
       ref="actionRef"
       :actionColumn="actionColumn"
       @update:checked-row-keys="onCheckedRow"
-      :scroll-x="1180"
+      :scroll-x="1114"
     >
     </BasicTable>
 
@@ -249,7 +249,7 @@
 <script lang="ts" setup>
   import { computed, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
   import { BasicTable, TableAction } from '@/components/Table'
-  import { BasicForm, useForm } from '@/components/Form/index'
+  import { BasicForm, type FormSchema, useForm } from '@/components/Form/index'
   import api from '@/api/aiModel'
   import openRouterSyncApi, {
     type OpenRouterModelState,
@@ -413,7 +413,7 @@
   )
 
   const actionColumn = reactive({
-    width: 300,
+    width: 236,
     title: t('common.action'),
     key: 'action',
     fixed: 'right',
@@ -461,10 +461,47 @@
     },
   })
 
-  const [register, { getFieldsValue }] = useForm({
-    gridProps: { cols: '1 s:1 m:2 l:3 xl:4 2xl:4' },
-    labelWidth: 120,
+  const createSearchSchemas = (): FormSchema[] => [
+    {
+      field: 'platform',
+      component: 'NSelect',
+      label: t('model.platform'),
+      componentProps: {
+        placeholder: t('model.platformPlaceholder'),
+        options: [...allPlatforms],
+        clearable: true,
+        filterable: true,
+      },
+    },
+    {
+      field: 'type',
+      component: 'NSelect',
+      label: t('model.type'),
+      componentProps: {
+        placeholder: t('model.typePlaceholder'),
+        options: MODEL_TYPES,
+        clearable: true,
+      },
+    },
+    {
+      field: 'isEnable',
+      component: 'NSelect',
+      label: t('common.isEnable'),
+      componentProps: {
+        options: [
+          { label: t('common.enable'), value: true },
+          { label: t('common.disable'), value: false },
+        ],
+        clearable: true,
+      },
+    },
+  ]
+
+  const [register, { getFieldsValue, setProps }] = useForm({
+    gridProps: { cols: '1 s:1 m:2 l:4 xl:4 2xl:4' },
+    labelWidth: 96,
     size: 'small',
+    schemas: createSearchSchemas(),
   })
 
   function requestSucceeded(response: Recordable) {
@@ -596,6 +633,7 @@
     resp.data.records.forEach((item) =>
       allPlatforms.push({ label: item.title || item.name, value: item.name })
     )
+    void setProps({ schemas: createSearchSchemas() })
   }
 
   function onCheckedRow(_rowKeys) {}
@@ -710,7 +748,9 @@
     reloadTable()
   }
 
-  function handleReset(_values: Recordable) {}
+  function handleReset(_values: Recordable) {
+    reloadTable()
+  }
 
   onMounted(() => {
     void loadPlatforms()
@@ -907,29 +947,6 @@
     align-items: stretch;
   }
 
-  :deep(.model-cell) {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-  }
-  :deep(.model-cell strong) {
-    overflow: hidden;
-    color: var(--zhimesh-text);
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.4;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :deep(.model-cell small) {
-    overflow: hidden;
-    color: var(--zhimesh-text-3);
-    font-family: var(--zhimesh-mono);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   :deep(.runtime-state) {
     display: flex;
     min-width: 0;
@@ -949,7 +966,7 @@
     white-space: nowrap;
   }
 
-  /* 状态语义标签：浅底深字 + 圆点（原型 .tag） */
+  /* 状态语义标签：仅真状态使用语义色点 */
   :deep(.status-tag) {
     display: inline-flex;
     align-items: center;
@@ -977,8 +994,11 @@
     background: var(--zhimesh-danger-bg);
   }
   :deep(.status-tag.is-info) {
-    color: var(--zhimesh-primary);
-    background: var(--zhimesh-info-bg);
+    color: var(--zhimesh-info-text);
+    background: var(--zhimesh-info-surface);
+  }
+  :deep(.status-tag.is-info::before) {
+    display: none;
   }
   :deep(.status-tag.is-neutral) {
     color: var(--zhimesh-text-2);

@@ -153,22 +153,25 @@ function truncate(text: string | undefined | null, max: number): string {
 
 .tool-steps-summary {
   display: inline-flex;
-  padding: 0 6px;
+  height: 26px;
+  padding: 0 8px;
   align-items: center;
-  gap: 4px;
-  border: none;
-  border-radius: 7px;
-  color: inherit;
+  gap: 5px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 8px;
+  color: var(--zhimesh-text-2);
   font-size: 12px;
-  line-height: 1.45;
-  background: transparent;
+  font-weight: 500;
+  line-height: 1;
+  background: var(--zhimesh-surface);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .tool-steps-summary:hover {
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  border-color: var(--zhimesh-border-strong);
+  background: var(--zhimesh-hover);
 }
 
 .tool-steps-arrow {
@@ -189,42 +192,38 @@ function truncate(text: string | undefined | null, max: number): string {
 }
 
 .tool-steps-running {
-  color: var(--zhimesh-accent);
-  font-weight: 600;
+  color: var(--zhimesh-primary);
+  font-weight: 500;
 }
 
 .tool-steps-list {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 6px 10px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 10px;
-  background: var(--zhimesh-glass);
-}
-
-:global(.dark) .tool-steps-list {
-  background: var(--zhimesh-glass-strong);
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
 }
 
 .tool-step {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 3px 8px;
-  padding: 3px 0;
+  gap: 4px 8px;
+  padding: 5px 0;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .tool-step + .tool-step {
-  border-top: 1px dashed var(--zhimesh-border-subtle);
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .tool-step-status {
   flex: none;
   align-self: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tool-step-status.is-ok {
@@ -236,68 +235,68 @@ function truncate(text: string | undefined | null, max: number): string {
 }
 
 .tool-step-status.is-wait {
-  color: var(--zhimesh-accent);
+  color: var(--zhimesh-primary);
 }
 
 .tool-step-node {
   flex: none;
-  padding: 0 7px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 7px;
-  color: var(--zhimesh-text-muted);
-  font-size: 10px;
-  line-height: 1.6;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-2);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .tool-step-label {
   margin-right: 3px;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
 }
 
 .tool-step-name {
   flex: none;
   color: var(--zhimesh-text);
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--zhimesh-font-mono);
 }
 
 .tool-step-args {
   max-width: 100%;
   overflow-wrap: anywhere;
-  opacity: 0.75;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--zhimesh-text-2);
+  font-family: var(--zhimesh-font-mono);
 }
 
 .tool-step-duration {
   flex: none;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
+  font-family: var(--zhimesh-font-mono);
 }
 
 .tool-step-result {
   max-width: 100%;
   overflow-wrap: anywhere;
-  opacity: 0.8;
+  color: var(--zhimesh-text-2);
 }
 
 .tool-step-sources {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 3px 6px;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--zhimesh-border-subtle);
+  gap: 4px 6px;
+  margin-top: 6px;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .tool-step-source {
   flex: none;
-  padding: 0 7px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 7px;
-  color: var(--zhimesh-text-muted);
-  font-size: 10px;
-  line-height: 1.6;
+  padding: 1px 8px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 999px;
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 </style>

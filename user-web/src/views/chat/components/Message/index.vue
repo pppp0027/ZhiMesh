@@ -268,34 +268,30 @@ watch(phase, (p) => {
           </button>
         </NDropdown>
       </div>
-      <NSpace class="mt-1" :style="inversion ? 'justify-content:flex-end;' : ''">
+      <NSpace v-if="type === 'image' || type === 'text-image'" class="mt-2" :style="inversion ? 'justify-content:flex-end;' : ''">
         <!-- render image -->
-        <template v-if="type === 'image' || type === 'text-image'">
-          <template v-if="loading">
-            <NSpin size="medium">
-              <template #icon>
-                <NIcon>
-                  <Reload />
-                </NIcon>
-              </template>
-            </NSpin>
+        <template v-if="loading">
+          <NSpin size="medium">
+            <template #icon>
+              <NIcon>
+                <Reload />
+              </NIcon>
+            </template>
+          </NSpin>
+        </template>
+        <template v-else>
+          <template v-if="!imageUrls || imageUrls.length === 0">
+            <NEmpty :description="t('chat.imageNotFound')" />
           </template>
-          <template v-else>
-            <template v-if="!imageUrls || imageUrls.length === 0">
-              <NEmpty :description="t('chat.imageNotFound')" />
-            </template>
-            <template v-if="imageUrls && imageUrls.length > 0">
-              <!-- <NImageGroup :render-toolbar="renderToolbar"> -->
-              <NSpace>
-                <template v-for="imageUrl in imageUrls" :key="imageUrl">
-                  <NImage
-                    v-if="imageUrl" width="100" :src="`${getRealFileUrl(imageUrl)}?token=${token}`"
-                    :fallback-src="NoPic" :render-toolbar="renderToolbarOut2(imageUrl)"
-                  />
-                </template>
-              </NSpace>
-              <!-- </NImageGroup> -->
-            </template>
+          <template v-if="imageUrls && imageUrls.length > 0">
+            <NSpace>
+              <template v-for="imageUrl in imageUrls" :key="imageUrl">
+                <NImage
+                  v-if="imageUrl" width="100" :src="`${getRealFileUrl(imageUrl)}?token=${token}`"
+                  :fallback-src="NoPic" :render-toolbar="renderToolbarOut2(imageUrl)"
+                />
+              </template>
+            </NSpace>
           </template>
         </template>
       </NSpace>
@@ -308,9 +304,9 @@ watch(phase, (p) => {
 .message-row {
   display: flex;
   width: 100%;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   overflow: visible;
 }
 
@@ -320,9 +316,9 @@ watch(phase, (p) => {
 
 .message-avatar {
   display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   margin-top: 2px;
   place-items: center;
   overflow: hidden;
@@ -333,17 +329,14 @@ watch(phase, (p) => {
 .message-body {
   display: flex;
   min-width: 0;
-  max-width: calc(100% - 44px);
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
 }
 
-.is-assistant .message-body {
-  width: calc(100% - 44px);
-}
-
 .is-user .message-body {
-  max-width: min(72%, 680px);
+  flex: 0 1 auto;
+  max-width: min(76%, 640px);
   align-items: flex-end;
 }
 
@@ -352,14 +345,16 @@ watch(phase, (p) => {
   margin: 0 0 6px;
   color: var(--zhimesh-text-3);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .message-meta-item {
   display: inline-flex;
-  margin-left: 4px;
+  margin-left: 8px;
   align-items: center;
   gap: 3px;
+  font-family: var(--zhimesh-font-mono);
+  font-size: 11.5px;
 }
 
 .message-meta-item :deep(.iconify) {
@@ -367,19 +362,24 @@ watch(phase, (p) => {
 }
 
 .message-tool-steps {
-  margin: -3px 4px 5px;
+  margin: 0 0 8px;
 }
 
 .message-content {
+  width: 100%;
   max-width: 100%;
+}
+
+.is-user .message-content {
+  width: auto;
 }
 
 .message-actions {
   display: flex;
   min-height: 28px;
-  margin-top: 12px;
+  margin-top: 8px;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -403,7 +403,7 @@ watch(phase, (p) => {
   justify-content: center;
   gap: 5px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--zhimesh-text-3);
   background: transparent;
   cursor: pointer;
@@ -418,56 +418,53 @@ watch(phase, (p) => {
 }
 
 .message-action-button:hover {
-  color: var(--zhimesh-text-2);
+  color: var(--zhimesh-text);
   background: var(--zhimesh-hover);
 }
 
 .message-action-button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-  transform: none;
 }
 
+/* Compact inline citation pills ("知脉证据栏") */
 .message-refs {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 6px;
+  margin-top: 12px;
 }
 
 .message-refs:empty {
   display: none;
 }
 
-/* 引用来源小卡片行（原型 ref-card） */
 .message-refs :deep(.message-action-link) {
-  flex: 1;
-  min-width: 180px;
-  max-width: 264px;
-  height: auto;
-  padding: 12px 14px;
+  height: 28px;
+  padding: 0 11px;
   border: 1px solid var(--zhimesh-border) !important;
-  border-radius: 10px !important;
-  color: var(--zhimesh-text) !important;
+  border-radius: 999px !important;
+  color: var(--zhimesh-text-2) !important;
   background: var(--zhimesh-surface) !important;
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 500;
-  text-align: left;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.message-refs :deep(.message-action-link .n-button__content) {
-  justify-content: flex-start;
+.message-refs :deep(.message-action-link .n-button__icon) {
+  color: var(--zhimesh-primary);
+  font-size: 13.5px;
 }
 
 .message-refs :deep(.message-action-link:hover) {
-  border-color: var(--zhimesh-border-strong) !important;
+  border-color: var(--zhimesh-primary) !important;
   color: var(--zhimesh-primary) !important;
+  background: var(--zhimesh-primary-soft) !important;
 }
 
 .thinking-collapse {
-  width: min(760px, 100%);
-  padding: 3px 10px;
+  width: 100%;
+  padding: 2px 12px;
   border: 1px solid var(--zhimesh-border);
   border-radius: var(--zhimesh-radius-md);
   background: var(--zhimesh-surface);
@@ -481,9 +478,9 @@ watch(phase, (p) => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--zhimesh-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .thinking-section-title i {
@@ -491,7 +488,6 @@ watch(phase, (p) => {
   height: 6px;
   border-radius: 999px;
   background: var(--zhimesh-primary);
-  
   animation: thinking-live-pulse 1.2s infinite ease-in-out;
 }
 
@@ -502,29 +498,20 @@ watch(phase, (p) => {
   }
 }
 
-:global(.dark) .thinking-collapse {
-  background: var(--zhimesh-surface);
-}
-
 @media (max-width: 767px) {
   .message-row {
-    gap: 7px;
+    gap: 8px;
+    margin-bottom: 22px;
   }
 
   .message-avatar {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
-  }
-
-  .message-body,
-  .is-assistant .message-body {
-    width: calc(100% - 37px);
-    max-width: calc(100% - 37px);
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
 
   .is-user .message-body {
-    max-width: 84%;
+    max-width: 86%;
   }
 
   .message-actions {
@@ -532,12 +519,8 @@ watch(phase, (p) => {
   }
 
   .message-action-button {
-    min-width: 40px;
-    height: 40px;
-  }
-
-  .message-refs :deep(.message-action-link) {
-    min-width: 140px;
+    min-width: 36px;
+    height: 36px;
   }
 }
 </style>

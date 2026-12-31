@@ -32,24 +32,26 @@ function handleDisplayChange(value: string) {
 </script>
 
 <template>
-  <header class="zhimesh-workspace-header left-0 top-0 z-30 border-b dark:border-neutral-800">
-    <div class="relative flex items-center justify-between max-w-[1120px] px-10 m-auto min-h-[48px]">
-      <div class="flex items-center flex-col mx-2">
+  <header class="draw-header left-0 top-0 z-30">
+    <div class="draw-header-inner">
+      <div class="flex items-center">
         <ImageModelSelector />
       </div>
-      <div class="flex items-center space-x-2">
-        <NRadioGroup
-          :value="selectedDisplayStyle" name="displayStyleRadioGroup" size="small"
-          @update:value="handleDisplayChange"
-        >
-          <NRadio value="chatStyle">
-            {{ t('draw.chatStyle') }}
-          </NRadio>
-          <NRadio value="galleryStyle">
-            {{ t('draw.galleryStyle') }}
-          </NRadio>
-        </NRadioGroup>
-        <div class="w-px h-4 bg-gray-300 dark:bg-gray-600" />
+      <div class="flex items-center gap-3">
+        <div class="draw-view-switch">
+          <NRadioGroup
+            :value="selectedDisplayStyle" name="displayStyleRadioGroup" size="small"
+            @update:value="handleDisplayChange"
+          >
+            <NRadio value="chatStyle">
+              {{ t('draw.chatStyle') }}
+            </NRadio>
+            <NRadio value="galleryStyle">
+              {{ t('draw.galleryStyle') }}
+            </NRadio>
+          </NRadioGroup>
+        </div>
+        <span class="draw-header-divider" />
         <NDropdown :options="menuOptions" trigger="click" @select="handleMenuSelect">
           <NButton quaternary circle size="small">
             <template #icon>
@@ -63,3 +65,62 @@ function handleDisplayChange(value: string) {
 
   <ApiKeyModal v-model:show="showApiKeyModal" type="draw" uuid="" :title="t('draw.title')" />
 </template>
+
+<style scoped>
+.draw-header {
+  flex: none;
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-page-bg);
+}
+
+.draw-header-inner {
+  display: flex;
+  min-height: 52px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.draw-view-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--zhimesh-surface-2);
+}
+
+.draw-view-switch :deep(.n-radio-group) {
+  gap: 2px;
+}
+
+.draw-view-switch :deep(.n-radio) {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.draw-view-switch :deep(.n-radio--checked) {
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-light);
+  font-weight: 500;
+}
+
+.draw-view-switch :deep(.n-radio__dot) {
+  display: none;
+}
+
+.draw-header-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--zhimesh-border);
+}
+
+@media (max-width: 767px) {
+  .draw-header-inner {
+    padding: 8px 14px;
+  }
+}
+</style>

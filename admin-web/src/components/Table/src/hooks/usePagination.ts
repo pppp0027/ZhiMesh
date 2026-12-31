@@ -34,7 +34,7 @@ export function usePagination(refProps: ComputedRef<BasicTableProps>) {
       showSizePicker: true,
       showQuickJumper: true,
       prefix: (pagingInfo) =>
-        String(t('table.totalCount')).replace('{count}', String(pagingInfo.itemCount)),
+        String(t('table.totalCount', { count: pagingInfo.itemCount ?? 0 })),
       ...(isBoolean(pagination) ? {} : pagination),
       ...unref(configRef),
     }

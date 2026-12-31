@@ -1,12 +1,11 @@
 <script setup lang='ts'>
 import { onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { NButton, NTabPane, NTabs } from 'naive-ui'
+import { NTabPane, NTabs } from 'naive-ui'
 import SubList from './SubList.vue'
 import { useAuthStore, useWfStore } from '@/store'
 import api from '@/api'
 import { t } from '@/locales'
-import { SvgIcon } from '@/components/common'
 
 const currentPage = ref<number>(1)
 const pageSize = 20
@@ -30,29 +29,22 @@ async function loadWfComponents() {
   if (wfStore.wfComponents.length > 0)
     return
 
-  console.log('load wf components')
   const { data: components } = await api.workflowComponents<Workflow.WorkflowComponent[]>()
   if (components && components.length > 0)
     wfStore.setWorkflowComponents(components)
-  else
-    console.log('workflow components is null')
 }
 
 async function initMyList() {
   if (wfStore.loadingMyWorkflows || wfStore.myWorkflows.length > 0)
     return
-  console.log('load my workflows')
   wfStore.setLoadingMyWorkflows(true)
   try {
     const { data } = await api.workflowSearchMine<Workflow.InfoListResp>('', currentPage.value, pageSize)
-    console.log('loaded my workflows')
     if (data.records) {
       wfStore.appendWorkflows(data.records, true)
       // 首次打开工作流时，只在列表确实有数据时进入详情。
-      if (activeUuid.value === 'default' && myWorkflows.value.length > 0) {
-        console.log('首次打开工作流')
+      if (activeUuid.value === 'default' && myWorkflows.value.length > 0)
         wfStore.setActiveAndGo(myWorkflows.value[0].uuid)
-      }
     }
   } catch (e) {
     console.error(e)
@@ -82,10 +74,6 @@ async function initPublicList() {
   }
 }
 
-function handleAdd(this: any) {
-  wfStore.setShowCreateView(true, '')
-}
-
 watch(
   () => authStoreRef.value.token,
   (newVal) => {
@@ -95,7 +83,6 @@ watch(
 )
 
 onMounted(() => {
-  console.log('workflow list onMounted')
   if (authStoreRef.value.token)
     initAll()
   else
@@ -105,26 +92,18 @@ onMounted(() => {
 
 <template>
   <div class="workflow-list flex flex-col h-full">
-    <NTabs v-model:value="selectedType" class="workflow-list__tabs" tab-class="h-11" pane-class="h-full" type="line" justify-content="space-evenly">
+    <NTabs v-model:value="selectedType" class="workflow-list__tabs" tab-class="h-10" pane-class="h-full" type="line" justify-content="space-evenly">
       <NTabPane name="mine" :tab="t('common.mine')" size="small">
         <div class="workflow-list__pane flex flex-col">
-          <div class="px-3 pt-3">
-            <NButton class="workflow-list__create" type="primary" strong block @click="handleAdd">
-              <template #icon>
-                <SvgIcon icon="ri:add-line" />
-              </template>
-              {{ t('workflow.newWorkflow') }}
-            </NButton>
-            <div class="workflow-list__count">
-              {{ myWorkflows.length }} {{ t('workflow.workflowCount') }}
-            </div>
+          <div class="workflow-list__count px-3">
+            {{ myWorkflows.length }} {{ t('workflow.workflowCount') }}
           </div>
           <SubList :list="myWorkflows" :active-wf-uuid="activeUuid" />
         </div>
       </NTabPane>
       <NTabPane name="public" :tab="t('common.public')">
         <div class="workflow-list__pane flex flex-col">
-          <div class="workflow-list__count px-3 pt-3">
+          <div class="workflow-list__count px-3">
             {{ publicWorkflows.length }} {{ t('workflow.workflowCount') }}
           </div>
           <SubList :list="publicWorkflows" :active-wf-uuid="activeUuid" />
@@ -141,7 +120,9 @@ onMounted(() => {
 }
 
 .workflow-list__count {
-  color: var(--zhimesh-text-muted);
+  padding-top: 8px;
+  padding-bottom: 8px;
+  color: var(--zhimesh-text-3);
   font-size: 12px;
 }
 
@@ -164,16 +145,5 @@ onMounted(() => {
 .workflow-list__tabs :deep(.n-tab-pane) {
   height: 100%;
   overflow: hidden;
-}
-
-.workflow-list__create {
-  height: 36px;
-  border-radius: 10px;
-  box-shadow: none;
-}
-
-.workflow-list__count {
-  padding-top: 10px;
-  padding-bottom: 10px;
 }
 </style>

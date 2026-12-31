@@ -78,7 +78,7 @@ async function handleModifyPassword() {
         />
       </label>
       <div v-if="modifyPasswordMsg" class="password-result" role="status">
-        <NTag :type="resetPasswordReturnType ? 'success' : 'error'">
+        <NTag :type="resetPasswordReturnType === 'success' ? 'success' : 'error'">
           {{ modifyPasswordMsg }}
         </NTag>
       </div>
@@ -133,7 +133,7 @@ async function handleModifyPassword() {
   display: flex;
   justify-content: flex-end;
   padding-top: 14px;
-  border-top: 1px solid var(--zhimesh-border-subtle);
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .password-actions :deep(.n-button) {

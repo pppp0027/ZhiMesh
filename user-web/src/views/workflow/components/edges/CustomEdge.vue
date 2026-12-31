@@ -3,6 +3,7 @@ import type { EdgeProps, Position } from '@vue-flow/core'
 import { EdgeLabelRenderer, getBezierPath, useVueFlow } from '@vue-flow/core'
 import type { CSSProperties } from 'vue'
 import { computed } from 'vue'
+import { SvgIcon } from '@/components/common'
 
 interface CustomEdgeProps<T = any> extends EdgeProps<T> {
   id: string
@@ -42,19 +43,33 @@ export default {
       }"
       class="nodrag nopan"
     >
-      <button class="edgebutton" @click="removeEdges(id)">
-        ×
+      <button type="button" class="edgebutton" aria-label="Remove edge" @click="removeEdges(id)">
+        <SvgIcon icon="ri:close-line" />
       </button>
     </div>
   </EdgeLabelRenderer>
 </template>
 
-<style>
+<style scoped>
 .edgebutton {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--zhimesh-border);
   border-radius: 999px;
+  background: var(--zhimesh-surface);
+  color: var(--zhimesh-text-2);
+  font-size: 13px;
+  box-shadow: var(--zhimesh-shadow-light);
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
+
 .edgebutton:hover {
-  box-shadow: 0 0 0 2px pink, 0 0 0 4px #f05f75;
+  border-color: var(--zhimesh-danger);
+  color: var(--zhimesh-danger);
+  background: var(--zhimesh-surface);
 }
 </style>

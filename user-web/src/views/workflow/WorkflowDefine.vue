@@ -52,7 +52,7 @@ const connectionLineOptions = {
   // Keep the in-progress connection visually identical to the rendered edge, so it
   // does not snap from a straight/step path into a Bezier curve on drop.
   type: ConnectionLineType.Bezier,
-  style: { stroke: '#2f5d8a', strokeWidth: 2 },
+  style: { stroke: '#18181b', strokeWidth: 2 },
 }
 
 let previousBodyCursor = ''
@@ -672,9 +672,9 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-right: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-strong);
-  box-shadow: 4px 0 18px rgba(15, 23, 42, 0.04);
+  border-right: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-surface);
+  box-shadow: none;
 }
 
 .workflow-palette-resizer {
@@ -697,7 +697,7 @@ onUnmounted(() => {
   width: 3px;
   height: 54px;
   border-radius: 999px;
-  background: var(--zhimesh-border);
+  background: var(--zhimesh-border-strong);
   content: '';
   opacity: 0;
   transform: translateY(-50%);
@@ -716,19 +716,19 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  background: var(--zhimesh-page-bg);
+  background: var(--zhimesh-canvas-bg);
 }
 
 .workflow-canvas-toolbar {
   position: absolute;
   z-index: 20;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   padding: 4px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 10px;
-  background: var(--zhimesh-glass-strong);
-  box-shadow: var(--zhimesh-shadow-float);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-soft);
 }
 
 .workflow-run-button {
@@ -743,11 +743,11 @@ onUnmounted(() => {
 
 /* Debugging stays beside the canvas instead of taking over the lower half. */
 .workflow-debug-drawer {
-  box-shadow: -16px 0 38px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--zhimesh-shadow-float);
 }
 
 .workflow-debug-drawer .n-drawer-content {
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
 }
 
 .workflow-debug-drawer .n-drawer-body-content-wrapper {
@@ -757,20 +757,20 @@ onUnmounted(() => {
 }
 
 .vue-flow__node {
-  width: 190px;
-  min-width: 190px;
-  padding: 6px;
+  width: 196px;
+  min-width: 196px;
+  padding: 8px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 10px;
-  background: var(--zhimesh-glass);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
   color: var(--zhimesh-text);
-  box-shadow: var(--zhimesh-shadow-soft);
+  box-shadow: var(--zhimesh-shadow-light);
   contain: layout style;
 }
 
 .vue-flow__node.selected {
   border: 1.5px solid var(--zhimesh-primary);
-  box-shadow: 0 0 0 3px var(--zhimesh-focus-ring), var(--zhimesh-shadow-soft);
+  box-shadow: 0 0 0 3px var(--zhimesh-focus-ring), var(--zhimesh-shadow-light);
 }
 
 .workflow-canvas.is-node-dragging .vue-flow__node {
@@ -806,11 +806,11 @@ onUnmounted(() => {
 .vue-flow__handle {
   width: 10px;
   height: 10px;
-  border: 2px solid var(--zhimesh-glass-strong);
+  border: 2px solid var(--zhimesh-surface);
   border-radius: 50%;
-  background: var(--zhimesh-text-muted);
+  background: var(--zhimesh-text-3);
   cursor: crosshair;
-  box-shadow: 0 0 0 1px var(--zhimesh-border);
+  box-shadow: 0 0 0 1px var(--zhimesh-border-strong);
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -846,11 +846,11 @@ onUnmounted(() => {
   height: auto;
   line-height: 26px;
   margin-bottom: 4px;
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: 6px;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
   font-size: 12px;
   text-align: center;
   white-space: nowrap;
@@ -861,10 +861,10 @@ onUnmounted(() => {
 .vue-flow__node .workflow-node-copy {
   min-height: 30px;
   overflow: hidden;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   border-radius: 6px;
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
   line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -882,9 +882,9 @@ onUnmounted(() => {
 }
 
 .vue-flow__node .workflow-node-condition {
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
 }
 
 .vue-flow__node .workflow-node-condition__value {

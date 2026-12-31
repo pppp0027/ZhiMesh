@@ -1,66 +1,92 @@
 <script setup lang='ts'>
 import { NButton } from 'naive-ui'
-import { useAuthStore } from '@/store'
+import { useAppStore, useAuthStore } from '@/store'
 import { t } from '@/locales'
 import brandLogo from '@/assets/zhimesh-logo.svg'
 
 const authStore = useAuthStore()
+const appStore = useAppStore()
 </script>
 
 <template>
   <div class="login-tip" role="status">
     <img
-      class="login-tip-mark" :src="brandLogo" alt="" width="40" height="40"
-      aria-hidden="true" draggable="false"
+      class="login-tip-mark"
+      :src="brandLogo"
+      alt=""
+      width="36"
+      height="36"
+      aria-hidden="true"
+      draggable="false"
     >
     <div class="login-tip-copy">
-      <strong>登录后继续使用</strong>
-      <NButton text type="primary" @click="authStore.setLoginView(true)">
-        {{ t('common.clickToLogin') }}
-      </NButton>
+      <strong>{{ t('common.login') }}</strong>
+      <span>{{ appStore.language === 'en-US' ? 'Sign in to start chatting and save your workspace history' : '登录后即可发起对话并保存工作区记录' }}</span>
     </div>
+    <NButton type="primary" size="small" class="login-tip-btn" @click="authStore.setLoginView(true)">
+      {{ t('common.clickToLogin') }}
+    </NButton>
   </div>
 </template>
 
 <style scoped lang="less">
 .login-tip {
   display: flex;
-  width: min(520px, calc(100% - 24px));
-  margin: 32px auto;
+  flex-wrap: wrap;
+  width: min(460px, 100%);
+  margin: 28px auto;
   padding: 18px 20px;
   align-items: center;
   gap: 14px;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 10px;
+  border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
 }
 
 .login-tip-mark {
   display: block;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex: none;
+  border-radius: 9px;
 }
 
 .login-tip-copy {
   display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  min-width: 120px;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .login-tip-copy strong {
-  font-size: 13px;
+  color: var(--zhimesh-text);
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.35;
 }
 
-@media (max-width: 520px) {
-  .login-tip-copy {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
+.login-tip-copy span {
+  color: var(--zhimesh-text-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.login-tip-btn {
+  flex: none;
+}
+
+:deep(.kb-sider-login) .login-tip,
+.kb-sider-login .login-tip {
+  margin: 8px 0;
+  padding: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.kb-sider-login .login-tip-btn {
+  width: 100%;
 }
 </style>

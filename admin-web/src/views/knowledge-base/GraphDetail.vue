@@ -6,8 +6,7 @@
         v-show="!isEmpty"
         size="small"
         :loading="loading"
-        type="info"
-        ghost
+        secondary
         @click="relayout"
       >
         重新布局
@@ -20,7 +19,7 @@
 
       <n-flex v-if="selectedVertex" vertical>
         <n-divider title-placement="left">实体</n-divider>
-        <div>{{ selectedVertex.id }}</div>
+        <div class="detail-mono">{{ selectedVertex.id }}</div>
         <n-divider title-placement="left">名称</n-divider>
         <div>{{ selectedVertex.name }}</div>
         <n-divider title-placement="left">描述</n-divider>
@@ -29,7 +28,7 @@
 
       <n-flex v-if="selectedEdge" vertical>
         <n-divider title-placement="left">关系</n-divider>
-        <div>{{ selectedEdge.id }}</div>
+        <div class="detail-mono">{{ selectedEdge.id }}</div>
         <n-divider title-placement="left">描述</n-divider>
         <div class="detail-description">{{ selectedEdge.description || '暂无描述' }}</div>
       </n-flex>
@@ -46,6 +45,7 @@
 <script lang="ts" setup>
   import cytoscape, { type Core, type LayoutOptions } from 'cytoscape'
   import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import { useDesignSettingStore } from '@/store/modules/designSetting'
   import api from '@/api/knowledgeBase'
 
   interface GraphVertex {
@@ -64,6 +64,7 @@
   }
 
   const props = defineProps<{ itemUuid: string }>()
+  const designStore = useDesignSettingStore()
   const graphRef = ref<HTMLElement | null>(null)
   const loading = ref(false)
   const isEmpty = ref(true)
@@ -72,22 +73,55 @@
   let cy: Core | null = null
   let observer: ResizeObserver | null = null
 
+  function getGraphStyle() {
+    const dark = designStore.darkTheme
+    const nodeBg = dark ? '#26262b' : '#f4f4f5'
+    const nodeBorder = dark ? '#a1a1aa' : '#18181b'
+    const textColor = dark ? '#f4f4f6' : '#111113'
+    const edgeColor = dark ? '#52525b' : '#d4d4d8'
+    const selectedBg = dark ? '#fafafa' : '#18181b'
+    return [
+      {
+        selector: 'node',
+        style: {
+          content: 'data(name)',
+          width: 30,
+          height: 30,
+          'background-color': nodeBg,
+          'border-width': 1.5,
+          'border-color': nodeBorder,
+          color: textColor,
+          'font-size': 11,
+          'text-margin-y': -6,
+        },
+      },
+      {
+        selector: 'node:selected',
+        style: {
+          'background-color': selectedBg,
+          'border-color': selectedBg,
+        },
+      },
+      {
+        selector: 'edge',
+        style: {
+          width: 1.5,
+          'line-color': edgeColor,
+          'target-arrow-color': edgeColor,
+          'target-arrow-shape': 'triangle',
+          'curve-style': 'bezier',
+        },
+      },
+    ] as any
+  }
+
   function initGraph() {
     if (!graphRef.value || cy) return
 
     cy = cytoscape({
       container: graphRef.value,
       elements: [],
-      style: [
-        {
-          selector: 'node',
-          style: {
-            content: 'data(name)',
-            width: 30,
-            height: 30,
-          },
-        },
-      ],
+      style: getGraphStyle(),
     })
 
     cy.on('tap', 'node', (event) => {
@@ -99,6 +133,13 @@
       selectedEdge.value = event.target.data() as GraphEdge
     })
   }
+
+  watch(
+    () => designStore.darkTheme,
+    () => {
+      cy?.style(getGraphStyle())
+    }
+  )
 
   function relayout() {
     if (!cy || cy.elements().empty()) return
@@ -195,23 +236,31 @@
     min-height: 400px;
     overflow: hidden;
     border: 1px solid var(--zhimesh-border);
+    border-radius: 12px;
     background: var(--zhimesh-surface);
   }
 
   .graph-canvas {
-    width: 80%;
+    width: 78%;
     height: 400px;
     min-width: 0;
+    background: var(--zhimesh-code-bg);
   }
 
   .graph-inspector {
-    width: 20%;
+    width: 22%;
     min-width: 180px;
     height: 400px;
     padding: 14px;
     overflow-y: auto;
-    border-left: 1px solid var(--zhimesh-border-subtle);
+    border-left: 1px solid var(--zhimesh-border);
     background: var(--zhimesh-surface);
+  }
+
+  .detail-mono {
+    color: var(--zhimesh-text-2);
+    font-family: var(--zhimesh-mono);
+    font-size: 12px;
   }
 
   .detail-description {
@@ -232,7 +281,7 @@
     .graph-inspector {
       height: auto;
       min-height: 160px;
-      border-top: 1px solid var(--zhimesh-border-subtle);
+      border-top: 1px solid var(--zhimesh-border);
       border-left: 0;
     }
   }

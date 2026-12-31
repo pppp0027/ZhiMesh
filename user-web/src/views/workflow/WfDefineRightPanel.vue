@@ -147,16 +147,16 @@ watch(
   width: min(408px, calc(100% - 32px));
   overflow: hidden;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 10px !important;
-  background: var(--zhimesh-glass-strong);
-  box-shadow: var(--zhimesh-shadow) !important;
+  border-radius: var(--zhimesh-radius-md) !important;
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-float) !important;
 }
 
 .workflow-property-panel__header {
   flex: 0 0 auto;
   padding: 15px 16px 14px !important;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-soft);
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-surface-2);
 }
 
 .workflow-property-panel__icon {
@@ -167,9 +167,9 @@ watch(
   align-items: center;
   justify-content: center;
   margin-top: 2px;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   border-radius: 8px;
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface);
   color: var(--zhimesh-primary) !important;
   font-size: 18px;
 }
@@ -198,7 +198,7 @@ watch(
 .workflow-property-panel__description {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   font-size: 12px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
@@ -207,18 +207,13 @@ watch(
 
 .workflow-property-panel__body {
   padding: 14px 16px 24px !important;
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
 }
 
-/*
- * Shared property-form contract. All node property components render inside
- * this boundary, so existing nodes and new nodes automatically get the same
- * hierarchy and control treatment without duplicating styles in every node.
- */
 .workflow-property-panel__body :deep(.mt-6) {
   margin-top: 18px !important;
   padding-top: 18px;
-  border-top: 1px solid var(--zhimesh-border-subtle);
+  border-top: 1px solid var(--zhimesh-border);
 }
 
 .workflow-property-panel__body :deep(.text-xl) {
@@ -233,7 +228,7 @@ watch(
 }
 
 .workflow-property-panel__body :deep(.text-xs) {
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   line-height: 1.6;
 }
 
@@ -244,15 +239,15 @@ watch(
   --n-border-hover: var(--zhimesh-primary) !important;
   --n-border-focus: var(--zhimesh-primary) !important;
   --n-box-shadow-focus: 0 0 0 3px var(--zhimesh-focus-ring) !important;
-  border-radius: 10px !important;
-  background: var(--zhimesh-glass);
+  border-radius: var(--zhimesh-radius-sm) !important;
+  background: var(--zhimesh-surface);
 }
 
 .workflow-property-panel__body :deep(.n-input-wrapper),
 .workflow-property-panel__body :deep(.n-base-selection-label),
 .workflow-property-panel__body :deep(.n-input-number .n-input-wrapper) {
   min-height: 36px;
-  border-radius: 10px !important;
+  border-radius: var(--zhimesh-radius-sm) !important;
 }
 
 .workflow-property-panel__body :deep(.n-input--textarea .n-input-wrapper) {
@@ -261,54 +256,54 @@ watch(
 }
 
 .workflow-property-panel__body :deep(.n-collapse) {
-  --n-divider-color: var(--zhimesh-border-subtle) !important;
+  --n-divider-color: var(--zhimesh-border) !important;
 }
 
 .workflow-property-panel__body :deep(.n-collapse-item) {
   overflow: hidden;
   margin: 0 0 10px !important;
-  border: 1px solid var(--zhimesh-border-subtle) !important;
-  border-radius: 8px !important;
-  background: var(--zhimesh-glass);
+  border: 1px solid var(--zhimesh-border) !important;
+  border-radius: var(--zhimesh-radius-sm) !important;
+  background: var(--zhimesh-surface);
 }
 
 .workflow-property-panel__body :deep(.n-collapse-item__header) {
   min-height: 42px;
-  padding: 0 11px !important;
+  padding: 0 12px !important;
   color: var(--zhimesh-text) !important;
   font-size: 13px;
   font-weight: 600;
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
 }
 
 .workflow-property-panel__body :deep(.n-collapse-item__content-inner) {
-  padding: 10px 11px 12px !important;
+  padding: 10px 12px 12px !important;
 }
 
 .workflow-property-panel__body :deep(.n-button) {
   min-height: 34px;
-  border-radius: 9px !important;
-  font-weight: 600;
+  border-radius: var(--zhimesh-radius-sm) !important;
+  font-weight: 500;
 }
 
 .workflow-property-panel__body :deep(.n-button--dashed-type) {
-  border-color: var(--zhimesh-border);
+  border-color: var(--zhimesh-border-strong);
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
 }
 
 .workflow-property-panel__body :deep(.n-list) {
-  border-radius: 9px;
-  background: var(--zhimesh-glass-soft);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface-2);
 }
 
 .workflow-property-panel__body :deep(.n-list-item) {
   padding: 8px !important;
-  border-color: var(--zhimesh-border-subtle) !important;
+  border-color: var(--zhimesh-border) !important;
 }
 
 .workflow-property-panel__body :deep(.n-switch) {
-  --n-rail-color: var(--zhimesh-border) !important;
-  --n-rail-color-active: var(--zhimesh-accent) !important;
+  --n-rail-color: var(--zhimesh-border-strong) !important;
+  --n-rail-color-active: var(--zhimesh-primary) !important;
 }
 </style>

@@ -1,7 +1,8 @@
 <script setup lang='ts'>
 import type { DataTableColumns } from 'naive-ui'
-import { h, reactive, ref, watch } from 'vue'
-import { NBreadcrumb, NBreadcrumbItem, NButton, NDataTable, NInput, NTag, useDialog, useMessage } from 'naive-ui'
+import { computed, h, reactive, ref, watch } from 'vue'
+import { NBreadcrumb, NBreadcrumbItem, NButton, NDataTable, NEmpty, NInput, NTag, useDialog, useMessage } from 'naive-ui'
+import { SvgIcon } from '@/components/common'
 import { useAuthStore, useKbStore } from '@/store'
 import { t } from '@/locales'
 import api from '@/api'
@@ -40,7 +41,7 @@ function roleTag(role: Team.TeamRole) {
   return h(NTag, { size: 'small', type: meta.type }, { default: () => meta.label() })
 }
 
-const columns = (): DataTableColumns<Team.Info> => [
+const columns = computed<DataTableColumns<Team.Info>>(() => [
   {
     title: t('team.teamName'),
     key: 'name',
@@ -133,7 +134,7 @@ const columns = (): DataTableColumns<Team.Info> => [
       })
     },
   },
-]
+])
 
 async function onHandlePageChange(currentPage: number) {
   search(currentPage)
@@ -233,35 +234,37 @@ watch(
         {{ t('team.manage') }}
       </NBreadcrumbItem>
     </NBreadcrumb>
-    <h1 class="zhimesh-page-title team-title">
-      {{ t('team.manage') }}
-    </h1>
-    <div class="team-toolbar">
-      <div class="flex items-center space-x-4">
+    <div class="team-head">
+      <h1 class="zhimesh-page-title">
+        {{ t('team.manage') }}
+      </h1>
+      <div class="team-toolbar">
+        <div class="team-search">
+          <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" />
+          <NButton @click="search(1)">
+            {{ t('common.search') }}
+          </NButton>
+        </div>
         <NButton
           type="primary" @click="() => {
             editingTeam = null
             showEditModal = true
           }"
         >
+          <template #icon><SvgIcon icon="ri:add-line" /></template>
           {{ t('team.createTeam') }}
-        </NButton>
-      </div>
-      <div class="flex justify-between">
-        <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable style="width: 100%" @keyup="onKeyUpSearch" />
-        <NButton type="primary" @click="search(1)">
-          {{ t('common.search') }}
         </NButton>
       </div>
     </div>
     <div class="team-panel">
       <NDataTable
-        remote :loading="loading" :columns="columns()" :data="infoList" :pagination="paginationReactive"
-        :single-line="false" :bordered="false" @update:page="onHandlePageChange"
-      />
-      <div v-if="!loading && infoList.length === 0" class="team-empty">
-        {{ t('team.emptyTeamHint') }}
-      </div>
+        remote :loading="loading" :columns="columns" :data="infoList" :pagination="paginationReactive"
+        :single-line="true" :bordered="false" @update:page="onHandlePageChange"
+      >
+        <template #empty>
+          <NEmpty :description="t('team.emptyTeamHint')" />
+        </template>
+      </NDataTable>
     </div>
 
     <TeamEditModal v-model:show="showEditModal" :team="editingTeam" @saved="search(1)" />
@@ -278,41 +281,46 @@ watch(
   overflow-y: auto;
 }
 
-.team-title {
-  margin: 14px 0 20px;
+.team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 14px 0 22px;
 }
 
 .team-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
 }
 
-.team-toolbar :deep(.n-input) {
-  width: min(300px, 100%) !important;
-  height: 36px;
-  border-radius: 6px;
+.team-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 260px;
+  flex: none;
 }
 
-.team-toolbar :deep(.n-button) {
-  height: 36px;
-  border-radius: 6px;
+@media (max-width: 640px) {
+  .team-toolbar {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .team-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 
 .team-panel {
   overflow: hidden;
   border: 1px solid var(--zhimesh-border);
-  border-radius: 10px;
+  border-radius: var(--zhimesh-radius-md);
   background: var(--zhimesh-surface);
-}
-
-.team-empty {
-  padding: 48px 16px;
-  color: var(--zhimesh-text-3);
-  font-size: 13px;
-  text-align: center;
 }
 </style>

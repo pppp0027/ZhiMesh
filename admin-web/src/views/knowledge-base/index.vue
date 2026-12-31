@@ -60,7 +60,7 @@
                 <n-radio value="COMPANY">{{ t('knowledgeBase.ownerTypeCompany') }}</n-radio>
                 <n-radio value="TEAM" disabled>{{ t('knowledgeBase.ownerTypeTeam') }}</n-radio>
               </n-radio-group>
-              <div class="text-xs opacity-60">{{ ownershipHint }}</div>
+              <div class="kb-field-hint">{{ ownershipHint }}</div>
             </div>
 
             <div v-if="editFormParams.ownerType === 'COMPANY' && !editFormParams.isSystem" class="space-y-1">
@@ -75,7 +75,7 @@
               <div>{{ t('knowledgeBase.isSystem') }}</div>
               <div class="flex items-center space-x-2">
                 <n-switch v-model:value="editFormParams.isSystem" />
-                <span class="text-xs opacity-60">{{ t('knowledgeBase.isSystemPlaceholder') }}</span>
+                <span class="kb-field-hint">{{ t('knowledgeBase.isSystemPlaceholder') }}</span>
               </div>
             </div>
 
@@ -209,7 +209,7 @@
                     class="w-full"
                   />
                 </n-form-item>
-                <div class="text-xs opacity-60 mt-1">{{ t('knowledgeBase.rerankTip') }}</div>
+                <div class="kb-field-hint mt-1">{{ t('knowledgeBase.rerankTip') }}</div>
               </n-collapse-item>
 
               <n-collapse-item :title="t('knowledgeBase.promptSettings')" name="prompt">
@@ -411,7 +411,7 @@
 
   const actionRef = ref()
   const actionColumn = reactive({
-    width: 260,
+    width: 270,
     title: t('common.action'),
     key: 'action',
     fixed: 'right',
@@ -597,3 +597,11 @@
     }
   })
 </script>
+
+<style lang="less" scoped>
+  .kb-field-hint {
+    color: var(--zhimesh-text-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+</style>

@@ -9,7 +9,7 @@ export function getColumns(): BasicColumn<Character>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 76,
     },
     {
       title: 'uuid',

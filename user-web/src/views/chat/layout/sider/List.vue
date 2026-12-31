@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { NButton, NInput, NModal, NScrollbar, NSpin, useDialog, useMessage } from 'naive-ui'
 import { useRoute } from 'vue-router'
 import { SvgIcon } from '@/components/common'
@@ -17,6 +17,15 @@ const chatStore = useChatStore()
 const authStore = useAuthStore()
 const dialog = useDialog()
 const ms = useMessage()
+const openCharacterCreator = inject<(tab?: 'presetCharacter' | 'newCharacter') => void>('openCharacterCreator', () => {})
+
+function handleAddCharacter() {
+  if (chatStore.allCharactersCount >= 50) {
+    ms.warning(t('chat.characterReachLimit50'), { duration: 1000 })
+    return
+  }
+  openCharacterCreator('presetCharacter')
+}
 const authStoreRef = ref<AuthState>(authStore)
 const expandedCharacterUuids = ref<Set<string>>(new Set())
 const showEditModal = ref(false)
@@ -26,6 +35,7 @@ const renameConversation = ref<Chat.Conversation | null>(null)
 const renameTitle = ref('')
 const renaming = ref(false)
 const historyLoading = ref(false)
+let pendingHistoryReload = false
 // 正在创建默认会话的请求去重表：同一角色并发点击只发一次请求
 const defaultConversationInFlight = new Map<string, Promise<Chat.Conversation>>()
 
@@ -252,8 +262,10 @@ async function fetchAllConversations() {
 }
 
 async function fetchHistory() {
-  if (historyLoading.value)
+  if (historyLoading.value) {
+    pendingHistoryReload = true
     return
+  }
   historyLoading.value = true
   try {
     const { data: characters } = await api.fetchCharacters<Chat.Character[]>()
@@ -277,6 +289,10 @@ async function fetchHistory() {
     ms.error(t('common.wrong'))
   } finally {
     historyLoading.value = false
+    if (pendingHistoryReload) {
+      pendingHistoryReload = false
+      fetchHistory()
+    }
   }
 }
 
@@ -342,7 +358,18 @@ onMounted(() => {
           <SvgIcon icon="ri:robot-2-line" />
           <span>{{ t('chat.myCharacters') }}</span>
         </div>
-        <span class="character-count">{{ characterList.length }}</span>
+        <div class="character-heading-right">
+          <span class="character-count">{{ characterList.length }}</span>
+          <button
+            type="button"
+            class="character-add-btn"
+            :aria-label="t('chat.newOtherCharacter')"
+            :title="t('chat.newOtherCharacter')"
+            @click="handleAddCharacter"
+          >
+            <SvgIcon icon="ri:add-line" />
+          </button>
+        </div>
       </div>
 
       <div v-if="historyLoading" class="character-list-loading">
@@ -469,6 +496,34 @@ onMounted(() => {
   color: var(--zhimesh-text-3);
   font-family: var(--zhimesh-font-mono);
   font-size: 12px;
+}
+
+.character-heading-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.character-add-btn {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: var(--zhimesh-text-3);
+  background: transparent;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.character-add-btn:hover,
+.character-add-btn:focus-visible {
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-surface-3);
+  outline: none;
 }
 
 .character-list,

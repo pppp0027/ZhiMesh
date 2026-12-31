@@ -1,6 +1,6 @@
 <script setup lang='ts'>
 import { onMounted, ref } from 'vue'
-import { NButton, NPagination, useLoadingBar, useMessage } from 'naive-ui'
+import { NButton, NPagination, NSpin, useLoadingBar, useMessage } from 'naive-ui'
 import { useMcpStore } from '@/store'
 import api from '@/api'
 import { t } from '@/locales'
@@ -41,7 +41,6 @@ interface Emit {
 async function loadMcpPage(page: number) {
   if (mcpStore.loading)
     return
-  console.log('loadMcpPage', page)
   loaddingBar.start()
   mcpStore.setLoading(true)
   try {
@@ -95,7 +94,10 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col w-full h-full pb-3">
-    <div v-if="mcpInfoList.length === 0 && !mcpStore.loading" class="mcp-empty-state">
+    <div v-if="mcpStore.loading && mcpInfoList.length === 0" class="mcp-empty-state">
+      <NSpin size="medium" />
+    </div>
+    <div v-else-if="mcpInfoList.length === 0" class="mcp-empty-state">
       <span class="mcp-empty-icon"><SvgIcon icon="ri:tools-line" /></span>
       <strong>{{ t('mcp.emptyPublic') }}</strong>
     </div>
@@ -116,7 +118,6 @@ onMounted(() => {
           {{ cleanDescription(mcpInfo.remark) || t('mcp.noDescription') }}
         </p>
         <div class="mcp-card-footer">
-          <span class="mcp-transport">{{ t('mcp.transportLabel') }} · {{ transportLabel(mcpInfo.transportType) }}</span>
           <div class="mcp-card-actions">
             <NButton class="readable-accent-button" size="small" quaternary type="primary" @click="onShowInfoModal(mcpInfo)">
               {{ t('mcp.viewDetails') }}
@@ -128,9 +129,9 @@ onMounted(() => {
         </div>
       </div>
     </div>
-    <div class="flex justify-end w-full pr-2">
+    <div v-if="totalPage > 1" class="flex justify-end w-full pt-5">
       <NPagination
-        v-show="totalPage > 1" v-model:page="currentPage" :page-size="pageSize" :page-count="totalPage"
+        v-model:page="currentPage" :page-size="pageSize" :page-count="totalPage"
         @update:page="loadMcpPage"
       />
     </div>
@@ -235,24 +236,27 @@ onMounted(() => {
 .mcp-card-footer {
   display: flex;
   margin-top: auto;
-  align-items: flex-end;
-  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--zhimesh-border);
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .mcp-card-actions {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 
 .mcp-empty-state {
   display: flex;
+  width: 100%;
   min-height: 300px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 10px;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
 }
 
 .mcp-empty-icon {
@@ -267,8 +271,8 @@ onMounted(() => {
 
 @media (max-width: 767px) {
   .mcp-grid {
-    padding: 10px;
-    gap: 10px;
+    padding: 0;
+    gap: 12px;
     grid-template-columns: 1fr;
   }
 

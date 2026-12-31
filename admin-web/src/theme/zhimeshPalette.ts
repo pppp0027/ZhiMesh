@@ -1,16 +1,15 @@
 export const zhimeshWhite = '#ffffff'
 
 /**
- * ZhiMesh 设计令牌（与 frontend-prototype.html 定稿一致）。
- * 亮色主色 #2f5d8a / hover #274e74 / pressed #1e4061；
- * 暗色主色 #7aa8cf / hover #93bcdc / pressed #a9cbe6（主色底上用深字）。
- * appTheme 仍可由主题设置驱动：选回默认蓝时用原型精确值，
- * 选其他预设色时按该色派生 hover/pressed 并保证白字对比度。
+ * ZhiMesh 设计令牌（Crisp Alabaster & Architectural Monochrome Ink，与 DESIGN.md 及 user-web 同源）。
+ * 浅色：纯白画布 #ffffff、极淡中性灰侧栏 #f7f7f8、建筑墨黑 #18181b、柔和激活底 #efeff1；
+ * 暗色：纯石墨黑曜石 #0f0f11、侧栏 #141417、卡片面 #18181b、亮墨主色 #fafafa、激活底 #26262b；
+ * 彩色仅保留给真实语义状态（成功绿 / 警示琥珀 / 危险红）。
  */
-export const zhimeshDefaultPrimary = '#2f5d8a'
+export const zhimeshDefaultPrimary = '#18181b'
 
 function normalizeHex(color: string) {
-  const value = color.replace('#', '')
+  const value = (color || '').replace('#', '')
   return /^[\da-f]{6}$/i.test(value) ? `#${value.toLowerCase()}` : zhimeshDefaultPrimary
 }
 
@@ -44,25 +43,24 @@ function withWhiteAaContrast(color: string) {
 
 export function createZhiMeshPalette(appTheme: string, isDark: boolean) {
   const normalizedTheme = normalizeHex(appTheme)
-  const isDefaultPrimary = normalizedTheme === zhimeshDefaultPrimary
+  const isDefaultPrimary = normalizedTheme === zhimeshDefaultPrimary || normalizedTheme === '#2f5d8a'
   const lightPrimary = isDefaultPrimary
     ? zhimeshDefaultPrimary
     : withWhiteAaContrast(normalizedTheme)
-  const lightPrimaryHover = isDefaultPrimary ? '#274e74' : shadeHex(lightPrimary, 0.86)
-  const lightPrimaryPressed = isDefaultPrimary ? '#1e4061' : shadeHex(lightPrimary, 0.74)
+  const lightPrimaryHover = isDefaultPrimary ? '#27272a' : shadeHex(lightPrimary, 0.86)
+  const lightPrimaryPressed = isDefaultPrimary ? '#09090b' : shadeHex(lightPrimary, 0.74)
 
-  const primary = isDark ? '#7aa8cf' : lightPrimary
-  const primaryHover = isDark ? '#93bcdc' : lightPrimaryHover
-  const primaryPressed = isDark ? '#a9cbe6' : lightPrimaryPressed
+  const primary = isDark ? '#fafafa' : lightPrimary
+  const primaryHover = isDark ? '#e4e4e7' : lightPrimaryHover
+  const primaryPressed = isDark ? '#d4d4d8' : lightPrimaryPressed
 
   return {
-    // 主色（component* 为文字/图标用，control* 为实底控件用，现统一为原型主色）
     primary,
     primaryHover,
     primaryPressed,
-    primarySoft: isDark ? '#1d2f42' : '#eaf1f8',
-    primarySoftHover: isDark ? '#24394f' : '#dfeaf4',
-    onPrimary: isDark ? '#0e1a26' : zhimeshWhite,
+    primarySoft: isDark ? '#26262b' : '#efeff1',
+    primarySoftHover: isDark ? '#303036' : '#e4e4e7',
+    onPrimary: isDark ? '#0f0f11' : zhimeshWhite,
     componentPrimary: primary,
     componentPrimaryHover: primaryHover,
     componentPrimaryPressed: primaryPressed,
@@ -70,89 +68,93 @@ export function createZhiMeshPalette(appTheme: string, isDark: boolean) {
     controlPrimaryHover: primaryHover,
     controlPrimaryPressed: primaryPressed,
 
-    // 表面与背景（管理端）
-    pageBg: isDark ? '#0e141b' : '#f5f6f8',
-    surface: isDark ? '#171f28' : '#ffffff',
-    surface2: isDark ? '#1a242f' : '#f0f2f5',
-    surface3: isDark ? '#212d3a' : '#e8ecf0',
-    hover: isDark ? '#1d2835' : '#f2f5f8',
-    rowHover: isDark ? '#1a2530' : '#f7f9fb',
-    codeBg: isDark ? '#131c25' : '#f4f6f8',
+    // 分层中性表面（纯白画布 + 极淡灰侧栏 / 纯石墨黑曜石）
+    pageBg: isDark ? '#0f0f11' : '#ffffff',
+    surface: isDark ? '#18181b' : '#ffffff',
+    surface2: isDark ? '#202024' : '#f4f4f5',
+    surface3: isDark ? '#2a2a30' : '#ebebee',
+    hover: isDark ? '#232328' : '#f4f4f5',
+    rowHover: isDark ? '#1c1c20' : '#fafafa',
+    codeBg: isDark ? '#131316' : '#f8f8fa',
 
-    // 边框与文字
-    border: isDark ? '#26313d' : '#e3e7ec',
-    borderStrong: isDark ? '#323f4d' : '#d3dae2',
-    text: isDark ? '#e6edf3' : '#1a2330',
-    text2: isDark ? '#a3b2c0' : '#5a6a7a',
-    text3: isDark ? '#75879a' : '#8a99a8',
-    placeholder: isDark ? '#5d6f81' : '#a8b5c2',
+    // 细描边与墨色字阶（AA >= 4.5:1）
+    border: isDark ? '#27272c' : '#e6e6e9',
+    borderStrong: isDark ? '#383840' : '#d4d4d8',
+    text: isDark ? '#f4f4f6' : '#111113',
+    text2: isDark ? '#a1a1aa' : '#52525b',
+    text3: isDark ? '#8b8b95' : '#71717a',
+    placeholder: isDark ? '#7e7e88' : '#76767f',
 
-    // 管理端侧边栏（深蓝灰实色，选中态恒为亮色主色底 + 白字）
-    adminSide: isDark ? '#0c131a' : '#16222e',
-    adminSideText: isDark ? '#8fa2b4' : '#9fb0c0',
-    adminSideHover: isDark ? '#16222e' : '#1e2e3e',
-    adminSideActive: '#2f5d8a',
-    adminSideActiveText: zhimeshWhite,
+    // 管理端侧边栏（与 user-web 同源：浅色 #f7f7f8，深色 #141417）
+    adminSide: isDark ? '#141417' : '#f7f7f8',
+    adminSideText: isDark ? '#a1a1aa' : '#52525b',
+    adminSideHover: isDark ? '#232328' : '#ebebee',
+    adminSideActive: isDark ? '#26262b' : '#efeff1',
+    adminSideActiveText: isDark ? '#fafafa' : '#111113',
 
-    // 语义色与浅底
-    success: isDark ? '#4cc38a' : '#1e9e6a',
-    successBg: isDark ? '#17352a' : '#e8f7f0',
-    warning: isDark ? '#e0a44a' : '#b97a14',
-    warningBg: isDark ? '#382c17' : '#fdf3e3',
-    danger: isDark ? '#f0778a' : '#d63a4e',
-    dangerBg: isDark ? '#3d222a' : '#fdeef0',
-    infoBg: isDark ? '#1d2f42' : '#eaf1f8',
+    // 语义色（仅用于真实状态提示）
+    success: isDark ? '#4ade80' : '#15803d',
+    successBg: isDark ? '#14291e' : '#eef7f1',
+    warning: isDark ? '#fbbf24' : '#b45309',
+    warningBg: isDark ? '#2b2112' : '#fef6e7',
+    danger: isDark ? '#f87171' : '#dc2626',
+    dangerBg: isDark ? '#2f171a' : '#fef0f0',
+    infoBg: isDark ? '#232328' : '#f4f4f5',
 
-    // 信息色（与主色同源，保留旧字段名兼容既有引用）
+    // 信息色与中性次级面
     infoSolid: primary,
     infoSolidHover: primaryHover,
     infoSolidPressed: primaryPressed,
-    infoSurface: isDark ? '#1d2f42' : '#eaf1f8',
-    infoSurfaceHover: isDark ? '#24394f' : '#dfeaf4',
-    infoText: primary,
-    infoContent: isDark ? '#a3b2c0' : '#5a6a7a',
-    infoBorder: isDark ? '#2c4258' : '#c9d9e8',
+    infoSurface: isDark ? '#232328' : '#f4f4f5',
+    infoSurfaceHover: isDark ? '#2d2d34' : '#e8e8ec',
+    infoText: isDark ? '#e4e4e7' : '#27272a',
+    infoContent: isDark ? '#a1a1aa' : '#52525b',
+    infoBorder: isDark ? '#36363e' : '#e4e4e7',
 
-    // 危险色（实底按钮需保证白字对比度，故 solid 比语义文字色深一档）
-    dangerText: isDark ? '#f0778a' : '#d63a4e',
-    dangerTextHover: isDark ? '#f58fa0' : '#c22f43',
-    dangerTextPressed: isDark ? '#f9a9b6' : '#a82639',
-    dangerSolid: isDark ? '#c24357' : '#c22f43',
-    dangerSolidHover: isDark ? '#d6536a' : '#a82639',
-    dangerSolidPressed: isDark ? '#a8364a' : '#8f1f30',
+    // 危险实底按钮（保证白字对比度）
+    dangerText: isDark ? '#f87171' : '#dc2626',
+    dangerTextHover: isDark ? '#fca5a5' : '#b91c1c',
+    dangerTextPressed: isDark ? '#fecaca' : '#991b1b',
+    dangerSolid: '#dc2626',
+    dangerSolidHover: isDark ? '#ef4444' : '#b91c1c',
+    dangerSolidPressed: isDark ? '#b91c1c' : '#991b1b',
+
+    // 焦点环与暗色开关激活轨道（避免白球撞白底）
+    focusRing: isDark ? '0 0 0 3px rgba(250, 250, 250, 0.20)' : '0 0 0 3px rgba(24, 24, 27, 0.14)',
+    switchActiveRail: isDark ? '#16a34a' : '#18181b',
   }
 }
 
-/**
- * 精致化统一规范（第三轮）：单一事实源，App.vue 与 discrete API 共用。
- * 弹窗三档宽 480/640/800、圆角 14、标题 16/600、内边距 24、遮罩固定值；
- * 下拉/浮层圆角 10、菜单项高 36；按钮/输入圆角 6、卡片 8–10；
- * 阴影只两档（轻 0 1px 3px / 重 0 8px 24px），字重只 400/500/600。
- */
+export const zhimeshFontSans =
+  '"Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
+export const zhimeshFontMono =
+  '"JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+
 export const zhimeshModalWidths = { small: 480, medium: 640, large: 800 } as const
-export const zhimeshMaskColor = 'rgba(15, 23, 32, 0.45)'
-export const zhimeshShadowLight = '0 1px 3px rgba(20, 35, 55, 0.08)'
-export const zhimeshShadowHeavy = '0 8px 24px rgba(20, 35, 55, 0.12)'
-export const zhimeshShadowHeavyDark = '0 8px 24px rgba(0, 0, 0, 0.45)'
+export const zhimeshMaskColor = 'rgba(9, 9, 11, 0.40)'
+export const zhimeshShadowLight = '0 1px 2px rgba(9, 9, 11, 0.04), 0 1px 3px rgba(9, 9, 11, 0.03)'
+export const zhimeshShadowLightDark = '0 1px 3px rgba(0, 0, 0, 0.36)'
+export const zhimeshShadowHeavy = '0 12px 32px rgba(9, 9, 11, 0.09), 0 2px 6px rgba(9, 9, 11, 0.04)'
+export const zhimeshShadowHeavyDark = '0 16px 40px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.32)'
 
 export function createZhiMeshDialogOverrides(isDark: boolean) {
   return {
-    borderRadius: '14px',
+    borderRadius: '16px',
     fontSize: '14px',
     lineHeight: '1.6',
     titleFontSize: '16px',
     titleFontWeight: '600',
     padding: '24px',
     iconSize: '22px',
-    iconColorError: isDark ? '#f0778a' : '#d63a4e',
-    iconColorWarning: isDark ? '#e0a44a' : '#b97a14',
-    iconColorSuccess: isDark ? '#4cc38a' : '#1e9e6a',
-    iconColorInfo: isDark ? '#7aa8cf' : '#2f5d8a',
+    iconColorError: isDark ? '#f87171' : '#dc2626',
+    iconColorWarning: isDark ? '#fbbf24' : '#b45309',
+    iconColorSuccess: isDark ? '#4ade80' : '#15803d',
+    iconColorInfo: isDark ? '#fafafa' : '#18181b',
     contentMargin: '12px 0 24px',
     actionSpace: '8px',
     closeSize: '28px',
     closeIconSize: '18px',
-    closeBorderRadius: '6px',
+    closeBorderRadius: '8px',
     closeMargin: '16px 16px 0 0',
   }
 }
@@ -165,9 +167,9 @@ export function createZhiMeshOverlayOverrides(
   const heavy = isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy
   return {
     Dropdown: {
-      borderRadius: '10px',
+      borderRadius: '12px',
       fontSizeSmall: '13px',
-      fontSizeMedium: '14px',
+      fontSizeMedium: '13.5px',
       fontSizeLarge: '14px',
       optionHeightSmall: '32px',
       optionHeightMedium: '36px',
@@ -181,32 +183,32 @@ export function createZhiMeshOverlayOverrides(
       optionColorHover: palette.hover,
       optionColorActive: palette.primarySoft,
       optionColorActivePending: palette.primarySoftHover,
-      padding: '6px',
+      padding: '4px',
       groupHeaderTextColor: palette.text3,
       prefixColor: palette.text3,
       suffixColor: palette.text3,
       peers: {
         Popover: {
-          borderRadius: '10px',
+          borderRadius: '12px',
           color: palette.surface,
           textColor: palette.text,
           dividerColor: palette.border,
           boxShadow: heavy,
-          padding: '6px',
+          padding: '4px',
         },
       },
     },
     Popover: {
-      borderRadius: '10px',
+      borderRadius: '12px',
       fontSize: '14px',
       color: palette.surface,
       textColor: palette.text,
       dividerColor: palette.border,
       boxShadow: heavy,
-      padding: '12px',
+      padding: '12px 14px',
     },
     Drawer: {
-      borderRadius: '14px',
+      borderRadius: '16px',
       color: palette.surface,
       textColor: palette.text,
       titleTextColor: palette.text,
@@ -221,15 +223,15 @@ export function createZhiMeshOverlayOverrides(
       lineHeight: '1.6',
       closeSize: '28px',
       closeIconSize: '18px',
-      closeBorderRadius: '6px',
+      closeBorderRadius: '8px',
       closeIconColor: palette.text3,
-      closeIconColorHover: palette.text2,
+      closeIconColorHover: palette.text,
       closeIconColorPressed: palette.text,
       closeColorHover: palette.hover,
-      closeColorPressed: palette.surface2,
+      closeColorPressed: palette.surface3,
     },
     Message: {
-      borderRadius: '10px',
+      borderRadius: '12px',
       fontSize: '14px',
       lineHeight: '1.6',
       padding: '10px 14px',
@@ -245,21 +247,25 @@ export function createZhiMeshOverlayOverrides(
       textColorWarning: palette.text,
       textColorError: palette.text,
       textColorLoading: palette.text,
+      iconColorInfo: palette.primary,
+      iconColorSuccess: palette.success,
+      iconColorWarning: palette.warning,
+      iconColorError: palette.danger,
       boxShadow: heavy,
       boxShadowInfo: heavy,
       boxShadowSuccess: heavy,
       boxShadowWarning: heavy,
       boxShadowError: heavy,
       boxShadowLoading: heavy,
-      closeBorderRadius: '6px',
+      closeBorderRadius: '8px',
       closeIconColor: palette.text3,
-      closeIconColorHover: palette.text2,
+      closeIconColorHover: palette.text,
       closeIconColorPressed: palette.text,
       closeColorHover: palette.hover,
-      closeColorPressed: palette.surface2,
+      closeColorPressed: palette.surface3,
     },
     Notification: {
-      borderRadius: '10px',
+      borderRadius: '12px',
       fontSize: '14px',
       lineHeight: '1.6',
       titleFontSize: '15px',
@@ -270,12 +276,12 @@ export function createZhiMeshOverlayOverrides(
       headerTextColor: palette.text,
       descriptionTextColor: palette.text3,
       boxShadow: heavy,
-      closeBorderRadius: '6px',
+      closeBorderRadius: '8px',
       closeIconColor: palette.text3,
-      closeIconColorHover: palette.text2,
+      closeIconColorHover: palette.text,
       closeIconColorPressed: palette.text,
       closeColorHover: palette.hover,
-      closeColorPressed: palette.surface2,
+      closeColorPressed: palette.surface3,
     },
   }
 }

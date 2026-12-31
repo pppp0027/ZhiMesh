@@ -233,7 +233,7 @@ async function logout() {
   align-items: center;
   gap: 12px;
   padding: 2px 0 16px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
+  border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .account-avatar {
@@ -304,7 +304,7 @@ async function logout() {
 }
 
 .name-hint-error {
-  color: var(--n-color-error, #d03050) !important;
+  color: var(--zhimesh-danger) !important;
 }
 
 .setting-row {
@@ -313,7 +313,7 @@ async function logout() {
   grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
+  border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .setting-label {

@@ -1,10 +1,9 @@
 <template>
-  <div class="flex flex-col justify-center page-container">
-    <div class="text-center">
-      <img src="~@/assets/images/exception/403.svg" alt="" />
-    </div>
-    <div class="text-center">
-      <h1 class="text-base text-gray-500">{{ t('exception.forbidden') }}</h1>
+  <div class="exception-stage">
+    <div class="exception-card">
+      <div class="exception-code">403</div>
+      <h1>{{ t('exception.forbidden') }}</h1>
+      <p>当前账号缺少访问此管理页面的权限，请返回控制台首页或联系系统管理员。</p>
       <n-button type="primary" @click="goHome">{{ t('common.backToHome') }}</n-button>
     </div>
   </div>
@@ -20,24 +19,43 @@
 </script>
 
 <style lang="less" scoped>
-  .page-container {
-    width: 100%;
+  .exception-stage {
+    display: flex;
+    min-height: calc(100vh - 140px);
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .exception-card {
+    max-width: 420px;
+    padding: 40px 36px;
     border: 1px solid var(--zhimesh-border);
-    border-radius: 10px;
+    border-radius: 16px;
     background: var(--zhimesh-surface);
-    padding: 50px 0;
-    height: 100vh;
+    text-align: center;
+  }
 
-    .text-center {
-      h1 {
-        color: var(--zhimesh-text);
-        padding: 20px 0;
-      }
-    }
+  .exception-code {
+    color: var(--zhimesh-text-3);
+    font-family: var(--zhimesh-mono);
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
 
-    img {
-      width: min(320px, 80vw);
-      margin: 0 auto;
-    }
+  h1 {
+    margin: 14px 0 8px;
+    color: var(--zhimesh-text);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 24px;
+    color: var(--zhimesh-text-2);
+    font-size: 13.5px;
+    line-height: 1.65;
   }
 </style>

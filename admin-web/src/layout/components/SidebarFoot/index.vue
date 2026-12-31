@@ -1,13 +1,10 @@
 <template>
   <div class="sidebar-foot" :class="{ 'is-collapsed': collapsed }">
     <span class="sidebar-foot-avatar" aria-hidden="true">{{ initial }}</span>
-    <template v-if="!collapsed">
-      <div class="sidebar-foot-copy">
-        <div class="sidebar-foot-name">{{ displayName }}</div>
-        <div class="sidebar-foot-role">管理员</div>
-      </div>
-      <span class="sidebar-foot-status">运行中</span>
-    </template>
+    <div v-if="!collapsed" class="sidebar-foot-copy">
+      <div class="sidebar-foot-name">{{ displayName }}</div>
+      <div class="sidebar-foot-role">管理员</div>
+    </div>
   </div>
 </template>
 
@@ -29,15 +26,16 @@
   .sidebar-foot {
     display: flex;
     flex: none;
+    margin-top: auto;
     align-items: center;
     gap: 10px;
-    padding: 14px 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 12px 14px;
+    border-top: 1px solid var(--zhimesh-border);
   }
 
   .sidebar-foot.is-collapsed {
     justify-content: center;
-    padding: 14px 0;
+    padding: 12px 0;
   }
 
   .sidebar-foot-avatar {
@@ -47,10 +45,11 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
-    color: #ffffff;
-    background: linear-gradient(135deg, #3a6ea3, #234a7a);
-    font-size: 12px;
+    border: 1px solid var(--zhimesh-border-strong);
+    border-radius: 8px;
+    color: var(--zhimesh-text);
+    background: var(--zhimesh-surface);
+    font-size: 12.5px;
     font-weight: 600;
   }
 
@@ -61,7 +60,7 @@
 
   .sidebar-foot-name {
     overflow: hidden;
-    color: #dbe5ee;
+    color: var(--zhimesh-text);
     font-size: 13px;
     font-weight: 500;
     line-height: 1.35;
@@ -70,30 +69,8 @@
   }
 
   .sidebar-foot-role {
-    color: #6d8093;
+    color: var(--zhimesh-text-2);
     font-size: 11.5px;
     line-height: 1.35;
-  }
-
-  .sidebar-foot-status {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 5px;
-    padding: 1px 9px;
-    border-radius: 99px;
-    color: #4cc38a;
-    background: rgba(76, 195, 138, 0.15);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 20px;
-  }
-
-  .sidebar-foot-status::before {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: currentColor;
-    content: '';
   }
 </style>

@@ -68,6 +68,10 @@ const hasCharacter = computed(() => !!currCharacter.value.uuid && currCharacter.
 const needsConversation = computed(() => hasCharacter.value && conversationEnabled.value && !curConversationUuid.value)
 const canChat = computed(() => hasCharacter.value && !needsConversation.value)
 const openPromptStore = inject<() => void>('openPromptStore', () => {})
+const openCharacterCreator = inject<(tab?: 'presetCharacter' | 'newCharacter') => void>('openCharacterCreator', () => {})
+const createConversation = inject<(character?: Chat.Character | null) => Promise<void>>('createConversation', async () => {})
+const creatingConversation = inject<Ref<boolean>>('creatingConversation', ref(false))
+const activeModelLabel = computed(() => appStore.selectedLLM.modelTitle || appStore.selectedLLM.modelName || '')
 const imageUuids = ref<string[]>([])
 const isChatting = ref<boolean>(false)
 const loadingMsgs = ref<boolean>(false)
@@ -400,6 +404,7 @@ async function loadMoreMessage(callback?: Function) {
   if (currentHistory.value?.loadedAll || loadingMsgs.value)
     return
 
+  const hadMessages = messages.value.length > 0
   loadingMsgs.value = true
   loaddingBar.start()
   try {
@@ -413,7 +418,8 @@ async function loadMoreMessage(callback?: Function) {
         chatStore.updateConversation(curConversationUuid.value, { minMsgUuid: data.minMsgUuid, loadedAll: true })
       else
         chatStore.updateCharacter(curCharacterUuid, { minMsgUuid: data.minMsgUuid, loadedAll: true })
-      ms.info(t('common.noMore'))
+      if (hadMessages && minMsgUuid)
+        ms.info(t('common.noMore'))
     } else {
       if (curConversationUuid.value)
         chatStore.updateConversation(curConversationUuid.value, { minMsgUuid: data.minMsgUuid })
@@ -434,6 +440,8 @@ async function loadMoreMessage(callback?: Function) {
 
 const handleLoadMoreMessage = debounce(loadMoreMessage, 300)
 async function handleScroll(event: any) {
+  if (!messages.value.length)
+    return
   const scrollTop = event.target.scrollTop
   const lastScrollClient = event.target.scrollHeight
   if (scrollTop < 50 && (scrollTop < prevScrollTop || prevScrollTop === undefined)) {
@@ -522,6 +530,31 @@ function openMobilePromptStore() {
   openPromptStore()
 }
 
+const starterSuggestions = computed(() => {
+  const isEn = appStore.language === 'en-US'
+  const firstKbTitle = currCharacter.value.characterKnowledgeList?.[0]?.title
+  if (isEn) {
+    return [
+      firstKbTitle
+        ? `Summarize the key architecture principles in "${firstKbTitle}"`
+        : 'Break down the key concepts and tradeoffs of my current topic',
+      'List the top failure modes and how to verify each one',
+      'Draft a concise technical checklist I can review with my team',
+    ]
+  }
+  return [
+    firstKbTitle
+      ? `梳理「${firstKbTitle}」中的核心架构要点与边界约束`
+      : '帮我梳理当前主题的核心脉络与关键取舍',
+    '列出可能遗漏的边界条件与风险排查清单',
+    '按要点整理一份可直接用于评审的结构化说明',
+  ]
+})
+
+function handleStarterSuggestion(promptText: string) {
+  inputEditorRef.value?.submitMessage(promptText)
+}
+
 function imagesChange(uuids: string[]) {
   imageUuids.value = uuids
 }
@@ -586,6 +619,58 @@ onDeactivated(() => {
         >
           <template v-if="!authStore.token">
             <LoginTip />
+          </template>
+          <template v-else-if="!messages.length">
+            <section class="chat-welcome-stage" aria-live="polite">
+              <div class="chat-welcome-card">
+                <div class="chat-welcome-emblem" aria-hidden="true">
+                  <SvgIcon icon="ri:robot-2-line" />
+                </div>
+                <template v-if="!hasCharacter">
+                  <h1>{{ t('chat.noCharacterTitle') }}</h1>
+                  <p class="chat-welcome-desc">{{ t('chat.noCharacterHint') }}</p>
+                  <div class="chat-welcome-actions">
+                    <NButton type="primary" @click="openCharacterCreator('presetCharacter')">
+                      {{ t('chat.choosePresetCharacter') }}
+                    </NButton>
+                    <NButton @click="openCharacterCreator('newCharacter')">
+                      {{ t('chat.customCharacter') }}
+                    </NButton>
+                  </div>
+                </template>
+                <template v-else-if="needsConversation">
+                  <h1>{{ currCharacter.title }}</h1>
+                  <p class="chat-welcome-desc">{{ currCharacter.remark || t('chat.noConversationLead') }}</p>
+                  <div class="chat-welcome-actions">
+                    <NButton type="primary" :loading="creatingConversation" @click="createConversation(currCharacter)">
+                      {{ t('chat.createFirstConversation') }}
+                    </NButton>
+                  </div>
+                </template>
+                <template v-else>
+                  <h1>{{ currCharacter.title }}</h1>
+                  <p class="chat-welcome-desc">{{ currCharacter.remark || t('chat.typeBelowToStart') }}</p>
+                  <div v-if="activeModelLabel" class="chat-welcome-context">
+                    <span class="chat-welcome-pill">
+                      <SvgIcon icon="ri:cpu-line" />
+                      {{ activeModelLabel }}
+                    </span>
+                  </div>
+                  <div class="chat-welcome-starters">
+                    <button
+                      v-for="suggestion in starterSuggestions"
+                      :key="suggestion"
+                      type="button"
+                      class="chat-starter-chip"
+                      @click="handleStarterSuggestion(suggestion)"
+                    >
+                      <SvgIcon icon="ri:sparkling-line" />
+                      <span>{{ suggestion }}</span>
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </section>
           </template>
           <template v-else>
             <TransitionGroup name="message-list" tag="div" class="message-thread">
@@ -825,149 +910,146 @@ onDeactivated(() => {
   justify-content: center;
 }
 
-.chat-empty-stage .chat-onboarding {
-  margin: 0 auto;
+.chat-welcome-stage {
+  width: 100%;
+  padding: 24px 0 40px;
 }
 
-.chat-onboarding {
+.chat-welcome-card {
   display: flex;
-  width: min(760px, calc(100% - 24px));
-  min-height: 0;
-  margin: clamp(20px, 4vh, 44px) auto 20px;
-  padding: 32px;
-  align-items: center;
   flex-direction: column;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 10px;
-  background: var(--zhimesh-surface);
-  box-shadow: none;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
   text-align: center;
 }
 
-.onboarding-orb {
-  display: none;
-  width: 62px;
-  height: 62px;
-  margin-bottom: 14px;
+.chat-welcome-emblem {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
   place-items: center;
-  border-radius: 20px;
-  color: var(--zhimesh-on-primary);
-  background: var(--zhimesh-control-primary);
-  box-shadow: none;
-}
-
-.onboarding-kicker {
-  display: none;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 12px;
   color: var(--zhimesh-primary);
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--zhimesh-surface);
+  box-shadow: var(--zhimesh-shadow-light);
+  font-size: 20px;
 }
 
-.chat-onboarding h1 {
-  margin: 7px 0 8px;
-  font-size: 24px;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.onboarding-lead {
-  max-width: 560px;
+.chat-welcome-card h1 {
   margin: 0;
-  color: var(--zhimesh-text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.onboarding-status {
-  display: grid;
-  width: 100%;
-  margin: 26px 0 0;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr);
-}
-
-.onboarding-status > div {
-  display: flex;
-  min-width: 0;
-  padding: 13px;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 10px;
-  background: var(--zhimesh-surface-2);
-  text-align: left;
-}
-
-.onboarding-status > div > span {
-  display: grid;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--zhimesh-text-muted);
-  background: rgba(100, 116, 139, 0.1);
+  color: var(--zhimesh-text);
+  font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
-.onboarding-status > div.complete > span {
-  color: var(--zhimesh-on-primary);
-  background: var(--zhimesh-control-primary);
+.chat-welcome-desc {
+  max-width: 48ch;
+  margin: 10px 0 0;
+  color: var(--zhimesh-text-2);
+  font-size: 14px;
+  line-height: 1.65;
 }
 
-.onboarding-status > div > div {
+.chat-welcome-actions {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.onboarding-status strong,
-.onboarding-status small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.onboarding-status strong {
-  font-size: 13px;
-}
-
-.onboarding-status small {
-  margin-top: 2px;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
-}
-
-.onboarding-status i {
-  height: 1px;
-  background: var(--zhimesh-border);
-}
-
-.onboarding-actions {
-  display: flex;
-  margin-top: 22px;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  margin-top: 22px;
 }
 
-/* 原型几何：消息列与输入框同为 820px 居中（容器 868 含两侧 24px 留白），
- * 消息区顶部 36px 大留白，输入框悬浮于底部 22px。 */
+.chat-welcome-context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.chat-welcome-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 999px;
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.chat-welcome-pill.is-connected {
+  color: var(--zhimesh-primary);
+  border-color: transparent;
+  background: var(--zhimesh-primary-soft);
+}
+
+.chat-welcome-pill :deep(.iconify) {
+  font-size: 14px;
+}
+
+.chat-welcome-starters {
+  display: flex;
+  flex-direction: column;
+  width: min(500px, 100%);
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.chat-starter-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
+  color: var(--zhimesh-text-2);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.chat-starter-chip:hover,
+.chat-starter-chip:focus-visible {
+  border-color: var(--zhimesh-border-strong);
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-hover);
+  outline: none;
+}
+
+.chat-starter-chip :deep(.iconify) {
+  flex: none;
+  color: var(--zhimesh-primary);
+  font-size: 15px;
+}
+
+/* Reading measure ~780px centered inside 828px container with 24px gutters */
 .chat-message-surface {
-  width: min(868px, 100%);
-  padding: 36px 24px 24px;
+  width: min(828px, 100%);
+  padding: 32px 24px 24px;
 }
 
 .chat-input-layout {
-  width: min(868px, 100%);
+  width: min(828px, 100%);
   margin: 0 auto;
   padding: 0 24px;
 }
 
 .chat-composer-footer {
   flex: none;
-  padding: 10px 0 22px;
+  padding: 8px 0 20px;
 }
 
 .chat-capability-grid {
@@ -979,12 +1061,12 @@ onDeactivated(() => {
 .chat-capability-card {
   display: flex;
   min-width: 0;
-  min-height: 68px;
+  min-height: 64px;
   padding: 12px 10px;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border: 1px solid var(--zhimesh-border-subtle);
+  border: 1px solid var(--zhimesh-border);
   border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-text);
   background: var(--zhimesh-surface);
@@ -999,7 +1081,7 @@ onDeactivated(() => {
 .chat-capability-card:hover,
 .chat-capability-card:focus-visible {
   border-color: var(--zhimesh-border-strong);
-  color: var(--zhimesh-text);
+  background: var(--zhimesh-hover);
   outline: none;
 }
 
@@ -1009,260 +1091,10 @@ onDeactivated(() => {
   height: 30px;
   flex: none;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
-  font-size: 18px;
-}
-
-:global(.dark) .chat-onboarding {
-  background: var(--zhimesh-surface);
-}
-
-:global(.dark) .onboarding-status > div {
-  background: var(--zhimesh-surface-2);
-}
-
-@media (max-width: 767px) {
-  .chat-empty-stage {
-    display: block;
-  }
-
-  .chat-onboarding {
-    min-height: 0;
-    margin-top: 20px;
-    padding: 24px 16px;
-  }
-
-  .onboarding-status {
-    margin: 24px 0;
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .onboarding-status i {
-    display: none;
-  }
-
-  .onboarding-actions {
-    width: 100%;
-    flex-direction: column;
-  }
-
-  .onboarding-actions :deep(.n-button) {
-    width: 100%;
-  }
-
-  .chat-message-surface {
-    padding: 16px 12px 12px;
-  }
-
-  .chat-input-layout {
-    padding: 0;
-  }
-}
-
-/* The empty state introduces the capability network without turning into a marketing hero. */
-.chat-onboarding {
-  align-items: stretch;
-  padding: 32px;
-  border: 1px solid var(--zhimesh-border) !important;
-  border-radius: 14px !important;
-  background: var(--zhimesh-surface) !important;
-  box-shadow: none !important;
-  text-align: left;
-}
-
-.onboarding-orb,
-.onboarding-kicker {
-  display: none;
-}
-
-.onboarding-mark {
-  display: block;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 20px;
-  flex: none;
-}
-
-.chat-onboarding h1 {
-  margin-top: 0;
-  color: var(--zhimesh-text);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.onboarding-lead {
-  max-width: 620px;
-  color: var(--zhimesh-text-muted);
-  line-height: 1.65;
-}
-
-.onboarding-status {
-  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
-  margin-top: 28px;
-}
-
-.onboarding-status > div {
-  padding: 12px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 8px;
-    background: var(--zhimesh-surface);
-}
-
-.onboarding-status > div.complete > span {
-  color: var(--zhimesh-on-primary);
-  background: var(--zhimesh-control-primary);
-}
-
-.onboarding-status i {
-  background: var(--zhimesh-border);
-}
-
-.onboarding-actions {
-  justify-content: flex-start;
-  margin-top: 24px;
-}
-
-:global(.dark) .chat-onboarding {
-  background: var(--zhimesh-surface) !important;
-}
-
-:global(.dark) .onboarding-status > div {
-  background: var(--zhimesh-surface-2);
-  border-color: var(--zhimesh-border);
-}
-
-@media (max-width: 767px) {
-  .chat-onboarding {
-    padding: 22px 16px;
-  }
-
-  .onboarding-mark {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 16px;
-  }
-
-  .onboarding-status {
-    margin: 24px 0 0;
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .onboarding-status i {
-    display: none;
-  }
-
-  .chat-onboarding h1 {
-    font-size: 23px;
-  }
-}
-
-/* The empty workspace reads as a connection path, not a centered template card. */
-.chat-onboarding {
-  width: min(900px, calc(100% - 40px));
-  padding: 34px 0 30px;
-  border: 0 !important;
-  border-block: 1px solid var(--zhimesh-border-subtle) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-
-.onboarding-intro {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  align-items: center;
-  gap: 30px;
-}
-
-.onboarding-mark-shell {
-  position: relative;
-  display: grid;
-  width: 72px;
-  height: 72px;
-  place-items: center;
-}
-
-.onboarding-mark-shell::after {
-  position: absolute;
-  top: 50%;
-  left: 68px;
-  width: 34px;
-  height: 1px;
-  background: var(--zhimesh-border);
-  content: '';
-  transform: scaleX(1);
-  transform-origin: left center;
-}
-
-.onboarding-mark {
-  width: 64px;
-  height: 64px;
-  margin: 0;
-}
-
-.onboarding-copy {
-  min-width: 0;
-}
-
-.chat-onboarding h1 {
-  margin: 0 0 8px;
-  font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: -0.01em;
-}
-
-.onboarding-status {
-  width: min(100%, 720px);
-  margin: 30px auto 0;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr);
-  column-gap: 12px;
-}
-
-.onboarding-status > div {
-  padding: 15px 0;
-  border: 0;
-  border-top: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 0;
-  background: transparent !important;
-}
-
-.onboarding-status > div > span {
-  border-radius: 8px;
-  transition: color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.onboarding-status > div.complete > span {
-  transform: scale(1);
-}
-
-.onboarding-status > i {
-  position: relative;
-  height: 1px;
-  overflow: hidden;
-  background: var(--zhimesh-border-subtle);
-}
-
-.onboarding-status > i::after {
-  position: absolute;
-  inset: 0;
-  background: var(--zhimesh-accent);
-  content: '';
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.onboarding-status > i.complete::after {
-  transform: scaleX(1);
-}
-
-.onboarding-actions {
-  justify-content: flex-start;
-  margin-top: 26px;
-  margin-left: 102px;
+  background: var(--zhimesh-primary-soft);
+  font-size: 17px;
 }
 
 .message-thread {
@@ -1270,7 +1102,7 @@ onDeactivated(() => {
 }
 
 .message-list-enter-active {
-  transition: opacity 260ms cubic-bezier(0.16, 1, 0.3, 1), transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .message-list-leave-active {
@@ -1279,148 +1111,24 @@ onDeactivated(() => {
 
 .message-list-enter-from {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 8px, 0);
 }
 
 .message-list-leave-to {
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .onboarding-mark {
-    animation: onboarding-mark-reveal 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .onboarding-mark-shell::after {
-    animation: onboarding-link-reveal 520ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .onboarding-status > div.complete > span {
-    animation: onboarding-status-lock 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-@keyframes onboarding-mark-reveal {
-  from { opacity: 0.35; clip-path: inset(0 100% 0 0); }
-  to { opacity: 1; clip-path: inset(0 0 0 0); }
-}
-
-@keyframes onboarding-link-reveal {
-  from { opacity: 0; transform: scaleX(0); }
-  to { opacity: 1; transform: scaleX(1); }
-}
-
-@keyframes onboarding-status-lock {
-  from { transform: scale(0.9); }
-  to { transform: scale(1); }
-}
-
 @media (max-width: 767px) {
-  .chat-onboarding {
-    width: 100%;
-    margin: clamp(12px, 3vh, 22px) auto 12px;
-    padding: 16px 8px 14px;
-    border: 0 !important;
-    background: transparent !important;
+  .chat-message-surface {
+    padding: 16px 14px 12px;
   }
 
-  .onboarding-intro {
-    padding: 0 4px;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 12px;
+  .chat-welcome-stage {
+    padding: 20px 8px;
   }
 
-  .onboarding-mark-shell,
-  .onboarding-mark {
-    width: 48px;
-    height: 48px;
-  }
-
-  .onboarding-mark-shell::after {
-    display: none;
-  }
-
-  .chat-onboarding h1 {
-    margin: 0;
-    font-size: clamp(20px, 5.8vw, 24px);
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-  }
-
-  .onboarding-lead {
-    margin-top: 5px;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .onboarding-status {
-    margin: 18px 0 0;
-    padding: 14px 8px 12px;
-    align-items: start;
-    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr);
-    gap: 0;
-    border: 1px solid var(--zhimesh-border-subtle);
-    border-radius: 14px;
-    background: var(--zhimesh-surface-2);
-  }
-
-  .onboarding-status > div {
-    padding: 0;
-    align-items: center;
-    flex-direction: column;
-    gap: 7px;
-    border: 0;
-    background: transparent !important;
-    text-align: center;
-  }
-
-  .onboarding-status > div > span {
-    width: 30px;
-    height: 30px;
-  }
-
-  .onboarding-status > div > div {
-    width: 100%;
-    align-items: center;
-  }
-
-  .onboarding-status strong,
-  .onboarding-status small {
-    width: 100%;
-    overflow: visible;
-    line-height: 1.35;
-    text-overflow: clip;
-    white-space: normal;
-  }
-
-  .onboarding-status strong {
-    font-size: 13px;
-  }
-
-  .onboarding-status small {
-    margin-top: 3px;
-    font-size: 12px;
-  }
-
-  .onboarding-status > i {
-    display: block;
-    width: 100%;
-    height: 1px;
-    margin: 15px 0 0;
-  }
-
-  .onboarding-status > i::after {
-    transform: scaleX(0);
-    transform-origin: left center;
-  }
-
-  .onboarding-status > i.complete::after {
-    transform: scaleX(1);
-  }
-
-  .onboarding-actions {
-    margin-top: 16px;
-    margin-left: 0;
+  .chat-welcome-card h1 {
+    font-size: 20px;
   }
 
   .chat-composer-footer {
@@ -1428,42 +1136,14 @@ onDeactivated(() => {
     z-index: 20;
     bottom: 0;
     margin-top: auto;
-    padding: 7px 10px 10px !important;
-    border-top: 1px solid var(--zhimesh-border-subtle);
-    background: var(--zhimesh-surface);
+    padding: 8px 10px 10px !important;
     border-top: 1px solid var(--zhimesh-border);
-    }
+    background: var(--zhimesh-page-bg);
+  }
 
   .chat-input-layout {
     width: 100%;
     padding: 0;
-  }
-}
-
-@media (max-width: 360px) {
-  .onboarding-intro {
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .onboarding-mark-shell,
-  .onboarding-mark {
-    width: 44px;
-    height: 44px;
-  }
-
-  .onboarding-mark-shell::after {
-    display: none;
-  }
-
-  .chat-onboarding h1 {
-    font-size: 20px;
-  }
-
-  .onboarding-status {
-    padding-right: 4px;
-    padding-left: 4px;
-    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) 10px minmax(0, 1fr);
   }
 }
 </style>

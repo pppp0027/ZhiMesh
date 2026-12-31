@@ -13,7 +13,6 @@ import { emptyWorkflowInfo } from '@/utils/functions'
 import { t } from '@/locales'
 import { SvgIcon } from '@/components/common'
 
-console.log('workflow index')
 const route = useRoute()
 const router = useRouter()
 const workflowStore = useWfStore()
@@ -22,7 +21,6 @@ const appStore = useAppStore()
 const { isMobile } = useBasicLayout()
 const currWfUuid = computed(() => String(route.params.uuid || ''))
 const selectedViewType = computed(() => route.query.view === 'history' ? 'instanceList' : 'workflowDefine')
-console.log('authStore.token', authStore.token)
 const currWorkflowInfo = computed(() => {
   return workflowStore.getWorkflowInfo(currWfUuid.value) || emptyWorkflowInfo()
 })
@@ -104,17 +102,17 @@ function showView(viewType: string) {
 .workflow-mobile-view-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
-  background: var(--zhimesh-glass-nav);
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--zhimesh-border);
+  background: var(--zhimesh-page-bg);
 }
 
 .workflow-empty-state {
   display: flex;
   min-height: 0;
   flex: 1;
-  padding: 32px 20px;
+  padding: 36px 20px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -125,13 +123,13 @@ function showView(viewType: string) {
 
 .workflow-empty-state__icon {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-bottom: 16px;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-info-surface);
+  background: var(--zhimesh-primary-soft);
   font-size: 20px;
 }
 

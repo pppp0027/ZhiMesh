@@ -63,13 +63,13 @@ async function submit() {
     v-model:show="innerShow" :title="form.id ? t('team.editTeam') : t('team.createTeam')"
     style="width: min(480px, calc(100vw - 32px));" preset="card"
   >
-    <div class="flex flex-col space-y-3">
-      <div class="space-y-1">
-        <div>{{ t('team.teamName') }}<span class="text-red-400"> *</span></div>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1.5">
+        <div class="team-field-label">{{ t('team.teamName') }}<span class="team-required"> *</span></div>
         <NInput v-model:value="form.name" maxlength="100" show-count />
       </div>
-      <div class="space-y-1">
-        <div>{{ t('team.teamRemark') }}</div>
+      <div class="flex flex-col gap-1.5">
+        <div class="team-field-label">{{ t('team.teamRemark') }}</div>
         <NInput
           v-model:value="form.remark" type="textarea" maxlength="500" show-count
           :autosize="{ minRows: 2, maxRows: 6 }"
@@ -81,10 +81,22 @@ async function submit() {
         <NButton :disabled="submitting" @click="innerShow = false">
           {{ t('common.cancel') }}
         </NButton>
-        <NButton type="primary" :disabled="submitting" @click="submit">
+        <NButton type="primary" :loading="submitting" :disabled="submitting" @click="submit">
           {{ t('common.confirm') }}
         </NButton>
       </div>
     </template>
   </NModal>
 </template>
+
+<style scoped>
+.team-field-label {
+  color: var(--zhimesh-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.team-required {
+  color: var(--zhimesh-danger);
+}
+</style>

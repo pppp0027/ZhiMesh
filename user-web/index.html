@@ -7,16 +7,10 @@
 	<link rel="apple-touch-icon" href="/favicon.ico">
 	<meta name="viewport"
 		content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>知脉 · ZhiMesh</title>
+	<title>知脉 · ZhiMesh</title>
 </head>
 
-<body class="dark:bg-black"><!--
-THESIS: ZhiMesh turns model, knowledge, memory, tool, and workflow capabilities into one legible working mesh; it refuses the generic glowing AI chat shell.
-OWN-WORLD: Mineral-white and graphite surfaces, solid ink-blue controls, teal only for active connections and success, compact geometry, and quiet physical depth.
-STORY: A team member sees the available capability network, starts a task, and stays oriented through explicit context and state.
-FIRST VIEWPORT: Restrained edge navigation frames the active workspace; the task surface owns the center, with creation actions immediately reachable.
-FORM: Cognitive Mesh / 智识网络, Direction A pinned by the user; seed key 73b16682.
--->
+<body>
 	<div id="app">
 		<style>
 			.loading-wrap {
@@ -25,7 +19,7 @@ FORM: Cognitive Mesh / 智识网络, Direction A pinned by the user; seed key 73
 				align-items: center;
 				min-height: 100vh;
 				min-height: 100dvh;
-				background: #f1f5f7;
+				background: #ffffff;
 			}
 
 			.mesh-loader {
@@ -33,38 +27,38 @@ FORM: Cognitive Mesh / 智识网络, Direction A pinned by the user; seed key 73
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
-				width: 62px;
-				height: 24px;
+				width: 56px;
+				height: 20px;
 			}
 
 			.mesh-loader::before {
 				position: absolute;
-				top: 11px;
+				top: 9px;
 				right: 5px;
 				left: 5px;
-				height: 2px;
-				background: #234a7a;
+				height: 1.5px;
+				background: #18181b;
 				content: "";
-				transform: scaleX(0.16);
+				transform: scaleX(0.2);
 				transform-origin: left center;
-				animation: mesh-connect 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+				animation: mesh-connect 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
 			}
 
 			.mesh-loader span {
 				position: relative;
 				z-index: 1;
-				width: 10px;
-				height: 10px;
+				width: 9px;
+				height: 9px;
 				box-sizing: border-box;
-				border: 2px solid #234a7a;
+				border: 1.8px solid #18181b;
 				border-radius: 3px;
-				background: #f1f5f7;
+				background: #ffffff;
 			}
 
 			.mesh-loader span:nth-child(2) {
-				border-color: #16877d;
-				background: #16877d;
-				animation: mesh-node 1.15s ease-in-out infinite alternate;
+				border-color: #18181b;
+				background: #18181b;
+				animation: mesh-node 1.1s ease-in-out infinite alternate;
 			}
 
 			@keyframes mesh-connect {
@@ -75,27 +69,27 @@ FORM: Cognitive Mesh / 智识网络, Direction A pinned by the user; seed key 73
 
 			@keyframes mesh-node {
 				to {
-					transform: scale(1.2);
+					transform: scale(1.18);
 				}
 			}
 
 			@media (prefers-color-scheme: dark) {
 				.loading-wrap {
-					background: #111b24;
+					background: #0f0f11;
 				}
 
 				.mesh-loader::before {
-					background: #6f91b0;
+					background: #a1a1aa;
 				}
 
 				.mesh-loader span {
-					border-color: #6f91b0;
-					background: #111b24;
+					border-color: #a1a1aa;
+					background: #0f0f11;
 				}
 
 				.mesh-loader span:nth-child(2) {
-					border-color: #2d9d92;
-					background: #2d9d92;
+					border-color: #fafafa;
+					background: #fafafa;
 				}
 			}
 
@@ -111,7 +105,7 @@ FORM: Cognitive Mesh / 智识网络, Direction A pinned by the user; seed key 73
 			}
 		</style>
 		<div class="loading-wrap">
-			<div class="mesh-loader" role="status" aria-label="知脉正在连接能力网络">
+			<div class="mesh-loader" role="status" aria-label="知脉正在加载">
 				<span></span>
 				<span></span>
 				<span></span>

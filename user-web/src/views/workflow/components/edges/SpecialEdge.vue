@@ -10,7 +10,6 @@ const wfStore = useWfStore()
 const path = computed(() => getBezierPath(props))
 
 function removeEdge() {
-  console.log('removeEdge', props.id)
   const edge = props.data as Workflow.WorkflowEdge
   wfStore.deleteEdge(edge.workflowUuid, props.id)
 }
@@ -23,10 +22,8 @@ export default {
 </script>
 
 <template>
-  <!-- You can use the `BaseEdge` component to create your own custom edge more easily -->
   <BaseEdge :path="path[0]" />
 
-  <!-- Use the `EdgeLabelRenderer` to escape the SVG world of edges and render your own custom label in a `<div>` ctx -->
   <EdgeLabelRenderer>
     <div
       :style="{
@@ -35,10 +32,36 @@ export default {
         transform: `translate(-50%, -50%) translate(${path[1]}px,${path[2]}px)`,
       }" class="nodrag nopan"
     >
-      <SvgIcon
-        v-show="selected" icon="typcn:delete-outline" class="text-blue-800 text-xl cursor-pointer"
+      <button
+        v-show="selected"
+        type="button"
+        class="special-edge-delete"
+        aria-label="Remove edge"
         @click="removeEdge"
-      />
+      >
+        <SvgIcon icon="ri:delete-bin-6-line" />
+      </button>
     </div>
   </EdgeLabelRenderer>
 </template>
+
+<style scoped>
+.special-edge-delete {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: 999px;
+  background: var(--zhimesh-surface);
+  color: var(--zhimesh-danger);
+  font-size: 13px;
+  box-shadow: var(--zhimesh-shadow-light);
+  cursor: pointer;
+}
+
+.special-edge-delete:hover {
+  border-color: var(--zhimesh-danger);
+}
+</style>

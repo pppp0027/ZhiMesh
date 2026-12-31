@@ -1,8 +1,8 @@
 .markdown-body {
 	background-color: transparent;
 	color: var(--zhimesh-text);
-	font-size: 15px;
-	line-height: 1.65;
+	font-size: 14.5px;
+	line-height: 1.72;
 
 	> :first-child {
 		margin-top: 0;
@@ -16,12 +16,40 @@
 		white-space: pre-wrap;
 	}
 
+	h1,
+	h2,
+	h3,
+	h4 {
+		color: var(--zhimesh-text);
+		letter-spacing: -0.015em;
+	}
+
+	h1 {
+		font-size: 1.35em;
+		border-bottom-color: var(--zhimesh-border);
+	}
+
+	h2 {
+		font-size: 1.2em;
+		border-bottom-color: var(--zhimesh-border);
+	}
+
+	h3 {
+		font-size: 1.08em;
+	}
+
 	ol {
 		list-style-type: decimal;
 	}
 
 	ul {
 		list-style-type: disc;
+	}
+
+	blockquote {
+		padding: 2px 14px;
+		color: var(--zhimesh-text-2);
+		border-left: 3px solid var(--zhimesh-border-strong);
 	}
 
 	pre code,
@@ -40,64 +68,65 @@
 
 	code:not(.hljs) {
 		padding: 1px 6px;
+		border: 1px solid var(--zhimesh-border);
 		border-radius: 5px;
-		color: var(--zhimesh-primary);
+		color: var(--zhimesh-text);
 		background: var(--zhimesh-surface-2);
 		font-family: var(--zhimesh-font-mono);
-		font-size: 13px;
+		font-size: 12.5px;
 	}
 
 	code.hljs {
 		padding: 0;
+		background: transparent;
 	}
 
-	.code-block {
-		&-wrapper {
-			position: relative;
-			padding: 0;
-			overflow: hidden;
-		}
+	table {
+		display: block;
+		width: max-content;
+		max-width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		border-collapse: collapse;
+		border-radius: 8px;
+	}
 
-		&-header {
-			display: flex;
-			padding: 7px 14px;
-			align-items: center;
-			justify-content: space-between;
-			border-bottom: 1px solid var(--zhimesh-border);
-			color: var(--zhimesh-text-3);
-			font-family: var(--zhimesh-font-mono);
-			font-size: 12px;
-			line-height: 1.5;
+	table th {
+		background-color: var(--zhimesh-surface-2);
+		color: var(--zhimesh-text-2);
+	}
 
-			&__copy {
-				cursor: pointer;
-				user-select: none;
+	table th,
+	table td {
+		border-color: var(--zhimesh-border);
+		white-space: nowrap;
+	}
 
-				&:hover {
-					color: var(--zhimesh-text-2);
-				}
-			}
-		}
-
-		&-body {
-			display: block;
-			padding: 14px 16px;
-			overflow-x: auto;
-			font-size: 13px;
-			line-height: 1.7;
+	@media (min-width: 768px) {
+		table th,
+		table td {
+			white-space: normal;
 		}
 	}
 
-	// 脚注式来源标注（markdown-it-footnote 插件输出）：文末参考来源区块弱化为小字 muted
+	table tr {
+		background-color: var(--zhimesh-surface);
+		border-top-color: var(--zhimesh-border);
+	}
+
+	table tr:nth-child(2n) {
+		background-color: var(--zhimesh-row-hover);
+	}
+
 	.footnotes-sep {
 		display: none;
 	}
 
 	.footnotes {
-		margin-top: 8px;
+		margin-top: 10px;
 		padding-top: 10px;
-		border-top: 1px solid var(--zhimesh-border-subtle);
-		color: var(--zhimesh-text-muted);
+		border-top: 1px solid var(--zhimesh-border);
+		color: var(--zhimesh-text-3);
 		font-size: 12px;
 		line-height: 1.6;
 
@@ -116,47 +145,44 @@
 		}
 	}
 
-	// 行内句末上标标记：小号圆角徽标、accent 色，暗示可点击跳转文末来源
 	sup.footnote-ref a {
 		padding: 1px 6px;
 		border: 1px solid transparent;
 		border-radius: 999px;
 		color: var(--zhimesh-primary);
-		font-size: 10px;
+		font-size: 10.5px;
 		font-weight: 600;
 		text-decoration: none;
 		background: var(--zhimesh-primary-soft);
-		transition: border-color 0.15s ease, background 0.2s ease;
+		transition: border-color 0.15s ease, background-color 0.15s ease;
 
 		&:hover {
-			border-color: var(--zhimesh-border-strong);
+			border-color: var(--zhimesh-primary);
 			background: var(--zhimesh-primary-soft-hover);
 		}
 	}
-
 }
 
 .text-wrap {
 	box-sizing: border-box;
 	max-width: 100%;
-	border: 1px solid var(--zhimesh-border-subtle);
-	font-size: 14px;
-	line-height: 1.7;
+	font-size: 14.5px;
+	line-height: 1.72;
 }
 
 .message-request {
-	padding: 10px 14px;
-	border: 0;
-	border-radius: 10px;
+	padding: 10px 15px;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: 14px 14px 4px 14px;
 	color: var(--zhimesh-text);
 	background: var(--zhimesh-bubble);
 	box-shadow: none;
-	font-size: 15px;
-	line-height: 1.6;
+	font-size: 14.5px;
+	line-height: 1.65;
 }
 
 .message-reply {
-	width: fit-content;
+	width: 100%;
 	max-width: 100%;
 	padding: 2px 0;
 	border: 0;
@@ -164,29 +190,38 @@
 	color: var(--zhimesh-text);
 	background: transparent;
 	box-shadow: none;
-	font-size: 15px;
-	line-height: 1.65;
+	font-size: 14.5px;
+	line-height: 1.72;
+}
+
+.message-stream-cursor {
+	display: inline-block;
+	width: 3px;
+	height: 18px;
+	margin-left: 2px;
+	border-radius: 2px;
+	background: var(--zhimesh-primary);
 }
 
 .message-thinking-state {
 	display: inline-flex;
-	min-width: 132px;
+	min-width: 120px;
 	min-height: 24px;
 	align-items: center;
 	gap: 8px;
-	color: var(--zhimesh-text-muted);
+	color: var(--zhimesh-text-3);
 	font-size: 13px;
 	font-weight: 500;
 }
 
 .message-thinking-icon {
 	display: inline-flex;
-	width: 18px;
-	height: 18px;
+	width: 17px;
+	height: 17px;
 	align-items: center;
 	justify-content: center;
 	color: var(--zhimesh-primary);
-	font-size: 18px;
+	font-size: 17px;
 	line-height: 1;
 }
 
@@ -196,20 +231,9 @@ html.dark {
 		background: var(--zhimesh-bubble);
 	}
 
-	.message-reply {
+	.message-reply,
+	.message-reply .whitespace-pre-wrap {
 		color: var(--zhimesh-text);
 		background: transparent;
-	}
-
-	.message-reply {
-		.whitespace-pre-wrap {
-			white-space: pre-wrap;
-			color: var(--n-text-color);
-		}
-	}
-
-	.highlight pre,
-	pre {
-		background-color: var(--zhimesh-code-bg);
 	}
 }

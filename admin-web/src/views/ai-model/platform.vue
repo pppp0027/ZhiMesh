@@ -422,23 +422,6 @@
     align-items: stretch;
   }
 
-  :deep(.model-cell) {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-  }
-  :deep(.model-cell strong) {
-    overflow: hidden;
-    color: var(--zhimesh-text);
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :deep(.model-cell small) {
-    color: var(--zhimesh-muted);
-  }
-
   @media (max-width: 620px) {
     .form-grid {
       grid-template-columns: 1fr;

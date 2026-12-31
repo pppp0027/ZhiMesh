@@ -71,7 +71,7 @@ defineExpose({ textRef })
 </script>
 
 <template>
-  <div class="text-black" :class="wrapClass">
+  <div :class="wrapClass">
     <div v-if="loading && !text" class="message-thinking-state">
       <span class="message-thinking-icon"><SvgIcon icon="line-md:loading-twotone-loop" /></span>
       <span>{{ t(`chat.state.${statusKey || 'question_analysing'}`) }}</span>
@@ -80,7 +80,7 @@ defineExpose({ textRef })
       <div v-if="!inversion" class="flex items-end">
         <div v-if="!asRawText" class="w-full markdown-body" v-html="text" />
         <div v-else class="w-full whitespace-pre-wrap" v-text="text" />
-        <span v-if="loading" class="dark:text-white w-[4px] h-[20px] block animate-blink" />
+        <span v-if="loading" class="message-stream-cursor animate-blink" />
       </div>
       <div v-else class="whitespace-pre-wrap" v-text="text" />
     </div>

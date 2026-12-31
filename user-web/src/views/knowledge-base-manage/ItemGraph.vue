@@ -70,6 +70,56 @@ onBeforeUnmount(() => {
   cy = null
 })
 
+function getGraphThemeStyles() {
+  const styles = getComputedStyle(document.documentElement)
+  const primary = styles.getPropertyValue('--zhimesh-primary').trim() || '#18181b'
+  const text = styles.getPropertyValue('--zhimesh-text').trim() || '#111113'
+  const text2 = styles.getPropertyValue('--zhimesh-text-2').trim() || '#52525b'
+  const surface = styles.getPropertyValue('--zhimesh-surface').trim() || '#ffffff'
+  const borderStrong = styles.getPropertyValue('--zhimesh-border-strong').trim() || '#d4d4d8'
+  return [
+    {
+      selector: 'node',
+      style: {
+        'content': 'data(name)',
+        'width': 28,
+        'height': 28,
+        'background-color': primary,
+        'border-width': 2,
+        'border-color': surface,
+        'color': text,
+        'font-size': 11,
+        'text-valign': 'bottom',
+        'text-margin-y': 6,
+        'text-background-color': surface,
+        'text-background-opacity': 0.85,
+        'text-background-padding': '2px',
+        'text-background-shape': 'roundrectangle',
+      },
+    },
+    {
+      selector: 'edge',
+      style: {
+        'width': 1.5,
+        'line-color': borderStrong,
+        'target-arrow-color': borderStrong,
+        'target-arrow-shape': 'triangle',
+        'curve-style': 'bezier',
+        'color': text2,
+        'font-size': 10,
+      },
+    },
+    {
+      selector: 'node:selected, edge:selected',
+      style: {
+        'line-color': primary,
+        'target-arrow-color': primary,
+        'border-color': primary,
+      },
+    },
+  ]
+}
+
 function initCy() {
   const isMobile = window.matchMedia('(max-width: 767px)').matches
   cy = cytoscape({
@@ -83,16 +133,7 @@ function initCy() {
           boxSelectionEnabled: false,
         }
       : {}),
-    style: [
-      {
-        selector: 'node',
-        style: {
-          content: 'data(name)',
-          width: 30,
-          height: 30,
-        },
-      },
-    ],
+    style: getGraphThemeStyles() as any,
   })
 }
 
@@ -174,14 +215,15 @@ function resizeGraph() {
 
 <template>
   <div class="zhimesh-graph-layout">
-    <div ref="graphContainer" class="zhimesh-graph-canvas border border-gray-300" aria-label="Knowledge graph" />
+    <div ref="graphContainer" class="zhimesh-graph-canvas relative" aria-label="Knowledge graph">
+      <div v-show="isEmpty" class="zhimesh-graph-empty">
+        {{ t('common.noData') }}
+      </div>
+    </div>
     <div class="zhimesh-graph-inspector">
       <div class="zhimesh-graph-toolbar">
         <NButton v-show="!isEmpty" class="zhimesh-graph-action" size="small" :loading="loading" type="info" ghost @click="relayout">
           {{ t('workflow.relayout') }}
-        </NButton>
-        <NButton v-show="isEmpty" class="zhimesh-graph-action" size="small" type="warning" ghost>
-          {{ t('workflow.noData') }}
         </NButton>
       </div>
       <NFlex v-if="selectedVertex" vertical>

@@ -181,7 +181,7 @@
               type: 'group',
               key: `group-${group.labelKey}`,
               label: t(group.labelKey),
-              title: group.labelKey,
+              title: t(group.labelKey),
               children,
             })
           }

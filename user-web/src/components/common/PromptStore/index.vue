@@ -341,8 +341,8 @@ watch(
         </div>
         <div class="prompt-search">
           <NInputGroup>
-            <NInput v-model:value="searchValue" style="width: 100%" @keyup="search" />
-            <NButton ghost @click="clickSearch">
+            <NInput v-model:value="searchValue" style="width: 100%" :placeholder="t('common.search')" @keyup="search" />
+            <NButton secondary @click="clickSearch">
               {{ t('common.search') }}
             </NButton>
           </NInputGroup>
@@ -482,6 +482,9 @@ watch(
   min-height: 0;
   flex: 1;
   overflow: hidden;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-md);
+  background: var(--zhimesh-surface);
 }
 
 .prompt-table,

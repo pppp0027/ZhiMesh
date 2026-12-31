@@ -78,7 +78,9 @@
             @change="handleFileSelection"
           />
           <button type="button" class="upload-zone" @click="fileInput?.click()">
-            <div class="upload-icon">↑</div>
+            <div class="upload-icon" aria-hidden="true">
+              <n-icon size="20"><CloudUploadOutline /></n-icon>
+            </div>
             <div class="upload-title">
               {{ selectedFiles.length ? `已选择 ${selectedFiles.length} 个文档` : '点击选择文档' }}
             </div>
@@ -219,6 +221,7 @@
 <script lang="ts" setup>
   import { computed, h, onBeforeUnmount, reactive, ref, watch } from 'vue'
   import { NButton, NEllipsis, NSpace, NTag, type DataTableColumns, useMessage } from 'naive-ui'
+  import { CloudUploadOutline } from '@vicons/ionicons5'
   import api from '@/api/knowledgeBase'
   import { t } from '@/locales'
   import EmbeddingDetail from './EmbeddingDetail.vue'
@@ -592,7 +595,7 @@
   .operation-panel,
   .result-panel {
     border: 1px solid var(--zhimesh-border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--zhimesh-surface);
     box-shadow: none;
   }
@@ -622,13 +625,15 @@
   }
   .step-index {
     display: grid;
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
     place-items: center;
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--zhimesh-control-primary);
-    color: white;
+    color: var(--zhimesh-on-primary);
+    font-family: var(--zhimesh-mono);
+    font-size: 13px;
     font-weight: 600;
   }
   .step-title {
@@ -724,13 +729,12 @@
   }
   .upload-icon {
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     place-items: center;
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--zhimesh-control-primary);
-    color: white;
-    font-size: 24px;
+    color: var(--zhimesh-on-primary);
   }
   .upload-title {
     margin-top: 13px;

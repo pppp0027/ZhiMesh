@@ -5,139 +5,171 @@ body,
 }
 
 :root {
-	/* 视觉令牌（原型定稿）：中性打底、海军蓝克制、实色表面+细边框，阴影只给浮层 */
-	--zhimesh-primary: #2f5d8a;
-	--zhimesh-primary-hover: #274e74;
-	--zhimesh-primary-pressed: #1e4061;
-	--zhimesh-primary-soft: #eaf1f8;
-	--zhimesh-primary-soft-hover: #dfeaf4;
-	--zhimesh-control-primary: #2f5d8a;
-	--zhimesh-control-primary-hover: #274e74;
-	--zhimesh-control-primary-pressed: #1e4061;
+	/* Crisp Alabaster & Architectural Monochrome Ink (Light — Notion / Linear minimalism) */
+	--zhimesh-primary: #18181b;
+	--zhimesh-primary-hover: #27272a;
+	--zhimesh-primary-pressed: #09090b;
+	--zhimesh-primary-soft: #efeff1;
+	--zhimesh-primary-soft-hover: #e4e4e7;
 	--zhimesh-on-primary: #ffffff;
-	--zhimesh-info-surface: #eaf1f8;
-	--zhimesh-info-surface-hover: #dfeaf4;
-	--zhimesh-info-surface-text: #2f5d8a;
-	--zhimesh-info-surface-border: #c9d9e8;
-	--zhimesh-success: #1e9e6a;
-	--zhimesh-success-bg: #e8f7f0;
-	--zhimesh-warning: #b97a14;
-	--zhimesh-warning-bg: #fdf3e3;
-	--zhimesh-danger: #d63a4e;
-	--zhimesh-danger-bg: #fdeef0;
-	--zhimesh-danger-solid: #d63a4e;
-	--zhimesh-danger-solid-hover: #c02f42;
-	--zhimesh-danger-surface: #fdeef0;
-	--zhimesh-danger-text: #d63a4e;
-	--zhimesh-success-surface: #e8f7f0;
-	--zhimesh-success-text: #1e9e6a;
-	--zhimesh-warning-surface: #fdf3e3;
-	--zhimesh-warning-text: #b97a14;
-	--zhimesh-accent: #2f5d8a;
-	--zhimesh-text: #1a2330;
-	--zhimesh-text-2: #5a6a7a;
-	--zhimesh-text-3: #8a99a8;
-	--zhimesh-text-muted: #5a6a7a;
-	--zhimesh-placeholder: #a8b5c2;
-	--zhimesh-page-bg: #f7f8fa;
+	--zhimesh-ink: #18181b;
+	--zhimesh-ink-hover: #27272a;
+	--zhimesh-ink-pressed: #3f3f46;
+	--zhimesh-on-ink: #ffffff;
+	--zhimesh-control-primary: #18181b;
+	--zhimesh-control-primary-hover: #27272a;
+	--zhimesh-control-primary-pressed: #3f3f46;
+	--zhimesh-control-primary-text: #ffffff;
+	--zhimesh-accent: #18181b;
+
+	--zhimesh-info-surface: #f4f4f5;
+	--zhimesh-info-surface-hover: #e8e8ec;
+	--zhimesh-info-surface-text: #27272a;
+	--zhimesh-info-surface-border: #e4e4e7;
+
+	--zhimesh-success: #15803d;
+	--zhimesh-success-bg: #eef7f1;
+	--zhimesh-success-surface: #eef7f1;
+	--zhimesh-success-text: #15803d;
+
+	--zhimesh-warning: #b45309;
+	--zhimesh-warning-bg: #fef6e7;
+	--zhimesh-warning-surface: #fef6e7;
+	--zhimesh-warning-text: #b45309;
+
+	--zhimesh-danger: #dc2626;
+	--zhimesh-danger-bg: #fef0f0;
+	--zhimesh-danger-surface: #fef0f0;
+	--zhimesh-danger-text: #dc2626;
+	--zhimesh-danger-solid: #dc2626;
+	--zhimesh-danger-solid-hover: #b91c1c;
+
+	--zhimesh-text: #111113;
+	--zhimesh-text-2: #52525b;
+	--zhimesh-text-3: #71717a;
+	--zhimesh-text-muted: #71717a;
+	--zhimesh-placeholder: #76767f;
+
+	--zhimesh-page-bg: #ffffff;
+	--zhimesh-canvas-bg: #fafafb;
+	--zhimesh-sider-bg: #f7f7f8;
 	--zhimesh-surface: #ffffff;
-	--zhimesh-surface-2: #f0f2f5;
-	--zhimesh-surface-3: #e8ecf0;
-	--zhimesh-hover: #f2f5f8;
-	--zhimesh-row-hover: #f7f9fb;
-	--zhimesh-code-bg: #f4f6f8;
-	--zhimesh-bubble: #eef3f8;
-	/* 旧 glass 变量名保留兼容引用，值已改为实色表面（去玻璃拟态） */
+	--zhimesh-surface-2: #f4f4f5;
+	--zhimesh-surface-3: #ebebee;
+	--zhimesh-hover: #f4f4f5;
+	--zhimesh-row-hover: #fafafa;
+	--zhimesh-code-bg: #f8f8fa;
+	--zhimesh-bubble: #f4f4f5;
+
+	/* Compatibility aliases for legacy selectors */
 	--zhimesh-glass: #ffffff;
 	--zhimesh-glass-strong: #ffffff;
-	--zhimesh-glass-soft: #f0f2f5;
-	--zhimesh-glass-nav: #f0f2f5;
+	--zhimesh-glass-soft: #f4f4f5;
+	--zhimesh-glass-nav: #f7f7f8;
 	--zhimesh-glass-nav-strong: #ffffff;
-	--zhimesh-glass-soft-alpha: #f0f2f5;
-	--zhimesh-glass-edge: #e3e7ec;
+	--zhimesh-glass-soft-alpha: #f4f4f5;
+	--zhimesh-glass-edge: #e6e6e9;
 	--zhimesh-glass-highlight: transparent;
-	--zhimesh-glass-blur: 0px;
-	--zhimesh-glass-shadow: 0 8px 24px rgba(20, 35, 55, 0.12);
-	--zhimesh-border: #e3e7ec;
-	--zhimesh-border-subtle: #e3e7ec;
-	--zhimesh-border-strong: #d3dae2;
-	--zhimesh-border-hover: #d3dae2;
-	--zhimesh-shadow-float: 0 8px 24px rgba(20, 35, 55, 0.12);
-	--zhimesh-shadow-input: 0 1px 3px rgba(20, 35, 55, 0.08);
-	--zhimesh-shadow: 0 8px 24px rgba(20, 35, 55, 0.12);
-	--zhimesh-shadow-soft: 0 1px 3px rgba(20, 35, 55, 0.08);
-	--zhimesh-focus-ring: rgba(47, 93, 138, 0.22);
-	--zhimesh-radius-sm: 6px;
-	--zhimesh-radius-md: 10px;
-	--zhimesh-radius-lg: 14px;
-	--zhimesh-mask: rgba(15, 23, 32, 0.45);
-	--zhimesh-shadow-light: 0 1px 3px rgba(20, 35, 55, 0.08);
-	--zhimesh-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-	--zhimesh-font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
+
+	--zhimesh-border: #e6e6e9;
+	--zhimesh-border-subtle: #e6e6e9;
+	--zhimesh-border-strong: #d4d4d8;
+	--zhimesh-border-hover: #d4d4d8;
+
+	--zhimesh-shadow-light: 0 1px 2px rgba(9, 9, 11, 0.04), 0 1px 3px rgba(9, 9, 11, 0.03);
+	--zhimesh-shadow-soft: 0 1px 2px rgba(9, 9, 11, 0.04), 0 1px 3px rgba(9, 9, 11, 0.03);
+	--zhimesh-shadow-input: 0 2px 10px rgba(9, 9, 11, 0.05), 0 1px 2px rgba(9, 9, 11, 0.03);
+	--zhimesh-shadow-float: 0 12px 32px rgba(9, 9, 11, 0.09), 0 2px 6px rgba(9, 9, 11, 0.04);
+	--zhimesh-shadow: 0 12px 32px rgba(9, 9, 11, 0.09), 0 2px 6px rgba(9, 9, 11, 0.04);
+	--zhimesh-focus-ring: rgba(24, 24, 27, 0.14);
+	--zhimesh-mask: rgba(9, 9, 11, 0.42);
+
+	--zhimesh-radius-sm: 8px;
+	--zhimesh-radius-md: 12px;
+	--zhimesh-radius-lg: 16px;
+
+	--zhimesh-font: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+	--zhimesh-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html.dark {
-	--zhimesh-shadow-light: 0 1px 3px rgba(0, 0, 0, 0.35);
-	--zhimesh-primary: #7aa8cf;
-	--zhimesh-primary-hover: #93bcdc;
-	--zhimesh-primary-pressed: #a9cbe6;
-	--zhimesh-primary-soft: #1d2f42;
-	--zhimesh-primary-soft-hover: #24394f;
-	--zhimesh-control-primary: #7aa8cf;
-	--zhimesh-control-primary-hover: #93bcdc;
-	--zhimesh-control-primary-pressed: #a9cbe6;
-	--zhimesh-on-primary: #0e1a26;
-	--zhimesh-info-surface: #1d2f42;
-	--zhimesh-info-surface-hover: #24394f;
-	--zhimesh-info-surface-text: #93bcdc;
-	--zhimesh-info-surface-border: #2c4258;
-	--zhimesh-success: #4cc38a;
-	--zhimesh-success-bg: #17352a;
-	--zhimesh-warning: #e0a44a;
-	--zhimesh-warning-bg: #382c17;
-	--zhimesh-danger: #f0778a;
-	--zhimesh-danger-bg: #3d222a;
-	--zhimesh-danger-solid: #d63a4e;
-	--zhimesh-danger-solid-hover: #e04a5e;
-	--zhimesh-danger-surface: #3d222a;
-	--zhimesh-danger-text: #f0778a;
-	--zhimesh-success-surface: #17352a;
-	--zhimesh-success-text: #4cc38a;
-	--zhimesh-warning-surface: #382c17;
-	--zhimesh-warning-text: #e0a44a;
-	--zhimesh-accent: #7aa8cf;
-	--zhimesh-text: #e6edf3;
-	--zhimesh-text-2: #a3b2c0;
-	--zhimesh-text-3: #75879a;
-	--zhimesh-text-muted: #a3b2c0;
-	--zhimesh-placeholder: #5d6f81;
-	--zhimesh-page-bg: #10161d;
-	--zhimesh-surface: #171f28;
-	--zhimesh-surface-2: #1a242f;
-	--zhimesh-surface-3: #212d3a;
-	--zhimesh-hover: #1d2835;
-	--zhimesh-row-hover: #1a2530;
-	--zhimesh-code-bg: #131c25;
-	--zhimesh-bubble: #22354a;
-	--zhimesh-glass: #171f28;
-	--zhimesh-glass-strong: #171f28;
-	--zhimesh-glass-soft: #1a242f;
-	--zhimesh-glass-nav: #1a242f;
-	--zhimesh-glass-nav-strong: #171f28;
-	--zhimesh-glass-soft-alpha: #1a242f;
-	--zhimesh-glass-edge: #26313d;
+	/* Pure Graphite Obsidian & Monochrome Crisp (Dark — Linear / Vercel minimalism) */
+	--zhimesh-primary: #fafafa;
+	--zhimesh-primary-hover: #e4e4e7;
+	--zhimesh-primary-pressed: #d4d4d8;
+	--zhimesh-primary-soft: #26262b;
+	--zhimesh-primary-soft-hover: #303036;
+	--zhimesh-on-primary: #0f0f11;
+	--zhimesh-ink: #fafafa;
+	--zhimesh-ink-hover: #e4e4e7;
+	--zhimesh-ink-pressed: #d4d4d8;
+	--zhimesh-on-ink: #0f0f11;
+	--zhimesh-control-primary: #fafafa;
+	--zhimesh-control-primary-hover: #e4e4e7;
+	--zhimesh-control-primary-pressed: #d4d4d8;
+	--zhimesh-control-primary-text: #0f0f11;
+	--zhimesh-accent: #fafafa;
+
+	--zhimesh-info-surface: #232328;
+	--zhimesh-info-surface-hover: #2d2d34;
+	--zhimesh-info-surface-text: #e4e4e7;
+	--zhimesh-info-surface-border: #36363e;
+
+	--zhimesh-success: #4ade80;
+	--zhimesh-success-bg: #14291e;
+	--zhimesh-success-surface: #14291e;
+	--zhimesh-success-text: #4ade80;
+
+	--zhimesh-warning: #fbbf24;
+	--zhimesh-warning-bg: #2b2112;
+	--zhimesh-warning-surface: #2b2112;
+	--zhimesh-warning-text: #fbbf24;
+
+	--zhimesh-danger: #f87171;
+	--zhimesh-danger-bg: #2f171a;
+	--zhimesh-danger-surface: #2f171a;
+	--zhimesh-danger-text: #f87171;
+	--zhimesh-danger-solid: #dc2626;
+	--zhimesh-danger-solid-hover: #ef4444;
+
+	--zhimesh-text: #f4f4f6;
+	--zhimesh-text-2: #a1a1aa;
+	--zhimesh-text-3: #8b8b95;
+	--zhimesh-text-muted: #8b8b95;
+	--zhimesh-placeholder: #7e7e88;
+
+	--zhimesh-page-bg: #0f0f11;
+	--zhimesh-canvas-bg: #0c0c0e;
+	--zhimesh-sider-bg: #141417;
+	--zhimesh-surface: #18181b;
+	--zhimesh-surface-2: #202024;
+	--zhimesh-surface-3: #2a2a30;
+	--zhimesh-hover: #232328;
+	--zhimesh-row-hover: #1c1c20;
+	--zhimesh-code-bg: #131316;
+	--zhimesh-bubble: #222226;
+
+	--zhimesh-glass: #18181b;
+	--zhimesh-glass-strong: #18181b;
+	--zhimesh-glass-soft: #202024;
+	--zhimesh-glass-nav: #141417;
+	--zhimesh-glass-nav-strong: #18181b;
+	--zhimesh-glass-soft-alpha: #202024;
+	--zhimesh-glass-edge: #27272c;
 	--zhimesh-glass-highlight: transparent;
-	--zhimesh-glass-blur: 0px;
-	--zhimesh-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-	--zhimesh-border: #26313d;
-	--zhimesh-border-subtle: #26313d;
-	--zhimesh-border-strong: #323f4d;
-	--zhimesh-border-hover: #323f4d;
-	--zhimesh-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
-	--zhimesh-shadow-input: 0 1px 3px rgba(0, 0, 0, 0.35);
-	--zhimesh-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-	--zhimesh-shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.35);
-	--zhimesh-focus-ring: rgba(122, 168, 207, 0.32);
+
+	--zhimesh-border: #27272c;
+	--zhimesh-border-subtle: #27272c;
+	--zhimesh-border-strong: #383840;
+	--zhimesh-border-hover: #383840;
+
+	--zhimesh-shadow-light: 0 1px 3px rgba(0, 0, 0, 0.36);
+	--zhimesh-shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.36);
+	--zhimesh-shadow-input: 0 4px 16px rgba(0, 0, 0, 0.40);
+	--zhimesh-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.32);
+	--zhimesh-shadow: 0 16px 40px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.32);
+	--zhimesh-focus-ring: rgba(250, 250, 250, 0.20);
+	--zhimesh-mask: rgba(0, 0, 0, 0.64);
 }
 
 body {
@@ -149,8 +181,24 @@ body {
 	font-family: var(--zhimesh-font);
 	font-size: 14px;
 	line-height: 1.6;
+	font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 	font-variant-numeric: tabular-nums;
+	text-rendering: optimizeLegibility;
 	-webkit-font-smoothing: antialiased;
+}
+
+a {
+	text-underline-offset: 3px;
+}
+
+::selection {
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-primary-soft-hover);
+}
+
+:focus-visible {
+	outline: 2px solid var(--zhimesh-primary) !important;
+	outline-offset: 2px;
 }
 
 #app {
@@ -159,69 +207,40 @@ body {
 	background: var(--zhimesh-page-bg);
 }
 
+/* ============================================================
+ * Workspace Shell & Layouts
+ * ============================================================ */
+
 .user-app-shell,
 .user-app-shell > .n-layout-scroll-container,
 .workspace-shell,
-.workspace-shell > .n-layout-scroll-container {
-	background: transparent !important;
+.workspace-shell > .n-layout-scroll-container,
+.chat-workspace,
+.chat-workspace > .n-layout-scroll-container,
+.chat-content,
+.chat-content > .n-layout-scroll-container,
+.knowledge-workspace-layout,
+.knowledge-workspace-layout > .n-layout-scroll-container,
+.knowledge-workspace-content,
+.knowledge-workspace-content > .n-layout-scroll-container,
+.workflow-layout-shell,
+.workflow-layout-shell > .n-layout-scroll-container {
+	background: var(--zhimesh-page-bg) !important;
 }
 
-/* Nested Naive UI layouts need an explicit height to keep the chat surface
- * from ending halfway down the viewport when the route is rendered through
- * RouterView. */
 .workspace-shell,
-.workspace-shell > .n-layout-scroll-container {
-	position: relative;
-	min-height: 0;
-	height: 100% !important;
-	overflow: hidden;
-}
-
+.workspace-shell > .n-layout-scroll-container,
 .knowledge-workspace-layout,
 .knowledge-workspace-layout > .n-layout-scroll-container,
 .knowledge-workspace-content,
 .knowledge-workspace-content > .n-layout-scroll-container {
+	position: relative;
 	min-height: 0;
 	height: 100% !important;
-	background: var(--zhimesh-page-bg) !important;
-}
-
-/* 旧玻璃拟态工具类：保留类名兼容引用，现为实色表面 + 细边框。 */
-.zhimesh-glass-surface {
-	position: relative;
-	isolation: isolate;
-	border: 1px solid var(--zhimesh-border);
-	background: var(--zhimesh-surface);
-}
-
-.primary-navigation {
-	height: 100% !important;
 	overflow: hidden;
-	border-right: 1px solid var(--zhimesh-border) !important;
-	background: var(--zhimesh-surface-2) !important;
-}
-
-.primary-navigation .n-layout-sider-scroll-container {
-	display: flex;
-	flex-direction: column;
-	background: transparent !important;
 }
 
 .chat-workspace,
-.chat-workspace > .n-layout-scroll-container,
-.chat-content,
-.chat-content > .n-layout-scroll-container {
-	background: transparent !important;
-}
-
-.chat-workspace {
-	height: 100% !important;
-	overflow: hidden;
-	background: var(--zhimesh-page-bg) !important;
-}
-
-/* 知识库问答 / 工作流 / MCP 页外壳与聊天页一致：贴边平铺、浅灰白主区。 */
-.knowledge-workspace-layout,
 .workflow-layout-shell,
 .mcp-page-shell {
 	height: 100% !important;
@@ -229,84 +248,113 @@ body {
 	background: var(--zhimesh-page-bg) !important;
 }
 
-/* mcp-page-shell 自带 w-full 工具类，配合左右 margin 需要回到自动宽度 */
 .mcp-page-shell {
 	width: auto !important;
 }
 
-.knowledge-workspace-layout > .n-layout-scroll-container,
-.workflow-layout-shell > .n-layout-scroll-container {
-	background: transparent !important;
-}
-
-/* 证据弹窗（引用资料/图谱/关键词/命中记忆）统一尺寸：
- * 同宽 800 档（详情大表单），内容区封顶 min(64vh, 640px) 内部滚动，避免长条卡片。
- * 宽度用 .n-modal.evidence-modal 双类选择器：naive 的 NCard 样式带 .n-card{width:100%}
- * 且运行时注入在后，单类选择器会被它压掉（弹窗左右铺满的根因）。 */
-.n-modal.evidence-modal {
-	width: min(800px, calc(100vw - 32px));
-}
-
-.n-modal.evidence-modal > .n-card__content {
-	box-sizing: border-box;
-	/* 固定高度（而非仅封顶）：内容少时留白、多时内滚，所有卡片尺寸完全一致。
-	 * naive 注入的是 .n-card > .n-card__content（0,2,0，含 flex:1 1 0% 会吞掉 height），
-	 * 这里用三重类子代选择器（0,3,0）稳定压过它 */
-	flex: 0 0 auto;
-	height: min(64vh, 640px);
-	overflow-y: auto;
-	overscroll-behavior: contain;
-}
-
-.conversation-sider {
-	border-right: 1px solid var(--zhimesh-border-subtle) !important;
-	background: var(--zhimesh-surface-2) !important;
-}
-
-html.dark .conversation-sider {
-	background: var(--zhimesh-surface-2) !important;
-}
-
-.conversation-sider .n-layout-sider-scroll-container,
-.conversation-sider .n-layout-toggle-button {
-	background: transparent !important;
-}
-
+.primary-navigation,
+.conversation-sider,
 .user-section-sider {
-	border-right: 1px solid var(--zhimesh-border-subtle) !important;
-	background: var(--zhimesh-surface-2) !important;
+	height: 100% !important;
+	overflow: hidden;
+	border-right: 1px solid var(--zhimesh-border) !important;
+	background: var(--zhimesh-sider-bg) !important;
 }
 
+.primary-navigation .n-layout-sider-scroll-container,
+.conversation-sider .n-layout-sider-scroll-container,
+.conversation-sider .n-layout-toggle-button,
 .user-section-sider > .n-layout-sider-scroll-container {
+	display: flex;
+	flex-direction: column;
 	background: transparent !important;
 }
 
-.knowledge-sider-heading {
-	border-bottom: 1px solid var(--zhimesh-border-subtle);
-	background: var(--zhimesh-surface-2);
-	color: var(--zhimesh-text) !important;
+.zhimesh-glass-surface {
+	position: relative;
+	isolation: isolate;
+	border: 1px solid var(--zhimesh-border);
+	background: var(--zhimesh-surface);
 }
 
-.workflow-list {
-	color: var(--zhimesh-text) !important;
-	background: transparent !important;
+/* Workspace sticky headers */
+.chat-title-header,
+.knowledge-title-header,
+.workflow-header,
+.zhimesh-workspace-header {
+	background: var(--zhimesh-page-bg) !important;
+	border-bottom: 1px solid var(--zhimesh-border) !important;
 }
 
-.workflow-list__title {
-	color: var(--zhimesh-text) !important;
+/* Sidebar primary action button */
+.sidebar-new-chat-btn {
+	display: flex;
+	width: 100%;
+	height: 36px;
+	padding: 0 12px;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: var(--zhimesh-radius-sm);
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-surface);
+	font: inherit;
+	font-size: 13.5px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.workflow-list__hint,
-.workflow-list__count {
-	color: var(--zhimesh-text-muted) !important;
+.sidebar-new-chat-btn:hover:not(:disabled),
+.sidebar-new-chat-btn:focus-visible {
+	border-color: var(--zhimesh-border-strong);
+	background: var(--zhimesh-surface);
+	box-shadow: var(--zhimesh-shadow-light);
+	outline: none;
 }
 
+.sidebar-new-chat-btn:disabled {
+	color: var(--zhimesh-text-3);
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.sidebar-new-chat-btn .iconify {
+	font-size: 16px;
+	color: var(--zhimesh-text-2);
+}
+
+/* Sidebar collapse reveal tab */
+.section-sider-collapse,
+.section-sider-reveal,
+.workflow-sider-reveal,
+.workflow-list__collapse {
+	color: var(--zhimesh-text-3) !important;
+	border-color: var(--zhimesh-border) !important;
+	background: var(--zhimesh-surface) !important;
+	box-shadow: var(--zhimesh-shadow-light);
+}
+
+.section-sider-collapse:hover,
+.section-sider-collapse:focus-visible,
+.section-sider-reveal:hover,
+.section-sider-reveal:focus-visible,
+.workflow-sider-reveal:hover,
+.workflow-sider-reveal:focus-visible,
+.workflow-list__collapse:hover,
+.workflow-list__collapse:focus-visible {
+	color: var(--zhimesh-primary) !important;
+	border-color: var(--zhimesh-border-strong) !important;
+	background: var(--zhimesh-surface) !important;
+}
+
+/* Resource list rows in knowledge / workflow sidebars */
 .resource-list-item {
-	border-radius: 8px !important;
+	border-radius: var(--zhimesh-radius-sm) !important;
 	border-color: transparent !important;
-	color: var(--zhimesh-text) !important;
+	color: var(--zhimesh-text-2) !important;
 	background: transparent !important;
-	transition: background-color 0.15s ease, color 0.13s ease;
+	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .resource-list-item:hover,
@@ -325,137 +373,234 @@ html.dark .conversation-sider {
 }
 
 .resource-list-empty {
-	color: var(--zhimesh-text-muted) !important;
+	color: var(--zhimesh-text-3) !important;
 }
 
 .resource-list-empty .iconify {
-	color: var(--zhimesh-primary) !important;
-	opacity: 0.92;
+	color: var(--zhimesh-text-3) !important;
 }
 
-.user-section-sider .text-neutral-300 {
-	color: var(--zhimesh-text-muted) !important;
+/* Standard centered page wrapper */
+.zhimesh-page {
+	width: 100%;
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 36px 40px 56px;
 }
 
-.section-sider-collapse,
-.section-sider-reveal,
-.workflow-sider-reveal,
-.workflow-list__collapse {
-	color: var(--zhimesh-text-muted) !important;
-	border-color: var(--zhimesh-border) !important;
-	background: var(--zhimesh-surface) !important;
-}
-
-.section-sider-collapse:hover,
-.section-sider-collapse:focus-visible,
-.section-sider-reveal:hover,
-.section-sider-reveal:focus-visible,
-.workflow-sider-reveal:hover,
-.workflow-sider-reveal:focus-visible,
-.workflow-list__collapse:hover,
-.workflow-list__collapse:focus-visible {
-	color: var(--zhimesh-primary) !important;
-	border-color: var(--zhimesh-border-hover, var(--zhimesh-border)) !important;
-	background: var(--zhimesh-hover) !important;
-}
-
-.sider-intro {
-	padding: 2px 2px 12px;
-}
-
-.sider-kicker,
-.creator-kicker {
-	color: var(--zhimesh-text-3);
-	font-size: 12px;
-	font-weight: 500;
-	letter-spacing: 0;
-}
-
-.sider-intro h2,
-.creator-heading h2 {
-	margin: 5px 0 4px;
+.zhimesh-page-title {
+	margin: 0;
+	color: var(--zhimesh-text);
+	font-size: 24px;
 	font-weight: 600;
 	letter-spacing: -0.02em;
+	line-height: 1.25;
 }
 
-.sider-intro h2 {
+.zhimesh-page-desc {
 	margin: 6px 0 0;
-	overflow: hidden;
-	font-size: 16px;
-	line-height: 1.4;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.creator-heading p {
-	margin: 0;
-	color: var(--zhimesh-text-muted);
+	color: var(--zhimesh-text-2);
+	font-size: 14px;
 	line-height: 1.55;
 }
 
-.character-add-button {
-	flex: none;
-	height: 36px !important;
+/* ============================================================
+ * Component Surfaces, Controls & Overlays
+ * ============================================================ */
+
+.n-card {
+	position: relative;
 	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: var(--zhimesh-radius-sm) !important;
-	color: var(--zhimesh-text) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
 	background: var(--zhimesh-surface) !important;
 	box-shadow: none !important;
-	font-weight: 500 !important;
+	transition: border-color 0.15s ease;
 }
 
-.character-add-button .n-button__content {
-	white-space: nowrap;
-}
-
-.character-add-button:not(.n-button--disabled):hover {
+.n-card.n-card--hoverable:hover {
 	border-color: var(--zhimesh-border-strong) !important;
-	color: var(--zhimesh-text) !important;
-	background: var(--zhimesh-surface) !important;
 }
 
-html.dark .character-add-button,
-html.dark .character-add-button:not(.n-button--disabled):hover {
-	background: var(--zhimesh-surface) !important;
+.n-card .n-card-header__main {
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
 }
 
-.sider-create-flow {
-	display: flex;
-	flex-direction: column;
-	gap: 7px;
+.n-input,
+.n-base-selection,
+.n-input-number {
+	border-radius: var(--zhimesh-radius-sm) !important;
 }
 
-.sider-create-flow .n-button__content {
-	align-items: center;
-	justify-content: center;
-	line-height: 1;
+.n-button {
+	transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease !important;
 }
 
-.sider-create-flow .n-button__icon {
-	width: 18px;
-	height: 18px;
-	font-size: 18px;
+.n-button--primary-type.n-button--secondary,
+.n-button--info-type.n-button--secondary {
+	--n-color: var(--zhimesh-info-surface) !important;
+	--n-color-hover: var(--zhimesh-info-surface-hover) !important;
+	--n-color-pressed: var(--zhimesh-info-surface-hover) !important;
+	--n-color-focus: var(--zhimesh-info-surface-hover) !important;
+	--n-color-disabled: var(--zhimesh-info-surface) !important;
+	--n-text-color: var(--zhimesh-info-surface-text) !important;
+	--n-text-color-hover: var(--zhimesh-info-surface-text) !important;
+	--n-text-color-pressed: var(--zhimesh-info-surface-text) !important;
+	--n-text-color-focus: var(--zhimesh-info-surface-text) !important;
+	--n-text-color-disabled: var(--zhimesh-info-surface-text) !important;
 }
 
-.conversation-create-button {
-	height: 36px !important;
-	border-radius: 6px !important;
-	box-shadow: none !important;
-	font-weight: 500 !important;
+.readable-accent-button {
+	--n-text-color: var(--zhimesh-primary) !important;
+	--n-text-color-hover: var(--zhimesh-primary-hover) !important;
+	--n-text-color-pressed: var(--zhimesh-primary-pressed) !important;
+	--n-text-color-focus: var(--zhimesh-primary-hover) !important;
+	--n-text-color-disabled: var(--zhimesh-text-3) !important;
+}
+
+.n-button--disabled {
+	cursor: not-allowed;
+}
+
+.n-input.n-input--focus,
+.n-base-selection.n-base-selection--active {
+	box-shadow: 0 0 0 3px var(--zhimesh-focus-ring) !important;
+}
+
+.n-input__input-el,
+.n-input__textarea-el {
+	caret-color: var(--zhimesh-primary);
+}
+
+/* Data tables */
+.n-data-table,
+.n-data-table-table {
+	background: transparent !important;
+}
+
+.n-data-table .n-data-table-th,
+.n-table th {
+	background: var(--zhimesh-surface-2) !important;
+	color: var(--zhimesh-text-2) !important;
+	font-size: 12.5px;
+	font-weight: 500;
+}
+
+.n-data-table .n-data-table-td {
+	color: var(--zhimesh-text);
+	font-size: 13.5px;
+}
+
+.n-data-table .n-data-table-tr:not(.n-data-table-tr--summary):hover .n-data-table-td {
+	background: var(--zhimesh-row-hover) !important;
+}
+
+/* Overlays: modals, dialogs, drawers, popovers, dropdowns */
+.n-modal-mask,
+.n-drawer-mask {
+	background: var(--zhimesh-mask) !important;
 }
 
 .n-dialog,
-.n-card {
-	position: relative;
+.n-modal,
+.n-drawer,
+.n-popover:not(.n-popover--raw):not(.n-tooltip) {
+	border: 1px solid var(--zhimesh-border) !important;
+	background: var(--zhimesh-surface) !important;
+	box-shadow: var(--zhimesh-shadow-float) !important;
+}
+
+.n-dialog,
+.n-modal {
+	border-radius: var(--zhimesh-radius-lg) !important;
+}
+
+.n-popover:not(.n-popover--raw):not(.n-tooltip),
+.n-popconfirm {
+	border-radius: var(--zhimesh-radius-md) !important;
+	font-size: 13.5px;
+	line-height: 1.55;
+}
+
+.n-modal > .n-card-header,
+.n-modal .n-card-header {
+	padding: 20px 24px 0 !important;
+}
+
+.n-modal .n-card-header__main {
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	line-height: 1.4;
+	letter-spacing: -0.015em;
+	color: var(--zhimesh-text);
+}
+
+.n-modal > .n-card__content {
+	padding: 16px 24px 24px !important;
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.n-modal > .n-card__content:first-child {
+	padding-top: 24px !important;
+}
+
+.n-modal > .n-card__footer {
+	padding: 0 24px 24px !important;
+}
+
+.n-modal .n-card__footer,
+.n-drawer .n-drawer-footer,
+.n-dialog .n-dialog__action,
+.n-popconfirm .n-popconfirm__action {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.n-modal .n-card__footer .n-button,
+.n-drawer .n-drawer-footer .n-button,
+.n-dialog .n-dialog__action .n-button {
+	min-width: 76px;
+}
+
+.n-modal .n-card-header__close,
+.n-dialog .n-dialog__close,
+.n-drawer .n-drawer-header__close {
+	position: absolute !important;
+	top: 14px !important;
+	right: 14px !important;
+	z-index: 2;
+	width: 32px !important;
+	height: 32px !important;
+	margin: 0 !important;
+	border-radius: var(--zhimesh-radius-sm) !important;
+	color: var(--zhimesh-text-3) !important;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.n-modal .n-card-header__close:hover,
+.n-dialog .n-dialog__close:hover,
+.n-drawer .n-drawer-header__close:hover {
+	background: var(--zhimesh-hover) !important;
+	color: var(--zhimesh-text) !important;
+}
+
+.n-dialog {
+	width: min(460px, calc(100vw - 32px)) !important;
+	max-width: calc(100vw - 32px);
 }
 
 .n-dialog .n-dialog__title {
-	letter-spacing: -0.01em;
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	letter-spacing: -0.015em;
 }
 
 .n-dialog .n-dialog__content {
 	overflow-wrap: anywhere;
-	color: var(--zhimesh-text);
+	color: var(--zhimesh-text-2);
 	line-height: 1.6;
 }
 
@@ -473,10 +618,138 @@ html.dark .character-add-button:not(.n-button--disabled):hover {
 	}
 }
 
-.n-dialog .n-dialog__action .n-button {
-	min-width: 76px;
-	min-height: 36px;
+.n-drawer.n-drawer--right-placement {
+	border-radius: 16px 0 0 16px !important;
+}
+
+.n-drawer.n-drawer--left-placement {
+	border-radius: 0 16px 16px 0 !important;
+}
+
+.n-drawer.n-drawer--bottom-placement {
+	border-radius: 16px 16px 0 0 !important;
+}
+
+.n-drawer .n-drawer-header {
+	padding: 20px 24px 16px !important;
+}
+
+.n-drawer .n-drawer-header__main {
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	letter-spacing: -0.015em;
+}
+
+.n-drawer .n-drawer-body-content-wrapper {
+	padding: 20px 24px !important;
+}
+
+.n-drawer .n-drawer-footer {
+	padding: 16px 24px 20px !important;
+	border-top: 1px solid var(--zhimesh-border);
+}
+
+/* Dropdown & select menus */
+.n-dropdown-menu,
+.n-base-select-menu,
+.n-cascader-menu,
+.n-date-panel,
+.n-time-picker-panel,
+.n-color-picker-panel,
+.n-tree-select-menu {
+	border: 1px solid var(--zhimesh-border) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
+	background: var(--zhimesh-surface) !important;
+	box-shadow: var(--zhimesh-shadow-float) !important;
+}
+
+.n-dropdown-menu,
+.n-base-select-menu .n-base-select-menu-option-wrapper,
+.n-cascader-menu {
+	padding: 4px;
+}
+
+.n-dropdown-option,
+.n-base-select-option,
+.n-cascader-option {
+	min-height: 34px;
+	border-radius: 8px;
+	font-size: 13.5px;
+	line-height: 1.4;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.n-dropdown-option:hover,
+.n-base-select-option:hover,
+.n-cascader-option:hover {
+	background: var(--zhimesh-hover);
+}
+
+.n-dropdown-option-body--group,
+.n-base-select-group-header {
+	padding: 8px 12px 4px;
+	color: var(--zhimesh-text-3);
+	font-size: 12px;
 	font-weight: 500;
+}
+
+.n-base-select-option--selected {
+	background: var(--zhimesh-primary-soft);
+}
+
+.n-tooltip {
+	border-radius: 8px !important;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.n-message,
+.n-notification {
+	border: 1px solid var(--zhimesh-border) !important;
+	border-radius: var(--zhimesh-radius-md) !important;
+	box-shadow: var(--zhimesh-shadow-float) !important;
+}
+
+.n-tag {
+	font-weight: 500;
+}
+
+.n-form-item .n-form-item-label {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--zhimesh-text-2);
+}
+
+.n-empty {
+	padding: 48px 16px;
+}
+
+.n-empty .n-empty__icon,
+.n-empty .n-empty__description {
+	color: var(--zhimesh-text-3);
+	font-size: 13.5px;
+	line-height: 1.6;
+}
+
+.n-scrollbar-rail .n-scrollbar-rail__scrollbar {
+	background: var(--zhimesh-border-strong) !important;
+}
+
+.n-scrollbar-rail .n-scrollbar-rail__scrollbar:hover {
+	background: var(--zhimesh-text-3) !important;
+}
+
+/* Evidence modals (reference / memory / graph / keyword) */
+.n-modal.evidence-modal {
+	width: min(780px, calc(100vw - 32px));
+}
+
+.n-modal.evidence-modal > .n-card__content {
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	height: min(64vh, 620px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .zhimesh-info-note {
@@ -485,101 +758,140 @@ html.dark .character-add-button:not(.n-button--disabled):hover {
 	background: var(--zhimesh-info-surface);
 }
 
-.n-dialog .n-dialog__close,
-.n-card .n-card-header__close {
-	position: absolute !important;
-	top: 12px !important;
-	right: 12px !important;
-	z-index: 2;
-	margin: 0 !important;
+/* Segmented radio groups in headers */
+.zhimesh-workspace-header .n-radio-group {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: 10px;
+	background: var(--zhimesh-surface-2);
 }
 
-.character-creator-modal {
-	max-width: 800px;
+.zhimesh-workspace-header .n-radio {
+	margin: 0;
+	padding: 4px 12px;
+	border-radius: 7px;
+	font-size: 12.5px;
+	color: var(--zhimesh-text-2);
 }
 
+.zhimesh-workspace-header .n-radio--checked {
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-surface);
+	box-shadow: var(--zhimesh-shadow-light);
+	font-weight: 500;
+}
+
+.zhimesh-workspace-header .n-radio__dot {
+	display: none;
+}
+
+/* Creator & character modal shared styling */
 .creator-heading {
-	margin: -2px 0 10px;
-	padding: 4px 4px 10px;
-	border-bottom: 1px solid var(--zhimesh-border-subtle);
+	margin: -4px 0 12px;
+	padding: 0 36px 12px 0;
+	border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .creator-heading h2 {
-	margin-bottom: 0;
+	margin: 0;
+	color: var(--zhimesh-text);
 	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
 	line-height: 1.4;
 }
 
 .creator-tab-hint {
-	margin: 4px 0 12px;
+	margin: 6px 0 12px;
 	padding: 10px 12px;
-	border: 1px solid var(--zhimesh-border-subtle);
-	border-radius: 8px;
-	color: var(--zhimesh-text-muted);
-	background: var(--zhimesh-glass-soft);
+	border: 1px solid var(--zhimesh-border);
+	border-radius: var(--zhimesh-radius-sm);
+	color: var(--zhimesh-text-2);
+	background: var(--zhimesh-surface-2);
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+/* Markdown code blocks */
+.markdown-body .code-block-wrapper {
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: var(--zhimesh-radius-md);
+	background: var(--zhimesh-code-bg);
+}
+
+.markdown-body .code-block-header {
+	display: flex;
+	padding: 8px 14px;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--zhimesh-border);
+	color: var(--zhimesh-text-3);
+	background: var(--zhimesh-surface-2);
+	font-family: var(--zhimesh-font-mono);
 	font-size: 12px;
+	line-height: 1.4;
 }
 
-html.dark .creator-tab-hint {
-	background: var(--zhimesh-glass-soft);
+.markdown-body .code-block-header__copy {
+	padding: 2px 8px;
+	border-radius: 6px;
+	color: var(--zhimesh-text-2);
+	font-family: var(--zhimesh-font);
+	font-size: 12px;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* 卡片：实色表面 + 细边框分层，无阴影；hover 只加深边框。 */
-.n-card {
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: var(--zhimesh-radius-md) !important;
-	background: var(--zhimesh-surface) !important;
-	box-shadow: none !important;
+.markdown-body .code-block-header__copy:hover {
+	color: var(--zhimesh-text);
+	background: var(--zhimesh-surface-3);
 }
 
-.n-card.n-card--hoverable:hover {
-	border-color: var(--zhimesh-border-strong) !important;
+.markdown-body .code-block-body {
+	display: block;
+	padding: 14px 16px;
+	overflow-x: auto;
+	background: var(--zhimesh-code-bg) !important;
+	font-family: var(--zhimesh-font-mono);
+	font-size: 13px;
+	line-height: 1.65;
 }
 
-.n-card .n-card-header__main {
-	font-size: 16px;
-	font-weight: 600;
-}
-
-/* 浮层（弹窗/抽屉/气泡）才给阴影：弹窗 14、浮层 10、抽屉贴边侧 14。 */
-.n-dialog,
-.n-modal,
-.n-drawer,
-.n-popover:not(.n-popover--raw):not(.n-tooltip) {
-	border: 1px solid var(--zhimesh-border) !important;
-	background: var(--zhimesh-surface) !important;
-	box-shadow: var(--zhimesh-shadow-float) !important;
-}
-
-.n-dialog,
-.n-modal {
-	border-radius: var(--zhimesh-radius-lg) !important;
-}
-
-.n-popover:not(.n-popover--raw):not(.n-tooltip) {
-	border-radius: var(--zhimesh-radius-md) !important;
-}
-
-.n-card {
-	transition: border-color 0.15s ease;
-}
-
-.n-button,
-.n-input,
-.n-base-selection,
-.n-input-number {
-	border-radius: 6px !important;
-}
-
-.n-button {
-	transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease !important;
-}
-
+/* Workspace route transition & error state */
 .workspace-swap-enter-active,
 .workspace-swap-leave-active {
 	background: var(--zhimesh-page-bg);
 	will-change: opacity, transform;
 	backface-visibility: hidden;
+}
+
+.workspace-swap-enter-active {
+	z-index: 1;
+	transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.workspace-swap-leave-active {
+	position: absolute !important;
+	inset: 0;
+	z-index: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	transition: opacity 130ms ease-out;
+}
+
+.workspace-swap-enter-from {
+	opacity: 0.65;
+	transform: translate3d(0, 4px, 0);
+}
+
+.workspace-swap-leave-to {
+	opacity: 0;
 }
 
 .workspace-error-state {
@@ -596,7 +908,7 @@ html.dark .creator-tab-hint {
 .workspace-error-state__panel {
 	width: min(420px, 100%);
 	padding: 28px;
-	border: 1px solid var(--zhimesh-border-subtle);
+	border: 1px solid var(--zhimesh-border);
 	border-radius: var(--zhimesh-radius-lg);
 	background: var(--zhimesh-surface);
 	text-align: center;
@@ -604,110 +916,36 @@ html.dark .creator-tab-hint {
 
 .workspace-error-state__mark {
 	display: grid;
-	width: 42px;
-	height: 42px;
+	width: 40px;
+	height: 40px;
 	margin: 0 auto 14px;
 	place-items: center;
-	border-radius: 50%;
+	border-radius: 10px;
 	color: var(--zhimesh-danger-text);
 	background: var(--zhimesh-danger-surface);
-	font-size: 22px;
+	font-size: 20px;
 	font-weight: 600;
 }
 
 .workspace-error-state h2 {
 	margin: 0;
-	font-size: 20px;
+	font-size: 18px;
 	font-weight: 600;
 	letter-spacing: -0.02em;
 }
 
 .workspace-error-state p {
-	margin: 9px 0 20px;
-	color: var(--zhimesh-text-muted);
-	font-size: 13px;
-	line-height: 1.65;
+	margin: 8px 0 20px;
+	color: var(--zhimesh-text-2);
+	font-size: 13.5px;
+	line-height: 1.6;
 }
 
-.workspace-swap-enter-active {
-	z-index: 1;
-	transition: opacity 190ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.workspace-swap-leave-active {
-	position: absolute !important;
-	inset: 0;
-	z-index: 0;
-	width: 100%;
-	height: 100%;
-	pointer-events: none;
-	transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.workspace-swap-enter-from {
-	opacity: 0.58;
-	transform: translate3d(0, 6px, 0) scale(0.998);
-}
-
-.workspace-swap-leave-to {
-	opacity: 0;
-	transform: translate3d(0, -2px, 0) scale(0.999);
-}
-
-.n-button--primary-type.n-button--secondary,
-.n-button--info-type.n-button--secondary {
-	--n-color: var(--zhimesh-info-surface) !important;
-	--n-color-hover: var(--zhimesh-info-surface-hover) !important;
-	--n-color-pressed: var(--zhimesh-info-surface-hover) !important;
-	--n-color-focus: var(--zhimesh-info-surface-hover) !important;
-	--n-color-disabled: var(--zhimesh-info-surface) !important;
-	--n-text-color: var(--zhimesh-info-surface-text) !important;
-	--n-text-color-hover: var(--zhimesh-info-surface-text) !important;
-	--n-text-color-pressed: var(--zhimesh-info-surface-text) !important;
-	--n-text-color-focus: var(--zhimesh-info-surface-text) !important;
-	--n-text-color-disabled: var(--zhimesh-info-surface-text) !important;
-}
-
-/* Naive UI has no root modifier class for tertiary/quaternary buttons. */
-.readable-accent-button {
-	--n-text-color: var(--zhimesh-primary) !important;
-	--n-text-color-hover: var(--zhimesh-primary-hover) !important;
-	--n-text-color-pressed: var(--zhimesh-primary-hover) !important;
-	--n-text-color-focus: var(--zhimesh-primary-hover) !important;
-	--n-text-color-disabled: var(--zhimesh-primary) !important;
-}
-
-.n-button--disabled {
-	cursor: not-allowed;
-}
-
-.n-input.n-input--focus,
-.n-base-selection.n-base-selection--active {
-	box-shadow: 0 0 0 2px var(--zhimesh-focus-ring) !important;
-}
-
-.n-input__input-el,
-.n-input__textarea-el {
-	caret-color: var(--zhimesh-primary);
-}
-
-.n-data-table,
-.n-data-table-table {
-	background: transparent !important;
-}
-
-.chat-title-header,
-.knowledge-title-header,
-.workflow-header,
-.zhimesh-workspace-header {
-	background: var(--zhimesh-page-bg) !important;
-	border-bottom: 1px solid var(--zhimesh-border);
-}
-
+/* Login modal shell */
 .login-glass-card,
 .permission-card {
 	position: relative;
-	padding: 24px;
+	padding: 28px;
 	overflow: hidden;
 	border: 1px solid var(--zhimesh-border);
 	border-radius: var(--zhimesh-radius-lg);
@@ -719,66 +957,109 @@ html.dark .creator-tab-hint {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	margin-bottom: 22px;
+	margin-bottom: 20px;
 }
 
 .login-brand img {
 	width: 36px;
 	height: 36px;
+	border-radius: 9px;
 }
 
 .login-brand-title {
 	margin: 0;
+	color: var(--zhimesh-text);
 	font-size: 18px;
 	font-weight: 600;
-	letter-spacing: -0.01em;
+	letter-spacing: -0.02em;
+	line-height: 1.3;
 }
 
 .login-brand-desc {
-	margin: 2px 0 0;
-	color: var(--zhimesh-text-muted);
+	margin: 3px 0 0;
+	color: var(--zhimesh-text-3);
 	font-size: 13px;
+	line-height: 1.45;
 }
 
-::selection {
-	background: var(--zhimesh-primary-soft-hover);
-}
-
-:focus-visible {
-	outline: 2px solid var(--zhimesh-focus-ring) !important;
-	outline-offset: 2px;
-}
-
-.n-scrollbar-rail .n-scrollbar-rail__scrollbar {
-	background: var(--zhimesh-border-strong) !important;
-}
-
-.n-scrollbar-rail .n-scrollbar-rail__scrollbar:hover {
-	background: var(--zhimesh-text-3) !important;
-}
-
-/* Workflow selectors render icons inside Naive UI menus. Keep those glyphs
- * on the same high-contrast theme color as the canvas and property header. */
 .workflow-select-icon {
 	color: var(--zhimesh-primary) !important;
 }
 
-/* Keep utility text readable when legacy pages still use Tailwind gray classes. */
+/* Graph modal layout */
+.zhimesh-graph-layout {
+	display: flex;
+	width: 100%;
+	min-width: 0;
+	align-items: stretch;
+	gap: 12px;
+}
+
+.zhimesh-graph-canvas {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 400px;
+	overflow: hidden;
+	touch-action: none;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: var(--zhimesh-radius-md);
+	background: var(--zhimesh-page-bg);
+}
+
+.zhimesh-graph-empty {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--zhimesh-text-3);
+	font-size: 13px;
+	pointer-events: none;
+}
+
+.zhimesh-graph-inspector {
+	display: flex;
+	flex: 0 0 clamp(180px, 28%, 240px);
+	height: 400px;
+	min-width: 0;
+	max-height: 400px;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--zhimesh-border);
+	border-radius: var(--zhimesh-radius-md);
+	background: var(--zhimesh-surface-2);
+	overflow: auto;
+	overscroll-behavior: contain;
+	text-align: left;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.zhimesh-graph-toolbar {
+	display: flex;
+	min-height: 36px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.zhimesh-graph-action {
+	min-height: 36px;
+}
+
+/* Dark mode utility fallbacks for legacy Tailwind classes */
 html.dark {
-	--zhimesh-shadow-light: 0 1px 3px rgba(0, 0, 0, 0.35);
 	.text-gray-400,
+	.text-gray-500,
 	.text-neutral-300,
 	.text-neutral-400 {
-		color: var(--zhimesh-text-muted) !important;
-	}
-
-	.text-gray-500 {
-		color: var(--zhimesh-text-muted) !important;
+		color: var(--zhimesh-text-3) !important;
 	}
 
 	.text-gray-600,
 	.text-neutral-500 {
-		color: var(--zhimesh-text) !important;
+		color: var(--zhimesh-text-2) !important;
 	}
 
 	.hover\:text-gray-800:hover,
@@ -786,7 +1067,6 @@ html.dark {
 		color: var(--zhimesh-text) !important;
 	}
 
-	/* Workflow status chips retain their meaning without using light-mode fills. */
 	.workflow-runtime .is-success,
 	.runtime-node-card__status.is-success {
 		color: var(--zhimesh-success-text) !important;
@@ -800,127 +1080,29 @@ html.dark {
 	}
 
 	.workflow-runtime .is-pending {
-		color: var(--zhimesh-text-muted) !important;
-		background: var(--zhimesh-glass-soft) !important;
+		color: var(--zhimesh-text-3) !important;
+		background: var(--zhimesh-surface-2) !important;
 	}
 
-	/* Workflow property and runtime panels still contain a few legacy
-	 * utility classes. Keep their surfaces in the same dark material system. */
 	.workflow-property-panel .bg-white,
 	.workflow-property-panel .bg-gray-50,
 	.workflow-property-panel .bg-gray-100,
 	.workflow-property-panel .bg-gray-200,
 	.workflow-run-detail .bg-gray-100 {
 		color: var(--zhimesh-text) !important;
-		background: var(--zhimesh-glass-soft) !important;
+		background: var(--zhimesh-surface-2) !important;
 	}
 
 	.workflow-property-panel .border-gray-200,
 	.workflow-run-detail .border-gray-200,
 	.runtime-node-list .border-gray-200 {
-		border-color: var(--zhimesh-border-subtle) !important;
-	}
-
-	/* Keep every layer behind chat messages on the same page surface. Naive UI
-	 * otherwise paints its dark layout default (#101014) below the chat panel. */
-	.user-app-shell,
-	.user-app-shell > .n-layout-scroll-container,
-	.workspace-shell,
-	.workspace-shell > .n-layout-scroll-container,
-	.chat-workspace,
-	.chat-workspace > .n-layout-scroll-container,
-	.chat-content,
-	.chat-content > .n-layout-scroll-container,
-	.knowledge-workspace-layout,
-	.knowledge-workspace-layout > .n-layout-scroll-container,
-	.workflow-layout-shell,
-	.workflow-layout-shell > .n-layout-scroll-container,
-	.mcp-page-shell {
-		background: var(--zhimesh-page-bg) !important;
+		border-color: var(--zhimesh-border) !important;
 	}
 }
 
-.zhimesh-graph-layout {
-	display: flex;
-	width: 100%;
-	min-width: 0;
-	align-items: stretch;
-	gap: 8px;
-}
-
-.zhimesh-graph-canvas {
-	flex: 1 1 auto;
-	min-width: 0;
-	height: 400px;
-	overflow: hidden;
-	touch-action: none;
-	border-radius: 0;
-	background: var(--zhimesh-page-bg);
-}
-
-.zhimesh-graph-inspector {
-	display: flex;
-	flex: 0 0 clamp(170px, 27%, 230px);
-	height: 400px;
-	min-width: 0;
-	max-height: 400px;
-	flex-direction: column;
-	gap: 12px;
-	overflow: auto;
-	overscroll-behavior: contain;
-	/* 实体/名称/描述 等信息居中展示，长 id/文本允许任意断行 */
-	text-align: center;
-	overflow-wrap: anywhere;
-	overflow-wrap: anywhere;
-	word-break: break-word;
-}
-
-.zhimesh-graph-toolbar {
-	display: flex;
-	min-height: 40px;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-}
-
-.zhimesh-graph-action {
-	min-height: 40px;
-}
-
-@media (max-width: 767px) {
-	.zhimesh-graph-layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-	}
-
-	.zhimesh-graph-canvas {
-		width: 100%;
-		flex: none;
-		height: clamp(280px, 48dvh, 360px);
-		min-height: 260px;
-		border-radius: 10px;
-	}
-
-	.zhimesh-graph-inspector {
-		width: 100%;
-		flex: none;
-		max-height: 170px;
-		padding: 0 2px 2px;
-	}
-
-	.zhimesh-graph-toolbar {
-		min-height: 44px;
-	}
-
-	.zhimesh-graph-action {
-		min-height: 44px;
-	}
-
-	.graph-modal .n-card__content {
-		padding: 12px !important;
-	}
-}
+/* ============================================================
+ * Responsive Mobile Rules (<= 767px)
+ * ============================================================ */
 
 @media (max-width: 767px) {
 	html,
@@ -937,6 +1119,10 @@ html.dark {
 		overscroll-behavior-y: none;
 	}
 
+	.zhimesh-page {
+		padding: 20px 16px 40px;
+	}
+
 	.primary-navigation {
 		position: fixed !important;
 		right: 0;
@@ -945,10 +1131,11 @@ html.dark {
 		z-index: 100;
 		width: 100% !important;
 		max-width: none !important;
-		height: calc(68px + env(safe-area-inset-bottom)) !important;
+		height: calc(64px + env(safe-area-inset-bottom)) !important;
 		margin: 0;
 		padding-bottom: env(safe-area-inset-bottom);
-		border-width: 1px 0 0 !important;
+		border-right: 0 !important;
+		border-top: 1px solid var(--zhimesh-border) !important;
 		border-radius: 0;
 		background: var(--zhimesh-surface) !important;
 	}
@@ -966,7 +1153,7 @@ html.dark {
 		width: 100%;
 		min-width: 0;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		padding: 4px 3px;
+		padding: 4px 6px !important;
 	}
 
 	.app-sidebar--compact {
@@ -976,28 +1163,30 @@ html.dark {
 
 	.primary-navigation .n-menu-item {
 		min-width: 0;
-		margin: 0;
+		height: auto !important;
+		margin: 0 !important;
 	}
 
 	.primary-navigation .n-menu-item-content {
 		display: flex;
-		height: 58px;
-		padding: 6px 2px !important;
+		height: 52px !important;
+		padding: 4px 2px !important;
 		justify-content: center;
+		align-items: center;
 		flex-direction: column;
 		gap: 3px;
-		border-radius: 11px !important;
+		border-radius: 10px !important;
 	}
 
 	.primary-navigation .n-menu-item-content__icon {
 		margin: 0 !important;
-		font-size: 20px !important;
+		font-size: 19px !important;
 	}
 
 	.primary-navigation .n-menu-item-content-header {
 		width: 100% !important;
 		overflow: visible !important;
-		font-size: 10px;
+		font-size: 11px;
 		font-weight: 500;
 		line-height: 1.15;
 		text-align: center;
@@ -1013,7 +1202,6 @@ html.dark {
 	.primary-navigation .n-menu-item-content--selected {
 		color: var(--zhimesh-primary) !important;
 		background: var(--zhimesh-primary-soft) !important;
-		box-shadow: none !important;
 	}
 
 	.primary-navigation .n-menu-item-content--selected::before {
@@ -1027,15 +1215,7 @@ html.dark {
 	}
 
 	.workspace-shell {
-		padding-bottom: calc(68px + env(safe-area-inset-bottom));
-	}
-
-	.workspace-error-state {
-		padding: 16px;
-	}
-
-	.workspace-error-state__panel {
-		padding: 24px 18px;
+		padding-bottom: calc(64px + env(safe-area-inset-bottom));
 	}
 
 	.user-app-shell.chat-mode .workspace-shell {
@@ -1045,39 +1225,37 @@ html.dark {
 	.zhimesh-workspace-header {
 		padding-top: env(safe-area-inset-top);
 		background: var(--zhimesh-surface) !important;
-		border-bottom: 1px solid var(--zhimesh-border);
 	}
 
 	.zhimesh-workspace-header > div {
-		height: 56px !important;
-		min-height: 56px;
-		padding: 0 6px;
+		height: 54px !important;
+		min-height: 54px;
+		padding: 0 8px;
 	}
 
 	.zhimesh-workspace-header button {
-		width: 44px !important;
-		height: 44px !important;
-		flex: 0 0 44px;
-		border-radius: 6px;
+		width: 40px !important;
+		height: 40px !important;
+		flex: 0 0 40px;
+		border-radius: 8px;
 	}
 
 	.zhimesh-workspace-header h1 {
-		padding: 0 10px !important;
+		padding: 0 8px !important;
 		color: var(--zhimesh-text);
-		font-size: 16px;
+		font-size: 15.5px;
 		font-weight: 600;
 		text-align: left;
 	}
 
 	.chat-capability-drawer {
-		border-radius: 14px 14px 0 0 !important;
+		border-radius: 16px 16px 0 0 !important;
 		background: var(--zhimesh-surface) !important;
 	}
 
 	.chat-capability-drawer .n-drawer-body-content {
-		padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
+		padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
 	}
-
 
 	.n-modal {
 		width: calc(100vw - 16px) !important;
@@ -1085,10 +1263,9 @@ html.dark {
 		min-height: 0 !important;
 		max-height: calc(100dvh - 16px) !important;
 		margin: 8px !important;
-		border-radius: 14px !important;
+		border-radius: 16px !important;
 	}
 
-	/* 移动端证据卡片全宽铺满，取消工作区居中偏移 */
 	.n-modal.evidence-modal {
 		transform: none;
 	}
@@ -1109,218 +1286,25 @@ html.dark {
 	.n-button:not(.n-button--tiny-type),
 	.n-radio,
 	.n-checkbox {
-		min-height: 44px;
+		min-height: 42px;
 	}
 
-	.chat-workspace {
-		margin: 0 !important;
-		height: 100% !important;
-		border: 0 !important;
-		border-radius: 0 !important;
-		box-shadow: none;
+	.zhimesh-graph-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
 	}
 
-	/* 移动端同样让三个页外壳回到全幅平铺，与 chat-workspace 一致 */
-	.knowledge-workspace-layout,
-	.workflow-layout-shell,
-	.mcp-page-shell {
-		margin: 0 !important;
-		width: 100% !important;
-		height: 100% !important;
-		border: 0 !important;
-		border-radius: 0 !important;
-		box-shadow: none;
+	.zhimesh-graph-canvas {
+		width: 100%;
+		flex: none;
+		height: clamp(260px, 46dvh, 340px);
 	}
-}
 
-
-/* Markdown 代码块：语言头 + 复制钮（原型 code-block），全站统一 */
-.markdown-body .code-block-wrapper {
-	padding: 0;
-	overflow: hidden;
-	border: 1px solid var(--zhimesh-border);
-	border-radius: 10px;
-	background: var(--zhimesh-code-bg);
-}
-
-.markdown-body .code-block-header {
-	display: flex;
-	padding: 7px 14px;
-	align-items: center;
-	justify-content: space-between;
-	border-bottom: 1px solid var(--zhimesh-border);
-	color: var(--zhimesh-text-3);
-	font-family: var(--zhimesh-font-mono);
-	font-size: 12px;
-	line-height: 1.5;
-}
-
-.markdown-body .code-block-header__copy {
-	cursor: pointer;
-	user-select: none;
-}
-
-.markdown-body .code-block-header__copy:hover {
-	color: var(--zhimesh-text-2);
-}
-
-.markdown-body .code-block-body {
-	display: block;
-	padding: 14px 16px;
-	overflow-x: auto;
-	font-family: var(--zhimesh-font-mono);
-	font-size: 13px;
-	line-height: 1.7;
-}
-
-/* 分段切换（原型 seg）：次级表面底 + 选中白底小阴影 */
-.zhimesh-workspace-header .n-radio-group {
-	display: inline-flex;
-	gap: 2px;
-	padding: 3px;
-	border-radius: 8px;
-	background: var(--zhimesh-surface-2);
-}
-
-.zhimesh-workspace-header .n-radio {
-	margin: 0;
-	padding: 4px 13px;
-	border-radius: 6px;
-	font-size: 12px;
-}
-
-.zhimesh-workspace-header .n-radio--checked {
-	background: var(--zhimesh-surface);
-	box-shadow: var(--zhimesh-shadow-light);
-	font-weight: 500;
-}
-
-.zhimesh-workspace-header .n-radio__dot {
-	display: none;
-}
-
-/* ---------- 原型共享件：新建对话按钮 / 页面容器 / 表格 / 空状态 ---------- */
-.sidebar-new-chat-btn {
-	display: flex;
-	width: 100%;
-	height: 36px;
-	padding: 0 14px;
-	align-items: center;
-	gap: 8px;
-	border: 1px solid var(--zhimesh-border);
-	border-radius: 6px;
-	color: var(--zhimesh-text);
-	background: var(--zhimesh-surface);
-	font: inherit;
-	font-size: 14px;
-	font-weight: 500;
-	cursor: pointer;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-.sidebar-new-chat-btn:hover:not(:disabled),
-.sidebar-new-chat-btn:focus-visible {
-	border-color: var(--zhimesh-border-strong);
-	box-shadow: var(--zhimesh-shadow-light);
-	outline: none;
-}
-
-.sidebar-new-chat-btn:disabled {
-	color: var(--zhimesh-text-3);
-	cursor: not-allowed;
-}
-
-.sidebar-new-chat-btn .iconify {
-	font-size: 17px;
-}
-
-.zhimesh-page {
-	width: 100%;
-	max-width: 1120px;
-	margin: 0 auto;
-	padding: 40px 40px 56px;
-}
-
-.zhimesh-page-title {
-	margin: 0;
-	color: var(--zhimesh-text);
-	font-size: 24px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	line-height: 1.25;
-}
-
-.zhimesh-page-desc {
-	margin-top: 8px;
-	color: var(--zhimesh-text-2);
-	font-size: 14px;
-}
-
-@media (max-width: 767px) {
-	.zhimesh-page {
-		padding: 20px 16px 40px;
-	}
-}
-
-/* 表格：表头次级表面、12.5px 弱字 500、行 hover 浅底（原型 admin 表格口径） */
-.n-data-table .n-data-table-th {
-	background: var(--zhimesh-surface-2) !important;
-	color: var(--zhimesh-text-3) !important;
-	font-size: 12px;
-	font-weight: 500;
-	letter-spacing: 0.3px;
-}
-
-.n-data-table .n-data-table-td {
-	color: var(--zhimesh-text);
-	font-size: 14px;
-}
-
-.n-data-table .n-data-table-tr:not(.n-data-table-tr--summary):hover .n-data-table-td {
-	background: var(--zhimesh-row-hover) !important;
-}
-
-.n-table th {
-	background: var(--zhimesh-surface-2) !important;
-	color: var(--zhimesh-text-3) !important;
-	font-size: 12px;
-	font-weight: 500;
-}
-
-/* 空状态：居中弱图标 + 一句说明 */
-.n-empty {
-	padding: 48px 16px;
-}
-
-.n-empty .n-empty__icon {
-	color: var(--zhimesh-text-3);
-}
-
-.n-empty .n-empty__description {
-	color: var(--zhimesh-text-3);
-	font-size: 14px;
-	line-height: 1.6;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-	.zhimesh-glass-surface,
-	.primary-navigation,
-	.conversation-sider,
-	.user-section-sider,
-	.chat-title-header,
-	.knowledge-title-header,
-	.workflow-header,
-	.zhimesh-workspace-header,
-	.mcp-page-header,
-	.login-glass-card,
-	.section-sider-reveal,
-	.workflow-sider-reveal,
-	.knowledge-sider-footer,
-	.n-dialog,
-	.n-modal,
-	.n-drawer,
-	.n-popover:not(.n-popover--raw):not(.n-tooltip) {
-		background: var(--zhimesh-glass-strong) !important;
+	.zhimesh-graph-inspector {
+		width: 100%;
+		flex: none;
+		max-height: 170px;
 	}
 }
 
@@ -1354,305 +1338,5 @@ html.dark {
 	.n-base-loading__container,
 	.n-progress__line-fill {
 		animation: none !important;
-	}
-}
-
-/* ============================================================
- * 统一浮层规范（弹窗 / 抽屉 / 下拉 / 气泡 / 确认框）
- * 弹窗三档宽 480/640/800 由各处 style 落档；此处统一其余一切：
- * 圆角 14、标题 16/600、内容内边距 24、底部按钮右对齐、关闭钮、
- * 遮罩 rgba(15,23,32,.45)；下拉/浮层圆角 10、重阴影+1px 边框、
- * 菜单项高 36、hover 浅底、分组标题 12 弱色。
- * ============================================================ */
-
-/* 遮罩：Modal / Drawer / Dialog 共用同一档 */
-.n-modal-mask,
-.n-drawer-mask {
-	background: var(--zhimesh-mask) !important;
-}
-
-/* 弹窗（preset=card）：标题 / 内容 / 底部三段内边距统一 24 */
-.n-modal > .n-card-header,
-.n-modal .n-card-header {
-	padding: 20px 24px 0 !important;
-}
-
-.n-modal .n-card-header__main {
-	font-size: 16px !important;
-	font-weight: 600 !important;
-	line-height: 1.4;
-	letter-spacing: -0.01em;
-	color: var(--zhimesh-text);
-}
-
-.n-modal > .n-card__content {
-	padding: 16px 24px 24px !important;
-	font-size: 14px;
-	line-height: 1.6;
-}
-
-/* 无标题弹窗（自带 heading 的创建/设置类）：内容顶部补足到 24 */
-.n-modal > .n-card__content:first-child {
-	padding-top: 24px !important;
-}
-
-.n-modal > .n-card__footer {
-	padding: 0 24px 24px !important;
-}
-
-/* 底部按钮：右对齐、间距 8、次按钮白底边框（默认按钮即此样式）、主按钮主色 */
-.n-modal .n-card__footer,
-.n-drawer .n-drawer-footer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-}
-
-.n-modal .n-card__footer .n-button,
-.n-drawer .n-drawer-footer .n-button {
-	min-width: 76px;
-}
-
-/* 关闭钮：32×32、右上 16、hover 浅底，全站弹窗/抽屉/卡片一致 */
-.n-modal .n-card-header__close,
-.n-dialog .n-dialog__close,
-.n-drawer .n-drawer-header__close {
-	width: 32px !important;
-	height: 32px !important;
-	border-radius: 6px !important;
-	color: var(--zhimesh-text-3) !important;
-	transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.n-modal .n-card-header__close:hover,
-.n-dialog .n-dialog__close:hover,
-.n-drawer .n-drawer-header__close:hover {
-	background: var(--zhimesh-hover) !important;
-	color: var(--zhimesh-text) !important;
-}
-
-.n-modal .n-card-header__close {
-	top: 16px !important;
-	right: 16px !important;
-}
-
-/* 确认框（useDialog / openDeleteDialog）：480 档、按钮右对齐 */
-.n-dialog {
-	width: min(480px, calc(100vw - 32px)) !important;
-	max-width: calc(100vw - 32px);
-}
-
-.n-dialog .n-dialog__title {
-	font-size: 16px !important;
-	font-weight: 600 !important;
-	line-height: 1.4;
-}
-
-.n-dialog .n-dialog__content {
-	font-size: 14px;
-}
-
-.n-dialog .n-dialog__action {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-}
-
-/* 抽屉：标题 16/600、内容 24、贴边侧圆角 14 */
-.n-drawer.n-drawer--right-placement {
-	border-radius: 14px 0 0 14px !important;
-}
-
-.n-drawer.n-drawer--left-placement {
-	border-radius: 0 14px 14px 0 !important;
-}
-
-.n-drawer.n-drawer--bottom-placement {
-	border-radius: 14px 14px 0 0 !important;
-}
-
-.n-drawer .n-drawer-header {
-	padding: 20px 24px 16px !important;
-}
-
-.n-drawer .n-drawer-header__main {
-	font-size: 16px !important;
-	font-weight: 600 !important;
-	line-height: 1.4;
-	letter-spacing: -0.01em;
-}
-
-.n-drawer .n-drawer-body-content-wrapper {
-	padding: 20px 24px !important;
-}
-
-.n-drawer .n-drawer-footer {
-	padding: 16px 24px 20px !important;
-	border-top: 1px solid var(--zhimesh-border);
-}
-
-/* 下拉 / 选择 / 级联 / 自动完成菜单：圆角 10、重阴影 + 1px 边框、项高 36 */
-.n-dropdown-menu,
-.n-base-select-menu,
-.n-cascader-menu,
-.n-date-panel,
-.n-time-picker-panel,
-.n-color-picker-panel,
-.n-tree-select-menu {
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: 10px !important;
-	background: var(--zhimesh-surface) !important;
-	box-shadow: var(--zhimesh-shadow-float) !important;
-}
-
-.n-dropdown-menu,
-.n-base-select-menu .n-base-select-menu-option-wrapper,
-.n-cascader-menu {
-	padding: 4px;
-}
-
-.n-dropdown-option,
-.n-base-select-option,
-.n-cascader-option {
-	min-height: 36px;
-	border-radius: 6px;
-	font-size: 14px;
-	line-height: 1.4;
-	transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.n-dropdown-option:hover,
-.n-base-select-option:hover,
-.n-cascader-option:hover {
-	background: var(--zhimesh-hover);
-}
-
-/* 菜单分组标题：12 弱色 */
-.n-dropdown-option-body--group,
-.n-base-select-group-header {
-	padding: 8px 12px 4px;
-	color: var(--zhimesh-text-3);
-	font-size: 12px;
-	font-weight: 500;
-	line-height: 1.4;
-}
-
-.n-base-select-option--selected {
-	background: var(--zhimesh-primary-soft);
-}
-
-.n-dropdown-divider,
-.n-base-select-menu .n-base-select-menu__empty {
-	border-color: var(--zhimesh-border);
-}
-
-.n-base-select-menu .n-base-select-menu__empty {
-	padding: 24px 16px;
-	color: var(--zhimesh-text-3);
-	font-size: 14px;
-}
-
-/* 气泡 / 确认气泡：圆角 10、边框、重阴影，操作右对齐 */
-.n-popover:not(.n-popover--raw):not(.n-tooltip),
-.n-popconfirm {
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: 10px !important;
-	box-shadow: var(--zhimesh-shadow-float) !important;
-	font-size: 14px;
-	line-height: 1.6;
-}
-
-.n-popconfirm .n-popconfirm__action {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 16px;
-}
-
-.n-popconfirm .n-popconfirm__action .n-button {
-	min-width: 64px;
-}
-
-/* 提示气泡与消息/通知：小浮层圆角收敛 */
-.n-tooltip {
-	border-radius: 6px !important;
-	font-size: 12px;
-	line-height: 1.5;
-}
-
-.n-message,
-.n-notification {
-	border: 1px solid var(--zhimesh-border) !important;
-	border-radius: 10px !important;
-	box-shadow: var(--zhimesh-shadow-float) !important;
-}
-
-/* 标签：12/500、矩形小圆角（去胶囊感由主题令牌控制，此处统一字重） */
-.n-tag {
-	font-weight: 500;
-}
-
-/* 表单：标签 13/500 弱色、组内间距 8–12 */
-.n-form-item .n-form-item-label {
-	font-size: 13px;
-	font-weight: 500;
-	color: var(--zhimesh-text-2);
-}
-
-.n-form-item .n-form-item-feedback-wrapper {
-	font-size: 12px;
-}
-
-/* 数字等宽：表格、统计、分页、用量 */
-.n-data-table td,
-.n-data-table th,
-.n-pagination,
-.n-statistic .n-statistic-value,
-.n-number-animation {
-	font-variant-numeric: tabular-nums;
-}
-
-/* hover / focus 一律 150ms ease（控件层） */
-.n-button,
-.n-input,
-.n-base-selection,
-.n-tag,
-.n-menu-item-content,
-.n-tabs-tab,
-.n-pagination-item,
-.n-radio,
-.n-checkbox,
-a {
-	transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-@media (max-width: 767px) {
-	.n-modal > .n-card-header,
-	.n-modal .n-card-header {
-		padding: 16px 20px 0 !important;
-	}
-
-	.n-modal > .n-card__content {
-		padding: 12px 20px 20px !important;
-	}
-
-	.n-modal > .n-card__content:first-child {
-		padding-top: 20px !important;
-	}
-
-	.n-modal > .n-card__footer {
-		padding: 0 20px 20px !important;
-	}
-
-	.n-drawer .n-drawer-header {
-		padding: 16px 20px 12px !important;
-	}
-
-	.n-drawer .n-drawer-body-content-wrapper {
-		padding: 16px 20px !important;
-	}
-
-	.n-drawer .n-drawer-footer {
-		padding: 12px 20px calc(16px + env(safe-area-inset-bottom)) !important;
 	}
 }

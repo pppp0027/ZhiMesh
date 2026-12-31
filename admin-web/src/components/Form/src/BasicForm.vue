@@ -105,7 +105,7 @@
             text
             class="advanced-toggle-button"
             icon-placement="right"
-            v-if="isInline && getProps.showAdvancedButton"
+            v-if="isInline && getProps.showAdvancedButton && (overflow || !gridCollapsed)"
             @click="unfoldToggle"
           >
             <template #icon>
@@ -210,6 +210,7 @@
       const getGrid = computed((): GridProps => {
         const { gridProps } = unref(getProps)
         return {
+          xGap: 16,
           ...gridProps,
           collapsed: isInline.value ? gridCollapsed.value : false,
           responsive: 'screen',
@@ -298,8 +299,7 @@
         getResetBtnOptions,
         handleSubmit,
         resetFields,
-        loadingSub,
-        isInline,
+        loadingSub,        gridCollapsed,        isInline,
         getComponentProps,
         unfoldToggle,
         t,

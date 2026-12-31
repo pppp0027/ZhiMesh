@@ -9,17 +9,18 @@ export function getColumns(): BasicColumn<McpInfo>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 72,
     },
     {
       title: t('columns.title'),
       key: 'title',
-      width: 100,
+      width: 184,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('mcp.transportType'),
       key: 'transportType',
-      width: 100,
+      width: 156,
       render(row) {
         const types: Record<string, string> = {
           sse: t('constants.sse'),
@@ -32,7 +33,7 @@ export function getColumns(): BasicColumn<McpInfo>[] {
     {
       title: t('mcp.installType'),
       key: 'installType',
-      width: 100,
+      width: 96,
       render(row) {
         const types: Record<string, string> = {
           docker: t('constants.docker'),
@@ -46,7 +47,7 @@ export function getColumns(): BasicColumn<McpInfo>[] {
     {
       title: t('columns.isEnable'),
       key: 'isEnable',
-      width: 100,
+      width: 88,
       render(row) {
         return renderYesNoTag(row.isEnable, t('common.yes'), t('common.no'))
       },
@@ -54,12 +55,12 @@ export function getColumns(): BasicColumn<McpInfo>[] {
     {
       title: t('columns.createTime'),
       key: 'createTime',
-      width: 180,
+      width: 172,
     },
     {
       title: t('columns.updateTime'),
       key: 'updateTime',
-      width: 180,
+      width: 172,
     },
   ]
 }

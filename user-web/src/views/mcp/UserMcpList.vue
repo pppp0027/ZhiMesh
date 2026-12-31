@@ -72,7 +72,6 @@ function transportLabel(transportType = '') {
             {{ cleanDescription(userMcp.mcpInfo.remark) || t('mcp.noDescription') }}
           </p>
           <div class="mcp-card-footer">
-            <span class="mcp-transport">{{ t('mcp.transportLabel') }} · {{ transportLabel(userMcp.mcpInfo.transportType) }}</span>
             <div class="mcp-card-actions">
               <NButton class="readable-accent-button" size="small" quaternary type="primary" @click="onShowInfoModal(userMcp.mcpInfo)">
                 {{ t('mcp.viewDetails') }}
@@ -196,22 +195,25 @@ function transportLabel(transportType = '') {
 
 .mcp-card-footer {
   margin-top: auto;
-  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--zhimesh-border);
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .mcp-card-actions {
-  gap: 4px;
+  gap: 6px;
 }
 
 .mcp-empty-state {
   display: flex;
+  width: 100%;
   min-height: 300px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 10px;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   text-align: center;
 }
 
@@ -227,8 +229,8 @@ function transportLabel(transportType = '') {
 
 @media (max-width: 767px) {
   .mcp-grid {
-    padding: 10px;
-    gap: 10px;
+    padding: 0;
+    gap: 12px;
     grid-template-columns: 1fr;
   }
 

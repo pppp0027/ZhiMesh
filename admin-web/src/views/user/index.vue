@@ -16,7 +16,7 @@
       ref="actionRef"
       :actionColumn="actionColumn"
       @update:checked-row-keys="onCheckedRow"
-      :scroll-x="1400"
+      :scroll-x="1416"
     >
     </BasicTable>
 
@@ -40,6 +40,9 @@
         </n-form-item>
         <n-form-item :label="t('user.password')" path="password">
           <n-input
+            type="password"
+            show-password-on="click"
+            :input-props="{ autocomplete: 'new-password' }"
             :placeholder="t('user.passwordPlaceholder')"
             v-model:value="editFormParams.password"
           />
@@ -185,7 +188,7 @@
   })
 
   const actionColumn = reactive({
-    width: 200,
+    width: 148,
     title: t('common.action'),
     key: 'action',
     fixed: 'right',
@@ -228,6 +231,7 @@
     editFormParams.uuid = ''
     editFormParams.name = ''
     editFormParams.email = ''
+    editFormParams.password = ''
     editFormParams.quotaByTokenDaily = 0
     editFormParams.quotaByTokenMonthly = 0
     editFormParams.quotaByRequestDaily = 0
@@ -282,6 +286,7 @@
   function handleEdit(record: Recordable) {
     showEditModal.value = true
     Object.assign(editFormParams, record)
+    editFormParams.password = ''
     editFormParams.label = t('common.edit')
   }
 

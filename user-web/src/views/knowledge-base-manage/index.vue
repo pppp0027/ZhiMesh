@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { NBreadcrumb, NBreadcrumbItem, NButton, NCollapse, NCollapseItem, NDropdown, NEmpty, NPagination, NSpin, NIcon, NInput, NInputNumber, NModal, NRadio, NRadioGroup, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { QuestionCircle16Regular } from '@vicons/fluent'
-import { ApiKeyModal } from '@/components/common'
+import { ApiKeyModal, SvgIcon } from '@/components/common'
 import { useAppStore, useAuthStore, useKbStore } from '@/store'
 import { knowledgeBaseEmptyInfo } from '@/utils/functions'
 import { SPLIT_STRATEGY, TOKEN_ESTIMATOR } from '@/utils/constant'
@@ -114,16 +114,11 @@ function onKbActionSelect(key: string | number, row: KnowledgeBase.Info) {
 }
 
 
-// 卡片网格辅助
-const ICON_PALETTE = [
-  ['#eaf1f8', '#2f5d8a'], ['#e8f7f0', '#1e7a52'], ['#fdf3e3', '#9a6212'],
-  ['#fdeef0', '#b02a3e'], ['#eef0fb', '#4a55a5'], ['#e6f4f6', '#1f6f7a'],
-]
-function iconStyle(row: KnowledgeBase.Info) {
+// 卡片网格辅助（使用主题自适应色板类，确保亮/暗色对比度一致）
+function iconToneClass(row: KnowledgeBase.Info) {
   let hash = 0
   for (const ch of row.title || row.uuid) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-  const [bg, fg] = ICON_PALETTE[hash % ICON_PALETTE.length]
-  return { background: bg, color: fg }
+  return `is-tone-${hash % 5}`
 }
 function iconText(row: KnowledgeBase.Info) { return (row.title || '知').trim().slice(0, 1) }
 const pageDocTotal = computed(() => infoList.value.reduce((n, r) => n + (r.itemCount || 0), 0))
@@ -376,31 +371,44 @@ watch(
     </NBreadcrumb>
 
     <div class="kb-head">
-      <h1 class="kb-title">{{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}</h1>
-      <div class="kb-search">
-        <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" />
-        <NButton type="primary" @click="search(1)">{{ t('common.search') }}</NButton>
+      <div>
+        <h1 class="kb-title">{{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}</h1>
+      </div>
+      <div class="kb-head-actions">
+        <div class="kb-search">
+          <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" />
+          <NButton @click="search(1)">{{ t('common.search') }}</NButton>
+        </div>
+        <NButton type="primary" @click="changeShowModal()">
+          <template #icon><SvgIcon icon="ri:add-line" /></template>
+          {{ t('common.newCreate') }}
+        </NButton>
       </div>
     </div>
 
-    <div class="kb-stats">
-      <div class="kb-stat"><span class="kb-stat-num">{{ paginationReactive.itemCount }}</span><span class="kb-stat-label">{{ t('menu.knowledgeBase') }}</span></div>
-      <div class="kb-stat"><span class="kb-stat-num">{{ pageDocTotal }}</span><span class="kb-stat-label">文档</span></div>
-      <div class="kb-stat"><span class="kb-stat-num">{{ pageEmbeddingTotal }}</span><span class="kb-stat-label">向量切片</span></div>
-    </div>
-
-    <div class="kb-chips">
-      <button class="kb-chip" :class="{ active: ownerScope === 'mine' }" @click="ownerScope = 'mine'">{{ t('knowledgeBase.ownerTypePersonal') }}</button>
-      <button class="kb-chip" :class="{ active: ownerScope === 'team' }" @click="ownerScope = 'team'">{{ t('knowledgeBase.ownerTypeTeam') }}</button>
+    <div class="kb-toolbar">
+      <div class="kb-chips">
+        <button type="button" class="kb-chip" :class="{ active: ownerScope === 'mine' }" @click="ownerScope = 'mine'">{{ t('knowledgeBase.ownerTypePersonal') }}</button>
+        <button type="button" class="kb-chip" :class="{ active: ownerScope === 'team' }" @click="ownerScope = 'team'">{{ t('knowledgeBase.ownerTypeTeam') }}</button>
+      </div>
+      <div class="kb-stats" aria-label="知识库概览">
+        <span class="kb-stat"><b>{{ paginationReactive.itemCount }}</b> {{ t('menu.knowledgeBase') }}</span>
+        <span class="kb-stat-sep" aria-hidden="true">/</span>
+        <span class="kb-stat"><b>{{ pageDocTotal }}</b> 文档</span>
+        <span class="kb-stat-sep" aria-hidden="true">/</span>
+        <span class="kb-stat"><b>{{ pageEmbeddingTotal }}</b> 向量切片</span>
+      </div>
     </div>
 
     <NSpin :show="loading">
       <div v-if="infoList.length" class="kb-grid">
         <article v-for="row in infoList" :key="row.uuid" class="kb-card" @click="openDetail(row)">
           <div class="kb-card-top">
-            <div class="kb-icon" :style="iconStyle(row)">{{ iconText(row) }}</div>
+            <div class="kb-icon" :class="iconToneClass(row)">{{ iconText(row) }}</div>
             <NDropdown trigger="click" :options="cardMenuOptions(row)" @select="(k: string | number) => onCardMenu(k, row)">
-              <button class="kb-menu-btn" @click.stop>···</button>
+              <button type="button" class="kb-menu-btn" :aria-label="t('common.more')" @click.stop>
+                <SvgIcon icon="ri:more-fill" />
+              </button>
             </NDropdown>
           </div>
           <h3 class="kb-card-title">{{ row.title }}</h3>
@@ -417,13 +425,13 @@ watch(
             <span v-if="row.ownerName" class="kb-owner">{{ row.ownerName }}</span>
           </div>
         </article>
-        <button class="kb-card kb-card-new" @click="changeShowModal()">
-          <span class="kb-new-plus">+</span>
+        <button type="button" class="kb-card kb-card-new" @click="changeShowModal()">
+          <span class="kb-new-plus"><SvgIcon icon="ri:add-line" /></span>
           <span>{{ t('common.add') }}{{ t('menu.knowledgeBase') }}</span>
         </button>
       </div>
       <div v-else-if="!loading" class="kb-empty">
-        <NEmpty :description="searchValue ? '无搜索结果' : '暂无知识库'">
+        <NEmpty :description="searchValue ? t('common.noData') : t('knowledgeBase.emptyNoKbTitle')">
           <template #extra>
             <NButton type="primary" size="small" @click="changeShowModal()">{{ t('common.add') }}{{ t('menu.knowledgeBase') }}</NButton>
           </template>
@@ -443,7 +451,7 @@ watch(
     <div class="max-h-[600px] overflow-y-auto pr-2">
       <div class="flex flex-col space-y-2">
         <div :class="itemBoxClass">
-          <div>{{ t('common.title') }}<span class="text-red-400"> *</span></div>
+          <div class="kb-field-label">{{ t('common.title') }}<span class="kb-required"> *</span></div>
           <NInput v-model:value="tmpKb.title" maxlength="100" :placeholder="t('store.title')" show-count />
         </div>
         <div :class="itemBoxClass">
@@ -608,10 +616,10 @@ watch(
     </div>
     <template #footer>
       <div class="flex gap-2 justify-end">
-        <NButton :disabled="inputStatus" @click="() => { showModal = false }">
+        <NButton :disabled="submitting" @click="() => { showModal = false }">
           {{ t('common.cancel') }}
         </NButton>
-        <NButton type="primary" :disabled="inputStatus" @click="() => { saveOrUpdateKb() }">
+        <NButton type="primary" :loading="submitting" :disabled="inputStatus" @click="() => { saveOrUpdateKb() }">
           {{ t('common.confirm') }}
         </NButton>
       </div>
@@ -651,39 +659,59 @@ watch(
 </template>
 
 <style scoped>
-.kb-page { width: 100%; max-width: 1120px; height: 100%; margin: 0 auto; padding: 40px 40px 56px; overflow-y: auto; }
-.kb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 14px 0 8px; flex-wrap: wrap; }
-.kb-title { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--zhimesh-text); margin: 0; }
-.kb-search { display: flex; gap: 8px; width: min(420px, 100%); }
-.kb-search :deep(.n-input) { height: 36px; border-radius: 6px; }
-.kb-search :deep(.n-button) { height: 36px; border-radius: 6px; }
-.kb-stats { display: flex; gap: 28px; margin: 24px 0; padding: 16px 20px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; flex-wrap: wrap; }
-.kb-stat { display: flex; flex-direction: column; gap: 0; }
-.kb-stat-num { font-size: 20px; font-weight: 600; font-family: var(--zhimesh-font-mono); letter-spacing: -0.5px; line-height: 1.35; color: var(--zhimesh-text); }
-.kb-stat-label { font-size: 12px; color: var(--zhimesh-text-3); }
-.kb-chips { display: flex; gap: 8px; margin-bottom: 18px; }
-.kb-chip { height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--zhimesh-border); background: var(--zhimesh-surface); color: var(--zhimesh-text-2); font-size: 14px; cursor: pointer; transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
-.kb-chip:hover { border-color: var(--zhimesh-border-strong); color: var(--zhimesh-text); }
-.kb-chip.active { background: var(--zhimesh-text); border-color: var(--zhimesh-text); color: var(--zhimesh-surface); font-weight: 500; }
-.kb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-@media (max-width: 1024px) { .kb-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 640px) { .kb-grid { grid-template-columns: 1fr; } .kb-page { padding: 20px 16px 40px; } }
-.kb-card { background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; padding: 20px; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; display: flex; flex-direction: column; gap: 8px; min-height: 196px; text-align: left; }
+.kb-page { width: 100%; max-width: 1120px; height: 100%; margin: 0 auto; padding: 36px 40px 56px; overflow-y: auto; }
+.kb-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 18px; flex-wrap: wrap; }
+.kb-title { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; color: var(--zhimesh-text); margin: 0; }
+.kb-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.kb-search { display: flex; align-items: center; gap: 8px; width: 260px; flex: none; }
+.kb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.kb-chips { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--zhimesh-border); border-radius: 10px; background: var(--zhimesh-surface-2); }
+.kb-chip { height: 30px; padding: 0 14px; border-radius: 7px; border: 0; background: transparent; color: var(--zhimesh-text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+.kb-chip:hover { color: var(--zhimesh-text); }
+.kb-chip.active { background: var(--zhimesh-surface); color: var(--zhimesh-text); box-shadow: var(--zhimesh-shadow-light); }
+.kb-stats { display: inline-flex; align-items: center; gap: 10px; color: var(--zhimesh-text-3); font-size: 13px; }
+.kb-stat b { color: var(--zhimesh-text); font-family: var(--zhimesh-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 3px; }
+.kb-stat-sep { color: var(--zhimesh-border-strong); }
+.kb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1024px) { .kb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .kb-grid { grid-template-columns: 1fr; }
+  .kb-page { padding: 16px 16px 36px; }
+  .kb-head { margin: 10px 0 12px; gap: 10px; }
+  .kb-title { font-size: 20px; }
+  .kb-head-actions { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .kb-search { flex: 1; min-width: 0; width: auto; }
+  .kb-toolbar { margin-bottom: 14px; gap: 10px; }
+}
+.kb-card { background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: var(--zhimesh-radius-md); padding: 20px; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; display: flex; flex-direction: column; gap: 10px; min-height: 192px; text-align: left; }
 .kb-card:hover { border-color: var(--zhimesh-border-strong); box-shadow: var(--zhimesh-shadow-light); }
 .kb-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
-.kb-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
-.kb-menu-btn { border: none; background: transparent; color: var(--zhimesh-text-3); font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer; opacity: 0; transition: opacity .15s; }
-.kb-card:hover .kb-menu-btn { opacity: 1; }
+.kb-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; border: 1px solid transparent; }
+.kb-icon.is-tone-0 { background: #f4f4f5; color: #18181b; border-color: #e4e4e7; }
+.kb-icon.is-tone-1 { background: #f1f2f4; color: #27272a; border-color: #e2e4e9; }
+.kb-icon.is-tone-2 { background: #eceef2; color: #334155; border-color: #dce0e8; }
+.kb-icon.is-tone-3 { background: #f3f3f6; color: #3f3f46; border-color: #e4e4ea; }
+.kb-icon.is-tone-4 { background: #ededf0; color: #18181b; border-color: #dedee3; }
+:global(.dark) .kb-icon.is-tone-0 { background: #232328; color: #f4f4f6; border-color: #34343c; }
+:global(.dark) .kb-icon.is-tone-1 { background: #212227; color: #e4e4e7; border-color: #32343c; }
+:global(.dark) .kb-icon.is-tone-2 { background: #1f242d; color: #cbd5e1; border-color: #313846; }
+:global(.dark) .kb-icon.is-tone-3 { background: #26262c; color: #d4d4d8; border-color: #383842; }
+:global(.dark) .kb-icon.is-tone-4 { background: #202025; color: #f4f4f6; border-color: #32323a; }
+.kb-menu-btn { display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: transparent; color: var(--zhimesh-text-3); font-size: 17px; border-radius: 7px; cursor: pointer; opacity: 0.65; transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
+.kb-card:hover .kb-menu-btn,
+.kb-card:focus-within .kb-menu-btn { opacity: 1; }
 .kb-menu-btn:hover { background: var(--zhimesh-hover); color: var(--zhimesh-text); }
 .kb-card-title { font-size: 15px; line-height: 1.4; font-weight: 600; color: var(--zhimesh-text); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kb-card-desc { font-size: 14px; line-height: 1.6; color: var(--zhimesh-text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+.kb-card-desc { font-size: 13.5px; line-height: 1.6; color: var(--zhimesh-text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
 .kb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.kb-meta { display: flex; align-items: center; gap: 14px; margin-top: auto; font-size: 12px; color: var(--zhimesh-text-3); border-top: 1px solid var(--zhimesh-border); padding-top: 14px; }
-.kb-meta b { font-variant-numeric: tabular-nums; color: var(--zhimesh-text-2); font-weight: 600; }
+.kb-meta { display: flex; align-items: center; gap: 14px; margin-top: auto; font-size: 12px; color: var(--zhimesh-text-3); border-top: 1px solid var(--zhimesh-border); padding-top: 12px; }
+.kb-meta b { font-family: var(--zhimesh-font-mono); font-variant-numeric: tabular-nums; color: var(--zhimesh-text-2); font-weight: 600; }
 .kb-owner { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kb-card-new { border: 1.5px dashed var(--zhimesh-border-strong); align-items: center; justify-content: center; gap: 10px; color: var(--zhimesh-text-3); font-size: 14.5px; font-weight: 500; background: transparent; }
+.kb-card-new { border: 1.5px dashed var(--zhimesh-border-strong); align-items: center; justify-content: center; gap: 10px; color: var(--zhimesh-text-2); font-size: 14px; font-weight: 500; background: transparent; }
 .kb-card-new:hover { color: var(--zhimesh-primary); border-color: var(--zhimesh-primary); background: var(--zhimesh-primary-soft); box-shadow: none; }
-.kb-new-plus { display: grid; width: 32px; height: 32px; place-items: center; border: 1.5px dashed currentColor; border-radius: 50%; font-size: 20px; font-weight: 400; line-height: 1; }
-.kb-empty { padding: 48px 16px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: 10px; }
+.kb-new-plus { display: grid; width: 32px; height: 32px; place-items: center; border: 1px dashed currentColor; border-radius: 50%; font-size: 18px; }
+.kb-empty { padding: 48px 16px; background: var(--zhimesh-surface); border: 1px solid var(--zhimesh-border); border-radius: var(--zhimesh-radius-md); }
 .kb-pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
+.kb-field-label { color: var(--zhimesh-text-2); font-size: 13px; font-weight: 500; }
+.kb-required { color: var(--zhimesh-danger); }
 </style>

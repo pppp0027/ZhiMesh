@@ -2,9 +2,9 @@
 import type { CSSProperties } from 'vue'
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NLayoutSider } from 'naive-ui'
+import { NLayoutSider } from 'naive-ui'
 import List from './List.vue'
-import { AppSidebar } from '@/components/common'
+import { AppSidebar, SvgIcon } from '@/components/common'
 import { useAppStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
@@ -22,7 +22,6 @@ function goNewChat() {
 }
 
 const { isMobile } = useBasicLayout()
-
 const collapsed = computed(() => appStore.pageSiderCollapsed.knowledgeBase)
 
 function handleUpdateCollapsed() {
@@ -67,29 +66,32 @@ watch(
 
 <template>
   <NLayoutSider
-    :collapsed="collapsed" :collapsed-width="0" :width="264" :show-trigger="false"
+    :collapsed="collapsed" :collapsed-width="0" :width="256" :show-trigger="false"
     position="absolute" bordered class="user-section-sider knowledge-sider" :style="getMobileClass" @update-collapsed="handleUpdateCollapsed"
   >
     <div class="relative flex flex-col h-full" :style="mobileSafeArea">
       <AppSidebar collapsible @collapse="handleUpdateCollapsed" @new-chat="goNewChat">
-        <div class="knowledge-sider-create">
-          <NButton type="primary" block @click="$router.push({ name: 'KnowledgeBaseManage' })">
-            {{ t('knowledgeBase.createKb') }}
-          </NButton>
-        </div>
+        <template #action>
+          <button
+            type="button"
+            class="sidebar-new-chat-btn"
+            @click="$router.push({ name: 'KnowledgeBaseManage' })"
+          >
+            <SvgIcon icon="ri:folder-settings-line" />
+            <span>{{ t('chat.knowledgeBaseManage') }}</span>
+          </button>
+        </template>
         <List class="flex-1 min-h-0" />
         <template #footer>
-          <div class="knowledge-sider-footer">
-            <div class="knowledge-manage-action">
-              <NButton secondary block @click="$router.push({ name: 'KnowledgeBaseManage' })">
-                {{ t('chat.knowledgeBaseManage') }}
-              </NButton>
-            </div>
-            <div class="knowledge-manage-action knowledge-manage-action--minor">
-              <NButton quaternary block size="small" @click="$router.push({ name: 'TeamManage' })">
-                {{ t('team.manage') }}
-              </NButton>
-            </div>
+          <div class="kb-sider-team-wrap">
+            <button
+              type="button"
+              class="kb-sider-team-row"
+              @click="$router.push({ name: 'TeamManage' })"
+            >
+              <SvgIcon icon="ri:team-line" />
+              <span>{{ t('team.manage') }}</span>
+            </button>
           </div>
         </template>
       </AppSidebar>
@@ -103,76 +105,71 @@ watch(
     :title="t('common.expandSidebar')"
     @click="handleUpdateCollapsed"
   >
-    <span class="section-sider-reveal__chevron" />
+    <SvgIcon icon="ri:side-bar-line" />
   </button>
   <template v-if="isMobile">
-    <div v-show="!collapsed" class="fixed inset-0 z-40 bg-black/40" @click="handleUpdateCollapsed" />
+    <div v-show="!collapsed" class="fixed inset-0 z-40 bg-black/45" @click="handleUpdateCollapsed" />
   </template>
 </template>
 
 <style scoped>
+.kb-sider-team-wrap {
+  padding: 4px 10px 0;
+}
+
+.kb-sider-team-row {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--zhimesh-text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.kb-sider-team-row:hover,
+.kb-sider-team-row:focus-visible {
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-surface-3);
+  outline: none;
+}
+
+.kb-sider-team-row :deep(.iconify) {
+  font-size: 16px;
+  color: var(--zhimesh-text-3);
+}
+
 .section-sider-reveal {
   position: absolute;
-  top: 50%;
-  left: 0;
+  top: 10px;
+  left: 12px;
   z-index: 65;
-  display: flex;
-  width: 28px;
-  height: 64px;
+  display: grid;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  align-items: center;
-  justify-content: center;
-  color: var(--zhimesh-text-muted);
+  place-items: center;
+  color: var(--zhimesh-text-2);
   border: 1px solid var(--zhimesh-border);
-  border-left: 0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 8px;
   background: var(--zhimesh-surface);
+  font-size: 16px;
   cursor: pointer;
-  transform: translateY(-50%);
-  transition: color 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .section-sider-reveal:hover,
 .section-sider-reveal:focus-visible {
   color: var(--zhimesh-primary);
-  border-color: var(--zhimesh-border);
-  background: var(--zhimesh-surface);
+  border-color: var(--zhimesh-border-strong);
   outline: none;
-}
-
-.section-sider-reveal__chevron {
-  width: 9px;
-  height: 9px;
-  border-right: 2.5px solid currentColor;
-  border-bottom: 2.5px solid currentColor;
-  border-radius: 1px;
-  transform: translateX(-2px) rotate(-45deg);
-}
-
-.knowledge-sider-create {
-  padding: 14px 12px 8px;
-  flex: none;
-}
-
-.knowledge-sider-create :deep(.n-button) {
-  height: 36px;
-  border-radius: 10px;
-}
-
-.knowledge-sider-footer {
-  flex: none;
-}
-
-.knowledge-manage-action {
-  padding: 4px 12px;
-}
-
-.knowledge-manage-action :deep(.n-button) {
-  height: 34px;
-  border-radius: 8px;
-}
-
-.knowledge-manage-action--minor {
-  padding-bottom: 6px;
 }
 </style>

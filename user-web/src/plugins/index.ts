@@ -1,4 +1,5 @@
 import setupAssets from './assets'
+import { setupIcons } from './icons'
 import setupScrollbarStyle from './scrollbarStyle'
 
-export { setupAssets, setupScrollbarStyle }
+export { setupAssets, setupIcons, setupScrollbarStyle }

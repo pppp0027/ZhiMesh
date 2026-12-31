@@ -88,7 +88,7 @@
           areaStyle: { color: 'rgba(47,93,138,0.10)' },
           lineStyle: { width: 2 },
           itemStyle: {
-            color: '#2f5d8a',
+            color: '#18181b',
           },
         },
         {

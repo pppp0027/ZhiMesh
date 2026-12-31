@@ -158,12 +158,12 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
 <style scoped>
 .workflow-palette {
   color: var(--zhimesh-text);
-  background: var(--zhimesh-glass-strong);
+  background: var(--zhimesh-surface);
 }
 
 .workflow-palette__header {
-  padding: 14px 14px 11px;
-  border-bottom: 1px solid var(--zhimesh-border-subtle);
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--zhimesh-border);
 }
 
 .workflow-palette__title {
@@ -175,7 +175,7 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
 .workflow-palette__hint,
 .workflow-palette__item-desc {
   overflow: hidden;
-  color: var(--zhimesh-text-muted);
+  color: var(--zhimesh-text-3);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -183,22 +183,24 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
 
 .workflow-palette__count {
   display: inline-flex;
-  min-width: 22px;
+  min-width: 24px;
   height: 20px;
+  padding: 0 6px;
   align-items: center;
   justify-content: center;
   color: var(--zhimesh-primary);
   border-radius: 999px;
-  background: var(--zhimesh-glass-soft);
-  font-size: 12px;
+  background: var(--zhimesh-primary-soft);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .workflow-palette__body {
-  padding: 6px 8px 14px;
+  padding: 8px 10px 16px;
 }
 
 .workflow-palette__group {
-  padding-bottom: 4px;
+  padding-bottom: 6px;
 }
 
 .workflow-palette__group-title {
@@ -206,47 +208,49 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
   width: 100%;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 5px 5px;
-  color: var(--zhimesh-text-muted);
+  padding: 8px 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--zhimesh-text-3);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .workflow-palette__group-title:hover {
-  color: var(--zhimesh-primary);
+  color: var(--zhimesh-text);
 }
 
 .workflow-palette__group-title small {
-  color: var(--zhimesh-text-muted);
-  font-size: 10px;
+  color: var(--zhimesh-text-3);
+  font-size: 11px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .workflow-palette__items {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .workflow-palette__item {
   display: flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
-  gap: 7px;
-  padding: 5px 7px;
-  border: 1px solid var(--zhimesh-border-subtle);
-  border-radius: 8px;
-  background: var(--zhimesh-glass);
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--zhimesh-border);
+  border-radius: var(--zhimesh-radius-sm);
+  background: var(--zhimesh-surface);
   cursor: grab;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .workflow-palette__item:hover {
-  border-color: var(--zhimesh-border);
-  box-shadow: var(--zhimesh-shadow-soft);
-  transform: translateX(2px);
+  border-color: var(--zhimesh-border-strong);
+  background: var(--zhimesh-hover);
+  box-shadow: var(--zhimesh-shadow-light);
 }
 
 .workflow-palette__item:active {
@@ -255,29 +259,30 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
 
 .workflow-palette__item-icon {
   display: flex;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  background: var(--zhimesh-glass-soft);
+  background: var(--zhimesh-surface-2);
   font-size: 15px;
 }
 
 .workflow-palette__item-title {
   overflow: hidden;
   color: var(--zhimesh-text);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .workflow-palette__drag {
   margin-left: auto;
-  color: var(--zhimesh-text-muted);
-  font-size: 13px;
+  color: var(--zhimesh-text-3);
+  font-size: 14px;
   opacity: 0.45;
   transition: opacity 0.15s ease;
 }
@@ -293,8 +298,8 @@ function handleComponentActivate(component: Workflow.WorkflowComponent) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--zhimesh-text-muted);
-  font-size: 12px;
+  color: var(--zhimesh-text-3);
+  font-size: 13px;
   text-align: center;
 }
 

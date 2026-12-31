@@ -16,7 +16,7 @@
       ref="actionRef"
       :actionColumn="actionColumn"
       @update:checked-row-keys="onCheckedRow"
-      :scroll-x="1400"
+      :scroll-x="1136"
     >
     </BasicTable>
 
@@ -141,7 +141,7 @@
                     </n-tooltip>
                   </th>
                   <th>{{ t('mcp.paramValue') }}</th>
-                  <th class="flex justify-center">
+                  <th class="text-center">
                     {{ t('mcp.sensitiveInfo') }}
                     <n-tooltip trigger="hover">
                       <template #trigger>
@@ -152,19 +152,7 @@
                       <span>{{ t('mcp.sensitiveInfoTip') }}</span>
                     </n-tooltip>
                   </th>
-                  <th class="flex justify-center">
-                    {{ t('mcp.cliArg') }}
-                    <n-tooltip trigger="hover">
-                      <template #trigger>
-                        <n-icon>
-                          <QuestionCircleOutlined />
-                        </n-icon>
-                      </template>
-                      <span>{{ t('mcp.cliArgTip') }}</span>
-                    </n-tooltip>
-                  </th>
-                  <th>{{ t('mcp.cliPrefix') }}</th>
-                  <th>{{ t('common.action') }}</th>
+                  <th class="text-center">{{ t('common.action') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -191,20 +179,28 @@
                       :placeholder="t('mcp.paramValuePlaceholder')"
                     />
                   </td>
-                  <td class="flex justify-center">
+                  <td class="text-center">
                     <n-switch v-model:value="presetParam.require_encrypt" />
                   </td>
-                  <td>
-                    <n-icon size="18" class="mx-2 cursor-pointer" @click="removePresetParam(idx)">
-                      <DeleteOutlined />
-                    </n-icon>
+                  <td class="text-center">
+                    <n-button
+                      quaternary
+                      size="tiny"
+                      type="error"
+                      :aria-label="t('common.delete')"
+                      @click="removePresetParam(idx)"
+                    >
+                      <template #icon>
+                        <n-icon size="16"><DeleteOutlined /></n-icon>
+                      </template>
+                    </n-button>
                   </td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="4" class="flex">
-                    <n-button type="primary" dashed @click="addPresetParam">
+                  <td colspan="5">
+                    <n-button size="small" dashed @click="addPresetParam">
                       {{ t('mcp.addParam') }}
                     </n-button>
                   </td>
@@ -242,7 +238,7 @@
                       <span>{{ t('mcp.paramTitleTip') }}</span>
                     </n-tooltip>
                   </th>
-                  <th class="flex justify-center">
+                  <th class="text-center">
                     {{ t('mcp.sensitiveInfo') }}
                     <n-tooltip trigger="hover">
                       <template #trigger>
@@ -253,7 +249,19 @@
                       <span>{{ t('mcp.sensitiveInfoTip') }}</span>
                     </n-tooltip>
                   </th>
-                  <th>{{ t('common.action') }}</th>
+                  <th class="text-center">
+                    {{ t('mcp.cliArg') }}
+                    <n-tooltip trigger="hover">
+                      <template #trigger>
+                        <n-icon>
+                          <QuestionCircleOutlined />
+                        </n-icon>
+                      </template>
+                      <span>{{ t('mcp.cliArgTip') }}</span>
+                    </n-tooltip>
+                  </th>
+                  <th>{{ t('mcp.cliPrefix') }}</th>
+                  <th class="text-center">{{ t('common.action') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -275,10 +283,10 @@
                       :placeholder="t('mcp.paramTitlePlaceholder')"
                     />
                   </td>
-                  <td class="flex justify-center">
+                  <td class="text-center">
                     <n-switch v-model:value="uninitParam.require_encrypt" />
                   </td>
-                  <td class="flex justify-center">
+                  <td class="text-center">
                     <n-switch v-model:value="uninitParam.cli_arg" />
                   </td>
                   <td>
@@ -288,21 +296,25 @@
                       :placeholder="t('mcp.cliPrefixPlaceholder')"
                     />
                   </td>
-                  <td>
-                    <n-icon
-                      size="18"
-                      class="mx-2 cursor-pointer"
+                  <td class="text-center">
+                    <n-button
+                      quaternary
+                      size="tiny"
+                      type="error"
+                      :aria-label="t('common.delete')"
                       @click="removeParamDefinition(idx)"
                     >
-                      <DeleteOutlined />
-                    </n-icon>
+                      <template #icon>
+                        <n-icon size="16"><DeleteOutlined /></n-icon>
+                      </template>
+                    </n-button>
                   </td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="6" class="flex">
-                    <n-button type="primary" dashed @click="addParamDefinition">
+                  <td colspan="6">
+                    <n-button size="small" dashed @click="addParamDefinition">
                       {{ t('mcp.addParamDefinition') }}
                     </n-button>
                   </td>
@@ -448,7 +460,7 @@
   })
 
   const actionColumn = reactive({
-    width: 200,
+    width: 196,
     title: t('common.action'),
     key: 'action',
     fixed: 'right',
@@ -607,8 +619,8 @@
     reloadTable()
   }
 
-  function handleReset(values: Recordable) {
-    console.log(values)
+  function handleReset(_values: Recordable) {
+    reloadTable()
   }
 
   async function handleDel(record: Recordable) {

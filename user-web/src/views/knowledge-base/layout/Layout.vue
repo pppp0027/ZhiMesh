@@ -20,7 +20,7 @@ const getMobileClass = computed(() => {
 const getContainerClass = computed(() => {
   return [
     'h-full',
-    { 'pl-[264px]': !isMobile.value && !collapsed.value },
+    { 'pl-[256px]': !isMobile.value && !collapsed.value },
   ]
 })
 </script>

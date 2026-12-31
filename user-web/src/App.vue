@@ -3,7 +3,7 @@ import { NButton, NConfigProvider, NLayout, NLayoutSider } from 'naive-ui'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppSidebar, NaiveProvider, PromptStore } from '@/components/common'
+import { AppSidebar, NaiveProvider, PromptStore, SvgIcon } from '@/components/common'
 import { useTheme } from '@/hooks/useTheme'
 import { useLanguage } from '@/hooks/useLanguage'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
   <NConfigProvider class="h-full" :theme="theme" :theme-overrides="themeOverrides" :locale="language">
     <NaiveProvider>
       <NLayout class="h-full user-app-shell" :class="{ 'chat-mode': isMobile && isChatRoute }" has-sider>
-        <NLayoutSider v-if="showAppSider" class="primary-navigation" aria-label="能力导航" :width="isMobile ? 72 : 264" :collapsed-width="72" collapse-mode="width" :collapsed="false">
+        <NLayoutSider v-if="showAppSider" class="primary-navigation" aria-label="能力导航" :width="isMobile ? 72 : 256" :collapsed-width="72" collapse-mode="width" :collapsed="false">
           <AppSidebar :compact="isMobile" @new-chat="goNewChat" />
         </NLayoutSider>
         <NLayout class="workspace-shell">
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
               >
                 <div class="workspace-error-state__panel">
                   <div class="workspace-error-state__mark" aria-hidden="true">
-                    !
+                    <SvgIcon icon="ri:error-warning-line" />
                   </div>
                   <h2>{{ t('common.workspaceLoadErrorTitle') }}</h2>
                   <p>{{ t('common.workspaceLoadErrorDescription') }}</p>

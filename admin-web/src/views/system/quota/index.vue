@@ -9,8 +9,8 @@
     <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true" closable>
       {{ t('system.configEffectTip') }}
     </n-alert>
-    <n-grid :x-gap="16">
-      <n-grid-item span="6">
+    <n-grid cols="1 m:24" responsive="screen" :x-gap="16" :y-gap="16">
+      <n-grid-item span="1 m:6">
         <n-card :bordered="false" size="small" class="proCard">
           <n-thing
             class="thing-cell"
@@ -24,7 +24,7 @@
           </n-thing>
         </n-card>
       </n-grid-item>
-      <n-grid-item span="18">
+      <n-grid-item span="1 m:18">
         <n-card :bordered="false" size="small" :title="typeTitle" class="proCard">
           <TokenSetting v-if="type === 1" :quota="tokenQuota" @reload-config="reloadConfig" />
           <RequestSetting v-if="type === 2" :quota="requestQuota" @reload-config="reloadConfig" />
@@ -39,6 +39,7 @@
     </n-grid>
   </div>
 </template>
+
 <script lang="ts" setup>
   import { ref, onMounted, reactive, computed } from 'vue'
   import TokenSetting from './TokenSetting.vue'
@@ -92,14 +93,17 @@
     daily: 0,
     monthly: 0,
   })
+
   function switchType(e) {
     type.value = e.key
   }
+
   async function reloadConfig() {
-    const { records } = await api.search({ keyword: 'quota_by' }, 1, 100)
-    console.log(records)
+    const resp = await api.search({ keyword: 'quota_by' }, 1, 100)
+    const records = resp?.records || resp?.data?.records || resp?.data || []
     records.forEach((element) => {
       const val = parseInt(element.value)
+      if (Number.isNaN(val)) return
       if (element.name === 'quota_by_token_daily') {
         tokenQuota.value.daily = val
       } else if (element.name === 'quota_by_token_monthly') {
@@ -119,35 +123,8 @@
       }
     })
   }
-  onMounted(async () => {
-    reloadConfig()
+
+  onMounted(() => {
+    void reloadConfig()
   })
 </script>
-<style lang="less" scoped>
-  .thing-cell {
-    margin: 0 -16px 10px;
-    padding: 5px 16px;
-
-    &:hover {
-      background: var(--zhimesh-table-cell-hover);
-      cursor: pointer;
-    }
-  }
-
-  .thing-cell-on {
-    background: var(--zhimesh-info-surface);
-    color: var(--zhimesh-info-text);
-
-    ::v-deep(.n-thing-main .n-thing-header .n-thing-header__title) {
-      color: var(--zhimesh-info-text);
-    }
-
-    ::v-deep(.n-thing-main__description) {
-      color: var(--zhimesh-info-content);
-    }
-
-    &:hover {
-      background: var(--zhimesh-info-surface-hover);
-    }
-  }
-</style>
