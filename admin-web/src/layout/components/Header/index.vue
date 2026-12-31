@@ -1,6 +1,6 @@
 <template>
   <div class="layout-header">
-    <!--顶部菜单-->
+    <!-- 顶部菜单 -->
     <div
       class="layout-header-left"
       v-if="navMode === 'horizontal' || (navMode === 'horizontal-mix' && mixMenu)"
@@ -12,42 +12,40 @@
       <AsideMenu
         :collapsed="collapsed"
         v-model:location="getMenuLocation"
-        :inverted="getInverted"
+        :inverted="false"
         mode="horizontal"
       />
     </div>
-    <!--左侧菜单-->
+    <!-- 左侧菜单 -->
     <div class="layout-header-left" v-else>
-      <!-- 菜单收起 -->
       <button
         type="button"
         aria-label="切换侧边导航"
-        class="ml-1 layout-header-trigger layout-header-trigger-min"
+        class="layout-header-trigger"
         @click="handleMenuCollapsed"
       >
-        <n-icon size="18" v-if="collapsed">
+        <n-icon size="17" v-if="collapsed">
           <MenuUnfoldOutlined />
         </n-icon>
-        <n-icon size="18" v-else>
+        <n-icon size="17" v-else>
           <MenuFoldOutlined />
         </n-icon>
       </button>
-      <!-- 刷新 -->
       <button
         v-if="headerSetting.isReload"
         type="button"
         aria-label="刷新当前页面"
-        class="mr-1 layout-header-trigger layout-header-trigger-min layout-header-reload"
+        class="layout-header-trigger layout-header-reload"
         @click="reloadPage"
       >
-        <n-icon size="18">
+        <n-icon size="16">
           <ReloadOutlined />
         </n-icon>
       </button>
       <div class="layout-header-mobile-context" aria-live="polite">
         {{ currentPageTitle }}
       </div>
-      <!-- 面包屑 -->
+      <span v-if="crumbsSetting.show" class="layout-header-sep" aria-hidden="true"></span>
       <n-breadcrumb v-if="crumbsSetting.show">
         <template
           v-for="routeItem in breadcrumbList"
@@ -78,9 +76,10 @@
         </template>
       </n-breadcrumb>
     </div>
+
     <div class="layout-header-right">
-      <!-- 页面搜索（按菜单标题跳转） -->
-      <div class="layout-header-search">
+      <!-- 页面快捷跳转搜索 -->
+      <div ref="searchWrapRef" class="layout-header-search">
         <n-auto-complete
           v-model:value="searchKeyword"
           :options="searchOptions"
@@ -91,27 +90,33 @@
         <span class="layout-header-search-icon" aria-hidden="true">
           <n-icon size="15"><SearchOutlined /></n-icon>
         </span>
+        <kbd v-show="!searchKeyword" class="layout-header-search-kbd" aria-hidden="true">/</kbd>
       </div>
-      <!-- <div
-        class="layout-header-trigger layout-header-trigger-min"
-        v-for="item in iconList"
-        :key="item.icon"
-      >
-        <n-tooltip placement="bottom">
-          <template #trigger>
-            <n-icon size="18">
-              <component :is="item.icon" v-on="item.eventObject || {}" />
+
+      <!-- 切换亮色 / 深色主题 -->
+      <n-tooltip placement="bottom">
+        <template #trigger>
+          <button
+            type="button"
+            class="layout-header-trigger"
+            :aria-label="isDark ? '切换为浅色主题' : '切换为深色主题'"
+            @click="toggleTheme"
+          >
+            <n-icon size="17">
+              <SunnyOutline v-if="isDark" />
+              <MoonOutline v-else />
             </n-icon>
-          </template>
-          <span>{{ item.tips }}</span>
-        </n-tooltip>
-      </div> -->
-      <!--切换语言-->
-      <div class="layout-header-language mr-2">
+          </button>
+        </template>
+        <span>{{ isDark ? '切换浅色模式' : '切换深色模式' }}</span>
+      </n-tooltip>
+
+      <!-- 切换语言 -->
+      <div class="layout-header-language">
         <n-dropdown trigger="click" :options="langOptions" @select="handleLangSelect">
           <button
             type="button"
-            class="layout-header-trigger layout-header-trigger-min layout-header-text-btn"
+            class="layout-header-trigger layout-header-text-btn"
             aria-label="切换界面语言"
           >
             <span class="language-label-long">{{ locale === 'zh-CN' ? '简体中文' : 'English' }}</span>
@@ -119,53 +124,41 @@
           </button>
         </n-dropdown>
       </div>
-      <!--切换全屏-->
-      <!-- <div class="layout-header-trigger layout-header-trigger-min">
-        <n-tooltip placement="bottom">
-          <template #trigger>
-            <n-icon size="18">
-              <component :is="fullscreenIcon" @click="toggleFullScreen" />
-            </n-icon>
-          </template>
-          <span>{{ t('setting.fullscreen') }}</span>
-        </n-tooltip>
-      </div> -->
-      <span class="layout-header-avatar" aria-hidden="true">{{ userInitial }}</span>
+
       <!-- 退出登录 -->
       <button
         type="button"
-        class="layout-header-trigger layout-header-trigger-min layout-header-text-btn"
+        class="layout-header-trigger layout-header-text-btn"
+        :aria-label="t('login.logout')"
         @click="doLogout"
       >
         <span class="logout-button-content">
+          <n-icon size="15"><LogoutOutlined /></n-icon>
           <span class="logout-label">{{ t('login.logout') }}</span>
-          <n-icon size="16"><LogoutOutlined /></n-icon>
         </span>
       </button>
-      <!--设置-->
-      <!-- <div class="layout-header-trigger layout-header-trigger-min" @click="openSetting">
-        <n-tooltip placement="bottom-end">
-          <template #trigger>
-            <n-icon size="18">
-              <SettingOutlined />
-            </n-icon>
-          </template>
-          <span>{{ t('setting.projectConfig') }}</span>
-        </n-tooltip>
-      </div> -->
     </div>
   </div>
-  <!--项目配置-->
   <ProjectSetting ref="drawerSetting" />
 </template>
 
 <script lang="ts">
-  import { defineComponent, reactive, toRefs, ref, computed, unref, onMounted, onUnmounted } from 'vue'
+  import {
+    defineComponent,
+    reactive,
+    toRefs,
+    ref,
+    computed,
+    unref,
+    onMounted,
+    onBeforeUnmount,
+  } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import components from './components'
   import { NDialogProvider, useDialog, useMessage } from 'naive-ui'
   import { TABS_ROUTES } from '@/store/mutation-types'
   import { useUserStore } from '@/store/modules/user'
+  import { useDesignSettingStore } from '@/store/modules/designSetting'
   import ProjectSetting from './ProjectSetting.vue'
   import { AsideMenu } from '@/layout/components/Menu'
   import { useProjectSetting } from '@/hooks/setting/useProjectSetting'
@@ -173,11 +166,18 @@
   import { t, type Locale } from '@/locales'
   import { useLocale } from '@/hooks/useLocale'
   import { useAsyncRouteStore } from '@/store/modules/asyncRoute'
-  import { GlobalOutlined } from '@vicons/antd'
+  import { MoonOutline, SunnyOutline } from '@vicons/ionicons5'
 
   export default defineComponent({
     name: 'PageHeader',
-    components: { ...components, NDialogProvider, ProjectSetting, AsideMenu, GlobalOutlined },
+    components: {
+      ...components,
+      NDialogProvider,
+      ProjectSetting,
+      AsideMenu,
+      MoonOutline,
+      SunnyOutline,
+    },
     props: {
       collapsed: {
         type: Boolean,
@@ -189,6 +189,7 @@
     emits: ['update:collapsed'],
     setup(props, { emit }) {
       const userStore = useUserStore()
+      const designStore = useDesignSettingStore()
       const message = useMessage()
       const dialog = useDialog()
       const { navMode, navTheme, headerSetting, menuSetting, crumbsSetting } = useProjectSetting()
@@ -197,8 +198,39 @@
       const drawerSetting = ref()
       const asyncRouteStore = useAsyncRouteStore()
       const searchKeyword = ref('')
+      const searchWrapRef = ref<HTMLElement | null>(null)
 
-      // 搜索只覆盖已有菜单页面：拍平路由树，隐藏项不进结果
+      function handleGlobalSearchShortcut(event: KeyboardEvent) {
+        const target = event.target as HTMLElement | null
+        const isEditable =
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.isContentEditable)
+        const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+        const isSlash =
+          event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable
+        if (!isCmdK && !isSlash) return
+        const inputEl = searchWrapRef.value?.querySelector('input')
+        if (!inputEl) return
+        event.preventDefault()
+        inputEl.focus()
+        inputEl.select()
+      }
+
+      onMounted(() => {
+        window.addEventListener('keydown', handleGlobalSearchShortcut)
+      })
+
+      onBeforeUnmount(() => {
+        window.removeEventListener('keydown', handleGlobalSearchShortcut)
+      })
+
+      const isDark = computed(() => designStore.darkTheme)
+      function toggleTheme() {
+        designStore.toggleDarkTheme()
+      }
+
       const searchPages = computed(() => {
         const pages: Array<{ label: string; value: string }> = []
         const walk = (routes: any[], parentTitle?: string) => {
@@ -221,49 +253,27 @@
         walk(asyncRouteStore.getMenus as any[])
         return pages
       })
+
       const searchOptions = computed(() => {
         const keyword = searchKeyword.value.trim().toLowerCase()
         if (!keyword) return []
         return searchPages.value.filter((page) => page.label.toLowerCase().includes(keyword))
       })
+
       function handleSearchSelect(name: string) {
         searchKeyword.value = ''
         router.push({ name })
       }
-      const userInitial = computed(() => {
-        const info: any = userStore.getUserInfo || {}
-        const name = info.name || info.email || '管'
-        return String(name).trim().charAt(0).toUpperCase() || '管'
-      })
 
       const state = reactive({
-        fullscreenIcon: 'FullscreenOutlined',
         navMode,
         navTheme,
         headerSetting,
         crumbsSetting,
       })
 
-      const getInverted = computed(() => {
-        return ['light', 'header-dark'].includes(unref(navTheme)) ? props.inverted : !props.inverted
-      })
-
-      const mixMenu = computed(() => {
-        return unref(menuSetting).mixMenu
-      })
-
-      const getChangeStyle = computed(() => {
-        const { collapsed } = props
-        const { minMenuWidth, menuWidth } = unref(menuSetting)
-        return {
-          left: collapsed ? `${minMenuWidth}px` : `${menuWidth}px`,
-          width: `calc(100% - ${collapsed ? `${minMenuWidth}px` : `${menuWidth}px`})`,
-        }
-      })
-
-      const getMenuLocation = computed(() => {
-        return 'header'
-      })
+      const mixMenu = computed(() => unref(menuSetting).mixMenu)
+      const getMenuLocation = computed(() => 'header')
 
       const router = useRouter()
       const route = useRoute()
@@ -276,9 +286,7 @@
             key: item.name,
             disabled: item.path === '/',
           }
-          // 是否有子菜单，并递归处理
           if (item.children && item.children.length > 0) {
-            // Recursion
             currentMenu.children = generator(item.children, currentMenu)
           }
           return currentMenu
@@ -286,7 +294,22 @@
       }
 
       const breadcrumbList = computed(() => {
-        return generator(route.matched)
+        const list = generator(route.matched).filter((item: any) => item.meta?.title)
+        const deduped = list.filter((item: any, index: number) => {
+          if (index === 0) return true
+          return t(item.meta.title) !== t(list[index - 1].meta.title)
+        })
+        return deduped.map((item: any) => {
+          const itemTitle = t(item.meta.title)
+          const distinctChildren = (item.children || []).filter(
+            (child: any) =>
+              !child.meta?.hidden && child.meta?.title && t(child.meta.title) !== itemTitle
+          )
+          return {
+            ...item,
+            children: distinctChildren,
+          }
+        })
       })
 
       const currentPageTitle = computed(() => {
@@ -300,14 +323,12 @@
         router.push({ name: key })
       }
 
-      // 刷新页面
       const reloadPage = () => {
         router.push({
           path: '/redirect' + unref(route).fullPath,
         })
       }
 
-      // 退出登录
       const doLogout = () => {
         dialog.info({
           title: t('common.tip'),
@@ -317,7 +338,6 @@
           onPositiveClick: () => {
             userStore.logout().then(() => {
               message.success(t('login.logoutSuccess'))
-              // 移除标签页
               localStorage.removeItem(TABS_ROUTES)
               router
                 .replace({
@@ -333,45 +353,6 @@
         })
       }
 
-      // 切换全屏图标
-      const toggleFullscreenIcon = () =>
-        (state.fullscreenIcon =
-          document.fullscreenElement !== null ? 'FullscreenExitOutlined' : 'FullscreenOutlined')
-
-      // 监听全屏切换事件，仅在组件存活期间注册，避免切换布局后重复监听。
-      onMounted(() => {
-        toggleFullscreenIcon()
-        document.addEventListener('fullscreenchange', toggleFullscreenIcon)
-      })
-      onUnmounted(() => {
-        document.removeEventListener('fullscreenchange', toggleFullscreenIcon)
-      })
-
-      // 全屏切换
-      const toggleFullScreen = () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen()
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen()
-          }
-        }
-      }
-
-      // 图标列表
-      // const iconList = [
-      //   {
-      //     icon: 'SearchOutlined',
-      //     tips: '搜索',
-      //   },
-      // ];
-      const avatarOptions = [
-        {
-          label: t('login.logout'),
-          key: 2,
-        },
-      ]
-
       const langOptions = [
         { label: '简体中文', key: 'zh-CN' },
         { label: 'English', key: 'en-US' },
@@ -381,43 +362,19 @@
         changeLocale(key as Locale)
       }
 
-      //头像下拉菜单
-      const avatarSelect = (key) => {
-        switch (key) {
-          case 1:
-            router.push({ name: 'Setting' })
-            break
-          case 2:
-            doLogout()
-            break
-        }
-      }
-
-      function openSetting() {
-        const { openDrawer } = drawerSetting.value
-        openDrawer()
-      }
-
       function handleMenuCollapsed() {
         emit('update:collapsed', !props.collapsed)
       }
 
       return {
         ...toRefs(state),
-        // iconList,
-        toggleFullScreen,
         doLogout,
         route,
         dropdownSelect,
-        avatarOptions,
-        getChangeStyle,
-        avatarSelect,
         breadcrumbList,
         currentPageTitle,
         reloadPage,
         drawerSetting,
-        openSetting,
-        getInverted,
         getMenuLocation,
         mixMenu,
         websiteConfig,
@@ -425,9 +382,11 @@
         langOptions,
         handleLangSelect,
         searchKeyword,
+        searchWrapRef,
         searchOptions,
         handleSearchSelect,
-        userInitial,
+        isDark,
+        toggleTheme,
         t,
         locale,
       }
@@ -444,7 +403,7 @@
     width: auto;
     height: 52px;
     margin: 0;
-    padding: 0 24px;
+    padding: 0 24px 0 16px;
     gap: 14px;
     border: 0;
     border-bottom: 1px solid var(--zhimesh-border);
@@ -457,6 +416,7 @@
       display: flex;
       min-width: 0;
       align-items: center;
+      gap: 4px;
 
       .logo {
         display: flex;
@@ -466,11 +426,11 @@
         line-height: 52px;
         overflow: hidden;
         white-space: nowrap;
-        padding-left: 10px;
+        padding-left: 8px;
 
         img {
-          width: auto;
-          height: 32px;
+          width: 26px;
+          height: 26px;
           margin-right: 10px;
         }
 
@@ -479,14 +439,10 @@
         }
       }
 
-      ::v-deep(.ant-breadcrumb span:last-child .link-text) {
-        color: var(--zhimesh-text-3);
-      }
-
       .n-breadcrumb {
         display: inline-block;
         overflow: hidden;
-        font-size: 14px;
+        font-size: 13.5px;
         text-overflow: ellipsis;
         white-space: nowrap;
 
@@ -500,30 +456,23 @@
         }
 
         :deep(.n-breadcrumb-item__separator) {
-          color: var(--zhimesh-placeholder);
+          color: var(--zhimesh-border-strong);
         }
       }
+    }
 
-      &-menu {
-        color: var(--text-color);
-      }
+    &-sep {
+      width: 1px;
+      height: 16px;
+      margin: 0 8px 0 4px;
+      background: var(--zhimesh-border);
     }
 
     &-right {
       display: flex;
       flex: none;
       align-items: center;
-      margin-right: 0;
-
-      .avatar {
-        display: flex;
-        align-items: center;
-        height: 52px;
-      }
-
-      > * {
-        cursor: pointer;
-      }
+      gap: 4px;
     }
 
     &-trigger {
@@ -532,10 +481,10 @@
       justify-content: center;
       width: 32px;
       height: 32px;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0;
       border: 0;
-      color: var(--zhimesh-text);
+      color: var(--zhimesh-text-2);
       background: transparent;
       font: inherit;
       cursor: pointer;
@@ -544,32 +493,23 @@
       .n-icon {
         display: flex;
         align-items: center;
-        color: var(--zhimesh-text-3);
+        color: inherit;
       }
 
       &:hover {
         color: var(--zhimesh-text);
         background: var(--zhimesh-hover);
       }
-
-      .anticon {
-        font-size: 16px;
-        color: var(--zhimesh-text-3);
-      }
-    }
-
-    &-trigger-min {
-      width: auto;
-      padding: 0 12px;
     }
 
     &-text-btn {
       width: auto;
       height: 32px;
       border: 0;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0 10px;
       font-size: 13px;
+      font-weight: 500;
       color: var(--zhimesh-text-2);
       background: transparent;
       white-space: nowrap;
@@ -582,8 +522,8 @@
 
     &-search {
       position: relative;
-      width: 240px;
-      margin-right: 8px;
+      width: 224px;
+      margin-right: 4px;
 
       &-icon {
         position: absolute;
@@ -591,7 +531,29 @@
         left: 11px;
         z-index: 1;
         display: flex;
-        color: var(--zhimesh-text-3);
+        color: var(--zhimesh-text-2);
+        pointer-events: none;
+        transform: translateY(-50%);
+      }
+
+      &-kbd {
+        position: absolute;
+        top: 50%;
+        right: 9px;
+        z-index: 1;
+        display: inline-flex;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--zhimesh-border-strong);
+        border-radius: 5px;
+        color: var(--zhimesh-text-2);
+        background: var(--zhimesh-surface);
+        font-family: var(--zhimesh-mono);
+        font-size: 11px;
+        line-height: 1;
         pointer-events: none;
         transform: translateY(-50%);
       }
@@ -599,33 +561,19 @@
       :deep(.n-input__input-el),
       :deep(.n-input__placeholder) {
         padding-left: 24px;
+        padding-right: 22px;
       }
 
       :deep(.n-input) {
-        height: 34px;
-        border-radius: 6px;
+        height: 32px;
+        border-radius: 8px;
         background: var(--zhimesh-surface-2);
         --n-border: 1px solid transparent;
         --n-border-hover: 1px solid var(--zhimesh-border-strong);
         --n-color-focus: var(--zhimesh-surface);
+        --n-placeholder-color: var(--zhimesh-text-2);
         font-size: 13px;
       }
-    }
-
-    &-avatar {
-      display: flex;
-      width: 32px;
-      height: 32px;
-      flex: none;
-      align-items: center;
-      justify-content: center;
-      margin: 0 2px 0 6px;
-      border-radius: 50%;
-      color: #ffffff;
-      background: linear-gradient(135deg, #3a6ea3, #2a4f75);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: default;
     }
 
     .language-label-short {
@@ -635,33 +583,12 @@
     .logout-button-content {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       line-height: 1;
     }
 
     &-mobile-context {
       display: none;
-    }
-  }
-
-  .layout-header-light {
-    color: var(--zhimesh-text);
-    background: transparent;
-
-    .n-icon {
-      color: var(--zhimesh-text-3);
-    }
-
-    .layout-header-left {
-      ::v-deep(.n-breadcrumb .n-breadcrumb-item:last-child .n-breadcrumb-item__link) {
-        color: var(--zhimesh-text-3);
-      }
-    }
-
-    .layout-header-trigger {
-      &:hover {
-        background: var(--zhimesh-hover);
-      }
     }
   }
 
@@ -678,14 +605,9 @@
         flex: 1;
       }
 
-      .n-breadcrumb {
-        display: none;
-      }
-
-      &-reload {
-        display: none;
-      }
-
+      &-sep,
+      .n-breadcrumb,
+      &-reload,
       &-search {
         display: none;
       }
@@ -695,61 +617,35 @@
         min-width: 0;
         overflow: hidden;
         flex: 1;
+        margin-left: 4px;
         color: var(--zhimesh-text);
-        font-size: 16px;
+        font-size: 15.5px;
         font-weight: 600;
-        line-height: 1.2;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
       &-right {
-        gap: 6px;
+        gap: 2px;
       }
 
-      &-language {
-        margin-right: 0 !important;
-      }
-
-      &-trigger-min,
+      &-trigger,
       &-text-btn {
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         padding: 0;
-        border-radius: 6px;
+        border-radius: 8px;
       }
 
-      .language-label-long {
+      .language-label-long,
+      .logout-label {
         display: none;
       }
 
       .language-label-short {
         display: inline;
       }
-
-      .logout-button-content {
-        gap: 4px;
-      }
-
-      .logout-label {
-        display: none;
-      }
     }
   }
-
-  .layout-header-fix {
-    position: fixed;
-    top: 0;
-    right: 0;
-    left: 220px;
-    z-index: 11;
-  }
-
-  //::v-deep(.menu-router-link) {
-  //  color: #515a6e;
-  //
-  //  &:hover {
-  //    color: #1890ff;
-  //  }
-  //}
 </style>

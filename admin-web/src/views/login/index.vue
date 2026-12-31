@@ -1,44 +1,60 @@
 <template>
   <div class="view-account">
-    <section class="view-account-context" aria-label="ZhiMesh 能力说明">
+    <section class="view-account-context" aria-label="ZhiMesh 管理控制台说明">
       <div class="context-brand">
         <img :src="websiteConfig.logo" alt="ZhiMesh logo" />
-        <div><strong>ZhiMesh</strong><span>管理控制台</span></div>
+        <div class="context-brand-copy">
+          <strong>知脉 · ZhiMesh</strong>
+          <span>管理控制台</span>
+        </div>
       </div>
-      <h1>模型、知识与工具，从这里接入。</h1>
-      <p>在一处配置权限、用量与运行状态。</p>
+
+      <h1>模型、知识与工具，<br />在此统一治理。</h1>
+      <p>面向团队与企业管理者的极简运维工作台，集中配置模型能力、知识资产、MCP 工具与配额策略。</p>
 
       <div class="context-network" aria-label="管理范围">
         <div class="context-node">
-          <span><n-icon><HardwareChipOutline /></n-icon></span>
-          <div><strong>模型能力</strong><small>平台、模型与额度</small></div>
+          <span><n-icon size="16"><HardwareChipOutline /></n-icon></span>
+          <div><strong>模型与平台</strong><small>接入渠道、协议与启停控制</small></div>
         </div>
-        <i aria-hidden="true"></i>
         <div class="context-node">
-          <span><n-icon><LibraryOutline /></n-icon></span>
-          <div><strong>知识资源</strong><small>知识库与可追溯内容</small></div>
+          <span><n-icon size="16"><LibraryOutline /></n-icon></span>
+          <div><strong>知识资产</strong><small>知识库归属、文档向量与图谱索引</small></div>
         </div>
-        <i aria-hidden="true"></i>
         <div class="context-node">
-          <span><n-icon><ExtensionPuzzleOutline /></n-icon></span>
-          <div><strong>执行工具</strong><small>工作流与 MCP 服务</small></div>
+          <span><n-icon size="16"><ExtensionPuzzleOutline /></n-icon></span>
+          <div><strong>工具与流程</strong><small>MCP 服务协议与工作流基础组件</small></div>
         </div>
-        <i aria-hidden="true"></i>
         <div class="context-node">
-          <span><n-icon><ShieldCheckmarkOutline /></n-icon></span>
-          <div><strong>运行治理</strong><small>用户、配额与系统状态</small></div>
+          <span><n-icon size="16"><ShieldCheckmarkOutline /></n-icon></span>
+          <div><strong>账号与配额</strong><small>权限、用量限流与对象存储配置</small></div>
         </div>
       </div>
     </section>
-    <div class="view-account-container">
-      <div class="view-account-top">
-        <div class="view-account-top-logo">
-          <img :src="websiteConfig.loginImage" alt="ZhiMesh logo" />
+
+    <main class="view-account-stage">
+      <button
+        type="button"
+        class="login-theme-toggle"
+        :aria-label="isDark ? '切换为浅色主题' : '切换为深色主题'"
+        @click="toggleTheme"
+      >
+        <n-icon size="17">
+          <SunnyOutline v-if="isDark" />
+          <MoonOutline v-else />
+        </n-icon>
+      </button>
+
+      <div class="view-account-container">
+        <div class="view-account-top">
+          <div class="view-account-top-logo">
+            <img :src="websiteConfig.loginImage" alt="ZhiMesh logo" />
+          </div>
+          <h2>登录管理控制台</h2>
+          <p>使用管理员邮箱账号继续</p>
         </div>
-        <h2>登录控制台</h2>
-        <p>使用管理员账号继续</p>
-      </div>
-      <div class="view-account-form">
+
+        <div class="view-account-form">
           <n-form
             ref="formRef"
             label-placement="top"
@@ -47,95 +63,95 @@
             :rules="rules"
             @submit.prevent="handleSubmit"
           >
-          <n-form-item path="email" :label="t('login.emailLabel')">
-            <n-input
-              v-model:value="formInline.email"
-              :placeholder="t('login.emailPlaceholder')"
-              :input-props="{ autocomplete: 'email' }"
-            >
-              <template #prefix>
-      <n-icon size="18" color="var(--zhimesh-muted)">
-                  <PersonOutline />
-                </n-icon>
-              </template>
-            </n-input>
-          </n-form-item>
-          <n-form-item path="password" :label="t('login.passwordLabel')">
-            <n-input
-              v-model:value="formInline.password"
-              type="password"
-              showPasswordOn="click"
-              :placeholder="t('login.passwordPlaceholder')"
-              :input-props="{ autocomplete: 'current-password' }"
-            >
-              <template #prefix>
-      <n-icon size="18" color="var(--zhimesh-muted)">
-                  <LockClosedOutline />
-                </n-icon>
-              </template>
-            </n-input>
-          </n-form-item>
-          <n-form-item v-if="loginCaptchaId" :label="t('login.captchaLabel')">
-            <n-input
-              v-model:value="loginCaptchaCode"
-              style="flex: 1; height: 40px"
-              :placeholder="t('login.captchaPlaceholder')"
-            />
-            <button
-              type="button"
-              class="captcha-refresh"
-              :aria-label="t('login.captchaLabel')"
-              @click="captchaTimestamp = new Date().getTime()"
-            >
-              <img
-                :src="`/api/auth/login/captcha?captchaId=${loginCaptchaId}&t_${captchaTimestamp}`"
-                :alt="t('login.captchaLabel')"
-              />
-            </button>
-          </n-form-item>
-          <!-- <n-form-item class="default-color">
-            <div class="flex justify-between">
-              <div class="flex-initial">
-                <n-checkbox v-model:checked="autoLogin">自动登录</n-checkbox>
+            <n-form-item path="email" :label="t('login.emailLabel')">
+              <n-input
+                v-model:value="formInline.email"
+                :placeholder="t('login.emailPlaceholder')"
+                :input-props="{ autocomplete: 'email' }"
+              >
+                <template #prefix>
+                  <n-icon size="16" color="var(--zhimesh-text-3)">
+                    <PersonOutline />
+                  </n-icon>
+                </template>
+              </n-input>
+            </n-form-item>
+
+            <n-form-item path="password" :label="t('login.passwordLabel')">
+              <n-input
+                v-model:value="formInline.password"
+                type="password"
+                showPasswordOn="click"
+                :placeholder="t('login.passwordPlaceholder')"
+                :input-props="{ autocomplete: 'current-password' }"
+              >
+                <template #prefix>
+                  <n-icon size="16" color="var(--zhimesh-text-3)">
+                    <LockClosedOutline />
+                  </n-icon>
+                </template>
+              </n-input>
+            </n-form-item>
+
+            <n-form-item v-if="loginCaptchaId" :label="t('login.captchaLabel')">
+              <div class="captcha-row">
+                <n-input
+                  v-model:value="loginCaptchaCode"
+                  :placeholder="t('login.captchaPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="captcha-refresh"
+                  :aria-label="t('login.captchaLabel')"
+                  @click="captchaTimestamp = new Date().getTime()"
+                >
+                  <img
+                    :src="`/api/auth/login/captcha?captchaId=${loginCaptchaId}&t_${captchaTimestamp}`"
+                    :alt="t('login.captchaLabel')"
+                  />
+                </button>
               </div>
-              <div class="flex-initial order-last">
-                <a href="javascript:">忘记密码</a>
-              </div>
+            </n-form-item>
+
+            <n-form-item class="submit-item">
+              <n-button type="primary" attr-type="submit" size="large" :loading="loading" block>
+                {{ t('login.title') }}
+              </n-button>
+            </n-form-item>
+
+            <div class="login-footer-row">
+              <a class="user-workspace-link" href="/" target="_blank" rel="noopener noreferrer">
+                <span>{{ t('login.goToSite') }}</span>
+                <n-icon size="14" aria-hidden="true"><ArrowForwardOutline /></n-icon>
+              </a>
             </div>
-          </n-form-item> -->
-          <n-form-item>
-            <n-button type="primary" attr-type="submit" size="large" :loading="loading" block>
-              {{ t('login.title') }}
-            </n-button>
-          </n-form-item>
-          <n-form-item class="default-color">
-            <div class="flex-initial" style="margin-left: auto">
-              <a class="user-workspace-link" href="/" target="_blank" rel="noopener noreferrer">{{
-                t('login.goToSite')
-              }}</a>
-            </div>
-          </n-form-item>
-        </n-form>
+          </n-form>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref } from 'vue'
+  import { computed, reactive, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useUserStore } from '@/store/modules/user'
+  import { useDesignSettingStore } from '@/store/modules/designSetting'
   import { useMessage } from 'naive-ui'
   import { t } from '@/locales'
   import {
+    ArrowForwardOutline,
     ExtensionPuzzleOutline,
     HardwareChipOutline,
     LibraryOutline,
     LockClosedOutline,
+    MoonOutline,
     PersonOutline,
     ShieldCheckmarkOutline,
+    SunnyOutline,
   } from '@vicons/ionicons5'
   import { websiteConfig } from '@/config/website.config'
+
   interface FormState {
     email: string
     password: string
@@ -149,7 +165,6 @@
   const formRef = ref()
   const message = useMessage()
   const loading = ref(false)
-  // const autoLogin = ref(false);
   const formInline = reactive({
     email: '',
     password: '',
@@ -164,6 +179,9 @@
   }
 
   const userStore = useUserStore()
+  const designStore = useDesignSettingStore()
+  const isDark = computed(() => designStore.darkTheme)
+  const toggleTheme = () => designStore.toggleDarkTheme()
 
   const router = useRouter()
   const route = useRoute()
@@ -204,7 +222,6 @@
             message.success(t('login.loginSuccess'))
             router.replace(getSafeRedirectPath())
           } else if (data?.captchaId) {
-            // 显示验证码
             loginCaptchaId.value = data.captchaId
           } else {
             message.error(msg || t('login.loginFailed'))
@@ -235,79 +252,89 @@
     overflow-y: auto;
     position: relative;
     align-items: stretch;
-    background: var(--zhimesh-bg-admin);
+    background: var(--zhimesh-page-bg);
 
-    /* 左侧深蓝灰品牌栏（与管理端侧边栏同色 #16222e） */
     &-context {
       display: flex;
-      width: min(460px, 40vw);
+      width: min(468px, 40vw);
       flex: none;
       flex-direction: column;
       justify-content: center;
       padding: 48px 52px;
-      color: #e8eef4;
+      border-right: 1px solid var(--zhimesh-border);
       background: var(--zhimesh-admin-side);
 
       .context-brand {
         display: flex;
-        margin-bottom: 34px;
+        margin-bottom: 36px;
         align-items: center;
         gap: 12px;
 
         img {
-          width: 34px;
-          height: 34px;
-        }
-
-        strong,
-        span {
+          width: 32px;
+          height: 32px;
           display: block;
         }
 
+        &-copy {
+          display: flex;
+          flex-direction: column;
+        }
+
         strong {
-          font-size: 16px;
+          color: var(--zhimesh-text);
+          font-size: 15px;
           font-weight: 600;
-          letter-spacing: -0.01em;
+          letter-spacing: -0.015em;
+          line-height: 1.3;
         }
 
         span {
           margin-top: 2px;
-          color: #6d8093;
-          font-size: 11.5px;
+          color: var(--zhimesh-text-3);
+          font-size: 12px;
         }
       }
 
       h1 {
         margin: 0;
-        max-width: 12ch;
-        font-size: clamp(26px, 2.6vw, 32px);
+        color: var(--zhimesh-text);
+        font-size: 28px;
         font-weight: 600;
-        letter-spacing: -0.02em;
-        line-height: 1.35;
+        letter-spacing: -0.025em;
+        line-height: 1.32;
       }
 
       > p {
-        max-width: 31ch;
+        max-width: 36ch;
         margin: 12px 0 0;
-        color: #9fb0c0;
-        font-size: 14px;
-        line-height: 1.7;
+        color: var(--zhimesh-text-2);
+        font-size: 13.5px;
+        line-height: 1.65;
       }
+    }
+
+    &-stage {
+      position: relative;
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      background: var(--zhimesh-page-bg);
     }
 
     &-container {
       z-index: 1;
-      flex: none;
-      align-self: center;
       box-sizing: border-box;
-      width: min(400px, calc(100% - 48px));
-      padding: 36px 36px 24px;
+      width: min(400px, 100%);
+      padding: 36px 34px 28px;
       min-width: 0;
-      margin: 32px auto;
       border: 1px solid var(--zhimesh-border);
-      border-radius: 14px;
+      border-radius: 16px;
       background: var(--zhimesh-surface);
-      box-shadow: none;
+      box-shadow: var(--zhimesh-shadow-light);
     }
 
     &-top {
@@ -315,12 +342,13 @@
       text-align: left;
 
       &-logo img {
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
+        display: block;
       }
 
       h2 {
-        margin: 14px 0 4px;
+        margin: 16px 0 4px;
         color: var(--zhimesh-text);
         font-size: 20px;
         font-weight: 600;
@@ -333,48 +361,49 @@
         color: var(--zhimesh-text-3);
         font-size: 13px;
       }
-
-      &-desc {
-        font-size: 14px;
-        color: var(--zhimesh-muted);
-        letter-spacing: 0.02em;
-      }
     }
 
-    &-other {
-      width: 100%;
+    .submit-item {
+      margin-top: 4px;
+      margin-bottom: 12px;
     }
 
-    .default-color {
-      color: var(--zhimesh-muted);
-
-      .ant-checkbox-wrapper {
-        color: var(--zhimesh-muted);
-      }
+    .login-footer-row {
+      display: flex;
+      justify-content: flex-end;
     }
 
     .user-workspace-link {
-      color: var(--zhimesh-primary);
-      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--zhimesh-text-2);
+      font-size: 13px;
       font-weight: 500;
       text-decoration: none;
       text-underline-offset: 4px;
-      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+      transition: color 0.15s ease;
 
       &:hover {
-        color: var(--zhimesh-accent);
+        color: var(--zhimesh-text);
         text-decoration: underline;
       }
     }
 
+    .captcha-row {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+    }
+
     .captcha-refresh {
-      flex: 0 0 132px;
+      flex: 0 0 128px;
       height: 40px;
-      margin-left: 10px;
       padding: 0;
       overflow: hidden;
       border: 1px solid var(--zhimesh-border);
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--zhimesh-surface);
       cursor: pointer;
 
@@ -387,10 +416,35 @@
     }
   }
 
+  .login-theme-toggle {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--zhimesh-border);
+    border-radius: 8px;
+    color: var(--zhimesh-text-2);
+    background: var(--zhimesh-surface);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      color: var(--zhimesh-text);
+      border-color: var(--zhimesh-border-strong);
+      background: var(--zhimesh-hover);
+    }
+  }
+
   .context-network {
     display: grid;
-    margin-top: 38px;
-    grid-template-columns: 1fr;
+    margin-top: 34px;
+    gap: 14px;
+    padding-top: 28px;
+    border-top: 1px solid var(--zhimesh-border);
   }
 
   .context-node {
@@ -401,14 +455,14 @@
 
   .context-node > span {
     display: grid;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     flex: none;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 9px;
-    color: #9fc0dd;
-    background: rgba(47, 93, 138, 0.35);
+    border: 1px solid var(--zhimesh-border);
+    border-radius: 8px;
+    color: var(--zhimesh-text);
+    background: var(--zhimesh-surface);
   }
 
   .context-node strong,
@@ -417,88 +471,30 @@
   }
 
   .context-node strong {
-    color: #dbe5ee;
-    font-size: 14px;
+    color: var(--zhimesh-text);
+    font-size: 13.5px;
     font-weight: 500;
+    line-height: 1.35;
   }
 
   .context-node small {
     margin-top: 2px;
-    color: #6d8093;
+    color: var(--zhimesh-text-3);
     font-size: 12px;
   }
 
-  .context-network > i {
-    position: relative;
-    width: 1px;
-    height: 18px;
-    margin-left: 19px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .context-network > i::after {
-    position: absolute;
-    inset: 0;
-    background: #2f5d8a;
-    content: '';
-    transform: scaleY(1);
-    transform-origin: center top;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .context-network > i::after {
-      animation: login-network-connect 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .context-network > i:nth-of-type(2)::after { animation-delay: 170ms; }
-    .context-network > i:nth-of-type(3)::after { animation-delay: 340ms; }
-
-    .context-node > span {
-      animation: login-network-node 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .context-node:nth-of-type(2) > span { animation-delay: 140ms; }
-    .context-node:nth-of-type(3) > span { animation-delay: 300ms; }
-    .context-node:nth-of-type(4) > span { animation-delay: 460ms; }
-
-    .view-account-container {
-      animation: login-panel-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-  }
-
-  @keyframes login-network-connect {
-    from { opacity: 0.35; transform: scaleY(0); }
-    to { opacity: 1; transform: scaleY(1); }
-  }
-
-  @keyframes login-network-node {
-    from { opacity: 0.35; clip-path: inset(0 100% 0 0); }
-    to { opacity: 1; clip-path: inset(0 0 0 0); }
-  }
-
-  @keyframes login-panel-enter {
-    from { opacity: 0; transform: translate3d(12px, 0, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-
-  @media (min-width: 768px) {
-    .page-account-container {
-      padding: 32px 0 24px 0;
-    }
-  }
-
-  @media (max-width: 820px) {
+  @media (max-width: 860px) {
     .view-account {
       flex-direction: column;
 
       &-context {
         width: 100%;
         padding: 28px 24px 24px;
+        border-right: 0;
+        border-bottom: 1px solid var(--zhimesh-border);
 
         h1 {
-          max-width: 18ch;
-          font-size: 24px;
+          font-size: 22px;
         }
 
         > p {
@@ -506,19 +502,26 @@
         }
       }
 
+      &-stage {
+        padding: 24px 16px 32px;
+      }
+
       &-container {
-        width: calc(100% - 32px);
-        margin: 24px auto;
-        padding: 28px 24px 20px;
+        padding: 28px 24px 22px;
       }
     }
 
     .context-brand {
-      margin-bottom: 18px !important;
+      margin-bottom: 16px !important;
     }
 
     .context-network {
       display: none;
+    }
+
+    .login-theme-toggle {
+      top: 16px;
+      right: 16px;
     }
   }
 </style>

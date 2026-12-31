@@ -42,8 +42,8 @@
               v-model:value="editFormParams.name"
               :disabled="editFormParams.isEdit ? true : false"
             />
-            <div class="text-sm italic text-gray-400">{{ t('workflow.componentNameTip1') }}</div>
-            <div class="text-sm italic text-gray-400">{{ t('workflow.componentNameTip2') }}</div>
+            <div class="wf-field-tip">{{ t('workflow.componentNameTip1') }}</div>
+            <div class="wf-field-tip">{{ t('workflow.componentNameTip2') }}</div>
           </div>
         </n-form-item>
         <n-form-item :label="t('common.title')" path="title">
@@ -52,7 +52,7 @@
         <n-form-item :label="t('workflow.componentDisplayOrder')" path="displayOrder">
           <div class="flex flex-col flex-grow">
             <n-input-number v-model:value="editFormParams.displayOrder" />
-            <div class="text-sm italic text-gray-400">
+            <div class="wf-field-tip">
               {{ t('workflow.componentDisplayOrderTip') }}
             </div>
           </div>
@@ -249,10 +249,8 @@
             window['$message'].success(
               editFormParams.isEdit ? t('common.editSuccess') : t('common.createSuccess')
             )
-            setTimeout(() => {
-              showEditModal.value = false
-              reloadTable()
-            })
+            showEditModal.value = false
+            reloadTable()
           } else {
             window['$message'].error(t('common.operationFailed'))
           }
@@ -261,6 +259,8 @@
         }
       } catch (e) {
         console.error(e)
+        window['$message'].error(t('common.operationFailed'))
+      } finally {
         formBtnLoading.value = false
       }
     })
@@ -309,4 +309,11 @@
   }
 </script>
 
-<style lang="less" scoped></style>
+<style lang="less" scoped>
+  .wf-field-tip {
+    margin-top: 4px;
+    color: var(--zhimesh-text-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+</style>

@@ -1,20 +1,19 @@
 // app theme preset color
 export const appThemeList: string[] = [
-  '#2f5d8a',
-  '#16877d',
-  '#2f6f91',
-  '#455a64',
-  '#c46a2f',
-  '#7a5c2e',
-  '#1f3d4d',
+  '#18181b',
+  '#27272a',
+  '#3f3f46',
+  '#334155',
+  '#1e293b',
+  '#15803d',
 ]
 
 const setting = {
-  //深色主题
+  // 深色主题
   darkTheme: false,
-  //系统主题色
-  appTheme: '#2f5d8a',
-  //系统内置主题色列表
+  // 系统主题色（Crisp Alabaster & Architectural Monochrome Ink）
+  appTheme: '#18181b',
+  // 系统内置主题色列表
   appThemeList,
 }
 

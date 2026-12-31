@@ -1,19 +1,18 @@
 <template>
-      <header class="zhimesh-page-head">
-      <div>
-        <h1>{{ t('route.asrConfig') }}</h1>
-        <p>{{ t('layout.pageDesc.asrConfig') }}</p>
-      </div>
-    </header>
-  <div class="zhimesh-form-panel">
+  <header class="zhimesh-page-head">
+    <div>
+      <h1>{{ t('route.asrConfig') }}</h1>
+      <p>{{ t('layout.pageDesc.asrConfig') }}</p>
+    </div>
+  </header>
+  <div class="zhimesh-form-panel audio-config-panel">
     <n-form
-      :label-width="150"
+      ref="formRef"
       :model="formValue"
       :rules="rules"
-      ref="formRef"
-      label-placement="left"
+      label-placement="top"
     >
-      <n-form-item :label="t('system.model')" path="platform">
+      <n-form-item :label="t('system.model')" path="model_name">
         <n-select
           :placeholder="t('system.selectModel')"
           :options="modelOptions"
@@ -25,17 +24,18 @@
         <n-select :options="DEFAULT_MODEL_PLATFORMS" v-model:value="formValue.platform" disabled />
       </n-form-item>
       <n-form-item :label="t('system.maxRecordDuration')" path="max_record_duration">
-        <n-input-number v-model:value="formValue.max_record_duration" />
+        <n-input-number v-model:value="formValue.max_record_duration" :min="0" class="w-full" />
       </n-form-item>
       <n-form-item :label="t('system.maxFileSize')" path="max_file_size">
-        <n-input-number v-model:value="formValue.max_file_size" />
+        <n-input-number v-model:value="formValue.max_file_size" :min="0" class="w-full" />
       </n-form-item>
     </n-form>
-    <n-button type="primary" @click="formSubmit" :loading="submitting" :disable="!submitting">{{
-      t('common.update')
-    }}</n-button>
+    <n-button type="primary" :loading="submitting" :disabled="submitting" @click="formSubmit">
+      {{ t('common.update') }}
+    </n-button>
   </div>
 </template>
+
 <script lang="ts" setup>
   import { ref, reactive, onMounted } from 'vue'
   import { useMessage } from 'naive-ui'
@@ -48,12 +48,12 @@
 
   const DEFAULT_MODEL_PLATFORMS = getDefaultModelPlatforms()
 
-  interface modelOption {
+  interface ModelOption {
     label: string
     value: string
   }
   const rules = {}
-  const modelOptions = reactive<modelOption[]>([])
+  const modelOptions = reactive<ModelOption[]>([])
   const models = reactive<AiModelData[]>([])
   const formRef: any = ref(null)
   const formValue = ref<AsrConfig>({
@@ -67,18 +67,15 @@
 
   async function reloadConfig() {
     const { data } = await api.search({ names: ['asr_setting'] }, 1, 100)
-    console.log(data)
-    data.records.forEach((record) => {
-      formValue.value = JSON.parse(record.value) as AsrConfig
+    ;(data?.records || []).forEach((record) => {
+      if (record.value) formValue.value = JSON.parse(record.value) as AsrConfig
     })
 
     const { data: modelData } = await modelApi.search({ type: 'asr' }, { current: 1, size: 100 })
-    if (modelData.records.length === 0) {
-      console.log('can not find asr model')
-      return
-    }
-    modelData.records.forEach((element) => {
-      modelOptions.push({ label: element.title, value: element.name })
+    modelOptions.length = 0
+    models.length = 0
+    ;(modelData?.records || []).forEach((element) => {
+      modelOptions.push({ label: element.title || element.name, value: element.name })
       models.push({ ...element })
     })
   }
@@ -87,24 +84,23 @@
     formValue.value.model_name = modelName
     const md = models.find((model) => model.name === modelName)
     if (!md) {
-      message.error('Model not found:' + modelName)
+      message.error(`Model not found: ${modelName}`)
       return
     }
     formValue.value.platform = md.platform
   }
 
   function formSubmit() {
-    if (submitting.value) {
-      return
-    }
+    if (submitting.value) return
     formRef.value.validate(async (errors) => {
       if (errors) {
         message.error(t('common.fillCompleteInfo'))
+        return
       }
       submitting.value = true
       try {
         await api.edit({ name: 'asr_setting', value: JSON.stringify(formValue.value) })
-        reloadConfig()
+        await reloadConfig()
         message.success(t('common.updateSuccess'))
       } catch (error) {
         console.error('Error updating ASR config:', error)
@@ -114,7 +110,14 @@
       }
     })
   }
-  onMounted(async () => {
-    reloadConfig()
+
+  onMounted(() => {
+    void reloadConfig()
   })
 </script>
+
+<style lang="less" scoped>
+  .audio-config-panel {
+    max-width: 560px;
+  }
+</style>

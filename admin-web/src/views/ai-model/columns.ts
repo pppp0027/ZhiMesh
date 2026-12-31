@@ -9,7 +9,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.modelColumn'),
       key: 'model',
-      width: 210,
+      width: 192,
       render(row) {
         return h('div', { class: 'model-cell has-logo' }, [
           h(
@@ -27,7 +27,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.typePlatformColumn'),
       key: 'typePlatform',
-      width: 150,
+      width: 102,
       render(row) {
         return h('div', { class: 'model-cell' }, [h('strong', row.type), h('small', row.platform)])
       },
@@ -35,7 +35,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.capabilityColumn'),
       key: 'capabilities',
-      width: 280,
+      width: 184,
       render(row) {
         const labels: string[] = []
         if (row.inputTypes?.split(',').includes('image')) labels.push(t('model.imageUnderstanding'))
@@ -54,7 +54,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.runtimeColumn'),
       key: 'runtime',
-      width: 160,
+      width: 128,
       render(row) {
         if (row.platform !== 'OpenRouter') {
           return h(
@@ -103,7 +103,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.billingPolicyColumn'),
       key: 'billing',
-      width: 110,
+      width: 104,
       render(row) {
         return h(
           'span',
@@ -115,7 +115,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('columns.updateTime'),
       key: 'updateTime',
-      width: 150,
+      width: 168,
       className: 'zhimesh-num-cell',
     },
   ]

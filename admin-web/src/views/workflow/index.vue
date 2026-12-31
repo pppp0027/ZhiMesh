@@ -90,9 +90,6 @@
       label: t('common.title'),
       componentProps: {
         placeholder: t('common.title'),
-        onInput: (e: any) => {
-          console.log(e)
-        },
       },
     },
     {
@@ -110,9 +107,6 @@
             value: false,
           },
         ],
-        onUpdateValue: (e: any) => {
-          console.log(e)
-        },
       },
     },
     {
@@ -130,9 +124,6 @@
             value: false,
           },
         ],
-        onUpdateValue: (e: any) => {
-          console.log(e)
-        },
       },
     },
     {
@@ -231,9 +222,7 @@
     return resp.data
   }
 
-  function onCheckedRow(rowKeys) {
-    console.log(rowKeys)
-  }
+  function onCheckedRow(_rowKeys) {}
 
   function reloadTable() {
     actionRef.value.reload()
@@ -289,13 +278,12 @@
     }
   }
 
-  function handleSubmit(values: Recordable) {
-    console.log(values)
+  function handleSubmit(_values: Recordable) {
     reloadTable()
   }
 
-  function handleReset(values: Recordable) {
-    console.log(values)
+  function handleReset(_values: Recordable) {
+    reloadTable()
   }
 
   async function handleDel(record: Recordable) {

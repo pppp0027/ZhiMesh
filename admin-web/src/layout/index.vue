@@ -12,8 +12,8 @@
       collapse-mode="width"
       :collapsed-width="64"
       :width="leftMenuWidth"
-      :native-scrollbar="false"
-      :inverted="inverted"
+      :native-scrollbar="true"
+      :inverted="false"
       class="layout-sider"
     >
       <Logo :collapsed="collapsed" />
@@ -23,27 +23,27 @@
 
     <n-drawer
       v-model:show="showSideDrawer"
-      :width="isMobile ? 304 : menuWidth"
+      :width="isMobile ? 284 : menuWidth"
       :placement="'left'"
       class="layout-side-drawer"
     >
       <n-layout-sider
         :position="fixedMenu"
         :collapsed="false"
-        :width="isMobile ? 304 : menuWidth"
-        :native-scrollbar="false"
-        :inverted="inverted"
+        :width="isMobile ? 284 : menuWidth"
+        :native-scrollbar="true"
+        :inverted="false"
         class="layout-sider"
       >
-        <Logo :collapsed="collapsed" />
-        <AsideMenu v-model:location="getMenuLocation" />
+        <Logo :collapsed="false" />
+        <AsideMenu v-model:location="getMenuLocation" @click-menu-item="collapsed = false" />
         <SidebarFoot :collapsed="false" />
       </n-layout-sider>
     </n-drawer>
 
-    <n-layout :inverted="inverted">
-      <n-layout-header :inverted="getHeaderInverted" :position="fixedHeader">
-        <PageHeader v-model:collapsed="collapsed" :inverted="inverted" />
+    <n-layout :inverted="false">
+      <n-layout-header :inverted="false" :position="fixedHeader">
+        <PageHeader v-model:collapsed="collapsed" :inverted="false" />
       </n-layout-header>
 
       <n-layout-content
@@ -69,12 +69,8 @@
             <MainView />
           </div>
         </div>
-        <!--1.15废弃，没啥用，占用操作空间-->
-        <!--        <NLayoutFooter v-if="getShowFooter">-->
-        <!--          <PageFooter />-->
-        <!--        </NLayoutFooter>-->
       </n-layout-content>
-      <n-back-top :right="isMobile ? 16 : 100" />
+      <n-back-top :right="isMobile ? 16 : 64" />
     </n-layout>
   </n-layout>
 </template>
@@ -93,19 +89,10 @@
   import { useProjectSettingStore } from '@/store/modules/projectSetting'
 
   const { getDarkTheme } = useDesignSetting()
-  const {
-    // showFooter,
-    navMode,
-    navTheme,
-    headerSetting,
-    menuSetting,
-    multiTabsSetting,
-  } = useProjectSetting()
-
+  const { navMode, headerSetting, menuSetting, multiTabsSetting } = useProjectSetting()
   const settingStore = useProjectSettingStore()
 
   const collapsed = ref<boolean>(false)
-
   const { mobileWidth, menuWidth } = unref(menuSetting)
 
   const isMobile = computed<boolean>({
@@ -133,30 +120,15 @@
     return fixed ? 'absolute' : 'static'
   })
 
-  const isMultiTabs = computed(() => {
-    return unref(multiTabsSetting).show
-  })
-
-  const fixedMulti = computed(() => {
-    return unref(multiTabsSetting).fixed
-  })
-
-  const inverted = computed(() => {
-    return ['dark', 'header-dark'].includes(unref(navTheme))
-  })
-
-  const getHeaderInverted = computed(() => {
-    return ['light', 'header-dark'].includes(unref(navTheme)) ? unref(inverted) : !unref(inverted)
-  })
+  const isMultiTabs = computed(() => unref(multiTabsSetting).show)
+  const fixedMulti = computed(() => unref(multiTabsSetting).fixed)
 
   const leftMenuWidth = computed(() => {
     const { minMenuWidth, menuWidth } = unref(menuSetting)
     return collapsed.value ? minMenuWidth : menuWidth
   })
 
-  const getMenuLocation = computed(() => {
-    return 'left'
-  })
+  const getMenuLocation = computed(() => 'left')
 
   // 控制显示或隐藏移动端侧边栏
   const showSideDrawer = computed({
@@ -191,11 +163,12 @@
     background: var(--zhimesh-admin-side);
 
     .layout-sider {
-      min-height: 100vh;
+      height: 100%;
+      min-height: 100%;
       box-shadow: none;
       position: relative;
       z-index: 13;
-      transition: all 0.2s ease-in-out;
+      border-right: 0 !important;
     }
   }
 </style>
@@ -210,40 +183,22 @@
     }
 
     .layout-sider {
+      height: 100vh;
+      height: 100dvh;
       min-height: 100vh;
       margin: 0;
       overflow: hidden;
-      border: 0;
-      border-right: 0;
       border-radius: 0;
       background: var(--zhimesh-admin-side) !important;
       box-shadow: none;
       position: relative;
       z-index: 13;
-      transition: none;
-    }
-
-    .layout-sider-fix {
-      position: fixed;
-      top: 0;
-      left: 0;
-    }
-
-    .ant-layout {
-      overflow: hidden;
-    }
-
-    .layout-right-fix {
-      overflow-x: hidden;
-      padding-left: 224px;
-      min-height: 100vh;
-      transition: all 0.2s ease-in-out;
     }
 
     .layout-content {
       flex: auto;
       min-height: 100vh;
-      background: var(--zhimesh-bg-admin);
+      background: var(--zhimesh-page-bg);
     }
 
     .n-layout-header.n-layout-header--absolute-positioned {
@@ -256,14 +211,14 @@
   }
 
   .layout-content-main {
-    max-width: 1296px;
+    max-width: 1320px;
     margin: 0 auto 40px;
     position: relative;
-    padding: 78px 28px 0;
+    padding: 76px 32px 0;
   }
 
   .layout-content-main-fix {
-    padding-top: 78px;
+    padding-top: 76px;
   }
 
   .main-view.mt-3 {
@@ -285,7 +240,7 @@
   @media (max-width: 800px) {
     .layout-side-drawer {
       max-width: calc(100vw - 16px);
-      border-radius: 0 18px 18px 0;
+      border-radius: 0 16px 16px 0;
       overflow: hidden;
     }
 
@@ -294,12 +249,10 @@
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
     }
-  }
 
-  @media (max-width: 800px) {
     .layout-content-main {
       margin: 0 0 12px;
-      padding: calc(64px + env(safe-area-inset-top)) 12px env(safe-area-inset-bottom);
+      padding: calc(64px + env(safe-area-inset-top)) 14px env(safe-area-inset-bottom);
     }
 
     .layout-content-main-fix {

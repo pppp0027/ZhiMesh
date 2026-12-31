@@ -23,7 +23,7 @@ export function getColumns(): BasicColumn<CharacterPreset>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 76,
     },
     {
       title: 'uuid',

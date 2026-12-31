@@ -24,43 +24,65 @@ export function getColumns(): BasicColumn<UserData>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 64,
     },
     {
       title: 'uuid',
       key: 'uuid',
-      width: 120,
+      width: 88,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('columns.name'),
       key: 'name',
-      width: 100,
+      width: 104,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('columns.email'),
       key: 'email',
-      width: 150,
+      width: 224,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('columns.avatar'),
       key: 'avatar',
-      width: 70,
+      width: 68,
       render(row) {
-        const seed = row.uuid || row.name
-        return h(NAvatar, {
-          size: 34,
-          round: true,
-          objectFit: 'cover',
-          src: resolveUserAvatarUrl(row.avatar, seed),
-          fallbackSrc: getAvatarPoolUrl(seed),
-          'aria-label': `${row.name || '用户'}的头像`,
-        })
+        const initial = String(row.name || row.email || '用')
+          .trim()
+          .charAt(0)
+          .toUpperCase()
+        if (row.avatar) {
+          const seed = row.uuid || row.name
+          return h(
+            NAvatar,
+            {
+              size: 32,
+              round: true,
+              objectFit: 'cover',
+              src: resolveUserAvatarUrl(row.avatar, seed),
+              fallbackSrc: getAvatarPoolUrl(seed),
+              'aria-label': `${row.name || '用户'}的头像`,
+            },
+            { default: () => initial }
+          )
+        }
+        return h(
+          'span',
+          {
+            class: 'model-logo',
+            style: 'width: 32px; height: 32px; border-radius: 50%; font-size: 12.5px;',
+            'aria-label': `${row.name || '用户'}的头像`,
+          },
+          initial
+        )
       },
     },
     {
       title: t('columns.userStatus'),
       key: 'userStatus',
-      width: 100,
+      width: 96,
       render(row) {
         if (row.userStatus === 'NORMAL') {
           return renderStatusTag(t('columns.statusNormal'), 'success')
@@ -73,22 +95,22 @@ export function getColumns(): BasicColumn<UserData>[] {
     {
       title: t('columns.activeTime'),
       key: 'activeTime',
-      width: 180,
+      width: 176,
     },
     {
       title: t('columns.createTime'),
       key: 'createTime',
-      width: 180,
+      width: 176,
     },
     {
       title: t('columns.updateTime'),
       key: 'updateTime',
-      width: 180,
+      width: 176,
     },
     {
       title: t('columns.isAdmin'),
-      key: 'isAmdin',
-      width: 100,
+      key: 'isAdmin',
+      width: 96,
       render(row) {
         return renderStatusTag(row.isAdmin ? t('common.yes') : t('common.no'), row.isAdmin ? 'info' : 'default')
       },

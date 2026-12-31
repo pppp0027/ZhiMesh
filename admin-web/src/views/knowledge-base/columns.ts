@@ -47,22 +47,24 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
     {
       title: 'id',
       key: 'id',
-      width: 50,
+      width: 60,
     },
     {
       title: t('columns.name'),
       key: 'title',
-      width: 150,
+      width: 196,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('columns.ownerName'),
       key: 'ownerName',
-      width: 150,
+      width: 96,
+      ellipsis: { tooltip: true },
     },
     {
       title: t('knowledgeBase.ownerType'),
       key: 'ownerType',
-      width: 120,
+      width: 94,
       render(row) {
         if (row.ownerType === 'TEAM')
           return row.teamName
@@ -76,7 +78,7 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
     {
       title: t('knowledgeBase.companyScope'),
       key: 'companyScope',
-      width: 110,
+      width: 90,
       render(row) {
         // 仅企业库有分级语义；其余归属恒为 STAFF，不展示避免噪音
         if (row.ownerType !== 'COMPANY')
@@ -89,22 +91,22 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
     {
       title: t('columns.itemCount'),
       key: 'itemCount',
-      width: 80,
+      width: 74,
     },
     {
       title: t('columns.embeddingCount'),
       key: 'embeddingCount',
-      width: 80,
+      width: 74,
     },
     {
       title: t('columns.starCount'),
       key: 'starCount',
-      width: 80,
+      width: 74,
     },
     {
       title: t('knowledgeBase.isSystem'),
       key: 'isSystem',
-      width: 110,
+      width: 118,
       render(row) {
         return renderStatusTag(row.isSystem ? t('common.yes') : t('common.no'), row.isSystem ? 'info' : 'default')
       },
@@ -112,7 +114,7 @@ export function getColumns(): BasicColumn<KbInfoData>[] {
     {
       title: t('knowledgeBase.isEnabled'),
       key: 'isEnabled',
-      width: 90,
+      width: 96,
       render(row) {
         return renderYesNoTag(row.isEnabled !== false, t('common.yes'), t('common.no'))
       },

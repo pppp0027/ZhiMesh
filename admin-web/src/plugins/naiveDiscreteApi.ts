@@ -5,23 +5,25 @@ import {
   createZhiMeshDialogOverrides,
   createZhiMeshOverlayOverrides,
   createZhiMeshPalette,
+  zhimeshFontMono,
+  zhimeshFontSans,
   zhimeshShadowHeavy,
   zhimeshShadowHeavyDark,
   zhimeshShadowLight,
+  zhimeshShadowLightDark,
 } from '@/theme/zhimeshPalette'
 
 /**
  * 挂载 Naive-ui 脱离上下文的 API
- * 如果你想在 setup 外使用 useDialog、useMessage、useNotification、useLoadingBar，可以通过 createDiscreteApi 来构建对应的 API。
- * https://www.naiveui.com/zh-CN/dark/components/discrete
  */
-
 export function setupNaiveDiscreteApi() {
   const designStore = useDesignSetting()
 
   const configProviderPropsRef = computed(() => {
     const isDark = designStore.darkTheme
     const palette = createZhiMeshPalette(designStore.appTheme, isDark)
+    const shadowLight = isDark ? zhimeshShadowLightDark : zhimeshShadowLight
+    const shadowHeavy = isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy
     const {
       componentPrimary,
       componentPrimaryHover,
@@ -44,6 +46,8 @@ export function setupNaiveDiscreteApi() {
       theme: isDark ? NaiveUI.darkTheme : undefined,
       themeOverrides: {
         common: {
+          fontFamily: zhimeshFontSans,
+          fontFamilyMono: zhimeshFontMono,
           primaryColor: componentPrimary,
           primaryColorHover: componentPrimaryHover,
           primaryColorPressed: componentPrimaryPressed,
@@ -62,8 +66,8 @@ export function setupNaiveDiscreteApi() {
           textColor2: palette.text2,
           textColor3: palette.text3,
           borderColor: palette.border,
-          borderRadius: '6px',
-          borderRadiusSmall: '6px',
+          borderRadius: '8px',
+          borderRadiusSmall: '8px',
           fontSize: '14px',
           lineHeight: '1.6',
           fontWeight: '400',
@@ -71,10 +75,10 @@ export function setupNaiveDiscreteApi() {
           heightSmall: '32px',
           heightMedium: '36px',
           heightLarge: '40px',
-          boxShadow1: zhimeshShadowLight,
-          boxShadow2: isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy,
-          boxShadow3: isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy,
-          popoverBoxShadow: isDark ? zhimeshShadowHeavyDark : zhimeshShadowHeavy,
+          boxShadow1: shadowLight,
+          boxShadow2: shadowHeavy,
+          boxShadow3: shadowHeavy,
+          popoverBoxShadow: shadowHeavy,
           bodyColor: palette.pageBg,
           cardColor: palette.surface,
           modalColor: palette.surface,
@@ -82,16 +86,16 @@ export function setupNaiveDiscreteApi() {
         },
         Button: {
           borderRadiusTiny: '6px',
-          borderRadiusSmall: '6px',
-          borderRadiusMedium: '6px',
-          borderRadiusLarge: '6px',
+          borderRadiusSmall: '8px',
+          borderRadiusMedium: '8px',
+          borderRadiusLarge: '10px',
           heightSmall: '32px',
           heightMedium: '36px',
           heightLarge: '40px',
           fontWeight: '500',
           color: palette.surface,
           colorHover: palette.hover,
-          colorPressed: palette.surface2,
+          colorPressed: palette.surface3,
           textColor: palette.text,
           textColorHover: palette.text,
           textColorPressed: palette.text,

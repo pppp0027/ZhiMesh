@@ -387,7 +387,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 20px 12px;
+    padding: 8px 20px;
 
     &-left {
       display: flex;
@@ -416,17 +416,17 @@
       &-icon {
         display: grid;
         place-items: center;
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
         margin: 0;
         padding: 0;
         border: 1px solid var(--zhimesh-border);
         border-radius: 6px;
         background: var(--zhimesh-surface);
-        font-size: 16px;
+        font-size: 15px;
         font-family: inherit;
         cursor: pointer;
-        color: var(--zhimesh-text-3);
+        color: var(--zhimesh-text-2);
         transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 
         &:hover {

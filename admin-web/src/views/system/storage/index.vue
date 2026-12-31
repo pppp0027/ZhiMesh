@@ -7,13 +7,13 @@
       </div>
     </header>
     <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true">
-      {{ t('system.currentStorageLocation')
-      }}<span class="font-semibold">{{
+      {{ t('system.currentStorageLocation') }}
+      <strong class="font-semibold">{{
         selectedStorageLocation === 1 ? t('system.localStorage') : t('system.aliyunOss')
-      }}</span>
+      }}</strong>
     </n-alert>
-    <n-grid :x-gap="16">
-      <n-grid-item span="6">
+    <n-grid cols="1 m:24" responsive="screen" :x-gap="16" :y-gap="16">
+      <n-grid-item span="1 m:6">
         <n-card :bordered="false" size="small" class="proCard">
           <n-thing
             class="thing-cell"
@@ -27,7 +27,7 @@
           </n-thing>
         </n-card>
       </n-grid-item>
-      <n-grid-item span="18">
+      <n-grid-item span="1 m:18">
         <n-card :bordered="false" size="small" :title="typeTitle" class="proCard">
           <LocalConfig v-if="type === 1" @reload="loadData" />
           <AliyunOssConfig v-if="type === 2" @reload="loadData" />
@@ -36,6 +36,7 @@
     </n-grid>
   </div>
 </template>
+
 <script lang="ts" setup>
   import { onMounted, ref, computed } from 'vue'
   import LocalConfig from './LocalConfig.vue'
@@ -61,46 +62,18 @@
   const typeTitle = computed(
     () => typeTabList.value.find((item) => item.key === type.value)?.name || ''
   )
+
   function switchType(e) {
     type.value = e.key
   }
+
   async function loadData() {
     const { data: records } = await api.search({ names: ['storage_location'] }, 1, 10)
-    if (records.length === 0) {
-      console.log('can not find storage_location confing')
-      return
-    }
+    if (!records || records.length === 0) return
     selectedStorageLocation.value = parseInt(records[0].value)
   }
+
   onMounted(() => {
-    loadData()
+    void loadData()
   })
 </script>
-<style lang="less" scoped>
-  .thing-cell {
-    margin: 0 -16px 10px;
-    padding: 5px 16px;
-
-    &:hover {
-      background: var(--zhimesh-table-cell-hover);
-      cursor: pointer;
-    }
-  }
-
-  .thing-cell-on {
-    background: var(--zhimesh-info-surface);
-    color: var(--zhimesh-info-text);
-
-    ::v-deep(.n-thing-main .n-thing-header .n-thing-header__title) {
-      color: var(--zhimesh-info-text);
-    }
-
-    ::v-deep(.n-thing-main__description) {
-      color: var(--zhimesh-info-content);
-    }
-
-    &:hover {
-      background: var(--zhimesh-info-surface-hover);
-    }
-  }
-</style>
