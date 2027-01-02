@@ -103,9 +103,7 @@ public class CharacterChatCheckpointCoordinator {
             return null;
         }
         try {
-            Integer maxInputTokens = llmService.getAiModel().getMaxInputTokens();
-            int maxTokens = null != maxInputTokens && maxInputTokens > 0
-                    ? maxInputTokens : LLM_MAX_INPUT_TOKENS_DEFAULT;
+            int maxTokens = llmService.getAiModel().getContextWindow();
             ShortTermMemoryWindow.append(
                     shortTermMemoryService,
                     chatContext.shortTermMemoryId(),

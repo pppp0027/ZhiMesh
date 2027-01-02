@@ -573,9 +573,6 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         Character one = new Character();
         BeanUtils.copyProperties(characterEditReq, one);
         one.setId(character.getId());
-        if (null != characterEditReq.getUnderstandContextEnable()) {
-            one.setUnderstandContextEnable(characterEditReq.getUnderstandContextEnable());
-        }
         if (null != characterEditReq.getMcpIds()) {
             List<Long> filteredMcpIds = filterEnableMcpIds(characterEditReq.getMcpIds());
             one.setMcpIds(StringUtils.join(filteredMcpIds, ","));

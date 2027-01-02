@@ -119,8 +119,9 @@ class CharacterChatSseEquivalenceTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setIsReasoner(false);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);

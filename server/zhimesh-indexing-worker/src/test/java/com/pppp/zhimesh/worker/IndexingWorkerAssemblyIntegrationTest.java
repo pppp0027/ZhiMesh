@@ -201,7 +201,6 @@ class IndexingWorkerAssemblyIntegrationTest {
         assertThat(properties.getIndexing().getPersistent().isLegacyRecoveryEnabled()).isFalse();
         assertThat(properties.getKnowledgeScopeGate().isSchedulerEnabled()).isFalse();
         assertThat(properties.getMcp().isIdleSweepEnabled()).isFalse();
-        assertThat(properties.getOpenrouterSync().isEnabled()).isFalse();
 
         ResponseEntity<String> health = rest.getForEntity("/actuator/health", String.class);
         log.info("WORKER_HEALTH status={} body={}", health.getStatusCode(), health.getBody());

@@ -51,9 +51,9 @@ public class OpenAiImageNode extends AbstractWfNode {
             log.warn("OpenAiImage node prompt not found");
             throw new BaseException(A_WF_NODE_CONFIG_ERROR);
         }
-        AbstractImageModelService imageModelService = ImageModelContext.getFirstModelService("openai");
+        AbstractImageModelService imageModelService = ImageModelContext.getOrDefault(nodeConfigObj.getModelName());
         if (null == imageModelService) {
-            log.error("No enabled OpenAI image model found");
+            log.error("No enabled image_gen model found");
             throw new BaseException(A_MODEL_NOT_FOUND);
         }
         String modelName = imageModelService.getAiModel().getName();

@@ -100,7 +100,9 @@ class WorkflowUtilCostAccountingTest {
         aiModel.setName(MODEL_NAME);
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         ModelPlatform platform = new ModelPlatform();
         platform.setName(MODEL_PLATFORM);
         llmService = new TestLLMService(aiModel, platform);

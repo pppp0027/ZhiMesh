@@ -28,8 +28,6 @@ public class CharacterAddReq {
 
     private List<Long> kbIds;
 
-    private Boolean isEnableThinking;
-
     private Boolean isEnableWebSearch;
 
     private Boolean isAgentic;

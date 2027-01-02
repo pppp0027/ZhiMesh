@@ -180,7 +180,7 @@ public class CharacterChatPersistenceService {
 
         int maxTokens = memoryWindowMaxTokens != null && memoryWindowMaxTokens > 0
                 ? memoryWindowMaxTokens
-                : aiModel.getMaxInputTokens();
+                : aiModel.getContextWindow();
         TokenCountEstimator tokenCountEstimator = llmService.resolveTokenCountEstimator();
         ShortTermMemoryWindow.append(
                 shortTermMemoryService,
@@ -280,8 +280,7 @@ public class CharacterChatPersistenceService {
         String memoryPlatform = modelPlatform;
         String memoryModelName = modelName;
         boolean memoryIsFreeToken = aiModel.getIsFree();
-        boolean supportsJsonOutput = aiModel.getResponseFormatTypes() != null
-                && aiModel.getResponseFormatTypes().contains("json_object");
+        boolean supportsJsonOutput = aiModel.supportsStructuredOutput("json_object");
         if (!supportsJsonOutput) {
             Optional<AbstractLLMService> fallback = LLMContext.getFirstEnableAndFree();
             if (fallback.isEmpty()) {

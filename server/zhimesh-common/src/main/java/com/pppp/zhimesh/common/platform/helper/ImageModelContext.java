@@ -1,21 +1,19 @@
 package com.pppp.zhimesh.common.platform.helper;
 
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractImageModelService;
+import com.pppp.zhimesh.platform.model.DefaultModelScene;
+import com.pppp.zhimesh.platform.service.SysConfigService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
 /**
- * image model service上下文类（策略模式）
- * Image model service context class (Strategy pattern)
+ * Runtime image_gen model service context.
  */
 @Slf4j
 public class ImageModelContext {
 
-    /**
-     * AI图片模型
-     * AI image model services
-     */
     public static volatile List<AbstractImageModelService> LLM_SERVICES = List.of();
 
     private ImageModelContext() {
@@ -25,23 +23,35 @@ public class ImageModelContext {
         LLM_SERVICES = List.copyOf(services);
     }
 
-    public static AbstractImageModelService getFirstModelService(String platform) {
-        return LLM_SERVICES.stream()
-                .filter(item -> item.getAiModel().getPlatform().equalsIgnoreCase(platform) && Boolean.TRUE.equals(item.getAiModel().getIsEnable()))
-                .findFirst().orElse(null);
-    }
-
     public static AbstractImageModelService getOrDefault(String modelName) {
         return getBy(modelName, true);
     }
 
     public static AbstractImageModelService getBy(String modelName, boolean useDefault) {
-        AbstractImageModelService service = LLM_SERVICES.stream().filter(item -> item.getAiModel().getName().equalsIgnoreCase(modelName)).findFirst().orElse(null);
+        AbstractImageModelService service = null;
+        if (StringUtils.isNotBlank(modelName)) {
+            service = LLM_SERVICES.stream()
+                    .filter(item -> item.getAiModel().getName().equalsIgnoreCase(modelName))
+                    .findFirst()
+                    .orElse(null);
+        }
         if (null == service && useDefault) {
-            log.warn("︿︿︿ Can not find {}, fallback to first enabled image model ︿︿︿", modelName);
+            Long configuredId = SysConfigService.getDefaultModels().modelIdFor(DefaultModelScene.IMAGE_GEN);
+            if (configuredId != null && configuredId > 0) {
+                service = LLM_SERVICES.stream()
+                        .filter(item -> configuredId.equals(item.getAiModel().getId())
+                                && Boolean.TRUE.equals(item.getAiModel().getIsEnable()))
+                        .findFirst()
+                        .orElse(null);
+                if (service != null) {
+                    return service;
+                }
+            }
+            log.warn("︿︿︿ Can not find image_gen model {}, fallback to first enabled image_gen model ︿︿︿", modelName);
             return LLM_SERVICES.stream()
                     .filter(item -> Boolean.TRUE.equals(item.getAiModel().getIsEnable()))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .orElse(null);
         }
         return service;
     }

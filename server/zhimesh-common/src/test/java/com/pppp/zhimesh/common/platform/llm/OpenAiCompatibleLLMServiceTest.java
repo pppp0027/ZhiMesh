@@ -1,12 +1,13 @@
 package com.pppp.zhimesh.common.platform.llm;
 
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.kernel.util.AesUtil;
+import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.platform.util.LocalCache;
-import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.platform.model.ModelCapabilities;
+import com.pppp.zhimesh.platform.util.GatewayApiKeyCipher;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
-import com.pppp.zhimesh.kernel.trace.TraceContext;
-import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,17 +25,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class OpenAiCompatibleLLMServiceTest {
 
     private final List<String> traces = new CopyOnWriteArrayList<>();
+    private final List<String> authHeaders = new CopyOnWriteArrayList<>();
     private final ModelPlatform platform = new ModelPlatform();
     private HttpServer server;
-    private OpenAiCompatibleLLMService service;
+    private GatewayLlmService service;
+    private String rawApiKey;
+    private String previousAesKey;
 
     @BeforeEach
     void serveQuotaRejection() throws IOException {
+        previousAesKey = AesUtil.AES_KEY;
+        AesUtil.AES_KEY = "1234567890abcdef";
+        rawApiKey = "sk-test-" + UuidUtil.createShort();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
             try (exchange) {
                 exchange.getRequestBody().readAllBytes();
                 traces.add(exchange.getRequestHeaders().getFirst(TraceContext.HEADER));
+                authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
                 byte[] body = """
                         {"error":{"code":"LLM_QUOTA_EXCEEDED","message":"token quota exceeded"}}
                         """.getBytes(StandardCharsets.UTF_8);
@@ -45,20 +53,26 @@ class OpenAiCompatibleLLMServiceTest {
             }
         });
         server.start();
+        platform.setId(1L);
         platform.setName("argusgate");
-        platform.setApiKey(UuidUtil.createShort());
+        platform.setApiKey(GatewayApiKeyCipher.encrypt(rawApiKey));
         platform.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+        platform.setIsEnable(true);
         platform.setIsProxyEnable(false);
         AiModel model = new AiModel();
+        model.setPlatformId(1L);
         model.setName("test-model");
-        model.setMaxInputTokens(8192);
         model.setPlatform(platform.getName());
-        service = new OpenAiCompatibleLLMService(model, platform);
+        ModelCapabilities caps = new ModelCapabilities();
+        caps.setContextWindow(8192);
+        model.setCapabilities(caps);
+        service = new GatewayLlmService(model, platform);
     }
 
     @AfterEach
     void stopServer() {
         server.stop(0);
+        AesUtil.AES_KEY = previousAesKey;
     }
 
     @Test
@@ -70,6 +84,7 @@ class OpenAiCompatibleLLMServiceTest {
             assertThatThrownBy(() -> model.chat("two")).hasMessageContaining("quota");
             assertThat(traces).hasSize(2).doesNotHaveDuplicates()
                     .allMatch(trace -> trace.matches("llm_[a-f0-9]{32}"));
+            assertThat(authHeaders).containsOnly("Bearer " + rawApiKey);
             assertThat(TraceContext.current()).isEqualTo(parent);
         }
     }

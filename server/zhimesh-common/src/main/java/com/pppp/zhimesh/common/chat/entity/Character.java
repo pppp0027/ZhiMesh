@@ -29,10 +29,6 @@ public class Character extends BaseEntity {
     @TableField("remark")
     private String remark;
 
-    @Schema(name = "是否开启理解上下文的功能 | Enable Context Understanding")
-    @TableField("understand_context_enable")
-    private Boolean understandContextEnable;
-
     @Schema(title = "设置系统信息(角色设定内容) | Set the system message to ai, ig: you are a lawyer")
     @TableField("ai_system_message")
     private String aiSystemMessage;
@@ -48,10 +44,6 @@ public class Character extends BaseEntity {
     @Schema(title = "关联使用的知识库id列表 | Associated Knowledge Base ID List")
     @TableField("kb_ids")
     private String kbIds;
-
-    @Schema(title = "是否启用思考功能 | Enable Thinking")
-    @TableField("is_enable_thinking")
-    private Boolean isEnableThinking;
 
     @Schema(title = "是否启用网络搜索功能 | Enable Web Search")
     @TableField("is_enable_web_search")

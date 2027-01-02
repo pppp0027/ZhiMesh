@@ -246,15 +246,15 @@ class ChatStreamIntegrationTest extends ApplicationIntegrationTest {
     }
 
     void registerModel(StreamingModelStub model) {
-        if (database.update("update adi_model_platform set base_url = ? where name = 'stub'", model.baseUrl()) == 0) {
+        if (database.update("update adi_model_platform set base_url = ?, is_enable = true where name = 'stub'", model.baseUrl()) == 0) {
+            long platformId = database.queryForObject("""
+                    insert into adi_model_platform(name, title, base_url, api_key, is_enable)
+                    values ('stub', 'Stub', ?, ?, true) returning id
+                    """, Long.class, model.baseUrl(), UUID.randomUUID().toString());
             database.update("""
-                    insert into adi_model_platform(name, base_url, api_key, is_openai_api_compatible)
-                    values ('stub', ?, ?, true)
-                    """, model.baseUrl(), UUID.randomUUID().toString());
-            database.update("""
-                    insert into adi_ai_model(name, platform, is_enable, is_free, max_input_tokens)
-                    values ('local-test', 'stub', true, true, 8192)
-                    """);
+                    insert into adi_ai_model(platform_id, name, title, type, capabilities, is_enable, is_free)
+                    values (?, 'local-test', 'local-test', 'chat', '{"context_window":8192}'::jsonb, true, true)
+                    """, platformId);
         }
         models.init();
     }

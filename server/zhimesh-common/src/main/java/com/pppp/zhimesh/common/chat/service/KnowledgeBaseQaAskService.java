@@ -199,7 +199,7 @@ public class KnowledgeBaseQaAskService {
                 : LLMContext.getServiceOrDefault(null, null);
         String memoryId = knowledgeBase.getUuid() + "_" + user.getUuid();
 
-        int maxInputTokens = aiModel.getMaxInputTokens();
+        int maxInputTokens = aiModel == null ? 8192 : aiModel.getContextWindow();
         int maxResults = knowledgeBase.getRetrieveMaxResults();
         if (maxResults < 1) {
             maxResults = InputAdaptor.getRetrieveMaxResults(qaRecord.getQuestion(), maxInputTokens);
@@ -333,7 +333,7 @@ public class KnowledgeBaseQaAskService {
             }
         }
 
-        int maxInputTokens = Optional.ofNullable(answerModel.getMaxInputTokens()).orElse(8192);
+        int maxInputTokens = answerModel.getContextWindow();
         int maxResults = Optional.ofNullable(knowledgeBase.getRetrieveMaxResults()).orElse(0);
         if (maxResults < 1) {
             maxResults = InputAdaptor.getRetrieveMaxResults(request.question(), maxInputTokens);
@@ -472,7 +472,7 @@ public class KnowledgeBaseQaAskService {
         boolean processLockReleaseDeferred = false;
 
         try {
-            int maxInputTokens = aiModel.getMaxInputTokens();
+            int maxInputTokens = aiModel.getContextWindow();
             int maxResults = knowledgeBase.getRetrieveMaxResults();
             if (maxResults < 1) {
                 maxResults = InputAdaptor.getRetrieveMaxResults(qaRecord.getQuestion(), maxInputTokens);
@@ -740,7 +740,7 @@ public class KnowledgeBaseQaAskService {
         int maxTokens = chatRequest.getMemoryWindowMaxTokens() != null
                 && chatRequest.getMemoryWindowMaxTokens() > 0
                 ? chatRequest.getMemoryWindowMaxTokens()
-                : llmService.getAiModel().getMaxInputTokens();
+                : llmService.getAiModel().getContextWindow();
         ShortTermMemoryWindow.append(shortTermMemoryService, memoryId, maxTokens,
                 llmService.resolveTokenCountEstimator(), aiMessage);
     }

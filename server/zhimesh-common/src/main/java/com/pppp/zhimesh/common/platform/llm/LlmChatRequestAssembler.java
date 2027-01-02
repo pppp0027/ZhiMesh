@@ -97,12 +97,12 @@ final class LlmChatRequestAssembler {
         String responseFormat = httpRequestParams.getResponseFormat();
         log.info("Response format:{}", responseFormat);
         if (StringUtils.isNotBlank(responseFormat)) {
-            if (aiModel.getResponseFormatTypes().contains(responseFormat)) {
+            if ("text".equalsIgnoreCase(responseFormat) || aiModel.supportsStructuredOutput(responseFormat)) {
                 builder.responseFormat(RESPONSE_FORMAT_TYPE_JSON_OBJECT.equals(responseFormat)
                         ? ResponseFormat.JSON : ResponseFormat.TEXT);
             } else {
-                log.warn("Current model does not support JSON response format (most LLMs support JSON format, please check ai_model.response_format_types for json_object), model name: {}, supported formats: {}",
-                        aiModel.getName(), aiModel.getResponseFormatTypes());
+                log.warn("Current model does not support JSON response format (check ai_model.capabilities.structured_output), model name: {}, supported formats: {}",
+                        aiModel.getName(), aiModel.getEffectiveCapabilities().getStructuredOutput());
             }
         }
 
@@ -222,7 +222,7 @@ final class LlmChatRequestAssembler {
 
         ZhiMeshProperties.Conversation settings = SpringUtil.getBean(ZhiMeshProperties.class).getConversation();
         ShortTermMemoryTokenBudget budget = ShortTermMemoryTokenBudget.calculate(
-                aiModel.getMaxInputTokens(),
+                aiModel.getContextWindow(),
                 settings.getShortMemoryMaxHistoryTokens(),
                 fixedMessageTokens,
                 toolTokens,

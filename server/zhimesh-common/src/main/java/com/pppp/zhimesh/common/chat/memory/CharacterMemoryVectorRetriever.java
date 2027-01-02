@@ -192,9 +192,11 @@ public class CharacterMemoryVectorRetriever {
                     || !ZhiMeshConstant.ModelType.RERANK.equals(model.getType())) {
                 return null;
             }
-            ModelPlatform platform = SpringUtil.getBean(ModelPlatformService.class)
-                    .getByName(model.getPlatform());
-            return platform == null ? null : new BgeReranker(model, platform);
+            ModelPlatform platform = model.getPlatformId() != null
+                    ? SpringUtil.getBean(ModelPlatformService.class).getById(model.getPlatformId())
+                    : SpringUtil.getBean(ModelPlatformService.class).getByName(model.getPlatform());
+            return platform == null || !Boolean.TRUE.equals(platform.getIsEnable())
+                    ? null : new BgeReranker(model, platform);
         } catch (RuntimeException exception) {
             log.warn("Unable to configure memory reranker; relevance gate will use conservative fallback: {}",
                     exception.getMessage());

@@ -153,7 +153,7 @@ public class SearchKnowledgeTool implements ToolExecutor {
         String modelName = llmService != null && llmService.getAiModel() != null
                 ? llmService.getAiModel().getName() : null;
         Integer maxInputTokens = llmService != null && llmService.getAiModel() != null
-                ? llmService.getAiModel().getMaxInputTokens() : null;
+                ? llmService.getAiModel().getContextWindow() : null;
 
         KnowledgeRetrievalPort port = ragContext.getKnowledgeRetrievalPort();
         KnowledgeRetrievalResult result = KnowledgeRetrievalPort.call(port, KnowledgeRetrievalCaller.TOOL, KnowledgeRetrievalRequest.builder()

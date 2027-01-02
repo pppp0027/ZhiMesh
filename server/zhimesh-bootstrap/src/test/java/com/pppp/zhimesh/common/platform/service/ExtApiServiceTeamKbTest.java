@@ -60,13 +60,13 @@ class ExtApiServiceTeamKbTest {
     private KnowledgeBase teamKb;
     private User creator;
     private ApplicationContext previousContext;
+    private String previousAesKey;
 
     @BeforeAll
     static void initializeLambdaColumnCache() {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "test");
         assistant.setCurrentNamespace(KnowledgeBase.class.getName());
         TableInfoHelper.initTableInfo(assistant, KnowledgeBase.class);
-        AesUtil.AES_KEY = AES_KEY;
     }
 
     @BeforeEach
@@ -96,6 +96,8 @@ class ExtApiServiceTeamKbTest {
         admin.setIsAdmin(true);
         ThreadContext.setCurrentUser(teamOwner);
         previousContext = (ApplicationContext) ReflectionTestUtils.getField(SpringUtil.class, "applicationContext");
+        previousAesKey = AesUtil.AES_KEY;
+        AesUtil.AES_KEY = AES_KEY;
         ApplicationContext ctx = mock(ApplicationContext.class);
         MessageSource messageSource = mock(MessageSource.class);
         when(ctx.getBean(MessageSource.class)).thenReturn(messageSource);
@@ -119,6 +121,7 @@ class ExtApiServiceTeamKbTest {
     @AfterEach
     void tearDown() {
         ThreadContext.unload();
+        AesUtil.AES_KEY = previousAesKey;
         ReflectionTestUtils.setField(SpringUtil.class, "applicationContext", previousContext);
     }
 

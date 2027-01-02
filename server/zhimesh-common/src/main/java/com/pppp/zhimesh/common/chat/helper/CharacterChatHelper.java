@@ -8,6 +8,9 @@ import com.pppp.zhimesh.common.chat.service.UserMcpService;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.model.ModelCapabilities;
+import com.pppp.zhimesh.platform.model.ReasoningEffort;
+import com.pppp.zhimesh.platform.model.ThinkingMode;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceFormatter;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
@@ -467,7 +470,7 @@ public class CharacterChatHelper {
         //Web search — drop the flag if the resolved model does not support it,
         //so a stale config or capability change cannot cause a confusing LLM error.
         boolean effectiveWebSearch = enableWebSearch;
-        if (effectiveWebSearch && !Boolean.TRUE.equals(aiModel.getIsSupportWebSearch())) {
+        if (effectiveWebSearch && !aiModel.supportsWebSearch()) {
             log.warn("Web search requested but model {}/{} does not support it; ignoring flag",
                     aiModel.getPlatform(), aiModel.getName());
             effectiveWebSearch = false;
@@ -478,54 +481,30 @@ public class CharacterChatHelper {
     }
 
     /**
-     * 判断是否返回思考流：模型能力 + 模型级配置判定（2026-09-24 产品决策，前端开关已下线，
-     * 角色列 is_enable_thinking 不再读取）。推理模型默认开启思考；DeepSeek 平台在
-     * 工具/联网活跃时强制关闭思考——因 langchain4j #3461（partialArguments cannot be null，
-     * DeepSeek 思考流与工具调用不兼容），原前端 workaround 是「删工具保思考」，现反转为
-     * 后端「保工具关思考」，工具优先且不再改用户数据；管理端可为「思考可关闭」的推理
-     * 模型配置默认关思考（adi_ai_model.is_default_close_thinking，迁移 047，默认 false=
-     * 行为逐字节现状）——三条件齐（reasoner && is_thinking_closable &&
-     * is_default_close_thinking）才关思考，is_thinking_closable=false 的模型（如
-     * nemotron）不会被误关；DeepSeek 强制关特例先于该判定，语义不受影响。非推理模型
-     * 返回 null（不显式表态，走请求默认）。
-     * <p>
-     * Decide whether to return the thinking stream: a model-capability plus
-     * model-level-config decision (2026-09-24 product decision; the frontend
-     * toggle is gone and the character's is_enable_thinking column is no
-     * longer read). Reasoner models think by default; on the DeepSeek platform
-     * with tools or web search active, thinking is force-disabled — langchain4j
-     * #3461 (partialArguments cannot be null) makes the DeepSeek thinking
-     * stream incompatible with tool calls. The old frontend workaround dropped
-     * tools to keep thinking; the backend now inverts it to keeping tools and
-     * disabling thinking, never mutating user data. Additionally the admin
-     * console may close thinking by default per closable reasoner model
-     * (adi_ai_model.is_default_close_thinking, migration 047; default false
-     * keeps behavior byte-identical) — thinking is closed only when all three
-     * conditions hold (reasoner && is_thinking_closable &&
-     * is_default_close_thinking), so models with is_thinking_closable=false
-     * (e.g. nemotron) are never mis-closed; the DeepSeek force-off special
-     * case is evaluated before this rule and keeps its semantics untouched.
-     * Non-reasoner models return null (no explicit opinion; the request
-     * default applies).
+     * Decides whether to return the thinking stream from structured
+     * {@code aiModel.capabilities.thinking} (replacing legacy 3-column booleans
+     * and hardcoded DeepSeek platform checks).
      *
-     * @param aiModel                模型 / AI model
-     * @param platformName           模型平台名（ZhiMeshConstant.ModelPlatform 口径）/ Platform name (per ZhiMeshConstant.ModelPlatform)
-     * @param toolsOrWebSearchActive 工具或联网是否活跃 / Whether tools or web search are active
-     * @return null=非推理模型不表态；true=返回思考流；false=关闭思考流
-     *         null = non-reasoner, no opinion; true = return thinking; false = suppress thinking
+     * @param aiModel                AI model
+     * @param platformName           ignored (retained for signature compatibility until R5-D)
+     * @param toolsOrWebSearchActive whether tools or web search are active
+     * @return null = non-thinking model (NONE); true = capture thinking; false = suppress thinking
      */
     public static Boolean checkIfReturnThinking(AiModel aiModel, String platformName, boolean toolsOrWebSearchActive) {
-        if (!Boolean.TRUE.equals(aiModel.getIsReasoner())) {
+        if (aiModel == null) {
             return null;
         }
-        if (ZhiMeshConstant.ModelPlatform.DEEPSEEK.equals(platformName) && toolsOrWebSearchActive) {
+        ModelCapabilities.ThinkingCapability thinking = aiModel.getEffectiveCapabilities().getThinking();
+        if (thinking == null || thinking.getMode() == null || thinking.getMode() == ThinkingMode.NONE) {
+            return null;
+        }
+        if (toolsOrWebSearchActive && !thinking.isCompatibleWithToolsEffective()) {
             return false;
         }
-        if (Boolean.TRUE.equals(aiModel.getIsThinkingClosable())
-                && Boolean.TRUE.equals(aiModel.getIsDefaultCloseThinking())) {
-            return false;
+        if (thinking.getMode() == ThinkingMode.ALWAYS_ON) {
+            return true;
         }
-        return true;
+        return !ReasoningEffort.OFF.code().equalsIgnoreCase(thinking.getDefaultEffort());
     }
 
     /**

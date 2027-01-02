@@ -314,7 +314,7 @@ public class CharacterChatRetrievalService {
                 .strict(false)
                 .scopePreflightEnabled(true)
                 .intentRoutingEnabled(true)
-                .maxInputTokens(llmService.getAiModel() == null ? null : llmService.getAiModel().getMaxInputTokens())
+                .maxInputTokens(llmService.getAiModel() == null ? null : llmService.getAiModel().getContextWindow())
                 .modelPlatform(modelPlatform)
                 .modelName(modelName)
                 .build();

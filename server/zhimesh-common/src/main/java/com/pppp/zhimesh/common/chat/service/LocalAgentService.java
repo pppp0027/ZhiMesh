@@ -140,7 +140,7 @@ public class LocalAgentService implements AgentService {
                                         .scopePreflightEnabled(true)
                                         .intentRoutingEnabled(true)
                                         .maxInputTokens(llmService.getAiModel() == null
-                                                ? null : llmService.getAiModel().getMaxInputTokens())
+                                                ? null : llmService.getAiModel().getContextWindow())
                                         .modelPlatform(llmService.getPlatform() == null
                                                 ? null : llmService.getPlatform().getName())
                                         .modelName(llmService.getAiModel() == null
@@ -223,7 +223,7 @@ public class LocalAgentService implements AgentService {
             int maxTokens = chatRequestParams.getMemoryWindowMaxTokens() != null
                     && chatRequestParams.getMemoryWindowMaxTokens() > 0
                     ? chatRequestParams.getMemoryWindowMaxTokens()
-                    : llmService.getAiModel().getMaxInputTokens();
+                    : llmService.getAiModel().getContextWindow();
             ShortTermMemoryWindow.append(
                     shortTermMemoryService,
                     memoryId,

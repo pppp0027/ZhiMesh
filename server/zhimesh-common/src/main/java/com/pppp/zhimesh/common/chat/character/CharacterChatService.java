@@ -387,15 +387,13 @@ public class CharacterChatService {
 
     private void validateModelCapabilities(Character character, AskReq askReq, AbstractLLMService llmService) {
         boolean webSearchRequested = Boolean.TRUE.equals(character.getIsEnableWebSearch());
-        boolean webSearchSupported = Boolean.TRUE.equals(llmService.getAiModel().getIsSupportWebSearch())
+        boolean webSearchSupported = llmService.getAiModel().supportsWebSearch()
                 && llmService.supportsWebSearch();
         if (webSearchRequested && !webSearchSupported) {
             throw new BaseException(ErrorEnum.B_WEB_SEARCH_NOT_SUPPORTED);
         }
         if (CollectionUtils.isNotEmpty(askReq.getImageUrls())
-                && Arrays.stream(StringUtils.defaultString(llmService.getAiModel().getInputTypes()).split(","))
-                .map(String::trim)
-                .noneMatch("image"::equalsIgnoreCase)) {
+                && !llmService.getAiModel().supportsImageInput()) {
             throw new BaseException(ErrorEnum.B_IMAGE_INPUT_NOT_SUPPORTED);
         }
     }

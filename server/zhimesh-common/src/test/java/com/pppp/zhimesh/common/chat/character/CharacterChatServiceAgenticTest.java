@@ -153,8 +153,9 @@ class CharacterChatServiceAgenticTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setIsReasoner(false);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);
@@ -727,7 +728,6 @@ class CharacterChatServiceAgenticTest {
         // Context is always on (2026-09-24 product decision: the toggle is
         // retired, the column kept but never read): this legacy
         // "flag explicitly on" case stays, now equivalent to always wired
-        character.setUnderstandContextEnable(true);
         runExecuteChat(Boolean.TRUE, true, "mem-1");
 
         SseAskParamCapture captured = captureAskParam();

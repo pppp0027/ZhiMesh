@@ -103,7 +103,9 @@ class KnowledgeBaseServiceQaPortTest {
         aiModel.setPlatform("stub");
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getPlatform()).thenReturn(platform);
         when(llmService.getAiModel()).thenReturn(aiModel);
         when(llmService.resolveTokenCountEstimator()).thenReturn(mock(TokenCountEstimator.class));

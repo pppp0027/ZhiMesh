@@ -22,8 +22,6 @@ public class CharacterDto {
     @Schema(title = "set the system message to ai, ig: you are a lawyer")
     private String aiSystemMessage;
 
-    private Boolean understandContextEnable;
-
     private List<Long> mcpIds;
     private List<Long> kbIds;
     private List<CharacterKnowledge> characterKnowledgeList;
@@ -33,7 +31,6 @@ public class CharacterDto {
     private Integer systemKnowledgeCount;
     /** Effective per-character knowledge-base limit, including system bindings. */
     private Integer knowledgeBaseLimit;
-    private Boolean isEnableThinking;
     private Boolean isEnableWebSearch;
     private Boolean isAgentic;
     private String toolPolicy;

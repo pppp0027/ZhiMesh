@@ -3,7 +3,7 @@ import com.pppp.zhimesh.kernel.base.BaseResponse;
 
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
+import org.springframework.lang.NonNull;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServerHttpRequest;
@@ -20,7 +20,7 @@ public class ResponseWrapper implements ResponseBodyAdvice<Object> {
         return true;
     }
 
-    @NotNull
+    @NonNull
     @Override
     public Object beforeBodyWrite(Object result, MethodParameter methodParameter,
                                   MediaType mediaType, Class aClass, ServerHttpRequest serverHttpRequest,

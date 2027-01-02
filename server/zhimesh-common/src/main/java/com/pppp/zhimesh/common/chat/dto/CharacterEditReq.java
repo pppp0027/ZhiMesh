@@ -17,13 +17,9 @@ public class CharacterEditReq {
     @Pattern(regexp = "(?s).*\\S.*", message = "Role instructions / system prompt cannot be empty")
     private String aiSystemMessage;
 
-    private Boolean understandContextEnable;
-
     private List<Long> mcpIds;
 
     private List<Long> kbIds;
-
-    private Boolean isEnableThinking;
 
     private Boolean isEnableWebSearch;
 

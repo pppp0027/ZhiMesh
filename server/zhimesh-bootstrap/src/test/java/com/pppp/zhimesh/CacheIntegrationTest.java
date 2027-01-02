@@ -1,6 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.pppp.zhimesh.platform.config.ThreadContext;
+import com.pppp.zhimesh.platform.dto.ModelPlatformDto;
 import com.pppp.zhimesh.platform.dto.SysConfigEditDto;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
@@ -52,13 +53,13 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
     void concurrentReadsNeverObserveAnEmptySnapshotDuringRefresh() throws Exception {
         try (var stub = new StreamingModelStub()) {
             long platform = database.queryForObject("""
-                    insert into adi_model_platform(name, base_url, api_key, is_openai_api_compatible)
-                    values ('snapshot', ?, ?, true) returning id
+                    insert into adi_model_platform(name, title, base_url, api_key, is_enable)
+                    values ('snapshot', 'Snapshot', ?, ?, true) returning id
                     """, Long.class, stub.baseUrl(), uuid());
             long model = database.queryForObject("""
-                    insert into adi_ai_model(name, platform, is_enable, is_free, max_input_tokens)
-                    values ('snapshot-test', 'snapshot', true, true, 8192) returning id
-                    """, Long.class);
+                    insert into adi_ai_model(platform_id, name, title, type, capabilities, is_enable, is_free)
+                    values (?, 'snapshot-test', 'snapshot-test', 'chat', '{"context_window":8192}'::jsonb, true, true) returning id
+                    """, Long.class, platform);
             User admin = new User();
             admin.setIsAdmin(true);
             ThreadContext.setCurrentUser(admin);
@@ -110,13 +111,13 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
     void changesConvergeAcrossTwoBootProcesses() throws Exception {
         try (var original = new StreamingModelStub(); var replacement = new StreamingModelStub()) {
             long platform = database.queryForObject("""
-                    insert into adi_model_platform(name, base_url, api_key, is_openai_api_compatible)
-                    values ('peer', ?, ?, true) returning id
+                    insert into adi_model_platform(name, title, base_url, api_key, is_enable)
+                    values ('peer', 'Peer', ?, ?, true) returning id
                     """, Long.class, original.baseUrl(), uuid());
             long model = database.queryForObject("""
-                    insert into adi_ai_model(name, platform, is_enable, is_free, max_input_tokens)
-                    values ('peer-test', 'peer', true, true, 8192) returning id
-                    """, Long.class);
+                    insert into adi_ai_model(platform_id, name, title, type, capabilities, is_enable, is_free)
+                    values (?, 'peer-test', 'peer-test', 'chat', '{"context_window":8192}'::jsonb, true, true) returning id
+                    """, Long.class, platform);
             String item = uuid();
             database.update("""
                     insert into adi_knowledge_base_item(uuid, graphical_status, graphical_status_change_time)
@@ -168,7 +169,7 @@ class CacheIntegrationTest extends ApplicationIntegrationTest {
                 User admin = new User();
                 admin.setIsAdmin(true);
                 ThreadContext.setCurrentUser(admin);
-                var updated = platforms.getById(platform);
+                var updated = ModelPlatformDto.fromEntity(platforms.getById(platform));
                 updated.setBaseUrl(replacement.baseUrl());
                 platforms.edit(updated);
                 converge("platform", "62" + second, 3);

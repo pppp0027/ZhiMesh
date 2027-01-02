@@ -150,7 +150,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
         try (var model = new StreamingModelStub()) {
             registerModel(model);
             Long modelId = database.queryForObject(
-                    "select id from adi_ai_model where name = 'local-test' and platform = 'stub'", Long.class);
+                    "select m.id from adi_ai_model m join adi_model_platform p on m.platform_id = p.id where m.name = 'local-test' and p.name = 'stub'", Long.class);
 
             // Start standalone zhimesh-knowledge using the RESTRICTED login account.
             kbProc = startProcess(KNOWLEDGE_JAR, kbDbUser, kbDbPass);
@@ -249,7 +249,7 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
                     .andExpect(jsonPath("$.success").value(true))
                     .andExpect(jsonPath("$.data").value(true));
             Integer execRemaining = fixtures.queryForObject(
-                    "select count(*) from adi_knowledge_base where uuid = ? and is_deleted = false",
+                    "select count(*) from adi_knowledge_base where uuid = ?",
                     Integer.class, execKbUuid);
             assertThat(execRemaining).isZero();
 
@@ -600,15 +600,15 @@ class KnowledgeServiceChannelsAndRolesIntegrationTest extends ApplicationIntegra
     }
 
     private void registerModel(StreamingModelStub model) {
-        if (database.update("update adi_model_platform set base_url = ? where name = 'stub'", model.baseUrl()) == 0) {
+        if (database.update("update adi_model_platform set base_url = ?, is_enable = true where name = 'stub'", model.baseUrl()) == 0) {
+            long platformId = database.queryForObject("""
+                    insert into adi_model_platform(name, title, base_url, api_key, is_enable)
+                    values ('stub', 'Stub', ?, ?, true) returning id
+                    """, Long.class, model.baseUrl(), UUID.randomUUID().toString());
             database.update("""
-                    insert into adi_model_platform(name, base_url, api_key, is_openai_api_compatible)
-                    values ('stub', ?, ?, true)
-                    """, model.baseUrl(), UUID.randomUUID().toString());
-            database.update("""
-                    insert into adi_ai_model(name, platform, is_enable, is_free, max_input_tokens)
-                    values ('local-test', 'stub', true, true, 8192)
-                    """);
+                    insert into adi_ai_model(platform_id, name, title, type, capabilities, is_enable, is_free)
+                    values (?, 'local-test', 'local-test', 'chat', '{"context_window":8192}'::jsonb, true, true)
+                    """, platformId);
         }
         models.init();
     }

@@ -94,13 +94,6 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     protected AbstractLLMService(AiModel aiModel, ModelPlatform modelPlatform) {
         super(aiModel, modelPlatform);
-        initMaxInputTokens();
-    }
-
-    private void initMaxInputTokens() {
-        if (this.aiModel.getMaxInputTokens() < 1) {
-            this.aiModel.setMaxInputTokens(LLM_MAX_INPUT_TOKENS_DEFAULT);
-        }
     }
 
     public StringRedisTemplate getStringRedisTemplate() {
@@ -172,8 +165,8 @@ public abstract class AbstractLLMService extends CommonModelService {
     }
 
     boolean isGatewayQuotaRejection(Throwable error) {
-        if (!"argusgate".equals(aiModel.getPlatform())
-                || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
+        boolean isGateway = platform != null && platform.getEffectiveConfig().isArgusGateFor(platform);
+        if (!isGateway || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
             return false;
         }
         var body = JsonUtil.toJsonNode(error.getMessage());

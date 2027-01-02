@@ -96,7 +96,9 @@ class CharacterChatServiceMessageLatencyTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         when(llmService.resolveTokenCountEstimator()).thenReturn(trivialEstimator());
         previousLlmServices = List.copyOf(LLMContext.getAllServices());

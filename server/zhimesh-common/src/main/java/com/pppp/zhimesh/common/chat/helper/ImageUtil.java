@@ -1,15 +1,9 @@
 package com.pppp.zhimesh.common.chat.helper;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 
-import com.alibaba.dashscope.aigc.imagegeneration.ImageGenerationResult;
-import com.alibaba.dashscope.aigc.imagesynthesis.ImageSynthesisOutput;
-import com.alibaba.dashscope.aigc.imagesynthesis.ImageSynthesisResult;
-import com.alibaba.dashscope.exception.NoApiKeyException;
-import com.alibaba.dashscope.utils.OSSUtils;
 import com.pppp.zhimesh.platform.service.FileService;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.ImageContent;
-import dev.langchain4j.internal.Utils;
 import jakarta.activation.MimetypesFileTypeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -17,17 +11,11 @@ import org.apache.commons.collections4.CollectionUtils;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 public class ImageUtil {
@@ -158,84 +146,6 @@ public class ImageUtil {
         // 保存缩略图
         File output = new File(outputFile);
         ImageIO.write(outputImage, "JPEG", output);
-    }
-
-    public static List<dev.langchain4j.data.image.Image> imagesFrom(ImageSynthesisResult result) {
-        return Optional.of(result)
-                .map(ImageSynthesisResult::getOutput)
-                .map(ImageSynthesisOutput::getResults)
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(resultMap -> resultMap.get("url"))
-                .map(url -> dev.langchain4j.data.image.Image.builder().url(url).build())
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * 解析 wan2.7 新一代 image-generation 接口的响应,提取所有图片 URL。
-     * <p>
-     * Parse the response of the new wan2.7 image-generation API and extract all image URLs.
-     */
-    public static List<dev.langchain4j.data.image.Image> imagesFrom(ImageGenerationResult result) {
-        // SDK 的 message/content 是 Gson 默认值,缺字段时为 null,这里逐层过滤避免 NPE
-        // SDK leaves message/content as Gson defaults (null when absent); filter each layer to avoid NPE
-        return Optional.ofNullable(result)
-                .map(ImageGenerationResult::getOutput)
-                .map(output -> output.getChoices())
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(choice -> choice.getMessage())
-                .filter(Objects::nonNull)
-                .map(message -> message.getContent())
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .filter(content -> "image".equals(content.get("type")))
-                .map(content -> content.get("image"))
-                .filter(image -> image instanceof String)
-                .map(image -> (String) image)
-                .map(url -> dev.langchain4j.data.image.Image.builder().url(url).build())
-                .collect(Collectors.toList());
-    }
-
-    public static String imageUrl(dev.langchain4j.data.image.Image image, String model, String apiKey) {
-        String imageUrl;
-
-        if (image.url() != null) {
-            imageUrl = image.url().toString();
-        } else if (Utils.isNotNullOrBlank(image.base64Data())) {
-            String filePath = saveDataAsTemporaryFile(image.base64Data(), image.mimeType());
-            try {
-                imageUrl = OSSUtils.upload(model, filePath, apiKey);
-            } catch (NoApiKeyException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            throw new IllegalArgumentException("Failed to get image url from " + image);
-        }
-
-        return imageUrl;
-    }
-
-    public static String saveDataAsTemporaryFile(String base64Data, String mimeType) {
-        String tmpDir = System.getProperty("java.io.tmpdir", "/tmp");
-        String tmpFileName = UUID.randomUUID().toString();
-        if (Utils.isNotNullOrBlank(mimeType)) {
-            // e.g. "image/png", "image/jpeg"...
-            int lastSlashIndex = mimeType.lastIndexOf("/");
-            if (lastSlashIndex >= 0 && lastSlashIndex < mimeType.length() - 1) {
-                String fileSuffix = mimeType.substring(lastSlashIndex + 1);
-                tmpFileName = tmpFileName + "." + fileSuffix;
-            }
-        }
-
-        Path tmpFilePath = Paths.get(tmpDir, tmpFileName);
-        byte[] data = Base64.getDecoder().decode(base64Data);
-        try {
-            Files.copy(new ByteArrayInputStream(data), tmpFilePath, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        return tmpFilePath.toAbsolutePath().toString();
     }
 
     public static boolean isImage(String fileExt) {

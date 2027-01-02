@@ -282,7 +282,9 @@ class ToolLoopTokenAccountingTest {
 
         private static AiModel testAiModel() {
             AiModel aiModel = new AiModel();
-            aiModel.setMaxInputTokens(8192);
+            var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+            caps.setContextWindow(8192);
+            aiModel.setCapabilities(caps);
             return aiModel;
         }
 

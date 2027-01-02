@@ -147,8 +147,9 @@ class CharacterChatServiceResumeTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setIsReasoner(false);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         when(llmService.resolveTokenCountEstimator()).thenReturn(trivialEstimator());
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
@@ -227,7 +228,6 @@ class CharacterChatServiceResumeTest {
 
     @Test
     void resumeConsumesCheckpointFirstThenAppendsAnswerToMemoryWithInheritedBudgets() {
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(901L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -281,7 +281,6 @@ class CharacterChatServiceResumeTest {
         // understandContextEnable toggle is retired, the column kept but never
         // read): the append happens unconditionally even when a legacy row
         // still carries flag=false, and the resume still proceeds
-        character.setUnderstandContextEnable(false);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(902L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -307,7 +306,6 @@ class CharacterChatServiceResumeTest {
         // round; the loser appends nothing into short-term memory (its text is
         // recorded by the normal round's ordinary path, and never interleaves
         // between the winner's turns); no supersede
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(903L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -329,7 +327,6 @@ class CharacterChatServiceResumeTest {
         // resume still proceeds — the answer already rides in the snapshot
         // pairing chain so this round's model sees it; only later turns'
         // memory misses the entry (warn + degraded bookkeeping)
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(909L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -377,7 +374,6 @@ class CharacterChatServiceResumeTest {
 
     @Test
     void corruptSnapshotSupersedesCheckpointAndFallsBackToNormalRound() {
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(904L, 55L, "id-ask-1", "{corrupt-json");
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
         when(pendingCheckpointService.consume(904L)).thenReturn(true);

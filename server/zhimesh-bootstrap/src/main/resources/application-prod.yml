@@ -32,35 +32,10 @@ spring:
           min-idle: 1
 
 zhimesh:
-  openrouter-sync:
-    enabled: ${ZHIMESH_OPENROUTER_SYNC_ENABLED:true}
-    platform-name: ${ZHIMESH_OPENROUTER_PLATFORM_NAME:OpenRouter}
-    cron: "${ZHIMESH_OPENROUTER_SYNC_CRON:0 0 4 * * *}"
-    zone: ${ZHIMESH_OPENROUTER_SYNC_ZONE:Asia/Shanghai}
-    health-check-enabled: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_ENABLED:true}
-    health-check-cron: "${ZHIMESH_OPENROUTER_HEALTH_CHECK_CRON:0 0 0,9,14,19 * * *}"
-    health-check-min-active-models: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MIN_ACTIVE_MODELS:5}
-    health-check-max-probes-per-run: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MAX_PROBES_PER_RUN:20}
-    active-run-timeout-minutes: ${ZHIMESH_OPENROUTER_ACTIVE_RUN_TIMEOUT_MINUTES:35}
-    rate-limit-backoff-minutes: ${ZHIMESH_OPENROUTER_RATE_LIMIT_BACKOFF_MINUTES:10}
-    min-context-tokens: ${ZHIMESH_OPENROUTER_MIN_CONTEXT_TOKENS:8192}
-    max-catalog-p50-latency-ms: ${ZHIMESH_OPENROUTER_MAX_CATALOG_P50_LATENCY_MS:4000}
-    min-catalog-throughput-tps: ${ZHIMESH_OPENROUTER_MIN_THROUGHPUT_TPS:12}
-    min-catalog-uptime-1d: ${ZHIMESH_OPENROUTER_MIN_UPTIME_1D:98}
-    max-probe-ttft-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TTFT_MS:6000}
-    max-probe-total-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TOTAL_MS:15000}
-    connect-timeout-ms: ${ZHIMESH_OPENROUTER_CONNECT_TIMEOUT_MS:5000}
-    request-timeout-ms: ${ZHIMESH_OPENROUTER_REQUEST_TIMEOUT_MS:20000}
-    probe-interval-ms: ${ZHIMESH_OPENROUTER_PROBE_INTERVAL_MS:4000}
-    max-probes-per-run: ${ZHIMESH_OPENROUTER_MAX_PROBES_PER_RUN:100}
-    min-active-models: ${ZHIMESH_OPENROUTER_MIN_ACTIVE_MODELS:10}
-    catch-up-after-hours: ${ZHIMESH_OPENROUTER_CATCH_UP_AFTER_HOURS:26}
-    protected-models: ${ZHIMESH_OPENROUTER_PROTECTED_MODELS:}
   # Embedding model options (see embedding type data in adi_ai_model):
   # local:all-minilm-l6-v2 (Better for English, weaker for Chinese)
   # local:bge-small-zh-v1.5 (Default, better for Chinese, uses more memory than all-minilm-l6-v2)
-  # openai:text-embedding-3-small, openai:text-embedding-3-large (Multilingual)
-  # dashscope:text-embedding-v1, dashscope:text-embedding-v3 (Multilingual, better for Chinese)
+  # argusgate:text-embedding-3-small (Remote embedding routed through ArgusGate /v1/embeddings)
   # Note: Different vector models with different dimensions generate incompatible vector spaces that cannot be stored in the same table for mixed search. Recommend deciding on a vector model and its dimensions early in the project. If changed later, vector data must be regenerated.
   # 向量模型选项（参见 adi_ai_model 中 embedding 类型的数据）：
   # local:all-minilm-l6-v2（英文效果较好，中文效果较差）
