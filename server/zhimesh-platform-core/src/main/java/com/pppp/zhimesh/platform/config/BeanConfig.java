@@ -24,7 +24,6 @@ import com.pppp.zhimesh.platform.service.ModelPlatformService;
 import com.pppp.zhimesh.platform.languagemodel.OpenAiEmbeddingModelService;
 import com.pppp.zhimesh.platform.util.ZhiMeshPropertiesUtil;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
-import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pgvector.PGvector;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.embedding.onnx.allminilml6v2.AllMiniLmL6V2EmbeddingModel;
@@ -126,15 +125,14 @@ public class BeanConfig {
      */
     @Bean
     @DependsOn("initializer")
-    public EmbeddingModel initEmbeddingModel() {
+    public EmbeddingModel initEmbeddingModel(ModelPlatformService modelPlatformService,
+                                             AiModelService aiModelService) {
         if (adiProperties.getEmbeddingModel().equals(ZhiMeshConstant.EmbeddingModel.ALL_MINILM_L6)) {
             return new AllMiniLmL6V2EmbeddingModel();
         }
         if (adiProperties.getEmbeddingModel().equalsIgnoreCase(ZhiMeshConstant.EmbeddingModel.BGE_SMALL_ZH_V15)) {
             return new BgeSmallZhV15EmbeddingModel();
         }
-        ModelPlatformService modelPlatformService = SpringUtil.getBean(ModelPlatformService.class);
-        AiModelService aiModelService = SpringUtil.getBean(AiModelService.class);
         AiModel aiModel = ZhiMeshPropertiesUtil.getEmbeddingModelByProperty(adiProperties);
         ModelPlatform platform = aiModel.getPlatformId() != null
                 ? modelPlatformService.getById(aiModel.getPlatformId())

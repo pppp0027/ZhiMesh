@@ -3,6 +3,7 @@ package com.pppp.zhimesh.platform.gateway;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.model.ModelPlatformConfig;
+import com.pppp.zhimesh.platform.service.SpringMessageSourceStub;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -39,8 +40,10 @@ class GatewayClientFactoryTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("requires an HTTP proxy");
 
-        assertThatThrownBy(() -> GatewayClientFactory.requireDecryptedApiKey(platform))
-                .isInstanceOf(BaseException.class);
+        try (SpringMessageSourceStub ignored = SpringMessageSourceStub.install()) {
+            assertThatThrownBy(() -> GatewayClientFactory.requireDecryptedApiKey(platform))
+                    .isInstanceOf(BaseException.class);
+        }
 
         Map<String, String> merged = GatewayClientFactory.resolveCustomHeaders(
                 platform, Map.of("X-Override", "from-yaml", "X-Extra", "v2"));
