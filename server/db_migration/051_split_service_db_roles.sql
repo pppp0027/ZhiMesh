@@ -75,7 +75,6 @@ DECLARE
         'adi_model_platform',
         'adi_openrouter_model_state',
         'adi_openrouter_sync_run',
-        'adi_prompt',
         'adi_sys_config',
         'adi_team',
         'adi_team_member',

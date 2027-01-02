@@ -876,37 +876,6 @@ CREATE TRIGGER trigger_file_update_time
     FOR EACH ROW
 EXECUTE PROCEDURE update_modified_column();
 
-CREATE TABLE adi_prompt
-(
-    id          bigserial primary key,
-    user_id     bigint                 default 0                 not null,
-    act         character varying(120) default ''                not null,
-    prompt      text                                             not null,
-    create_time timestamp              default CURRENT_TIMESTAMP not null,
-    update_time timestamp              default CURRENT_TIMESTAMP not null,
-    is_deleted  boolean                default false             not null
-);
-
-COMMENT ON TABLE adi_prompt IS 'Prompt template';
-
-COMMENT ON COLUMN adi_prompt.user_id IS 'Owner user ID (0: system)';
-
-COMMENT ON COLUMN adi_prompt.act IS 'Prompt title';
-
-COMMENT ON COLUMN adi_prompt.prompt IS 'Prompt content';
-
-COMMENT ON COLUMN adi_prompt.create_time IS 'Creation time';
-
-COMMENT ON COLUMN adi_prompt.update_time IS 'Last update time';
-
-COMMENT ON COLUMN adi_prompt.is_deleted IS 'Whether the record is soft-deleted';
-
-CREATE TRIGGER trigger_prompt_update_time
-    BEFORE UPDATE
-    ON adi_prompt
-    FOR EACH ROW
-EXECUTE PROCEDURE update_modified_column();
-
 -- ============================================================
 -- System Config & User: system configuration and user management
 -- ============================================================

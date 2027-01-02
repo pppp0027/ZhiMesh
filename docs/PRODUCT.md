@@ -21,7 +21,7 @@ Unlike generic single-model chat wrappers, ZhiMesh connects character personas, 
 ## Operating Context
 
 - Two standalone Vue 3 + TypeScript + Naive UI + Tailwind CSS + Less web applications:
-  - `user-web/`: authenticated workspace with Chat, Knowledge Base QA, Knowledge Base Management & Document Detail, Team Management, Workflow Editor & Run History, MCP Tools, Draw, Gallery, Prompt Store, and Account/Quota Settings.
+  - `user-web/`: authenticated workspace with Chat, Knowledge Base QA, Knowledge Base Management & Document Detail, Team Management, Workflow Editor & Run History, MCP Tools, Draw, Gallery, and Account/Quota Settings.
   - `admin-web/`: authenticated operations console with Dashboard Console, AI Model & Platform Management, User Management, Character & Preset Management, Knowledge Base & Document Workbench, Workflow & Component Management, MCP Server Management, and System Config (Quota, Rate Limit, Storage, Audio).
 - Bilingual interface (`zh-CN` primary, `en-US` supported) with light and dark modes.
 - Runs behind Nginx / ArgusGate against the 2+1 backend (`core`, `knowledge`, `indexing-worker`).
