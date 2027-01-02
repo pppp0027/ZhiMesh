@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.common.chat.dto;
 
-import com.pppp.zhimesh.common.platform.vo.AudioConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
@@ -24,10 +23,6 @@ public class CharacterEditReq {
 
     private List<Long> kbIds;
 
-    private Integer answerContentType;
-
-    private Boolean isAutoplayAnswer;
-
     private Boolean isEnableThinking;
 
     private Boolean isEnableWebSearch;
@@ -35,6 +30,4 @@ public class CharacterEditReq {
     private Boolean isAgentic;
 
     private String toolPolicy;
-
-    private AudioConfig audioConfig;
 }

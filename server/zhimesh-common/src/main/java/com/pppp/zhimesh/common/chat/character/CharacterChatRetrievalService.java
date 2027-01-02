@@ -50,8 +50,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.PROMPT_EXTRA_AUDIO;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.PROMPT_EXTRA_AUDIO_EN;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RAG_RETRIEVE_MIN_SCORE_DEFAULT;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RetrieveContentFrom;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.SSEEventData;
@@ -162,7 +160,6 @@ public class CharacterChatRetrievalService {
      */
     public String buildProcessedPrompt(User user,
                                        String rawPrompt,
-                                       boolean answerToAudio,
                                        RetrievalTurnContext retrievalContext) {
         String effectiveLocale = StringUtils.isNotBlank(user.getLocale())
                 ? user.getLocale()
@@ -187,10 +184,7 @@ public class CharacterChatRetrievalService {
             memoryText = memoryAndKnowledge.getLeft();
             knowledgeContext = appendKnowledgeScopeCatalog(memoryAndKnowledge.getRight(), retrievalContext.filteredKb());
         }
-        String audioExtra = answerToAudio
-                ? (effectiveLocale.startsWith("zh") ? PROMPT_EXTRA_AUDIO : PROMPT_EXTRA_AUDIO_EN)
-                : "";
-        return PromptUtil.createPrompt(rawPrompt, memoryText, knowledgeContext, audioExtra, effectiveLocale);
+        return PromptUtil.createPrompt(rawPrompt, memoryText, knowledgeContext, "", effectiveLocale);
     }
 
     /**

@@ -123,9 +123,6 @@ class CharacterChatServiceMessageLatencyTest {
         character = new Character();
         character.setId(55L);
         character.setUuid("char-uuid");
-        // getAnswerContentType 直接拆箱实体字段，测试里给一个合法默认值
-        // getAnswerContentType unboxes the entity field directly; give it a valid default here
-        character.setAnswerContentType(0);
     }
 
     @AfterEach
@@ -165,8 +162,8 @@ class CharacterChatServiceMessageLatencyTest {
         askReq.setModelName(MODEL_NAME);
 
         persistenceService.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(),
-                new LLMResponseContent(null, "answer", null), questionMeta, answerMeta,
-                null, llmService, null, null);
+                new LLMResponseContent(null, "answer"), questionMeta, answerMeta,
+                llmService, null, null);
 
         // 两条 save：先用户问题、后助手回答；耗时只落在助手行
         // Two saves: the user question first, then the assistant answer; the

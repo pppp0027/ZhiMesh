@@ -20,8 +20,8 @@ public class AskReqValidator implements
         if (value == null) {
             return false;
         }
-        if (StringUtils.isAllBlank(value.getPrompt(), value.getRegenerateQuestionUuid(), value.getAudioUuid())) {
-            return violation(context, "prompt, regenerateQuestionUuid and audioUuid cannot all be empty");
+        if (StringUtils.isAllBlank(value.getPrompt(), value.getRegenerateQuestionUuid())) {
+            return violation(context, "prompt and regenerateQuestionUuid cannot both be empty");
         }
 
         String uuidRegex = "^[0-9a-fA-F]{8}[0-9a-fA-F]{4}4[0-9a-fA-F]{3}[89abAB][0-9a-fA-F]{3}[0-9a-fA-F]{12}$";

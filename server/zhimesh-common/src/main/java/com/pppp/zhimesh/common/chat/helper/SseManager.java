@@ -7,7 +7,6 @@ import com.pppp.zhimesh.common.platform.helper.RateLimitHelper;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
 import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.platform.util.SpringUtil;
-import com.pppp.zhimesh.common.platform.vo.AudioInfo;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 
@@ -387,13 +386,13 @@ public class SseManager {
         }
     }
 
-    public void sendComplete(long userId, String sseUuid, PromptMeta questionMeta, AnswerMeta answerMeta, AudioInfo audioInfo) {
-        sendComplete(userId, sseUuid, questionMeta, answerMeta, audioInfo, null);
+    public void sendComplete(long userId, String sseUuid, PromptMeta questionMeta, AnswerMeta answerMeta) {
+        sendComplete(userId, sseUuid, questionMeta, answerMeta, null);
     }
 
     public void sendComplete(long userId, String sseUuid, PromptMeta questionMeta, AnswerMeta answerMeta,
-                             AudioInfo audioInfo, String conversationUuid) {
-        ChatMeta chatMeta = new ChatMeta(questionMeta, answerMeta, audioInfo, conversationUuid);
+                             String conversationUuid) {
+        ChatMeta chatMeta = new ChatMeta(questionMeta, answerMeta, conversationUuid);
         String meta = JsonUtil.toJson(chatMeta).replace("\r\n", "");
         this.sendComplete(userId, sseUuid, " " + ZhiMeshConstant.SSEEventName.META + meta);
     }
@@ -449,17 +448,6 @@ public class SseManager {
 
     public static void parseAndSendPartialMsg(String uuid, String content) {
         parseAndSendPartialMsg(uuid, "", content);
-    }
-    // 推送TTS音频
-    public static void sendAudio(String uuid, Object content) {
-        SseEntry entry = getEntry(uuid);
-        if (entry == null) return;
-        try {
-            entry.emitter().send(SseEmitter.event().name(ZhiMeshConstant.SSEEventName.AUDIO).data(content)); // 推送给前端
-        } catch (IOException e) {
-            log.error("stream onNext error", e);
-            throw new RuntimeException(e);
-        }
     }
     // 推送思考过程
     public static void sendThinking(String uuid, String content) {

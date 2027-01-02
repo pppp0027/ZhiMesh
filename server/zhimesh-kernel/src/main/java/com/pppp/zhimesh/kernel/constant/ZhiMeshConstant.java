@@ -53,9 +53,6 @@ public class ZhiMeshConstant {
 
     public static final String DEFAULT_MODEL = "gpt-3.5-turbo";
 
-    public static final String PROMPT_EXTRA_AUDIO = "3. 回答的内容要尽量口语化，以方便将内容转成语音";
-    public static final String PROMPT_EXTRA_AUDIO_EN = "3. The response should be as colloquial as possible to facilitate converting the content to speech";
-
     public static final Double LLM_TEMPERATURE_DEFAULT = 0.7D;
     public static final Double RAG_RETRIEVE_MIN_SCORE_DEFAULT = 0.6D;
 
@@ -80,13 +77,6 @@ public class ZhiMeshConstant {
         public static final int MIN_KNOWLEDGE_SCOPE_PROFILE_VECTORS = 8;
         /** Maximum route-profile embedding vectors retained for one knowledge base. */
         public static final int MAX_KNOWLEDGE_SCOPE_PROFILE_VECTORS = 24;
-
-        public static final int ANSWER_CONTENT_TYPE_AUTO = 1;
-        public static final int ANSWER_CONTENT_TYPE_TEXT = 2;
-        public static final int ANSWER_CONTENT_TYPE_AUDIO = 3;
-
-        public static final String AUDIO_CONFIG_FIELD_ANSWER_VOICE = "answer_voice";
-        public static final String AUDIO_CONFIG_FIELD_VOICE_PLATFORM = "platform";
     }
 
     public static class GenerateImage {
@@ -221,8 +211,6 @@ public class ZhiMeshConstant {
         public static final String QUOTA_BY_QA_ASK_DAILY = "quota_by_qa_ask_daily";
         public static final String STORAGE_LOCATION = "storage_location";
         public static final String STORAGE_LOCATION_ALI_OSS = "storage_location_ali_oss";
-        public static final String ASR_SETTING = "asr_setting";
-        public static final String TTS_SETTING = "tts_setting";
         public static final String DEFAULT_LOCALE = "default_locale";
     }
 
@@ -266,8 +254,6 @@ public class ZhiMeshConstant {
         public static final String VISION = "vision";
         public static final String EMBEDDING = "embedding";
         public static final String RERANK = "rerank";
-        public static final String ASR = "asr";
-        public static final String TTS = "tts";
 
         public static List<String> getModelType() {
             List<String> list = new ArrayList<>();
@@ -305,7 +291,6 @@ public class ZhiMeshConstant {
         public static final String DONE = "[DONE]";
         public static final String ERROR = "[ERROR]";
         public static final String META = "[META]";
-        public static final String AUDIO = "[AUDIO]";
         public static final String THINKING = "[THINKING]";
         public static final String AI_SEARCH_SOURCE_LINKS = "[SOURCE_LINKS]";
         public static final String WF_NODE_CHUNK = "[WF_NODE_CHUNK]";
@@ -422,7 +407,6 @@ public class ZhiMeshConstant {
 
     public static final String LLM_INPUT_TYPE_TEXT = "text";
     public static final String LLM_INPUT_TYPE_IMAGE = "image";
-    public static final String LLM_INPUT_TYPE_AUDIO = "audio";
     public static final String LLM_INPUT_TYPE_VIDEO = "video";
 
     /** Controlled core vocabulary shared by graph prompts and response validation. */
@@ -545,25 +529,6 @@ public class ZhiMeshConstant {
         public static final String INSTALL_TYPE_WASM = "wasm";
         public static final String INSTALL_TYPE_LOCAL = "local";
         public static final String INSTALL_TYPE_DOCKER = "docker";
-    }
-
-    public static class TtsConstant {
-
-        /**
-         * 语音合成器位置-客户端
-         */
-        public static final String SYNTHESIZER_CLIENT = "client";
-        /**
-         * 语音合成器位置-服务端
-         */
-        public static final String SYNTHESIZER_SERVER = "server";
-
-        /**
-         * 通义默认语音音色-龙小淳(知性积极女)
-         */
-        public static final String DASHSCOPE_DEFAULT_VOICE = "longxiaochun_v3";
-        public static final String SILICONFLOW_DEFAULT_VOICE = "FunAudioLLM/CosyVoice2-0.5B:alex";
-        public static final String OPENAI_DEFAULT_VOICE = "alloy";
     }
 
     public static class CustomChatRequestParameterKeys {

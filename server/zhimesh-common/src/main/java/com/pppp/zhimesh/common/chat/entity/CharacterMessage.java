@@ -53,14 +53,6 @@ public class CharacterMessage extends BaseEntity {
     @TableField("thinking_content")
     private String thinkingContent;
 
-    @Schema(title = "语音聊天时产生的音频文件uuid(对应adi_file.uuid) | Audio File UUID in Voice Chat (Corresponds to adi_file.uuid)")
-    @TableField("audio_uuid")
-    private String audioUuid;
-
-    @Schema(title = "语音聊天时产生的音频时长，单位秒 | Audio Duration in Voice Chat (seconds)")
-    @TableField("audio_duration")
-    private Integer audioDuration;
-
     @Schema(title = "产生该消息的角色：1: 用户,2:系统,3:助手 | Message Role: 1=User, 2=System, 3=Assistant")
     @TableField("message_role")
     private Integer messageRole;
@@ -72,10 +64,6 @@ public class CharacterMessage extends BaseEntity {
     @Schema(name = "附件列表 | Attachment List")
     @TableField("attachments")
     private String attachments;
-
-    @Schema(title = "响应内容类型：2：文本，3：音频 | Response Content Type: 2=Text, 3=Audio")
-    @TableField("content_type")
-    private Integer contentType;
 
     @Schema(title = "是否引用了向量库知识 | Whether Embedding Knowledge is Referenced")
     @TableField(value = "is_ref_embedding")

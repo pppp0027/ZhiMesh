@@ -26,15 +26,6 @@ public class CharacterMsgDto {
     @Schema(title = "思考的内容 | Thinking Content")
     private String thinkingContent;
 
-    @Schema(title = "音频文件uuid | Audio File UUID")
-    private String audioUuid;
-
-    @Schema(title = "音频文件Url | Audio File URL")
-    private String audioUrl;
-
-    @Schema(title = "语音聊天时产生的音频时长，单位秒 | Audio Duration in Voice Chat (seconds)")
-    private Integer audioDuration;
-
     @Schema(title = "产生该消息的角色：1: 用户,2:系统,3:助手 | Message Role: 1=User, 2=System, 3=Assistant")
     private Integer messageRole;
 
@@ -61,9 +52,6 @@ public class CharacterMsgDto {
 
     @Schema(title = "子级消息（一般指的是AI的响应） | Child Messages (Usually AI Responses)")
     private List<CharacterMsgDto> children;
-
-    @Schema(title = "内容格式，2：文本；3：音频 | Content Format: 2=Text, 3=Audio")
-    private Integer contentType;
 
     @Schema(title = "是否引用了向量库知识 | Whether Embedding Knowledge is Referenced")
     private Boolean isRefEmbedding;

@@ -211,11 +211,6 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
             } else {
                 target.setAttachmentUrls(Collections.emptyList());
             }
-            if (StringUtils.isNotBlank(source.getAudioUuid())) {
-                target.setAudioUrl(fileService.getUrl(source.getAudioUuid()));
-            } else {
-                target.setAudioUrl("");
-            }
             return target;
         });
         CharacterMsgListResp result = new CharacterMsgListResp(minUuid, userMessages);
@@ -250,11 +245,6 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
             for (CharacterMsgDto characterMsgDto : children) {
                 AiModel aiModel = MODEL_ID_TO_OBJ.get(characterMsgDto.getAiModelId());
                 characterMsgDto.setAiModelPlatform(null == aiModel ? "" : aiModel.getPlatform());
-                if (StringUtils.isNotBlank(characterMsgDto.getAudioUuid())) {
-                    characterMsgDto.setAudioUrl(fileService.getUrl(characterMsgDto.getAudioUuid()));
-                } else {
-                    characterMsgDto.setAudioUrl("");
-                }
                 //Fill token and duration from LLM call record
                 LLMCallRecord callRecord = idToCallRecord.get(characterMsgDto.getId());
                 if (callRecord != null) {
@@ -365,9 +355,6 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
         one.setUserId(userId);
         one.setMcpIds(StringUtils.join(filteredMcpIds, ","));
         one.setKbIds(StringUtils.join(filteredKbIds, ","));
-        if (null != characterAddReq.getAudioConfig()) {
-            one.setAudioConfig(characterAddReq.getAudioConfig());
-        }
         baseMapper.insert(one);
 
         Character saved = this.lambdaQuery().eq(Character::getUuid, uuid).one();
@@ -600,9 +587,6 @@ public class CharacterService extends ServiceImpl<CharacterMapper, Character> {
             // runtime. Persisting them here makes a user-owned Character retain
             // system IDs after it is edited and breaks the isolation boundary.
             one.setKbIds(StringUtils.join(filteredKbIds, ","));
-        }
-        if (null != characterEditReq.getAudioConfig()) {
-            one.setAudioConfig(characterEditReq.getAudioConfig());
         }
         return baseMapper.updateById(one) > 0;
     }

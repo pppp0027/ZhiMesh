@@ -86,16 +86,6 @@ class ToolLoopSuspensionTest {
 
     private final TestLLMService llmService = new TestLLMService();
 
-    @BeforeAll
-    static void seedTtsConfig() {
-        LocalCache.CONFIGS.put(ZhiMeshConstant.SysConfigKey.TTS_SETTING, "{}");
-    }
-
-    @AfterAll
-    static void clearTtsConfig() {
-        LocalCache.CONFIGS.remove(ZhiMeshConstant.SysConfigKey.TTS_SETTING);
-    }
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {

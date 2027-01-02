@@ -63,7 +63,7 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_CONVERSATION_CHARACTER_M
  * short-memory turn and appends the final AI message. The LLM consumption is
  * charged to the initiating user's daily cost here (the workflow agent node
  * runs under a workflow uuid that no aggregator ever reads), while database
- * message persistence and audio/TTS remain the caller's responsibility.</p>
+ * message persistence remains the caller's responsibility.</p>
  */
 @Slf4j
 @Service

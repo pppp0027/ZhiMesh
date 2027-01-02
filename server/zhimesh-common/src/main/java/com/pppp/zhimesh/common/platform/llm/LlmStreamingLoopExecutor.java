@@ -105,7 +105,6 @@ final class LlmStreamingLoopExecutor {
                 .toolContext(null != params.getToolContext()
                         ? params.getToolContext()
                         : requestAssembler.createToolContext(params.getUser(), httpRequestParams))
-                .answerContentType(params.getAnswerContentType())
                 .toolCallDepth(null != httpRequestParams.getResumedToolCallDepth()
                         && httpRequestParams.getResumedToolCallDepth() > 0
                         ? httpRequestParams.getResumedToolCallDepth() : 0)
@@ -264,10 +263,9 @@ final class LlmStreamingLoopExecutor {
                                            InnerStreamChatParam params,
                                            ChatResponse response) {
         service.recordInvocationSuccess();
-        String filePath = null; // 语音输出已停用：始终无音频文件
         Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
         params.getConsumer().accept(
-                new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath),
+                new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text()),
                 pair.getLeft(), pair.getRight());
         toolAssembler.closeMcpClients(params.getMcpClients());
     }

@@ -15,7 +15,7 @@ public class ModelInfo {
     private String platformIconUrl;
     private String platformHost;
     /**
-     * Model usage type: text / image / vision / embedding / rerank / asr / tts.
+     * Model usage type: text / image / vision / embedding / rerank.
      * Mirrors adi_ai_model.type; exposed so the frontend can filter by purpose.
      */
     private String type;

@@ -1,34 +1,24 @@
 package com.pppp.zhimesh.common.platform.service;
 import com.pppp.zhimesh.platform.service.ModelCatalogRefreshHook;
 import com.pppp.zhimesh.platform.service.ModelPlatformService;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractAsrModelService;
 import com.pppp.zhimesh.common.platform.languagemodel.AbstractImageModelService;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
-import com.pppp.zhimesh.common.platform.languagemodel.AbstractTtsModelService;
-import com.pppp.zhimesh.common.platform.languagemodel.DashScopeAsrService;
 import com.pppp.zhimesh.common.platform.llm.DashScopeLLMService;
-import com.pppp.zhimesh.common.platform.languagemodel.DashScopeTtsService;
 import com.pppp.zhimesh.common.platform.languagemodel.DashScopeWanxService;
 import com.pppp.zhimesh.common.platform.llm.DeepSeekLLMService;
 import com.pppp.zhimesh.common.platform.llm.OllamaLLMService;
-import com.pppp.zhimesh.common.platform.languagemodel.OpenAiAsrService;
 import com.pppp.zhimesh.common.platform.llm.OpenAiCompatibleLLMService;
 import com.pppp.zhimesh.common.platform.languagemodel.OpenAiImageService;
 import com.pppp.zhimesh.common.platform.llm.OpenAiLLMService;
-import com.pppp.zhimesh.common.platform.languagemodel.OpenAiTtsService;
-import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowAsrService;
 import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowImageModelService;
 import com.pppp.zhimesh.common.platform.llm.SiliconflowLLMService;
-import com.pppp.zhimesh.common.platform.languagemodel.SiliconflowTtsService;
 
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.common.platform.helper.AsrModelContext;
 import com.pppp.zhimesh.common.platform.helper.ImageModelContext;
 import com.pppp.zhimesh.common.platform.helper.LLMContext;
-import com.pppp.zhimesh.common.platform.helper.TtsModelContext;
 
 import com.pppp.zhimesh.common.chat.searchengine.GoogleSearchEngineService;
 import com.pppp.zhimesh.common.chat.searchengine.SearchEngineServiceContext;
@@ -42,7 +32,6 @@ import org.springframework.stereotype.Service;
 
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,8 +58,6 @@ public class AiModelInitializer implements ModelCatalogRefreshHook {
     private Map<String, ModelPlatform> platforms;
     private final Map<Long, AbstractLLMService> chat = new LinkedHashMap<>();
     private final List<AbstractImageModelService> images = new ArrayList<>();
-    private final Map<String, AbstractAsrModelService> speech = new HashMap<>();
-    private final Map<String, AbstractTtsModelService> voices = new HashMap<>();
 
     @Override
     public synchronized void onModelsLoaded(List<AiModel> enabledModels,
@@ -83,18 +70,12 @@ public class AiModelInitializer implements ModelCatalogRefreshHook {
         all = enabledModels;
         chat.clear();
         images.clear();
-        speech.clear();
-        voices.clear();
         proxyAddress = resolvedProxy;
         initLLMServiceList(nameToPlatform, TEXT);
         initLLMServiceList(nameToPlatform, VISION);
         initImageModelServiceList(nameToPlatform);
-        initAsrModelServiceList(nameToPlatform);
-        initTtsModelServiceList(nameToPlatform);
         LLMContext.replaceAll(List.copyOf(chat.values()));
         ImageModelContext.replaceAll(images);
-        AsrModelContext.replaceAll(speech);
-        TtsModelContext.replaceAll(voices);
         LocalCache.MODEL_ID_TO_OBJ = enabledModels.stream().collect(Collectors.toMap(
                 AiModel::getId, Function.identity(), (first, other) -> first, ConcurrentHashMap::new));
         platforms = nameToPlatform;
@@ -186,27 +167,6 @@ public class AiModelInitializer implements ModelCatalogRefreshHook {
         }
         SearchEngineServiceContext.addWebSearcher(ZhiMeshConstant.SearchEngineName.GOOGLE, new GoogleSearchEngineService(proxyAddress));
     }
-    /**
-     * 初始化语音识别服务
-     *
-     * @param nameToPlatform 模型平台名称与模型平台详情映射
-     */
-    private void initAsrModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
-        initAsrModelService(ZhiMeshConstant.ModelPlatform.DASHSCOPE, model -> new DashScopeAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DASHSCOPE)));
-        initAsrModelService(ZhiMeshConstant.ModelPlatform.SILICONFLOW, model -> new SiliconflowAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.SILICONFLOW)));
-        initAsrModelService(ZhiMeshConstant.ModelPlatform.OPENAI, model -> new OpenAiAsrService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.OPENAI)).setProxyAddress(proxyAddress));
-    }
-
-    /**
-     * 初始化语音合成服务
-     *
-     * @param nameToPlatform 模型平台名称与模型平台详情映射
-     */
-    private void initTtsModelServiceList(Map<String, ModelPlatform> nameToPlatform) {
-        initTtsModelService(ZhiMeshConstant.ModelPlatform.DASHSCOPE, model -> new DashScopeTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.DASHSCOPE)));
-        initTtsModelService(ZhiMeshConstant.ModelPlatform.SILICONFLOW, model -> new SiliconflowTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.SILICONFLOW)));
-        initTtsModelService(ZhiMeshConstant.ModelPlatform.OPENAI, model -> new OpenAiTtsService(model, nameToPlatform.get(ZhiMeshConstant.ModelPlatform.OPENAI)).setProxyAddress(proxyAddress));
-    }
 
     private void initLLMService(String platform, String modelType, Function<AiModel, AbstractLLMService> function) {
         List<AiModel> models = all.stream().filter(item -> item.getType().equals(modelType) && item.getPlatform().equals(platform)).toList();
@@ -220,22 +180,6 @@ public class AiModelInitializer implements ModelCatalogRefreshHook {
         for (AiModel model : models) {
             log.info("add image model,model:{}", model);
             images.add(function.apply(model));
-        }
-    }
-
-    private void initAsrModelService(String platform, Function<AiModel, AbstractAsrModelService> function) {
-        List<AiModel> models = all.stream().filter(item -> item.getType().equals(ZhiMeshConstant.ModelType.ASR) && item.getPlatform().equals(platform)).toList();
-        for (AiModel model : models) {
-            log.info("add asr model,model:{}", model);
-            speech.put(model.getName(), function.apply(model));
-        }
-    }
-
-    private void initTtsModelService(String platform, Function<AiModel, AbstractTtsModelService> function) {
-        List<AiModel> models = all.stream().filter(item -> item.getType().equals(ZhiMeshConstant.ModelType.TTS) && item.getPlatform().equals(platform)).toList();
-        for (AiModel model : models) {
-            log.info("add tts model,model:{}", model);
-            voices.put(model.getName(), function.apply(model));
         }
     }
 }

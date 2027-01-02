@@ -607,7 +607,7 @@ public class KnowledgeBaseQaAskService {
                 .duration(Math.max(0, duration))
                 .build();
         sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
-                promptMeta, answerMeta, null);
+                promptMeta, answerMeta);
     }
 
     private void persistNoKnowledgeEvidenceAnswer(KnowledgeBaseQa qaRecord) {
@@ -710,7 +710,7 @@ public class KnowledgeBaseQaAskService {
                             .isTokenFree(aiModel.getIsFree())
                             .build());
                     sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
-                            questionMeta, answerMeta, null);
+                            questionMeta, answerMeta);
                 } finally {
                     turnLease.close();
                     releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());

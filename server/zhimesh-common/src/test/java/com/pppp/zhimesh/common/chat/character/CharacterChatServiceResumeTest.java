@@ -164,9 +164,9 @@ class CharacterChatServiceResumeTest {
         persistenceService = org.mockito.Mockito.spy(new CharacterChatPersistenceService(
                 characterMessageService, null, shortTermMemoryService, null, null, null, null));
         org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any(), any());
         org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
@@ -204,7 +204,6 @@ class CharacterChatServiceResumeTest {
         character.setId(55L);
         character.setUuid("char-uuid");
         character.setAiSystemMessage("You are a helpful assistant.");
-        character.setAnswerContentType(0);
         character.setIsAgentic(Boolean.TRUE);
 
         conversation = new Conversation();
@@ -474,7 +473,7 @@ class CharacterChatServiceResumeTest {
         // An ordinary non-suspending round: the meta carries no suspension
         // payload (legacy payload shape)
         AnswerMeta plainMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "answer", null),
+        captured.callback.accept(new LLMResponseContent(null, "answer"),
                 new PromptMeta(1, "q-uuid"), plainMeta);
         assertThat(plainMeta.getSuspension()).isNull();
 
@@ -490,7 +489,7 @@ class CharacterChatServiceResumeTest {
                 .checkpointUuid("ckpt-uuid-r")
                 .build());
         AnswerMeta suspendedMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "你负责哪个部门？", null),
+        captured.callback.accept(new LLMResponseContent(null, "你负责哪个部门？"),
                 new PromptMeta(1, "q-uuid"), suspendedMeta);
         assertThat(suspendedMeta.getSuspension()).isNotNull();
         assertThat(suspendedMeta.getSuspension().getType()).isEqualTo("ASK_USER");
@@ -514,7 +513,7 @@ class CharacterChatServiceResumeTest {
                 .checkpointUuid("ckpt-uuid-ap")
                 .build());
         AnswerMeta approvalMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "该操作需要人工审批", null),
+        captured.callback.accept(new LLMResponseContent(null, "该操作需要人工审批"),
                 new PromptMeta(1, "q-uuid"), approvalMeta);
         assertThat(approvalMeta.getSuspension().getType()).isEqualTo("MCP_APPROVAL");
         assertThat(approvalMeta.getSuspension().getAction()).isEqualTo("调用工具 submit_expense_report");

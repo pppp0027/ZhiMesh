@@ -23,11 +23,6 @@ public class SseAskParam {
     private String modelName;
     private String regenerateQuestionUuid;
     /**
-     * 2:text,3:audio
-     */
-    private Integer answerContentType;
-    private String voice;
-    /**
      * SSE 请求标识，用于从注册中心获取 SseEmitter
      * <p>
      * SSE request identifier, used to look up SseEmitter from the registry.

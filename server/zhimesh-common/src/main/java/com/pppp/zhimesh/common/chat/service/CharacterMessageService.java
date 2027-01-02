@@ -164,23 +164,6 @@ public class CharacterMessageService extends ServiceImpl<CharacterMessageMapper,
                 .in(CharacterMessageToolCall::getMessageId, messageIds));
     }
 
-    public String getTextByAudioUuid(String audioUuid) {
-        if (audioUuid == null || audioUuid.isBlank()) {
-            return null;
-        }
-        CharacterMessage conversationMessage = this.lambdaQuery()
-                .eq(CharacterMessage::getAudioUuid, audioUuid)
-                .eq(CharacterMessage::getUserId, ThreadContext.getCurrentUserId())
-                
-                .last("limit 1")
-                .oneOpt()
-                .orElse(null);
-        if (null == conversationMessage) {
-            return null;
-        }
-        return conversationMessage.getRemark();
-    }
-
     /**
      * 增加嵌入引用记录
      *

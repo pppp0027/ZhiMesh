@@ -24,7 +24,6 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
-import com.pppp.zhimesh.common.platform.vo.AudioInfo;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
@@ -93,16 +92,16 @@ public class CharacterChatPersistenceService {
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext) {
         saveAfterAiResponse(chatContext, askReq, retrievers, response, questionMeta, answerMeta,
-                audioInfo, llmService, memoryWindowMaxTokens, toolContext, null);
+                llmService, memoryWindowMaxTokens, toolContext, null);
     }
 
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext,
                                     KnowledgeTypedReferences knowledgeRefs) {
         User user = chatContext.user();
@@ -152,7 +151,6 @@ public class CharacterChatPersistenceService {
         aiAnswer.setIsRefBm25(answerMeta.getIsRefBm25());
         aiAnswer.setDurationMs(null == answerMeta.getDuration()
                 ? null : answerMeta.getDuration().longValue());
-        aiAnswer.setContentType(resolveAnswerContentType(character, askReq));
         characterMessageService.save(aiAnswer);
 
         if (chatContext.conversation() != null) {
@@ -206,10 +204,6 @@ public class CharacterChatPersistenceService {
         }
         return getPromptMsgByQuestionUuid(
                 questionUuid, chatContext.user().getId(), chatContext.character().getId());
-    }
-
-    static int resolveAnswerContentType(Character character, AskReq askReq) {
-        return character.getAnswerContentType();
     }
 
     void createKnowledgeRefs(KnowledgeTypedReferences refs, User user, Long msgId) {

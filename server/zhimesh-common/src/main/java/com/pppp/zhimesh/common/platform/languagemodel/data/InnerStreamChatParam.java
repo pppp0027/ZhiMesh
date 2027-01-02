@@ -44,7 +44,6 @@ public class InnerStreamChatParam {
     private ToolContext toolContext;
     private StreamingChatModel streamingChatModel;
     private ChatRequest chatRequest;
-    private Integer answerContentType;
     private TriConsumer<LLMResponseContent, PromptMeta, AnswerMeta> consumer;
     private User user;
     @Builder.Default

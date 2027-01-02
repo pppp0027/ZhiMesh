@@ -21,7 +21,6 @@ import com.pppp.zhimesh.common.platform.helper.QuotaHelper;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMResponseContent;
 import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
-import com.pppp.zhimesh.common.platform.vo.AudioInfo;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
@@ -176,10 +175,10 @@ public class CharacterChatService {
                     .uuid(UuidUtil.createShort())
                     .build();
             LLMResponseContent responseContent = new LLMResponseContent(
-                    result.getThinking(), result.getAnswer(), null);
+                    result.getThinking(), result.getAnswer());
             responseContent.setCallId(result.getCallId());
             persistenceService.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(), responseContent,
-                    questionMeta, answerMeta, null, llmService, result.getMemoryWindowMaxTokens(), null);
+                    questionMeta, answerMeta, llmService, result.getMemoryWindowMaxTokens(), null);
 
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("message_id", questionUuid);
@@ -210,20 +209,20 @@ public class CharacterChatService {
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext) {
         persistenceService.saveAfterAiResponse(chatContext, askReq, retrievers, response,
-                questionMeta, answerMeta, audioInfo, llmService, memoryWindowMaxTokens, toolContext);
+                questionMeta, answerMeta, llmService, memoryWindowMaxTokens, toolContext);
     }
 
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext,
                                     KnowledgeTypedReferences knowledgeRefs) {
         persistenceService.saveAfterAiResponse(chatContext, askReq, retrievers, response,
-                questionMeta, answerMeta, audioInfo, llmService, memoryWindowMaxTokens, toolContext, knowledgeRefs);
+                questionMeta, answerMeta, llmService, memoryWindowMaxTokens, toolContext, knowledgeRefs);
     }
 
     void executeChat(String sseUuid, User user, AskReq askReq) {
@@ -280,10 +279,9 @@ public class CharacterChatService {
                 resumed, agenticEffective, user, character, llmService, askReq.getPrompt(),
                 chatContext.shortTermMemoryId(), askReq.getModelPlatform(), askReq.getModelName(), sseUuid);
 
-        int answerContentType = CharacterChatPersistenceService.resolveAnswerContentType(character, askReq);
         if (!resumed) {
             String processedPrompt = retrievalService.buildProcessedPrompt(
-                    user, askReq.getPrompt(), false, retrievalContext);
+                    user, askReq.getPrompt(), retrievalContext);
             if (!Objects.equals(askReq.getPrompt(), processedPrompt)) {
                 askReq.setProcessedPrompt(processedPrompt);
             }
@@ -302,7 +300,6 @@ public class CharacterChatService {
         sseAskParam.setModelName(askReq.getModelName());
         sseAskParam.setSseUuid(sseUuid);
         sseAskParam.setRegenerateQuestionUuid(askReq.getRegenerateQuestionUuid());
-        sseAskParam.setAnswerContentType(answerContentType);
 
         ChatModelRequest chatRequestParams = CharacterChatHelper.buildChatRequestParams(
                 character, chatContext.shortTermMemoryId(),
@@ -363,17 +360,17 @@ public class CharacterChatService {
                     answerMeta.setSuspension(suspensionMeta);
                 }
 
-                sseManager.sendComplete(user.getId(), sseUuid, questionMeta, answerMeta, null,
+                sseManager.sendComplete(user.getId(), sseUuid, questionMeta, answerMeta,
                         chatContext.conversation() == null ? null : chatContext.conversation().getUuid());
                 try {
                     if (refOutcome.effectiveKnowledgeRefs() != null) {
                         persistenceService.saveAfterAiResponse(chatContext, askReq, refOutcome.effectiveRetrievers(),
-                                response, questionMeta, answerMeta, null, llmService,
+                                response, questionMeta, answerMeta, llmService,
                                 chatRequestParams.getMemoryWindowMaxTokens(), toolContext,
                                 refOutcome.effectiveKnowledgeRefs());
                     } else {
                         persistenceService.saveAfterAiResponse(chatContext, askReq, refOutcome.effectiveRetrievers(),
-                                response, questionMeta, answerMeta, null, llmService,
+                                response, questionMeta, answerMeta, llmService,
                                 chatRequestParams.getMemoryWindowMaxTokens(), toolContext);
                     }
                 } catch (Exception e) {

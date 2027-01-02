@@ -200,9 +200,6 @@ class CharacterChatServiceAgenticTest {
         character.setId(55L);
         character.setUuid("char-uuid");
         character.setAiSystemMessage("You are a helpful assistant.");
-        // getAnswerContentType 直接拆箱实体字段，测试里给一个合法默认值
-        // getAnswerContentType unboxes the entity field directly; give it a valid default here
-        character.setAnswerContentType(0);
 
         KbInfoResp kb = new KbInfoResp();
         kb.setUuid("kb-uuid-a");
@@ -249,10 +246,10 @@ class CharacterChatServiceAgenticTest {
         // 完成回调后 meta 也不携带 toolCalls（旧载荷形状不变）
         // After completion the meta carries no toolCalls either (legacy payload shape)
         AnswerMeta meta = AnswerMeta.builder().build();
-        callbackCaptor.getValue().accept(new LLMResponseContent(null, "answer", null),
+        callbackCaptor.getValue().accept(new LLMResponseContent(null, "answer"),
                 new PromptMeta(1, "q-uuid"), meta);
         assertThat(meta.getToolCalls()).isNull();
-        verify(persistenceService).saveAfterAiResponse(any(), any(), any(), any(), any(), any(), any(),
+        verify(persistenceService).saveAfterAiResponse(any(), any(), any(), any(), any(), any(),
                 any(), any(), eq((ToolContext) null));
 
         // 非 Agentic 路径连工作流可见性查询都不触发（零额外开销）
@@ -402,7 +399,7 @@ class CharacterChatServiceAgenticTest {
         // 完成回调后 meta 也不携带 toolCalls（旧载荷形状不变）
         // After completion the meta carries no toolCalls either (legacy payload shape)
         AnswerMeta meta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "answer", null),
+        captured.callback.accept(new LLMResponseContent(null, "answer"),
                 new PromptMeta(1, "q-uuid"), meta);
         assertThat(meta.getToolCalls()).isNull();
     }
@@ -754,7 +751,7 @@ class CharacterChatServiceAgenticTest {
         toolContext.getRefCollector().add(toolWrapper);
 
         AnswerMeta meta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "answer", null),
+        captured.callback.accept(new LLMResponseContent(null, "answer"),
                 new PromptMeta(1, "q-uuid"), meta);
 
         // 工具命中点亮 is_ref_embedding；meta 携带轨迹
@@ -767,7 +764,7 @@ class CharacterChatServiceAgenticTest {
         // Persistence receives the merged evidence set and the same ToolContext
         ArgumentCaptor<List> retrieversCaptor = ArgumentCaptor.forClass(List.class);
         verify(persistenceService).saveAfterAiResponse(any(), any(), retrieversCaptor.capture(), any(), any(), eq(meta),
-                any(), any(), any(), eq(toolContext));
+                any(), any(), eq(toolContext));
         assertThat(retrieversCaptor.getValue()).contains(toolWrapper);
         // 回调内不直接落引用，持久化统一走 saveAfterAiResponse
         // The callback itself never persists refs; persistence goes through saveAfterAiResponse only

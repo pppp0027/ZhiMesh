@@ -53,15 +53,7 @@ class OpenAiCompatibleLLMServiceTest {
         model.setName("test-model");
         model.setMaxInputTokens(8192);
         model.setPlatform(platform.getName());
-        String setting = ZhiMeshConstant.SysConfigKey.TTS_SETTING;
-        boolean added = LocalCache.CONFIGS.putIfAbsent(setting, "{}") == null;
-        try {
-            service = new OpenAiCompatibleLLMService(model, platform);
-        } finally {
-            if (added) {
-                LocalCache.CONFIGS.remove(setting);
-            }
-        }
+        service = new OpenAiCompatibleLLMService(model, platform);
     }
 
     @AfterEach
