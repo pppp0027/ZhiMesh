@@ -7,6 +7,7 @@
 - R2 kernel 瘦身与冻结桥接清零记录见 [R2 结构优化](R2-kernel-and-bridges-cleanup.md)
 - R3 knowledge 物理独立与内部重构记录见 [R3 knowledge 重构](R3-knowledge-refactor.md)
 - R4 core 上帝类拆分记录见 [R4 上帝类拆分](R4-god-class-split.md)
+- R5 模型路由收口 ArgusGate、推理强度、多模态与语音清理及库表重构规划见 [R5 模型路由与库表重构](R5-model-gateway-schema-redesign.md)（方案已确认，待分阶段实施）
 - S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)
 - S6 联合验收报告与 S7 决策见 [S6 联合验收报告](S6-verification-report.md)
 
