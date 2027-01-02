@@ -80,7 +80,53 @@ export function knowledgeBaseEmptyRecord() {
   }
 }
 
-export function emptyAiModel() {
+export function defaultModelCapabilities(): ModelCapabilities {
+  return {
+    inputModalities: ['text'],
+    outputModalities: ['text'],
+    contextWindow: 0,
+    maxOutputTokens: 0,
+    toolCalling: false,
+    structuredOutput: [],
+    webSearch: false,
+    thinking: {
+      mode: 'NONE',
+      supportedEfforts: [],
+      defaultEffort: 'off',
+      compatibleWithTools: true,
+    },
+  }
+}
+
+export function modelSupportsImage(model?: AiModelInfo | null): boolean {
+  return !!model?.capabilities?.inputModalities?.includes('image')
+}
+
+export function modelSupportsWebSearch(model?: AiModelInfo | null): boolean {
+  return !!model?.capabilities?.webSearch
+}
+
+export function getModelThinking(model?: AiModelInfo | null): ThinkingCapability {
+  return model?.capabilities?.thinking || defaultModelCapabilities().thinking
+}
+
+export function resolveEffectiveReasoningEffort(
+  model?: AiModelInfo | null,
+  preferred?: ReasoningEffort | string | null,
+): ReasoningEffort | undefined {
+  const thinking = getModelThinking(model)
+  if (!thinking || thinking.mode === 'NONE')
+    return undefined
+  const supported = thinking.supportedEfforts?.length ? thinking.supportedEfforts : (['medium'] as ActiveReasoningEffort[])
+  const allowed: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['off', ...supported] : [...supported]
+  if (preferred && allowed.includes(preferred as ReasoningEffort))
+    return preferred as ReasoningEffort
+  if (thinking.defaultEffort && allowed.includes(thinking.defaultEffort))
+    return thinking.defaultEffort
+  return allowed[0]
+}
+
+export function emptyAiModel(): AiModelInfo {
   return {
     // from api
     modelId: '',
@@ -92,12 +138,9 @@ export function emptyAiModel() {
     platformHost: '',
     enable: false,
     isFree: false,
-    type: 'text',
-    inputTypes: 'text',
-    isReasoner: false,
-    isThinkingClosable: false,
-    isSupportWebSearch: false,
-    properties: {} as object,
+    type: 'chat',
+    capabilities: defaultModelCapabilities(),
+    spec: {},
 
     // for NSelector
     value: '',
@@ -222,14 +265,12 @@ export function emptyCharacter(): Chat.Character {
     title: '',
     remark: '',
     aiSystemMessage: '',
-    understandContextEnable: false,
     loadedAll: false,
     loadedFirstPageMsg: false,
     minMsgUuid: '',
     mcpIds: [],
     kbIds: [], // 关联的知识库ID
     characterKnowledgeList: [], // 关联的知识库
-    isEnableThinking: false, // 是否启用思考过程
     isEnableWebSearch: false, // 是否启用网络搜索
     isAgentic: true, // 是否启用 Agentic 模式（自主工具调用，产品默认开启）
   }

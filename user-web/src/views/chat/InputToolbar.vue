@@ -1,16 +1,17 @@
 <script setup lang='ts'>
 import { computed, ref, watch } from 'vue'
-import { NButton, NCheckbox, NCheckboxGroup, NFlex, NList, NListItem, NModal, NPopover, NUpload, useMessage } from 'naive-ui'
-import type { UploadFileInfo } from 'naive-ui'
+import { NButton, NCheckbox, NCheckboxGroup, NDropdown, NFlex, NList, NListItem, NModal, NPopover, NUpload, useMessage } from 'naive-ui'
+import type { DropdownOption, UploadFileInfo } from 'naive-ui'
 import ConvKnowledgeSelector from './ConvKnowledgeSelector.vue'
 import { LLMSelector, SvgIcon } from '@/components/common'
 import { useAppStore, useAuthStore, useChatStore, useMcpStore } from '@/store'
 import { getDefaultCharacter } from '@/store/modules/chat/helper'
+import { getModelThinking, modelSupportsImage, modelSupportsWebSearch } from '@/utils/functions'
 import { router } from '@/router'
 import { t } from '@/locales'
 import api from '@/api'
 const emit = defineEmits<Emit>()
-const allowedImageTypes = ['image/png', 'image/jpeg']
+const allowedImageTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 interface Emit {
   (e: 'imagesChange', imageUuids: string[]): void
 }
@@ -23,7 +24,35 @@ const ms = useMessage()
 const uploadedFileInfoList = ref<UploadFileInfo[]>([])
 const uploadedUuidList = ref<string[]>([])
 const currCharacter = computed(() => chatStore.getCurCharacter || getDefaultCharacter())
-const canUploadImage = ref<boolean>(false)
+const canUploadImage = computed(() => modelSupportsImage(appStore.selectedLLM))
+const supportsWebSearch = computed(() => modelSupportsWebSearch(appStore.selectedLLM))
+const modelThinking = computed(() => getModelThinking(appStore.selectedLLM))
+const showReasoningSelector = computed(() => modelThinking.value.mode !== 'NONE')
+const activeReasoningEffort = computed<ReasoningEffort | undefined>(() => appStore.getReasoningEffortForSelectedLLM)
+const reasoningEffortLabels: Record<ReasoningEffort, () => string> = {
+  off: () => t('chat.effortOff'),
+  low: () => t('chat.effortLow'),
+  medium: () => t('chat.effortMedium'),
+  high: () => t('chat.effortHigh'),
+}
+const reasoningOptions = computed<DropdownOption[]>(() => {
+  const thinking = modelThinking.value
+  if (thinking.mode === 'NONE')
+    return []
+  const supported = thinking.supportedEfforts?.length ? thinking.supportedEfforts : (['medium'] as ActiveReasoningEffort[])
+  const efforts: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['off', ...supported] : [...supported]
+  return efforts.map(effort => ({
+    label: reasoningEffortLabels[effort](),
+    key: effort,
+  }))
+})
+const reasoningButtonLabel = computed(() => {
+  const effort = activeReasoningEffort.value
+  if (!effort)
+    return t('chat.reasoningEffort')
+  return `${t('chat.reasoningEffort')} · ${reasoningEffortLabels[effort]()}`
+})
+const isReasoningActive = computed(() => !!activeReasoningEffort.value && activeReasoningEffort.value !== 'off')
 const savingMcps = ref(false)
 const mcpModalShow = ref<boolean>(false)
 const knowledgeModalShow = ref<boolean>(false)
@@ -137,8 +166,62 @@ function gotoMcp() {
   mcpModalShow.value = false
 }
 
+async function uploadPastedFile(file: File) {
+  if (!canUploadImage.value) {
+    ms.warning(t('chat.uploadImageNotSupported'))
+    return
+  }
+  if (!allowedImageTypes.includes(file.type)) {
+    ms.error(t('chat.imageFormatError'))
+    return
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    ms.error(t('chat.fileSizeExceed'))
+    return
+  }
+  const formData = new FormData()
+  formData.append('file', file, file.name || `pasted-${Date.now()}.png`)
+  try {
+    const resp = await fetch(`/api/image/upload?token=${encodeURIComponent(token.value)}`, {
+      method: 'POST',
+      body: formData,
+    })
+    const res = await resp.json()
+    if (res?.success && res?.data?.uuid) {
+      const uploadItem: UploadFileInfo = {
+        id: `paste-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: file.name || 'screenshot.png',
+        status: 'finished',
+      }
+      uploadedUuidList.value.push(res.data.uuid)
+      uploadedFileInfoList.value.push(uploadItem)
+      emit('imagesChange', [...uploadedUuidList.value])
+    } else {
+      ms.error(res?.message || t('common.uploadFailed'))
+    }
+  } catch (error) {
+    console.error('paste image upload failed', error)
+    ms.error(t('common.uploadFailed'))
+  }
+}
+
+function clearUploadedImages() {
+  if (!uploadedUuidList.value.length && !uploadedFileInfoList.value.length)
+    return
+  uploadedUuidList.value = []
+  uploadedFileInfoList.value = []
+  emit('imagesChange', [])
+}
+
+function handleReasoningEffortSelect(key: string | number) {
+  const modelId = appStore.selectedLLM.modelId
+  if (!modelId)
+    return
+  appStore.setReasoningEffort(modelId, String(key) as ReasoningEffort)
+}
+
 async function toogleWebSearch() {
-  if (!appStore.selectedLLM.isSupportWebSearch) {
+  if (!supportsWebSearch.value) {
     return
   }
   const previousValue = currCharacter.value.isEnableWebSearch
@@ -160,11 +243,11 @@ async function toogleWebSearch() {
 watch(
   () => appStore.selectedLLM,
   async (newVal) => {
-    if (newVal.inputTypes?.includes('image'))
-      canUploadImage.value = true
-    else
-      canUploadImage.value = false
-    if (!newVal.isSupportWebSearch && currCharacter.value.isEnableWebSearch) {
+    if (!modelSupportsImage(newVal) && uploadedUuidList.value.length > 0) {
+      clearUploadedImages()
+      ms.warning(t('chat.imagesClearedUnsupportedModel'))
+    }
+    if (!modelSupportsWebSearch(newVal) && currCharacter.value.isEnableWebSearch) {
       currCharacter.value.isEnableWebSearch = false
       try {
         await api.characterEdit(currCharacter.value.uuid, { isEnableWebSearch: false })
@@ -180,6 +263,11 @@ watch(
     immediate: true,
   },
 )
+
+defineExpose({
+  uploadPastedFile,
+  clearUploadedImages,
+})
 </script>
 
 <template>
@@ -188,6 +276,7 @@ watch(
       <NUpload
         v-if="canUploadImage"
         class="image-upload-control" :action="`/api/image/upload?token=${token}`" response-type="text"
+        accept="image/png,image/jpeg,image/webp,image/gif"
         @before-upload="beforeUpload" @finish="handleFinish"
       >
         <NPopover trigger="hover">
@@ -227,7 +316,29 @@ watch(
         <span class="resource-pill-count">{{ currCharacter.mcpIds.length }}</span>
       </button>
 
-      <NPopover v-if="appStore.selectedLLM.isSupportWebSearch" trigger="hover">
+      <NDropdown
+        v-if="showReasoningSelector"
+        size="small"
+        placement="top-start"
+        trigger="click"
+        :show-arrow="false"
+        :options="reasoningOptions"
+        @select="handleReasoningEffortSelect"
+      >
+        <button
+          type="button"
+          class="capability-pill reasoning-pill"
+          :class="{ active: isReasoningActive }"
+          :aria-label="reasoningButtonLabel"
+          :title="reasoningButtonLabel"
+        >
+          <SvgIcon icon="ri:sparkling-line" />
+          <span>{{ reasoningButtonLabel }}</span>
+          <SvgIcon class="reasoning-caret" icon="ri:arrow-down-s-line" />
+        </button>
+      </NDropdown>
+
+      <NPopover v-if="supportsWebSearch" trigger="hover">
         <template #trigger>
           <button
             type="button" class="capability-pill"
@@ -404,6 +515,11 @@ watch(
 
 .capability-state {
   display: none;
+}
+
+.reasoning-caret {
+  font-size: 13px;
+  opacity: 0.7;
 }
 
 .resource-pill-count {

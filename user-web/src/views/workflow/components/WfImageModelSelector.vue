@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { NSelect } from 'naive-ui'
 import type { SelectOption } from 'naive-ui'
 import type { VNodeChild } from 'vue'
@@ -8,9 +8,8 @@ import AvatarComponent from '@/views/chat/components/Message/Avatar.vue'
 import { emptyAiModel } from '@/utils/functions'
 
 interface Props {
-  modelName: string
-  platform: string
-  excluldeModelNames?: string[]
+  modelName?: string
+  excludeModelNames?: string[]
 }
 interface Emit {
   (e: 'imageModelSelected', modelName: string): void
@@ -20,15 +19,13 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<Emit>()
 const appStore = useAppStore()
-let options = appStore.imageModels
-if (props.platform) {
-  options = options.filter((item) => {
-    if (props.excluldeModelNames && props.excluldeModelNames.includes(item.modelName))
-      return false
 
-    return item.modelPlatform === props.platform
-  })
-}
+const options = computed(() => {
+  if (!props.excludeModelNames?.length)
+    return appStore.imageModels
+  return appStore.imageModels.filter(item => !props.excludeModelNames!.includes(item.modelName))
+})
+
 function renderLabel(option: SelectOption): VNodeChild {
   if (option.type === 'group')
     return option.label as string
@@ -57,13 +54,17 @@ function renderLabel(option: SelectOption): VNodeChild {
 }
 
 const selectedModelName = ref<string>(props.modelName)
-console.log('selectedModelName', selectedModelName.value)
-if (!selectedModelName.value && options.length > 0)
-  selectedModelName.value = options[0].value
 
 function handleSelect(modelName: string) {
   emit('imageModelSelected', modelName)
 }
+
+onMounted(() => {
+  if (!selectedModelName.value && options.value.length > 0) {
+    selectedModelName.value = options.value[0].value
+    handleSelect(selectedModelName.value)
+  }
+})
 </script>
 
 <template>

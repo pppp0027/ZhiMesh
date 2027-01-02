@@ -32,10 +32,32 @@ interface AuthState {
   showLoginModal: boolean
 }
 
-interface AiModelInfo {
+type ThinkingMode = 'NONE' | 'OPTIONAL' | 'ALWAYS_ON'
+type ReasoningEffort = 'off' | 'low' | 'medium' | 'high'
+type ActiveReasoningEffort = 'low' | 'medium' | 'high'
 
-  //from api
+interface ThinkingCapability {
+  mode: ThinkingMode
+  supportedEfforts: ActiveReasoningEffort[]
+  defaultEffort: ReasoningEffort
+  compatibleWithTools: boolean
+}
+
+interface ModelCapabilities {
+  inputModalities: string[]
+  outputModalities: string[]
+  contextWindow: number
+  maxOutputTokens: number
+  toolCalling: boolean
+  structuredOutput: string[]
+  webSearch: boolean
+  thinking: ThinkingCapability
+}
+
+interface AiModelInfo {
+  // from api
   modelId: string
+  platformId?: string | number
   modelName: string
   modelTitle: string
   modelPlatform: string
@@ -44,21 +66,17 @@ interface AiModelInfo {
   platformHost?: string
   enable: boolean
   isFree: boolean
+  sortOrder?: number
   /**
-   * Model usage type: 'text' | 'image' | 'vision' | 'embedding' | 'rerank'.
-   * Mirrors backend ai_model.type; use this (not inputTypes) to filter by purpose —
-   * many text models support image input and would be wrongly excluded by inputTypes.
+   * Model usage type: 'chat' | 'embedding' | 'rerank' | 'image_gen'.
    */
   type: string
-  inputTypes: string
-  isReasoner: boolean
-  isThinkingClosable: boolean
-  isSupportWebSearch: boolean
-  properties: object
+  capabilities?: ModelCapabilities
+  spec?: Record<string, any> | null
   healthStatus?: string
   healthReason?: string
 
-  //for NSelector
+  // for NSelector
   value: string
   key: string
   label: string
@@ -66,14 +84,13 @@ interface AiModelInfo {
 }
 
 interface SearchEngineInfo {
+  // from api
+  name: string
+  enable: boolean
 
-  //from api
-  name: string,
-  enable: boolean,
-
-  //for NSelector
-  key: string,
-  label: string,
+  // for NSelector
+  key: string
+  label: string
   disabled: boolean
 }
 

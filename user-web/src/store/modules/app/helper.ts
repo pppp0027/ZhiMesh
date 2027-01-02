@@ -18,6 +18,7 @@ export interface AppState {
   selectedSearchEngine: string
   selectedLLM: AiModelInfo
   selectedImageModel: AiModelInfo
+  reasoningEffortByModel: Record<string, ReasoningEffort>
   searchEngines: SearchEngineInfo[]
   llms: AiModelInfo[]
   imageModels: AiModelInfo[]
@@ -37,6 +38,7 @@ export function defaultSetting(): AppState {
     selectedSearchEngine: '',
     selectedLLM: emptyAiModel(),
     selectedImageModel: emptyAiModel(),
+    reasoningEffortByModel: {},
     searchEngines: [],
     llms: [],
     imageModels: [],
@@ -55,6 +57,9 @@ export function getLocalSetting(): AppState {
     searchEngines: [],
     llms: [],
     imageModels: [],
+    reasoningEffortByModel: {
+      ...localSetting?.reasoningEffortByModel,
+    },
     pageSiderCollapsed: {
       ...defaults.pageSiderCollapsed,
       ...localSetting?.pageSiderCollapsed,

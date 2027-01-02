@@ -25,6 +25,8 @@ declare namespace Chat {
 		//Token observability
 		inputTokens?: number
 		outputTokens?: number
+		reasoningTokens?: number
+		reasoningEffort?: string
 		duration?: number
 
 		//MCP tool call observability
@@ -120,7 +122,6 @@ declare namespace Chat {
 		uuid: string
 		remark: string
 		aiSystemMessage: string
-		understandContextEnable: boolean
 		loadedAll: boolean
 		loadedFirstPageMsg: boolean
 		minMsgUuid?: string | ''
@@ -132,7 +133,6 @@ declare namespace Chat {
 		systemKnowledgeCount?: number
 		/** Server-enforced total knowledge-base limit for this character. */
 		knowledgeBaseLimit?: number
-		isEnableThinking: boolean //是否启用思考过程
 		isEnableWebSearch: boolean //是否启用网络搜索
 		isAgentic?: boolean //是否启用Agentic模式（自主调用知识库检索等工具完成任务）
 	}
@@ -198,6 +198,8 @@ declare namespace Chat {
 		answer: {
 			inputTokens: number,
 			outputTokens: number,
+			reasoningTokens?: number,
+			reasoningEffort?: string,
 			uuid: string,
 			duration?: number
 			isRefEmbedding?: boolean

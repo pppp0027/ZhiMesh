@@ -29,6 +29,8 @@ interface Emit {
   (ev: 'messageComplelted', questionUuid: string): void
   (ev: 'isChatting', isChatting: boolean): void
   (ev: 'mobileToolsChange', expanded: boolean): void
+  (ev: 'pasteImage', file: File): void
+  (ev: 'clearImages'): void
 }
 const prompt = ref<string>('')
 const { isMobile } = useBasicLayout()
@@ -102,6 +104,22 @@ function handleEnter(event: KeyboardEvent) {
   arrowKeyIdx = -1
 }
 
+function handlePaste(event: ClipboardEvent) {
+  const items = event.clipboardData?.items
+  if (!items)
+    return
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (file) {
+        event.preventDefault()
+        emit('pasteImage', file)
+      }
+    }
+  }
+}
+
 function handleStop() {
   if (isChatting.value) {
     activeRequestId++
@@ -161,6 +179,9 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
     chatKey: requestChatKey,
     onReceiving: () => emit('messageReceiving', requestMessage.uuid),
   })
+  const requestImageUrls = [...(props.imageUuids || [])]
+  if (requestImageUrls.length > 0)
+    emit('clearImages')
   return api.sseProcess({
     options: {
       prompt: message,
@@ -169,7 +190,8 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
       regenerateQuestionUuid: '',
       modelPlatform: appStore.selectedLLM.modelPlatform,
       modelName: appStore.selectedLLM.modelName,
-      imageUrls: props.imageUuids,
+      reasoningEffort: appStore.getReasoningEffortForSelectedLLM,
+      imageUrls: requestImageUrls,
     },
     signal: controller.signal,
     startCallback(_chunk) {
@@ -413,7 +435,7 @@ defineExpose({
         ref="inputRef" v-model:value="prompt" type="textarea"
         :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
         :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }"
-        @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter"
+        @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter" @paste="handlePaste"
       />
     </div>
     <div class="composer-bar">

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue'
-import { NButton, NCheckbox, NCheckboxGroup, NFlex, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
+import { NButton, NCheckbox, NCheckboxGroup, NFlex, NIcon, NInput, NModal, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
 import { QuestionCircle16Regular } from '@vicons/fluent'
 import ConvKnowledgeSelector from '@/views/chat/ConvKnowledgeSelector.vue'
 import { useChatStore, useMcpStore } from '@/store'
@@ -172,31 +172,6 @@ watch(() => props.character.uuid, (val) => {
             :autosize="{ minRows: 1, maxRows: 10 }"
           />
           <div class="settings-field-hint">{{ t('chat.editCharacterDetail.roleSettingHint') }}</div>
-        </div>
-        <div class="settings-section">
-          <div class="settings-section-title">
-            {{ t('chat.editCharacterDetail.deepThinking') }}
-            <NTooltip trigger="hover">
-              <template #trigger>
-                <NIcon style="margin-top: 0.2rem">
-                  <QuestionCircle16Regular />
-                </NIcon>
-              </template>
-              <span>{{ t('chat.editCharacterDetail.deepThinkingTip1') }}<br></span>
-              <span>{{ t('chat.editCharacterDetail.deepThinkingTip2') }}</span>
-            </NTooltip>
-          </div>
-          <NRadioGroup
-            :value="tmpCharacter.isEnableThinking" name="isEnableThinkingRadio" class="settings-choice-row"
-            size="small" @update:value="(checked) => tmpCharacter.isEnableThinking = checked"
-          >
-            <NRadio :value="false">
-              {{ t('chat.editCharacterDetail.off') }}
-            </NRadio>
-            <NRadio :value="true">
-              {{ t('chat.editCharacterDetail.on') }}
-            </NRadio>
-          </NRadioGroup>
         </div>
         <div class="settings-section">
           <div class="settings-section-title">

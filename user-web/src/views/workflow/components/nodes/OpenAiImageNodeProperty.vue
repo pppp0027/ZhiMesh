@@ -3,19 +3,33 @@ import { NIcon, NInput, NSelect, NTooltip } from 'naive-ui'
 import { QuestionCircle16Regular } from '@vicons/fluent'
 import NodePropertyInput from '../NodePropertyInput.vue'
 import ReferComment from '../ReferComment.vue'
+import WfImageModelSelector from '../WfImageModelSelector.vue'
 import { OPENAI_IMAGE_QUALITY_OPTIONS, OPENAI_IMAGE_SIZE_OPTIONS } from '@/utils/constant'
 import { t } from '@/locales'
+
 interface Props {
   workflow: Workflow.WorkflowInfo
   wfNode: Workflow.WorkflowNode
 }
 const props = defineProps<Props>()
 const nodeConfig = props.wfNode.nodeConfig as Workflow.NodeConfigOpenAiImage
+
+function imageModelSelected(modelName: string) {
+  nodeConfig.model_name = modelName
+}
 </script>
 
 <template>
   <div class="flex flex-col w-full">
     <NodePropertyInput :workflow="workflow" :wf-node="wfNode" />
+    <div class="mt-6">
+      <div class="text-xl mb-1">
+        {{ t('common.model') }}
+      </div>
+      <div>
+        <WfImageModelSelector :model-name="nodeConfig.model_name" @image-model-selected="imageModelSelected" />
+      </div>
+    </div>
     <div class="mt-6">
       <div class="text-xl mb-1">
         {{ t('workflow.promptLabel') }}

@@ -3,17 +3,14 @@ import { computed, nextTick, onActivated, ref, watch } from 'vue'
 import { useLoadingBar, useMessage } from 'naive-ui'
 import DisplayStyleInChat from './components/DisplayStyleInChat.vue'
 import DisplayStyleInGallery from './components/DisplayStyleInGallery.vue'
-import GptImageEditor from './components/gpt-image/GptImageEditor.vue'
-import Wanx from './components/wanx/index.vue'
-import Siliconflow from './components/siliconflow/index.vue'
+import ImageGeneratorPanel from './components/ImageGeneratorPanel.vue'
 import Header from './components/Header.vue'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { useAppStore, useAuthStore, useDrawStore } from '@/store'
+import { useAuthStore, useDrawStore } from '@/store'
 import api from '@/api'
 import { debounce } from '@/utils/functions/debounce'
 import { t } from '@/locales'
 import { changeFileUrlToUuid } from '@/utils/functions'
-const appStore = useAppStore()
 const ms = useMessage()
 const loaddingBar = useLoadingBar()
 const { isMobile } = useBasicLayout()
@@ -122,9 +119,7 @@ onActivated(async () => {
     </main>
     <footer :class="footerClass">
       <div class="w-full max-w-[1120px] px-6 m-auto">
-        <GptImageEditor v-show="appStore.selectedImageModel.modelPlatform === 'openai'" @submitted="submitted" />
-        <Wanx v-show="appStore.selectedImageModel.modelPlatform === 'dashscope'" @submitted="submitted" />
-        <Siliconflow v-show="appStore.selectedImageModel.modelPlatform === 'siliconflow'" @submitted="submitted" />
+        <ImageGeneratorPanel @submitted="submitted" />
       </div>
     </footer>
   </div>

@@ -238,7 +238,7 @@ function commonSseProcess(
 }
 
 function sseProcess(params: {
-  options: { prompt?: string; characterUuid?: string; conversationUuid?: string; parentMessageId?: string; regenerateQuestionUuid?: string; modelName?: String; modelPlatform?: string; imageUrls?: string[] }
+  options: { prompt?: string; characterUuid?: string; conversationUuid?: string; parentMessageId?: string; regenerateQuestionUuid?: string; modelName?: String; modelPlatform?: string; reasoningEffort?: string; imageUrls?: string[] }
   signal?: AbortSignal
   startCallback: (chunk: string) => void
   messageReceived: (chunk: string, eventName?: string) => void

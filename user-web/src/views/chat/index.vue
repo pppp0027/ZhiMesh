@@ -54,6 +54,7 @@ const curConversationUuid = computed(() => conversationEnabled.value ? initialCo
 const chatKey = computed(() => curConversationUuid.value || curCharacterUuid)
 const regenerateQuestionUuid = ref<string>('')
 const inputEditorRef = ref()
+const inputToolbarRef = ref()
 const mobileToolsOpen = ref(false)
 const tabsActiveTab = ref<string[]>([])
 const messages = computed(() => {
@@ -194,6 +195,7 @@ const fetchChatAPIOnce = async (regenerateQuestionUuid: string, requestId: numbe
       regenerateQuestionUuid,
       modelPlatform: appStore.selectedLLM.modelPlatform,
       modelName: appStore.selectedLLM.modelName,
+      reasoningEffort: appStore.getReasoningEffortForSelectedLLM,
       imageUrls: imageUuids.value,
     },
     signal: controller.signal,
@@ -522,6 +524,14 @@ function imagesChange(uuids: string[]) {
   imageUuids.value = uuids
 }
 
+function handlePasteImage(file: File) {
+  inputToolbarRef.value?.uploadPastedFile?.(file)
+}
+
+function handleClearImages() {
+  inputToolbarRef.value?.clearUploadedImages?.()
+}
+
 // The first page is restored asynchronously after refresh. Scroll only when
 // that restoration completes (for either a character or a conversation), so
 // loading older messages at the top does not unexpectedly jump to the bottom.
@@ -729,9 +739,11 @@ onDeactivated(() => {
           @sse-started="sseStarted" @message-receiving="chatMessageReceiving" @message-complelted="messageComplelted"
           @is-chatting="(chatting) => isChatting = chatting"
           @mobile-tools-change="handleMobileToolsChange"
+          @paste-image="handlePasteImage"
+          @clear-images="handleClearImages"
         >
           <template #toolbar>
-            <InputToolbar @images-change="imagesChange" />
+            <InputToolbar ref="inputToolbarRef" @images-change="imagesChange" />
           </template>
         </InputEditor>
       </div>

@@ -18,7 +18,7 @@ const collapsedGroups = ref<Record<string, boolean>>({})
 // Image generation is not part of the current workflow product scope. Keep the
 // renderers for historical workflows elsewhere, but do not expose these node
 // types to authors through the node library or its search results.
-const hiddenComponentNames = new Set(['Agent', 'OpenAiImage', 'Tongyiwanx'])
+const hiddenComponentNames = new Set(['Agent', 'OpenAiImage'])
 const groupOrder = ['base', 'ai', 'knowledge', 'logic', 'tools', 'other']
 const groupNames: Record<string, string> = {
   base: 'workflow.paletteGroupBase',
