@@ -344,8 +344,14 @@ watch(phase, (p) => {
   min-height: 18px;
   margin: 0 0 6px;
   color: var(--zhimesh-text-3);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.4;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.message-row:hover .message-meta {
+  opacity: 1;
 }
 
 .message-meta-item {

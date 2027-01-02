@@ -67,11 +67,9 @@ const currentHistory = computed(() => curConversationUuid.value
 const hasCharacter = computed(() => !!currCharacter.value.uuid && currCharacter.value.uuid !== 'default')
 const needsConversation = computed(() => hasCharacter.value && conversationEnabled.value && !curConversationUuid.value)
 const canChat = computed(() => hasCharacter.value && !needsConversation.value)
-const openPromptStore = inject<() => void>('openPromptStore', () => {})
 const openCharacterCreator = inject<(tab?: 'presetCharacter' | 'newCharacter') => void>('openCharacterCreator', () => {})
 const createConversation = inject<(character?: Chat.Character | null) => Promise<void>>('createConversation', async () => {})
 const creatingConversation = inject<Ref<boolean>>('creatingConversation', ref(false))
-const activeModelLabel = computed(() => appStore.selectedLLM.modelTitle || appStore.selectedLLM.modelName || '')
 const imageUuids = ref<string[]>([])
 const isChatting = ref<boolean>(false)
 const loadingMsgs = ref<boolean>(false)
@@ -525,11 +523,6 @@ function openMobileWorkflow() {
   })
 }
 
-function openMobilePromptStore() {
-  closeMobileTools()
-  openPromptStore()
-}
-
 const starterSuggestions = computed(() => {
   const isEn = appStore.language === 'en-US'
   const firstKbTitle = currCharacter.value.characterKnowledgeList?.[0]?.title
@@ -650,12 +643,6 @@ onDeactivated(() => {
                 <template v-else>
                   <h1>{{ currCharacter.title }}</h1>
                   <p class="chat-welcome-desc">{{ currCharacter.remark || t('chat.typeBelowToStart') }}</p>
-                  <div v-if="activeModelLabel" class="chat-welcome-context">
-                    <span class="chat-welcome-pill">
-                      <SvgIcon icon="ri:cpu-line" />
-                      {{ activeModelLabel }}
-                    </span>
-                  </div>
                   <div class="chat-welcome-starters">
                     <button
                       v-for="suggestion in starterSuggestions"
@@ -664,8 +651,8 @@ onDeactivated(() => {
                       class="chat-starter-chip"
                       @click="handleStarterSuggestion(suggestion)"
                     >
-                      <SvgIcon icon="ri:sparkling-line" />
                       <span>{{ suggestion }}</span>
+                      <SvgIcon class="chat-starter-arrow" icon="ri:arrow-right-s-line" />
                     </button>
                   </div>
                 </template>
@@ -839,7 +826,7 @@ onDeactivated(() => {
 
     <NDrawer
       v-model:show="mobileToolsOpen" class="chat-capability-drawer" placement="bottom"
-      height="calc(180px + env(safe-area-inset-bottom))" :aria-label="t('chat.resourcesAndTools')"
+      height="calc(132px + env(safe-area-inset-bottom))" :aria-label="t('chat.resourcesAndTools')"
     >
       <NDrawerContent>
         <div class="chat-capability-grid">
@@ -854,10 +841,6 @@ onDeactivated(() => {
           <button type="button" class="chat-capability-card" @click="openMobileTools">
             <span class="chat-capability-card-icon"><SvgIcon icon="ri:tools-line" /></span>
             <span>{{ t('chat.tools') }}</span>
-          </button>
-          <button type="button" class="chat-capability-card" @click="openMobilePromptStore">
-            <span class="chat-capability-card-icon"><SvgIcon icon="ri:book-marked-line" /></span>
-            <span>{{ t('store.siderButton') }}</span>
           </button>
         </div>
       </NDrawerContent>
@@ -926,15 +909,13 @@ onDeactivated(() => {
 
 .chat-welcome-emblem {
   display: grid;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 16px;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
   place-items: center;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 12px;
+  border-radius: 11px;
   color: var(--zhimesh-primary);
-  background: var(--zhimesh-surface);
-  box-shadow: var(--zhimesh-shadow-light);
+  background: var(--zhimesh-surface-2);
   font-size: 20px;
 }
 
@@ -948,8 +929,8 @@ onDeactivated(() => {
 }
 
 .chat-welcome-desc {
-  max-width: 48ch;
-  margin: 10px 0 0;
+  max-width: 46ch;
+  margin: 8px 0 0;
   color: var(--zhimesh-text-2);
   font-size: 14px;
   line-height: 1.65;
@@ -963,50 +944,19 @@ onDeactivated(() => {
   margin-top: 22px;
 }
 
-.chat-welcome-context {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.chat-welcome-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--zhimesh-border);
-  border-radius: 999px;
-  color: var(--zhimesh-text-2);
-  background: var(--zhimesh-surface);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.chat-welcome-pill.is-connected {
-  color: var(--zhimesh-primary);
-  border-color: transparent;
-  background: var(--zhimesh-primary-soft);
-}
-
-.chat-welcome-pill :deep(.iconify) {
-  font-size: 14px;
-}
-
 .chat-welcome-starters {
   display: flex;
   flex-direction: column;
   width: min(500px, 100%);
   gap: 8px;
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 .chat-starter-chip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
   padding: 11px 14px;
   border: 1px solid var(--zhimesh-border);
@@ -1029,10 +979,19 @@ onDeactivated(() => {
   outline: none;
 }
 
-.chat-starter-chip :deep(.iconify) {
+.chat-starter-arrow {
   flex: none;
-  color: var(--zhimesh-primary);
-  font-size: 15px;
+  color: var(--zhimesh-text-3);
+  font-size: 16px;
+  opacity: 0.6;
+  transition: color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+.chat-starter-chip:hover .chat-starter-arrow,
+.chat-starter-chip:focus-visible .chat-starter-arrow {
+  color: var(--zhimesh-text);
+  opacity: 1;
+  transform: translateX(2px);
 }
 
 /* Reading measure ~780px centered inside 828px container with 24px gutters */
@@ -1054,24 +1013,25 @@ onDeactivated(() => {
 
 .chat-capability-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
 .chat-capability-card {
   display: flex;
   min-width: 0;
-  min-height: 64px;
-  padding: 12px 10px;
+  min-height: 76px;
+  padding: 12px 8px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 7px;
   border: 1px solid var(--zhimesh-border);
   border-radius: var(--zhimesh-radius-md);
   color: var(--zhimesh-text);
   background: var(--zhimesh-surface);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;

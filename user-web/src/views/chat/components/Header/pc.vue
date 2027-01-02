@@ -18,8 +18,6 @@ const chatStore = useChatStore()
 const showEditModal = ref(false)
 
 const hasRealCharacter = computed(() => Boolean(props.character?.uuid && props.character.uuid !== 'default'))
-const kbCount = computed(() => props.character?.characterKnowledgeList?.length || 0)
-const toolCount = computed(() => props.character?.mcpIds?.length || 0)
 const activeConversationTitle = computed(() => {
   if (!chatStore.activeConversationUuid)
     return ''
@@ -48,26 +46,6 @@ function openCharacterConfig() {
       </div>
 
       <div v-if="hasRealCharacter" class="chat-title-meta">
-        <button
-          v-if="kbCount > 0"
-          type="button"
-          class="chat-header-chip"
-          :title="t('chat.configCharacterKnowledge')"
-          @click="openCharacterConfig"
-        >
-          <SvgIcon icon="ri:book-2-line" />
-          <span>{{ t('chat.knowledgeBase') }} {{ kbCount }}</span>
-        </button>
-        <button
-          v-if="toolCount > 0"
-          type="button"
-          class="chat-header-chip"
-          :title="t('chat.configMcp')"
-          @click="openCharacterConfig"
-        >
-          <SvgIcon icon="ri:tools-line" />
-          <span>{{ t('chat.tools') }} {{ toolCount }}</span>
-        </button>
         <button
           type="button"
           class="chat-header-config-btn"
@@ -162,45 +140,30 @@ function openCharacterConfig() {
   gap: 6px;
 }
 
-.chat-header-chip,
 .chat-header-config-btn {
   display: inline-flex;
   height: 30px;
   padding: 0 10px;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--zhimesh-border);
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--zhimesh-text-2);
-  background: var(--zhimesh-surface);
+  background: transparent;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.chat-header-chip {
-  color: var(--zhimesh-primary);
-  border-color: transparent;
-  background: var(--zhimesh-primary-soft);
-}
-
-.chat-header-chip:hover,
-.chat-header-chip:focus-visible {
-  background: var(--zhimesh-primary-soft-hover);
-  outline: none;
-}
-
 .chat-header-config-btn:hover,
 .chat-header-config-btn:focus-visible {
   color: var(--zhimesh-text);
-  border-color: var(--zhimesh-border-strong);
   background: var(--zhimesh-hover);
   outline: none;
 }
 
-.chat-header-chip :deep(.iconify),
 .chat-header-config-btn :deep(.iconify) {
   font-size: 14px;
 }

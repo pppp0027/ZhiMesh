@@ -22,21 +22,6 @@
       <!--顶部右侧区域-->
       <slot name="toolbar"></slot>
 
-      <!--斑马纹-->
-      <n-tooltip trigger="hover">
-        <template #trigger>
-          <div class="mr-2 table-toolbar-right-icon table-toolbar-optional">
-            <n-switch
-              v-model:value="isStriped"
-              :aria-label="t('table.stripe')"
-              @update:value="setStriped"
-            />
-          </div>
-        </template>
-        <span>{{ t('table.stripe') }}</span>
-      </n-tooltip>
-      <n-divider vertical class="table-toolbar-optional" />
-
       <!--刷新-->
       <n-tooltip trigger="hover">
         <template #trigger>
@@ -46,7 +31,7 @@
             :aria-label="t('table.refresh')"
             @click="reload"
           >
-            <n-icon size="18">
+            <n-icon size="16">
               <ReloadOutlined />
             </n-icon>
           </button>
@@ -68,7 +53,7 @@
               class="table-toolbar-right-icon table-toolbar-optional"
               :aria-label="t('table.density')"
             >
-              <n-icon size="18">
+              <n-icon size="16">
                 <ColumnHeightOutlined />
               </n-icon>
             </button>
@@ -85,7 +70,6 @@
     <n-data-table
       ref="tableElRef"
       v-bind="getBindValues"
-      :striped="isStriped"
       :pagination="pagination"
       @update:page="updatePage"
       @update:page-size="updatePageSize"
@@ -170,7 +154,6 @@
       const tableElRef = ref<ComponentRef>(null)
       const wrapRef = ref<Nullable<HTMLDivElement>>(null)
       let paginationEl: HTMLElement | null
-      const isStriped = ref(false)
       const tableData = ref<Recordable[]>([])
       const innerPropsRef = ref<Partial<BasicTableProps>>()
 
@@ -307,8 +290,6 @@
         innerPropsRef.value = { ...unref(innerPropsRef), ...props }
       }
 
-      const setStriped = (value: boolean) => (isStriped.value = value)
-
       const tableAction = {
         reload,
         setColumns,
@@ -375,8 +356,6 @@
         updatePageSize,
         pagination,
         tableAction,
-        setStriped,
-        isStriped,
       }
     },
   })
@@ -387,7 +366,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 8px 20px;
+    padding: 6px 20px;
 
     &-left {
       display: flex;
@@ -411,27 +390,26 @@
       justify-content: flex-end;
       flex: none;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
 
       &-icon {
         display: grid;
         place-items: center;
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         margin: 0;
         padding: 0;
-        border: 1px solid var(--zhimesh-border);
-        border-radius: 6px;
-        background: var(--zhimesh-surface);
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
         font-size: 15px;
         font-family: inherit;
         cursor: pointer;
-        color: var(--zhimesh-text-2);
-        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        color: var(--zhimesh-text-3);
+        transition: color 0.15s ease, background-color 0.15s ease;
 
         &:hover {
           color: var(--zhimesh-text);
-          border-color: var(--zhimesh-border-strong);
           background: var(--zhimesh-hover);
         }
       }

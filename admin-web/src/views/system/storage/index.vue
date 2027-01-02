@@ -6,12 +6,6 @@
         <p>{{ t('layout.pageDesc.storageConfig') }}</p>
       </div>
     </header>
-    <n-alert class="system-tip" :title="t('common.tip')" type="info" :bordered="true">
-      {{ t('system.currentStorageLocation') }}
-      <strong class="font-semibold">{{
-        selectedStorageLocation === 1 ? t('system.localStorage') : t('system.aliyunOss')
-      }}</strong>
-    </n-alert>
     <n-grid cols="1 m:24" responsive="screen" :x-gap="16" :y-gap="16">
       <n-grid-item span="1 m:6">
         <n-card :bordered="false" size="small" class="proCard">
@@ -22,13 +16,35 @@
             :class="{ 'thing-cell-on': type === item.key }"
             @click="switchType(item)"
           >
-            <template #header>{{ item.name }}</template>
+            <template #header>
+              <span class="storage-option-head">
+                <span>{{ item.name }}</span>
+                <n-tag
+                  v-if="selectedStorageLocation === item.key"
+                  size="small"
+                  type="success"
+                  :bordered="false"
+                >
+                  {{ t('system.storageActive') }}
+                </n-tag>
+              </span>
+            </template>
             <template #description>{{ item.desc }}</template>
           </n-thing>
         </n-card>
       </n-grid-item>
       <n-grid-item span="1 m:18">
         <n-card :bordered="false" size="small" :title="typeTitle" class="proCard">
+          <template #header-extra>
+            <n-tag
+              v-if="selectedStorageLocation === type"
+              size="small"
+              type="success"
+              :bordered="false"
+            >
+              {{ t('system.storageActive') }}
+            </n-tag>
+          </template>
           <LocalConfig v-if="type === 1" @reload="loadData" />
           <AliyunOssConfig v-if="type === 2" @reload="loadData" />
         </n-card>
@@ -36,6 +52,14 @@
     </n-grid>
   </div>
 </template>
+
+<style lang="less" scoped>
+  .storage-option-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
 
 <script lang="ts" setup>
   import { onMounted, ref, computed } from 'vue'

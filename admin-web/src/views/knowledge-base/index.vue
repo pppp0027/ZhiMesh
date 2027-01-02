@@ -1,4 +1,5 @@
 <template>
+  <div>
   <header class="zhimesh-page-head">
     <div>
       <h1>{{ t('route.knowledgeBaseAdmin') }}</h1>
@@ -259,6 +260,7 @@
       @refresh="reloadTable"
     />
   </n-card>
+  </div>
 </template>
 
 <script lang="ts" setup>

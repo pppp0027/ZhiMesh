@@ -231,10 +231,18 @@ a {
 .workspace-shell,
 .workspace-shell > .n-layout-scroll-container,
 .knowledge-workspace-layout,
-.knowledge-workspace-layout > .n-layout-scroll-container,
 .knowledge-workspace-content,
 .knowledge-workspace-content > .n-layout-scroll-container {
 	position: relative;
+	min-height: 0;
+	height: 100% !important;
+	overflow: hidden;
+}
+
+/* Keep .knowledge-workspace-layout > .n-layout-scroll-container position: static
+ * so <NLayoutSider position="absolute"> anchors to .knowledge-workspace-layout's
+ * outer left edge (x = 0) instead of inside its pl-[256px] padding box. */
+.knowledge-workspace-layout > .n-layout-scroll-container {
 	min-height: 0;
 	height: 100% !important;
 	overflow: hidden;

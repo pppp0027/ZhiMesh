@@ -1,8 +1,8 @@
 <template>
   <div class="tableAction">
-    <div class="flex items-center justify-center">
+    <div class="flex items-center justify-end gap-1">
       <template v-for="(action, index) in getActions" :key="`${index}-${action.label}`">
-        <n-button v-bind="action" class="mx-1">
+        <n-button v-bind="action">
           {{ action.label }}
           <template #icon v-if="action.hasOwnProperty('icon')">
             <n-icon :component="action.icon" />
@@ -16,16 +16,13 @@
         @select="select"
       >
         <slot name="more"></slot>
-        <n-button v-bind="getMoreProps" class="mx-1" v-if="!$slots.more" icon-placement="right">
+        <n-button v-bind="getMoreProps" v-if="!$slots.more" icon-placement="right">
           <div class="flex items-center">
             <span>{{ t('common.more') }}</span>
-            <n-icon size="14" class="ml-1">
+            <n-icon size="13" class="ml-0.5">
               <DownOutlined />
             </n-icon>
           </div>
-          <!--          <template #icon>-->
-          <!--            -->
-          <!--          </template>-->
         </n-button>
       </n-dropdown>
     </div>
@@ -69,10 +66,12 @@
         props.style === 'button' ? 'default' : props.style === 'text' ? 'primary' : 'default'
       const actionText =
         props.style === 'button' ? undefined : props.style === 'text' ? true : undefined
+      const actionQuaternary = props.style === 'button' ? true : undefined
 
       const getMoreProps = computed(() => {
         return {
           text: actionText,
+          quaternary: actionQuaternary,
           type: actionType,
           size: 'small',
         }
@@ -122,6 +121,7 @@
             return {
               size: 'small',
               text: actionText,
+              quaternary: actionQuaternary,
               type: actionType,
               ...action,
               ...(popConfirm || {}),

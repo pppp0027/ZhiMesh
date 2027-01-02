@@ -3,7 +3,7 @@ import { NButton, NConfigProvider, NLayout, NLayoutSider } from 'naive-ui'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppSidebar, NaiveProvider, PromptStore, SvgIcon } from '@/components/common'
+import { AppSidebar, NaiveProvider, SvgIcon } from '@/components/common'
 import { useTheme } from '@/hooks/useTheme'
 import { useLanguage } from '@/hooks/useLanguage'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
@@ -37,7 +37,6 @@ function goNewChat() {
     query: chatStore.activeConversationUuid ? { conversation: chatStore.activeConversationUuid } : {},
   })
 }
-const showPrompt = ref<boolean>(false)
 const showSetting = ref<boolean>(false)
 const settingInitialTab = ref<SettingsSection>('General')
 const settingMode = ref<SettingsMode>('all')
@@ -154,10 +153,6 @@ watch(
   },
 )
 
-provide('openPromptStore', () => {
-  showPrompt.value = true
-})
-
 function openAppSettings(section: SettingsSection = 'General', mode: SettingsMode = 'all') {
   settingInitialTab.value = section
   settingMode.value = mode
@@ -257,7 +252,6 @@ onBeforeUnmount(() => {
         </NLayout>
       </NLayout>
 
-      <PromptStore v-model:visible="showPrompt" />
       <Setting v-model:visible="showSetting" :initial-tab="settingInitialTab" :mode="settingMode" />
       <Login />
     </NaiveProvider>

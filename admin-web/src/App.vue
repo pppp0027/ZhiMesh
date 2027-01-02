@@ -124,6 +124,10 @@
         railColor: p.surface3,
         popoverBoxShadow: shadowHeavy,
       },
+      Avatar: {
+        color: p.surface2,
+        textColor: p.text,
+      },
       Layout: {
         color: p.pageBg,
         textColor: p.text,

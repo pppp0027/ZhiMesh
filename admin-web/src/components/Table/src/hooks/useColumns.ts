@@ -51,8 +51,8 @@ export function useColumns(propsRef: ComputedRef<BasicTableProps>) {
         return hasPermission(column.auth as string[]) && isIfShow(column)
       })
       .map((column) => {
-        //默认 ellipsis 为true
-        column.ellipsis = typeof column.ellipsis === 'undefined' ? { tooltip: true } : false
+        // 默认开启 ellipsis tooltip，保留列上显式配置的 ellipsis（含 false）
+        column.ellipsis = typeof column.ellipsis === 'undefined' ? { tooltip: true } : column.ellipsis
         const { edit } = column
         if (edit) {
           column.render = renderEditCell(column)

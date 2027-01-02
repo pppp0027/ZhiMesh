@@ -1,5 +1,5 @@
 -- Read-only schema verification for the current application version.
--- Run after all_ddl.sql or after incremental migrations 001 through 050.
+-- Run after all_ddl.sql or after incremental migrations 001 through 052.
 
 WITH required_tables(table_name) AS (
     VALUES
@@ -44,7 +44,6 @@ WITH required_tables(table_name) AS (
         ('adi_model_platform'),
         ('adi_openrouter_model_state'),
         ('adi_openrouter_sync_run'),
-        ('adi_prompt'),
         ('adi_sys_config'),
         ('adi_team'),
         ('adi_team_member'),

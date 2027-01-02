@@ -308,7 +308,7 @@ watch(
   min-width: 0;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -328,26 +328,32 @@ watch(
   min-width: max-content;
   flex: none;
   align-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: background-color 0.15s ease;
-}
-
-.model-control:hover {
-  background: var(--zhimesh-hover);
 }
 
 .model-control :deep(.n-button) {
   width: auto;
   min-width: max-content;
-  height: 32px;
-  min-height: 32px !important;
-  padding: 0 11px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  height: 30px;
+  min-height: 30px !important;
+  padding: 0 9px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
   color: var(--zhimesh-text-2);
   font-size: 13px;
   font-weight: 500;
+}
+
+.model-control :deep(.n-button:hover) {
+  color: var(--zhimesh-text);
+  background: var(--zhimesh-hover);
+}
+
+.model-control :deep(.n-button__border),
+.model-control :deep(.n-button__state-border) {
+  display: none;
 }
 
 .model-control :deep(.n-button__content) {
@@ -367,13 +373,13 @@ watch(
 .capability-pill,
 .menu-pill {
   display: inline-flex;
-  height: 32px;
+  height: 30px;
   flex: none;
-  padding: 0 11px;
+  padding: 0 9px;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--zhimesh-text-2);
   background: transparent;
   font: inherit;
@@ -404,16 +410,18 @@ watch(
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 6px;
-  color: var(--zhimesh-primary);
-  background: var(--zhimesh-primary-soft);
-  font-size: 12px;
+  border-radius: 5px;
+  color: var(--zhimesh-text-2);
+  background: var(--zhimesh-surface-2);
+  font-family: var(--zhimesh-font-mono);
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   line-height: 16px;
   text-align: center;
 }
 
 .resource-pill.active .resource-pill-count {
+  color: var(--zhimesh-primary);
   background: var(--zhimesh-primary-soft-hover);
 }
 

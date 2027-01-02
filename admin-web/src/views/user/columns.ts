@@ -29,13 +29,13 @@ export function getColumns(): BasicColumn<UserData>[] {
     {
       title: 'uuid',
       key: 'uuid',
-      width: 88,
+      width: 132,
       ellipsis: { tooltip: true },
     },
     {
       title: t('columns.name'),
       key: 'name',
-      width: 104,
+      width: 112,
       ellipsis: { tooltip: true },
     },
     {
@@ -49,34 +49,17 @@ export function getColumns(): BasicColumn<UserData>[] {
       key: 'avatar',
       width: 68,
       render(row) {
-        const initial = String(row.name || row.email || '用')
-          .trim()
-          .charAt(0)
-          .toUpperCase()
-        if (row.avatar) {
-          const seed = row.uuid || row.name
-          return h(
-            NAvatar,
-            {
-              size: 32,
-              round: true,
-              objectFit: 'cover',
-              src: resolveUserAvatarUrl(row.avatar, seed),
-              fallbackSrc: getAvatarPoolUrl(seed),
-              'aria-label': `${row.name || '用户'}的头像`,
-            },
-            { default: () => initial }
-          )
-        }
-        return h(
-          'span',
-          {
-            class: 'model-logo',
-            style: 'width: 32px; height: 32px; border-radius: 50%; font-size: 12.5px;',
-            'aria-label': `${row.name || '用户'}的头像`,
-          },
-          initial
-        )
+        const seed = row.uuid || row.name || row.email || String(row.id || '')
+        const alt = `${row.name || '用户'}的头像`
+        return h(NAvatar, {
+          size: 32,
+          round: true,
+          objectFit: 'cover',
+          src: resolveUserAvatarUrl(row.avatar || '', seed),
+          fallbackSrc: getAvatarPoolUrl(seed),
+          imgProps: { alt },
+          'aria-label': alt,
+        })
       },
     },
     {

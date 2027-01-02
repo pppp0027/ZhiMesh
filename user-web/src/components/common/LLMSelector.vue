@@ -88,7 +88,7 @@ async function handleVisibilityChange(show: boolean) {
     size="small" placement="top-start" trigger="click" :show-arrow="false" :render-label="renderLabel"
     :options="appStore.llms" @select="handleSelect" @update:show="handleVisibilityChange"
   >
-    <NButton icon-placement="right" :loading="isRefreshing" class="llm-selector-trigger">
+    <NButton :quaternary="props.nameOnly" icon-placement="right" :loading="isRefreshing" class="llm-selector-trigger">
       <PlatformAvatar
         v-if="!props.nameOnly && currentLLM"
         class="mr-1.5"

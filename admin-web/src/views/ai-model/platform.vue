@@ -1,4 +1,5 @@
 <template>
+  <div>
   <header class="zhimesh-page-head">
     <div>
       <h1>{{ t('route.platformConfig') }}</h1>
@@ -135,6 +136,7 @@
       </template>
     </n-modal>
   </n-card>
+  </div>
 </template>
 
 <script lang="ts" setup>

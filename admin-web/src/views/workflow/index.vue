@@ -1,4 +1,5 @@
 <template>
+  <div>
   <header class="zhimesh-page-head">
     <div>
       <h1>{{ t('route.workflowList') }}</h1>
@@ -61,6 +62,7 @@
       </template>
     </n-modal>
   </n-card>
+  </div>
 </template>
 
 <script lang="ts" setup>
