@@ -121,7 +121,6 @@ function commonSseProcess(
     startCallback: (chunk: string) => void
     thinkingDataReceived: (chunk: string) => void
     messageReceived: (chunk: string, eventName: string) => void
-    audioDataReceived?: (chunk: string) => void
     stateChanged?: (state: string) => void
     toolCallReceived?: (data: Chat.ToolCall) => void
     toolStartedReceived?: (data: { toolName: string; args?: string }) => void
@@ -181,9 +180,6 @@ function commonSseProcess(
       } else if (eventMessage.event === '[DONE]') {
         params.doneCallback(eventMessage.data)
         return
-      } else if (eventMessage.event === '[AUDIO]') {
-        params.audioDataReceived && params.audioDataReceived(eventMessage.data)
-        return
       } else if (eventMessage.event === '[THINKING]') {
         params.thinkingDataReceived && params.thinkingDataReceived(eventMessage.data)
         return
@@ -242,12 +238,11 @@ function commonSseProcess(
 }
 
 function sseProcess(params: {
-  options: { prompt?: string; characterUuid?: string; conversationUuid?: string; parentMessageId?: string; regenerateQuestionUuid?: string; modelName?: String; modelPlatform?: string; imageUrls?: string[]; audioUuid?: string; audioDuration?: number }
+  options: { prompt?: string; characterUuid?: string; conversationUuid?: string; parentMessageId?: string; regenerateQuestionUuid?: string; modelName?: String; modelPlatform?: string; imageUrls?: string[] }
   signal?: AbortSignal
   startCallback: (chunk: string) => void
   messageReceived: (chunk: string, eventName?: string) => void
   thinkingDataReceived: (chunk: string) => void
-  audioDataReceived?: (pcmPart: any) => void
   stateChanged?: (state: string) => void
   toolCallReceived?: (data: Chat.ToolCall) => void
   toolStartedReceived?: (data: { toolName: string; args?: string }) => void
@@ -459,12 +454,6 @@ function drawThumbnailImage<T = any>(uuid: string, imageUuid: string) {
 function messageDel<T = any>(uuid: string) {
   return post<T>({
     url: `/character/message/del/${uuid}`,
-  })
-}
-
-function messageTextByAudio<T = any>(audioUuid: string) {
-  return get<T>({
-    url: `/character/message/text/${audioUuid}`,
   })
 }
 
@@ -956,7 +945,6 @@ export default {
   drawThumbnailImage,
   drawCommentAdd,
   messageDel,
-  messageTextByAudio,
   memoryEmbeddingRef,
   knowledgeEmbeddingRef,
   messageGraphRef,

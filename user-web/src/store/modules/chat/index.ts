@@ -1,8 +1,6 @@
 import { defineStore } from 'pinia'
 import { defaultState, deriveHistorySuspension, findMessageFromCharacter, getDefaultCharacter } from './helper'
 import { router } from '@/router'
-import { emptyAudioPlayState } from '@/utils/functions'
-import { CHAT_MESSAGE_CONTENT_TYPE } from '@/utils/constant'
 
 export const useChatStore = defineStore('chat-store', {
   state: (): Chat.ChatState => defaultState(),
@@ -64,13 +62,6 @@ export const useChatStore = defineStore('chat-store', {
       if (currCharacter)
         return currCharacter.data.length > 0
       return false
-    },
-
-    answerContentType(_state: Chat.ChatState) {
-      return (_character: Chat.Character, _userAudioUuid: string) => {
-        // 语音服务已禁用，新的对话和重新生成始终使用文本回复。
-        return CHAT_MESSAGE_CONTENT_TYPE.text
-      }
     },
 
     getMemory(state: Chat.ChatState) {
@@ -252,7 +243,6 @@ export const useChatStore = defineStore('chat-store', {
     addMessage(uuid: string, message: Chat.ChatMessage, tail?: boolean) {
       if (undefined === message.inversion)
         message.inversion = message.messageRole !== 3
-      this.initAudioText(message)
       // 历史回放（首页加载路径）：由轨迹行派生挂起卡片（只读）；实时消息无轨迹行不受影响
       if (message.messageRole === 1 || message.messageRole === 3)
         deriveHistorySuspension(message)
@@ -294,7 +284,6 @@ export const useChatStore = defineStore('chat-store', {
         return
       const cachedMsgs = this.chats[chatIndex].data
       messages.forEach((item) => {
-        this.initAudioText(item)
         // 历史回放：由轨迹行派生挂起卡片（只读）
         deriveHistorySuspension(item)
         cachedMsgs.unshift(item)
@@ -336,9 +325,6 @@ export const useChatStore = defineStore('chat-store', {
           } else {
             answer.remark = answer.remark + chunk
             answer.loading = true
-            if (!answer.audioPlayState)
-              answer.audioPlayState = emptyAudioPlayState()
-            answer.audioPlayState.text = answer.remark
           }
         }
       }
@@ -417,36 +403,6 @@ export const useChatStore = defineStore('chat-store', {
       const item = this.presetCharacters.find(i => i.uuid === presetCharacterUuid)
       if (item)
         item.used = true
-    },
-
-    initAudioText(message: Chat.ChatMessage) {
-      if (!message.audioPlayState)
-        message.audioPlayState = emptyAudioPlayState()
-      message.audioPlayState.audioUrl = message.audioUrl
-      message.audioPlayState.audioUuid = message.audioUuid
-      if (message.remark && !message.audioPlayState.text)
-        message.audioPlayState.text = message.remark
-
-      // AI answer message
-      if (message?.children) {
-        const childMessage = message.children[0]
-        if (childMessage)
-          this.initAudioText(childMessage)
-      }
-    },
-
-    updateAudioPlayState(messageUuid: string, audioPlayState: AudioPlayState) {
-      const chatIndex = this.chats.findIndex(item => item.uuid === (this.activeConversationUuid || this.active))
-      if (chatIndex !== -1) {
-        const message = this.chats[chatIndex].data.find(item => item.uuid === messageUuid)
-        if (message)
-          message.audioPlayState = audioPlayState
-        if (message?.children) {
-          const childMessage = message.children[0]
-          if (childMessage)
-            childMessage.audioPlayState = audioPlayState
-        }
-      }
     },
 
     setMemoryRefs(msgUuid: string, reference: Chat.MemoryEmbedding[]) {

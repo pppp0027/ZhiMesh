@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AppState, Language, SiderPage, Theme } from './helper'
 import { getLocalSetting, setLocalSetting } from './helper'
-import { AUDIO_SYNTHESIZER_SIDE } from '@/utils/constant'
 import { emptyAiModel } from '@/utils/functions'
 import { store } from '@/store'
 
@@ -69,15 +68,6 @@ export const useAppStore = defineStore('app-store', {
       return (name: string) => {
         return state.imageModels.find(item => item.modelName === name)
       }
-    },
-    audioSynthesizerSide(state: AppState) {
-      return state.sysConfigInfo.ttsSetting.synthesizer_side || AUDIO_SYNTHESIZER_SIDE.client
-    },
-    ttsSetting(state: AppState) {
-      return state.sysConfigInfo.ttsSetting
-    },
-    availableVoices(state: AppState) {
-      return state.sysConfigInfo.availableVoices || []
     },
   },
 

@@ -75,14 +75,6 @@ export function getModelTypes() {
       label: t('constants.rerank'),
       value: 'rerank',
     },
-    {
-      label: t('constants.tts'),
-      value: 'tts',
-    },
-    {
-      label: t('constants.asr'),
-      value: 'asr',
-    },
   ]
 }
 
@@ -104,14 +96,6 @@ export const MODEL_TYPES = [
     label: 'Rerank',
     value: 'rerank',
   },
-  {
-    label: 'Text-to-Speech',
-    value: 'tts',
-  },
-  {
-    label: 'Speech Recognition',
-    value: 'asr',
-  },
 ]
 
 export function getModelInputTypes() {
@@ -123,10 +107,6 @@ export function getModelInputTypes() {
     {
       label: t('constants.image'),
       value: 'image',
-    },
-    {
-      label: t('constants.audio'),
-      value: 'audio',
     },
     {
       label: t('constants.video'),
@@ -144,10 +124,6 @@ export const MODEL_INPUT_TYPES = [
   {
     label: 'Image',
     value: 'image',
-  },
-  {
-    label: 'Audio',
-    value: 'audio',
   },
   {
     label: 'Video',
@@ -251,31 +227,6 @@ export const mcpInstallType = [
   {
     label: 'WebAssembly',
     value: 'wasm',
-  },
-]
-
-export function getSynthesizerSide() {
-  return [
-    {
-      label: t('constants.client'),
-      value: 'client',
-    },
-    {
-      label: t('constants.server'),
-      value: 'server',
-    },
-  ]
-}
-
-/** @deprecated Use getSynthesizerSide() instead */
-export const synthesizerSide = [
-  {
-    label: 'Client',
-    value: 'client',
-  },
-  {
-    label: 'Server',
-    value: 'server',
   },
 ]
 

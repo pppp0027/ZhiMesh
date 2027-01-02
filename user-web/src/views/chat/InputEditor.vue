@@ -7,8 +7,8 @@ import { appendToolStart, applySuspension, backfillToolCall, createChunkFlusher,
 import { SvgIcon } from '@/components/common'
 import { useAppStore, useAuthStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { emptyAudioPlayState, emptyChatMessage } from '@/utils/functions'
-import { CHAT_MESSAGE_CONTENT_TYPE, parseChatState } from '@/utils/constant'
+import { emptyChatMessage } from '@/utils/functions'
+import { parseChatState } from '@/utils/constant'
 import { t } from '@/locales'
 import api from '@/api'
 interface Props {
@@ -170,8 +170,6 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
       modelPlatform: appStore.selectedLLM.modelPlatform,
       modelName: appStore.selectedLLM.modelName,
       imageUrls: props.imageUuids,
-      audioUuid: '',
-      audioDuration: 0,
     },
     signal: controller.signal,
     startCallback(_chunk) {
@@ -253,11 +251,6 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
         updateMessageSomeFields(requestChatKey, answer.uuid, { ...metaData.answer, suspension: liveSuspension || metaData.answer.suspension, thinking: false, loading: false })
         if (answer.suspension && !answer.suspensionActive)
           answer.suspensionActive = true
-        if (metaData.audioInfo) {
-          answer.audioPlayState.audioUrl = metaData.audioInfo.url
-          answer.audioDuration = metaData.audioInfo.duration
-          answer.audioUuid = metaData.audioInfo.uuid
-        }
       } else {
         updateMessageSomeFields(requestChatKey, requestMessage.uuid, { thinking: false, loading: false })
         updateMessageSomeFields(requestChatKey, answer.uuid, { thinking: false, loading: false })
@@ -318,25 +311,16 @@ async function createChatTask() {
       ms.error(t('chat.characterNotFound'))
       return
     }
-    const audioPlayState = emptyAudioPlayState()
     chattingMsg.value = {
       uuid: questionUuid,
-      contentType: CHAT_MESSAGE_CONTENT_TYPE.text,
       createTime: new Date().toLocaleString(),
       thinkingContent: '',
       remark: message,
-      audioUuid: '',
-      audioUrl: '',
-      audioDuration: 0,
       children: [{
         uuid: answerUuid,
-        contentType: CHAT_MESSAGE_CONTENT_TYPE.text,
         createTime: new Date().toLocaleString(),
         thinkingContent: '', // 思考过程
         remark: '',
-        audioUuid: '',
-        audioUrl: '',
-        audioDuration: 0,
         children: [],
         loading: true,
         inversion: false,
@@ -347,7 +331,6 @@ async function createChatTask() {
         isRefGraph: false,
         isRefMemoryEmbedding: false,
         isRefBm25: false,
-        audioPlayState: emptyAudioPlayState(),
       }],
       inversion: true,
       error: false,
@@ -356,7 +339,6 @@ async function createChatTask() {
       isRefGraph: false,
       isRefMemoryEmbedding: false,
       isRefBm25: false,
-      audioPlayState,
     }
     // add my question
     addMessage(

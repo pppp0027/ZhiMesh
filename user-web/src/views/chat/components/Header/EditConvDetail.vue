@@ -9,7 +9,6 @@ import { emptyCharacter } from '@/utils/functions'
 import api from '@/api'
 import { t } from '@/locales'
 import { openDeleteDialog } from '@/utils/dialog'
-import { CHAT_MESSAGE_CONTENT_TYPE } from '@/utils/constant'
 interface Props {
   character: Chat.Character
   compact?: boolean
@@ -32,9 +31,6 @@ const compact = props.compact === true
 
 function initEditCharacter(item: Chat.Character) {
   Object.assign(tmpCharacter.value, item)
-  // 语音服务已从后端下线，角色配置统一使用文本回复。
-  tmpCharacter.value.answerContentType = CHAT_MESSAGE_CONTENT_TYPE.text
-  tmpCharacter.value.isAutoplayAnswer = false
   // 无开关 UI：回显时恒为 true（角色对话即 Agentic），防止表单复用残留关闭态
   tmpCharacter.value.isAgentic = true
   tmpCharacter.value.kbIds = []
@@ -67,9 +63,6 @@ async function handleEdit(event?: KeyboardEvent) {
   }
   try {
     submitting.value = true
-    // 防止旧角色保存时把历史语音配置重新提交给已禁用的语音服务。
-    tmpCharacter.value.answerContentType = CHAT_MESSAGE_CONTENT_TYPE.text
-    tmpCharacter.value.isAutoplayAnswer = false
     if (!tmpCharacter.value.uuid) {
       const { data: newCharacter } = await api.characterAdd<Chat.Character>(tmpCharacter.value)
       chatStore.addCharacterAndActive(newCharacter)

@@ -35,22 +35,6 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import('@/views/system/storage/index.vue'),
       },
       {
-        path: 'audio/asr',
-        name: 'asr',
-        meta: {
-          title: 'route.asrConfig',
-        },
-        component: () => import('@/views/system/audio/Asr.vue'),
-      },
-      {
-        path: 'audio/tts',
-        name: 'tts',
-        meta: {
-          title: 'route.ttsConfig',
-        },
-        component: () => import('@/views/system/audio/Tts.vue'),
-      },
-      {
         path: 'quota',
         name: 'TokenQuota',
         meta: {
