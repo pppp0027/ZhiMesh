@@ -396,13 +396,10 @@
   }
 
   .metric-icon {
-    display: grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
-    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--zhimesh-text-3);
-    background: var(--zhimesh-surface-2);
   }
 
   .metric-value {
@@ -560,13 +557,12 @@
 
   .usage-mark {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     flex: none;
     place-items: center;
-    border: 1px solid var(--zhimesh-border);
     border-radius: 8px;
-    color: var(--zhimesh-text);
+    color: var(--zhimesh-text-2);
     background: var(--zhimesh-surface-2);
   }
 
@@ -652,13 +648,12 @@
 
   .quick-link-icon {
     display: grid;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     flex: none;
     place-items: center;
-    border: 1px solid var(--zhimesh-border);
     border-radius: 8px;
-    color: var(--zhimesh-text);
+    color: var(--zhimesh-text-2);
     background: var(--zhimesh-surface-2);
   }
 

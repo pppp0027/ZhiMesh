@@ -8,7 +8,7 @@
             class="table-toolbar-right-icon"
             :aria-label="t('table.columnSetting')"
           >
-            <n-icon size="18">
+            <n-icon size="16">
               <SettingOutlined />
             </n-icon>
           </button>
@@ -279,22 +279,22 @@
     &-right {
       &-icon {
         display: grid;
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
         margin: 0;
         padding: 0;
         place-items: center;
-        border: 1px solid var(--zhimesh-border-subtle);
-        border-radius: 6px;
-        background: var(--zhimesh-surface);
-        font-size: 16px;
-        color: var(--zhimesh-muted);
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        font-size: 15px;
+        color: var(--zhimesh-text-3);
         cursor: pointer;
-        transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        transition: color 0.15s ease, background-color 0.15s ease;
 
         &:hover {
-          color: var(--zhimesh-primary);
-          background: var(--zhimesh-table-cell-hover);
+          color: var(--zhimesh-text);
+          background: var(--zhimesh-hover);
         }
       }
     }

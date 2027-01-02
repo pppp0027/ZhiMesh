@@ -1,4 +1,5 @@
 <template>
+  <div>
   <header class="zhimesh-page-head">
     <div>
       <h1>{{ t('route.asrConfig') }}</h1>
@@ -33,6 +34,7 @@
     <n-button type="primary" :loading="submitting" :disabled="submitting" @click="formSubmit">
       {{ t('common.update') }}
     </n-button>
+  </div>
   </div>
 </template>
 

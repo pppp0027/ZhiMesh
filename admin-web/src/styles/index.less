@@ -334,8 +334,10 @@ body {
 }
 
 .n-data-table-td.zhimesh-num-cell {
+  overflow: hidden;
   color: var(--zhimesh-text-2);
   font-size: 12px;
+  text-overflow: ellipsis;
 }
 
 .n-data-table-th.zhimesh-num-right,
@@ -907,7 +909,7 @@ html.dark .n-data-table-td--fixed-left {
 }
 
 .proCard:has(.s-table) .sync-status-bar {
-  margin: 16px 20px 0 !important;
+  margin: 0 !important;
 }
 
 .proCard .s-table {

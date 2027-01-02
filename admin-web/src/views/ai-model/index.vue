@@ -1,4 +1,5 @@
 <template>
+  <div>
   <header class="zhimesh-page-head">
     <div>
       <h1>{{ t('route.modelList') }}</h1>
@@ -244,6 +245,7 @@
       </template>
     </n-modal>
   </n-card>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -765,15 +767,14 @@
 <style lang="less" scoped>
   .sync-status-bar {
     display: flex;
-    margin: 4px 0 16px;
-    padding: 12px 14px;
+    margin: 0;
+    padding: 10px 20px;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border: 1px solid var(--zhimesh-info-border);
-    border-radius: 10px;
+    border-bottom: 1px solid var(--zhimesh-border);
     color: var(--zhimesh-text-2);
-    background: var(--zhimesh-info-bg);
+    background: var(--zhimesh-row-hover);
 
     time {
       flex: none;

@@ -551,6 +551,7 @@ export default {
     configEffectTip: 'Configuration changes take effect within 10 minutes',
     // Storage
     currentStorageLocation: 'Current Storage Location: ',
+    storageActive: 'Active',
     localStorage: 'Local Storage',
     aliyunOss: 'Alibaba Cloud OSS',
     localStorageDesc: 'Store files on the server local hard drive',

@@ -455,14 +455,13 @@
 
   .context-node > span {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     flex: none;
     place-items: center;
-    border: 1px solid var(--zhimesh-border);
     border-radius: 8px;
-    color: var(--zhimesh-text);
-    background: var(--zhimesh-surface);
+    color: var(--zhimesh-text-2);
+    background: var(--zhimesh-surface-2);
   }
 
   .context-node strong,

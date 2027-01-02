@@ -1,6 +1,7 @@
-import type { UserConfig, ConfigEnv } from 'vite'
+import type { UserConfig, ConfigEnv, Plugin } from 'vite'
 import { loadEnv } from 'vite'
-import { resolve } from 'path'
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { extname, resolve, sep } from 'node:path'
 import { wrapperEnv } from './build/utils'
 import { createVitePlugins } from './build/vite/plugin'
 import { OUTPUT_DIR } from './build/constant'
@@ -12,6 +13,47 @@ const { dependencies, devDependencies, name, version } = pkg
 const __APP_INFO__ = {
   pkg: { dependencies, devDependencies, name, version },
   lastBuildTime: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
+}
+
+const AVATAR_MIME_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+}
+
+function createSharedAvatarsDevPlugin(root: string): Plugin {
+  const avatarsRoot = resolve(root, '../user-web/public/avatars')
+  return {
+    name: 'zhimesh-shared-avatars-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/avatars', (req, res, next) => {
+        if (!req.url || (req.method && req.method !== 'GET' && req.method !== 'HEAD')) {
+          return next()
+        }
+        const pathname = decodeURIComponent(req.url.split('?')[0] || '').replace(/^\/+/, '')
+        const candidate = resolve(avatarsRoot, pathname)
+        if (!candidate.startsWith(avatarsRoot + sep) || !existsSync(candidate)) {
+          return next()
+        }
+        const stats = statSync(candidate)
+        if (!stats.isFile()) {
+          return next()
+        }
+        const mime = AVATAR_MIME_TYPES[extname(candidate).toLowerCase()] || 'application/octet-stream'
+        res.statusCode = 200
+        res.setHeader('Content-Type', mime)
+        res.setHeader('Cache-Control', 'public, max-age=3600')
+        if (req.method === 'HEAD') {
+          res.end()
+          return
+        }
+        createReadStream(candidate).pipe(res)
+      })
+    },
+  }
 }
 
 function pathResolve(dir: string) {
@@ -45,7 +87,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       ],
       dedupe: ['vue'],
     },
-    plugins: createVitePlugins(viteEnv, isBuild, prodMock),
+    plugins: [...createVitePlugins(viteEnv, isBuild, prodMock), createSharedAvatarsDevPlugin(root)],
     define: {
       __APP_INFO__: JSON.stringify(__APP_INFO__),
     },
