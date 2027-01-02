@@ -542,7 +542,6 @@ public class PersistentIndexTaskRepository {
                   AND index_type = ?
                   AND is_active = true
                   AND uuid <> ?
-                  AND is_deleted = false
                 """, kbItemUuid, indexType.name(), buildUuid);
         int updated = jdbcTemplate.update("""
                 UPDATE adi_knowledge_base_index_build
@@ -554,7 +553,6 @@ public class PersistentIndexTaskRepository {
                 WHERE uuid = ?
                   AND kb_item_uuid = ?
                   AND index_type = ?
-                  AND is_deleted = false
                 """, buildUuid, kbItemUuid, indexType.name());
         return updated == 1;
     }
@@ -588,7 +586,6 @@ public class PersistentIndexTaskRepository {
                 FROM adi_knowledge_base_index_build b
                 WHERE b.status = 'BUILDING'
                   AND b.is_active = false
-                  AND b.is_deleted = false
                   AND b.index_type IN ('EMBEDDING', 'GRAPH')
                   AND NOT EXISTS (
                       SELECT 1

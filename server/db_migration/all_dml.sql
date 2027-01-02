@@ -1,5 +1,5 @@
 -- ============================================================
--- Initial Data: seed data inserts
+-- Initial Data: seed data inserts (post-R5 unified ArgusGate schema)
 -- ============================================================
 
 -- Admin bootstrap: no default credentials are embedded. In the same psql session, set:
@@ -21,8 +21,7 @@ VALUES ('Admin', current_setting('zhimesh.admin_password_hash'),
         '/avatars/users/avatar-' || lpad(((floor(random() * 13) + 1)::integer)::text, 2, '0') || '.png',
         2, true);
 
--- 配置信息
--- https://api-docs.deepseek.com/zh-cn/
+-- 系统配置
 INSERT INTO adi_sys_config (name, value)
 VALUES ('google_setting',
         '{"url":"https://www.googleapis.com/customsearch/v1","key":"","cx":""}');
@@ -50,136 +49,78 @@ INSERT INTO adi_sys_config (name, value)
 VALUES ('quota_by_qa_item_monthly', '100');
 
 -- 文件存储位置，本地开发默认存储到本地；生产默认策略应切换为 OSS(2) 并单独配置凭据
--- Local storage is the development default. Production should use OSS (2) with credentials
--- configured separately; do not commit real OSS credentials.
 -- store_location: 1表示存储到本地,2表示存储到阿里云oss
 INSERT INTO adi_sys_config (name, value)
 VALUES ('storage_location', '1');
--- endpoint: 如：oss-cn-hangzhou.aliyuncs.com
 INSERT INTO adi_sys_config (name, value)
 VALUES ('storage_location_ali_oss', '{"access_key_id":"","access_key_secret":"","endpoint":"","bucket_name":""}');
 
--- 模型平台
-insert into adi_model_platform (name, title, base_url)
-values ('openai', 'OpenAI', 'https://api.openai.com/v1');
-insert into adi_model_platform (name, title, base_url)
-values ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1');
-insert into adi_model_platform (name, title, base_url)
-values ('dashscope', 'DashScope', 'https://dashscope.aliyuncs.com/api/v1');
-insert into adi_model_platform (name, title, base_url)
-values ('siliconflow', 'SiliconFlow', 'https://api.siliconflow.cn/v1');
-insert into adi_model_platform (name, title, base_url)
-values ('ollama', 'ollama', 'http://localhost:11434');
--- SiliconFlow text models are compatible with OpenAI API; this row tests whether dynamically created platforms/models use OpenAiCompatibleLLMService correctly
-insert into adi_model_platform (name, title, base_url, is_openai_api_compatible)
-values ('openai-compatible-platform-test', 'OpenAI-Compatible Platform', 'https://api.siliconflow.cn/v1', true);
--- OpenRouter API key is intentionally not seeded. Configure it in the admin UI
--- or deployment database before enabling the daily free-model synchronization.
-insert into adi_model_platform (name, title, base_url, is_openai_api_compatible)
-values ('OpenRouter', 'OpenRouter', 'https://openrouter.ai/api/v1', true);
+-- 场景默认模型路由（管理端配置具体启用后的模型 ID；null 表示按 sort_order 回退至首个健康启用模型）
+INSERT INTO adi_sys_config (name, value)
+VALUES ('default_models',
+        '{"chat_model_id":null,"kb_ingest_model_id":null,"intent_router_model_id":null,"rerank_model_id":null,"image_gen_model_id":null}');
 
--- 大语言模型
--- https://api-docs.deepseek.com/zh-cn/quick_start/pricing
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens,
-                          response_format_types, is_reasoner,
-                          is_thinking_closable, is_enable)
-VALUES ('deepseek-v4-flash', 'DeepSeek-V4-Flash', 'text', 'deepseek', 980000, 'text,json_object', true, true,
-        false);
+-- 统一模型网关通道（ArgusGate）：API Key 留空，部署后在管理端配置并自动 AES 加密入库，
+-- 或通过「从网关同步模型」一键导入授权模型目录。
+INSERT INTO adi_model_platform (name, title, base_url, api_key, is_enable, is_proxy_enable, config, remark)
+VALUES ('argusgate',
+        'ArgusGate',
+        'http://127.0.0.1:8080/v1',
+        '',
+        true,
+        false,
+        '{"gateway_kind":"argusgate","models_path":"/models","max_retries":0,"trace_child_prefix":"llm_","timeout_seconds":120,"custom_headers":{}}'::jsonb,
+        'Unified ArgusGate model routing gateway');
 
--- https://developers.openai.com/api/docs/models/gpt-5-mini (superseded by gpt-5.4-mini)
--- INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens,
---                           response_format_types, remark,
---                           is_enable)
--- VALUES ('gpt-5-mini', 'gpt-5-mini', 'text', 'openai', 272000, 'text,json_object',
---         'GPT-5 mini is a faster, more cost-efficient version of GPT-5. It''s great for well-defined tasks and precise prompts.',
---         false);
+-- 示例模型目录（默认全部禁用，部署后可通过网关同步或在管理端按需启用）
+INSERT INTO adi_ai_model (platform_id, name, title, type, capabilities, spec, source, is_free, is_enable, sort_order, remark)
+VALUES ((SELECT id FROM adi_model_platform WHERE name = 'argusgate'),
+        'gpt-5.4-mini',
+        'GPT-5.4 Mini',
+        'chat',
+        '{"input_modalities":["text","image"],"output_modalities":["text"],"context_window":272000,"max_output_tokens":16384,"tool_calling":true,"structured_output":["json_object","json_schema"],"web_search":false,"thinking":{"mode":"OPTIONAL","supported_efforts":["low","medium","high"],"default_effort":"off","compatible_with_tools":true}}'::jsonb,
+        '{}'::jsonb,
+        'MANUAL',
+        false,
+        false,
+        10,
+        'Default general-purpose multimodal chat model routed through ArgusGate');
 
--- https://developers.openai.com/api/docs/models/gpt-5.4-mini
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens,
-                          response_format_types, remark,
-                          is_enable)
-VALUES ('gpt-5.4-mini', 'gpt-5.4-mini', 'text', 'openai', 272000, 'text,json_object',
-        'GPT-5.4 mini brings the strengths of GPT-5.4 to a faster, more efficient model designed for high-volume workloads.',
-        false);
+INSERT INTO adi_ai_model (platform_id, name, title, type, capabilities, spec, source, is_free, is_enable, sort_order, remark)
+VALUES ((SELECT id FROM adi_model_platform WHERE name = 'argusgate'),
+        'text-embedding-3-small',
+        'Text Embedding 3 Small',
+        'embedding',
+        '{"input_modalities":["text"],"output_modalities":["text"],"context_window":8191,"max_output_tokens":0,"tool_calling":false,"structured_output":[],"web_search":false,"thinking":{"mode":"NONE","supported_efforts":[],"default_effort":"off","compatible_with_tools":true}}'::jsonb,
+        '{"dimension":1536}'::jsonb,
+        'MANUAL',
+        false,
+        false,
+        20,
+        'Remote embedding model routed through ArgusGate /v1/embeddings');
 
+INSERT INTO adi_ai_model (platform_id, name, title, type, capabilities, spec, source, is_free, is_enable, sort_order, remark)
+VALUES ((SELECT id FROM adi_model_platform WHERE name = 'argusgate'),
+        'bge-reranker-v2-m3',
+        'BGE Reranker v2 M3',
+        'rerank',
+        '{"input_modalities":["text"],"output_modalities":["text"],"context_window":8192,"max_output_tokens":0,"tool_calling":false,"structured_output":[],"web_search":false,"thinking":{"mode":"NONE","supported_efforts":[],"default_effort":"off","compatible_with_tools":true}}'::jsonb,
+        '{}'::jsonb,
+        'MANUAL',
+        false,
+        false,
+        30,
+        'Remote reranker model routed through ArgusGate /v1/rerank');
 
-INSERT INTO adi_ai_model (name, title, type, platform, properties, is_enable)
-VALUES ('gpt-image-2', 'GPT-Image-2', 'image', 'openai', '{"max_images": 10}', false);
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens, properties, is_enable)
-VALUES ('text-embedding-3-small', 'OpenAI-Embedding-Small', 'embedding', 'openai', 8191, '{
-  "dimension": 1536
-}', false);
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens, properties, is_enable)
-VALUES ('text-embedding-3-large', 'OpenAI-Embedding-Large', 'embedding', 'openai', 8191, '{
-  "dimension": 3072
-}', false);
--- https://help.aliyun.com/zh/dashscope/developer-reference/model-introduction?spm=a2c4g.11186623.0.i39
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens,
-                          response_format_types, is_support_web_search, is_reasoner,
-                          is_thinking_closable, is_enable)
-VALUES ('qwen-turbo', 'Qwen-Turbo', 'text', 'dashscope', 98304, 'text,json_object', true, true, true,
-        false);
--- 图片识别
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens, input_types,
-                          is_enable)
-VALUES ('qwen2-vl-7b-instruct', 'Qwen-Vision', 'vision', 'dashscope', 16384, 'text,image', false);
--- 通义万相-文生图 wan2.7-image
-INSERT INTO adi_ai_model (name, title, type, platform, properties, is_enable)
-VALUES ('wan2.7-image', 'Qwen-Image', 'image', 'dashscope', '{"max_images": 4, "sizes": [{"value":"1K","label":"1K · 1024×1024"},{"value":"2K","label":"2K · 2048×2048"}]}', false);
--- 通义万相-切换背景
-INSERT INTO adi_ai_model (name, title, type, platform, input_types, is_enable)
-VALUES ('wanx-background-generation-v2', 'Qwen-Background', 'image', 'dashscope', 'text,image', false);
--- 通义千问-向量（可选模型名：text-embedding-v1,text-embedding-v2,text-embedding-v3）
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens, properties, is_enable)
-VALUES ('text-embedding-v1', 'Qwen-Embedding-V1', 'embedding', 'dashscope', 2048, '{
-  "dimension": 1536
-}', false);
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens, properties, is_enable)
-VALUES ('text-embedding-v3', 'Qwen-Embedding-V3', 'embedding', 'dashscope', 8192, '{
-  "dimension": 1024
-}', false);
-INSERT INTO adi_ai_model (name, title, type, platform, max_input_tokens,
-                          response_format_types, is_enable)
-VALUES ('qwen3:8b', 'Qwen3-8B(Ollama)', 'text', 'ollama', 98304, 'text,json_object', false);
-INSERT INTO adi_ai_model (name, title, type, platform, response_format_types, remark, is_free, is_enable)
-VALUES ('THUDM/GLM-Z1-9B-0414', 'SiliconFlow-GLM-Z1-9B', 'text', 'siliconflow', 'text,json_object',
-        'GLM-Z1-9B-0414 是 GLM 系列的小型模型，仅有 90 亿参数，但保持了开源传统的同时展现出惊人的能力。', true, false);
-INSERT INTO adi_ai_model (name, title, type, platform, input_types, remark, is_free, is_enable)
-VALUES ('THUDM/GLM-4.1V-9B-Thinking', 'SiliconFlow-Vision', 'vision', 'siliconflow', 'text,image',
-        'GLM-4.1V-9B-Thinking 是由智谱 AI 和清华大学 KEG 实验室联合发布的一款开源视觉语言模型（VLM），专为处理复杂的多模态认知任务而设计。该模型基于 GLM-4-9B-0414 基础模型，通过引入“思维链”（Chain-of-Thought）推理机制和采用强化学习策略，显著提升了其跨模态的推理能力和稳定性。作为一个 9B 参数规模的轻量级模型，它在部署效率和性能之间取得了平衡，在 28 项权威评测基准中，有 18 项的表现持平甚至超越了 72B 参数规模的 Qwen-2.5-VL-72B。该模型不仅在图文理解、数学科学推理、视频理解等任务上表现卓越，还支持高达 4K 分辨率的图像和任意宽高比输入',
-        true, false);
-
-INSERT INTO adi_ai_model (name, title, type, platform, properties, remark, is_free, is_enable)
-VALUES ('Kwai-Kolors/Kolors', 'SiliconFlow-Image', 'image', 'siliconflow', '{
-  "image_sizes": [
-    "1024x1024",
-    "960x1280",
-    "768x1024",
-    "720x1440",
-    "720x1280"
-  ],
-  "max_images": 4
-}',
-        'Kolors 是由快手 Kolors 团队开发的基于潜在扩散的大规模文本到图像生成模型。该模型通过数十亿文本-图像对的训练，在视觉质量、复杂语义准确性以及中英文字符渲染方面展现出显著优势。它不仅支持中英文输入，在理解和生成中文特定内容方面也表现出色。',
-        true, false);
-
--- Qwen/Qwen-Image 为收费模型，详细评估后再判断是否要启用
--- INSERT INTO adi_ai_model (name, title, type, platform, properties, remark, is_free, is_enable)
--- VALUES ('Qwen/Qwen-Image', '硅基流动-文生图（qwen）', 'image', 'siliconflow', '{
---   "image_size": [
---     "1328x1328",
---     "1664x928",
---     "928x1664",
---     "1472x1140",
---     "1140x1472",
---     "1584x1056",
---     "1056x1584"
---   ]
--- }',
---         'Qwen-Image 是由阿里巴巴通义千问团队发布的图像生成基础模型，拥有 200 亿参数。该模型在复杂的文本渲染和精确的图像编辑方面取得了显著进展，尤其擅长生成包含高保真度中英文文字的图像。', false, false);
-
--- test data
-INSERT INTO adi_ai_model (name, title, type, platform, response_format_types, is_enable)
-VALUES ('THUDM/GLM-Z1-9B-0414', 'openai-compatible-model-test', 'text', 'openai-compatible-platform-test',
-        'text,json_object', false);
--- test data end
+INSERT INTO adi_ai_model (platform_id, name, title, type, capabilities, spec, source, is_free, is_enable, sort_order, remark)
+VALUES ((SELECT id FROM adi_model_platform WHERE name = 'argusgate'),
+        'gpt-image-1',
+        'GPT Image 1',
+        'image_gen',
+        '{"input_modalities":["text"],"output_modalities":["image"],"context_window":0,"max_output_tokens":0,"tool_calling":false,"structured_output":[],"web_search":false,"thinking":{"mode":"NONE","supported_efforts":[],"default_effort":"off","compatible_with_tools":true}}'::jsonb,
+        '{"max_images":4,"sizes":[{"value":"1024x1024","label":"1024×1024"},{"value":"1024x1536","label":"1024×1536"},{"value":"1536x1024","label":"1536×1024"}]}'::jsonb,
+        'MANUAL',
+        false,
+        false,
+        40,
+        'Image generation model routed through ArgusGate /v1/images/generations');
