@@ -9,7 +9,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.modelColumn'),
       key: 'model',
-      width: 192,
+      width: 204,
       render(row) {
         return h('div', { class: 'model-cell has-logo' }, [
           h(
@@ -27,7 +27,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.typePlatformColumn'),
       key: 'typePlatform',
-      width: 102,
+      width: 120,
       render(row) {
         return h('div', { class: 'model-cell' }, [h('strong', row.type), h('small', row.platform)])
       },
@@ -35,15 +35,39 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.capabilityColumn'),
       key: 'capabilities',
-      width: 184,
+      width: 228,
       render(row) {
         const labels: string[] = []
-        if (row.inputTypes?.split(',').includes('image')) labels.push(t('model.imageUnderstanding'))
-        if (row.isReasoner) labels.push(t('model.deepThinkingCapability'))
-        if (row.isSupportWebSearch) labels.push(t('model.webSearchCapability'))
-        if (row.responseFormatTypes?.split(',').includes('json_object')) labels.push('JSON')
-        if (row.maxInputTokens) labels.push(`${t('model.inputLimit')} ${row.maxInputTokens}`)
-        if (!labels.length) labels.push(t('model.textConversation'))
+        const caps = row.capabilities
+        if (row.type === 'chat') {
+          if (caps?.inputModalities?.includes('image')) labels.push(t('model.imageUnderstanding'))
+          if (caps?.thinking?.mode && caps.thinking.mode !== 'NONE') {
+            const effort = caps.thinking.defaultEffort || 'off'
+            labels.push(
+              `${t('model.deepThinkingCapability')}(${
+                caps.thinking.mode === 'ALWAYS_ON' ? t('model.thinkingAlwaysShort') : effort
+              })`
+            )
+          }
+          if (caps?.toolCalling) labels.push(t('model.toolCallingCapability'))
+          if (caps?.webSearch) labels.push(t('model.webSearchCapability'))
+          if (caps?.structuredOutput?.length) labels.push('JSON')
+          if (caps?.contextWindow && caps.contextWindow > 0) {
+            labels.push(`${Math.round(caps.contextWindow / 1000)}K`)
+          }
+          if (!labels.length) labels.push(t('model.textConversation'))
+        } else if (row.type === 'embedding') {
+          if (row.spec?.dimension) labels.push(`dim ${row.spec.dimension}`)
+          if (caps?.contextWindow) labels.push(`${caps.contextWindow} tok`)
+          if (!labels.length) labels.push(t('constants.embedding'))
+        } else if (row.type === 'image_gen') {
+          if (Array.isArray(row.spec?.sizes) && row.spec.sizes.length) {
+            labels.push(`${row.spec.sizes.length} ${t('model.imageSizesUnit')}`)
+          }
+          if (!labels.length) labels.push(t('constants.imageGen'))
+        } else {
+          labels.push(row.type || '-')
+        }
         return h(
           'div',
           { class: 'capability-tags' },
@@ -54,50 +78,19 @@ export function getColumns(): BasicColumn<AiModelData>[] {
     {
       title: t('model.runtimeColumn'),
       key: 'runtime',
-      width: 128,
+      width: 124,
       render(row) {
-        if (row.platform !== 'OpenRouter') {
-          return h(
+        const children = [
+          h(
             'span',
             { class: `status-tag ${row.isEnable ? 'is-success' : 'is-neutral'}` },
             row.isEnable ? t('common.enable') : t('common.disable')
-          )
+          ),
+        ]
+        if (row.source === 'GATEWAY_SYNC') {
+          children.push(h('small', t('model.sourceGatewaySync')))
         }
-        const state = row.openRouterState
-        const status = state?.lifecycleStatus || 'PENDING'
-        const statusLabels: Record<string, string> = {
-          ENABLED: t('model.openRouterSyncEnabled'),
-          DISABLED: t('model.openRouterSyncDisabled'),
-          PROTECTED: t('model.openRouterSyncProtected'),
-          DISCOVERED: t('model.openRouterSyncDiscovered'),
-          PENDING: t('model.openRouterSyncPending'),
-        }
-        const failed = status === 'DISABLED'
-        const reason = state?.disableReason || state?.lastErrorMessage
-        const latency = state?.actualTtftMs
-        return h(
-          'div',
-          {
-            class: 'runtime-state',
-            title: reason || statusLabels[status] || status,
-          },
-          [
-            h(
-              'strong',
-              {
-                class: `status-tag ${
-                  failed ? 'is-danger' : status === 'PENDING' ? 'is-neutral' : 'is-success'
-                }`,
-              },
-              statusLabels[status] || status
-            ),
-            latency != null
-              ? h('small', `${t('model.openRouterTtft')} ${latency} ms`)
-              : reason
-              ? h('small', reason)
-              : null,
-          ]
-        )
+        return h('div', { class: 'runtime-state' }, children)
       },
     },
     {
@@ -113,9 +106,15 @@ export function getColumns(): BasicColumn<AiModelData>[] {
       },
     },
     {
+      title: t('model.sortOrderColumn'),
+      key: 'sortOrder',
+      width: 82,
+      className: 'zhimesh-num-cell',
+    },
+    {
       title: t('columns.updateTime'),
       key: 'updateTime',
-      width: 168,
+      width: 162,
       className: 'zhimesh-num-cell',
     },
   ]

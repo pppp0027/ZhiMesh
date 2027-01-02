@@ -258,13 +258,13 @@
     {
       routeName: 'AiModelList',
       title: '模型列表',
-      desc: '接入模型、启停控制与 OpenRouter 同步',
+      desc: '接入网关模型、能力配置与启停控制',
       icon: HardwareChipOutline,
     },
     {
       routeName: 'AiModelPlatform',
       title: '模型平台',
-      desc: '渠道地址、API Key 与协议兼容配置',
+      desc: '网关通道、凭证加密、连通性测试与目录同步',
       icon: CloudOutline,
     },
     {

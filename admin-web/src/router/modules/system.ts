@@ -27,6 +27,14 @@ const routes: Array<RouteRecordRaw> = [
     },
     children: [
       {
+        path: 'default-models',
+        name: 'DefaultModels',
+        meta: {
+          title: 'route.defaultModelsConfig',
+        },
+        component: () => import('@/views/system/default-models/index.vue'),
+      },
+      {
         path: 'storage',
         name: 'storage',
         meta: {

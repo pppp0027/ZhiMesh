@@ -4,7 +4,6 @@ export interface Character {
   title: string
   aiSystemMessage: string
   tokens: number
-  understandContextEnable: boolean
   createTime: string
   updateTime: string
 }
