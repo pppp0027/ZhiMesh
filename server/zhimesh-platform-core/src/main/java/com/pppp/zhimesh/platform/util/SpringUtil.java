@@ -6,7 +6,7 @@ import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.platform.service.SysConfigService;
 import org.apache.commons.lang3.StringUtils;
-import org.jetbrains.annotations.NotNull;
+import org.springframework.lang.NonNull;
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
@@ -27,7 +27,7 @@ public class SpringUtil implements ApplicationContextAware {
     }
 
     @Override
-    public void setApplicationContext(@NotNull ApplicationContext applicationContext) throws BeansException {
+    public void setApplicationContext(@NonNull ApplicationContext applicationContext) throws BeansException {
         SpringUtil.applicationContext = applicationContext;
         BaseException.setMessageResolver(SpringUtil::getMessage);
     }

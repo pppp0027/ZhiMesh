@@ -4,6 +4,7 @@ import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.model.DeleteObjectsRequest;
 import com.aliyun.oss.model.DeleteObjectsResult;
+import com.aliyun.oss.model.OSSObject;
 import com.aliyun.oss.model.PutObjectResult;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
@@ -17,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
@@ -85,6 +87,19 @@ public class AliyunOssFileHelper {
 
     public boolean doesObjectExist(String objectName) {
         return client.doesObjectExist(configObj.getBucketName(), objectName);
+    }
+
+    public byte[] readObj(String objectName) {
+        if (client == null || configObj == null) {
+            throw new BaseException(ErrorEnum.C_ALI_OSS_CONFIG_ERROR, "Aliyun OSS client is not initialized");
+        }
+        try (OSSObject ossObject = client.getObject(configObj.getBucketName(), objectName);
+             InputStream content = ossObject.getObjectContent()) {
+            return content.readAllBytes();
+        } catch (IOException e) {
+            log.error("Ali oss read object error:{}", objectName, e);
+            throw new BaseException(ErrorEnum.A_FILE_NOT_EXIST);
+        }
     }
 
     /**

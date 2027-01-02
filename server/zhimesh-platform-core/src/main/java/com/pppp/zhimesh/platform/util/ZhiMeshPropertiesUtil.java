@@ -1,8 +1,7 @@
 package com.pppp.zhimesh.platform.util;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.Pair;
@@ -23,17 +22,17 @@ public class ZhiMeshPropertiesUtil {
             suffix = "bge_" + dimension;
             EMBEDDING_TABLE_SUFFIX = suffix;
         }
-        //非本地向量模型
+        // 非本地向量模型
         else if (!ZhiMeshConstant.EmbeddingModel.LOCAL_MODELS.contains(adiProperties.getEmbeddingModel())) {
             AiModel aiModel = getEmbeddingModelByProperty(adiProperties);
             String platform = aiModel.getPlatform();
             String modelName = aiModel.getName();
-            JsonNode jsonNode = aiModel.getProperties().get("dimension");
-            if (null == jsonNode) {
-                log.error("Embedding model dimension property not found, model id:{}, model name:{}", aiModel.getId(), modelName);
+            Integer configuredDimension = aiModel.getEmbeddingDimension();
+            if (configuredDimension == null || configuredDimension <= 0) {
+                log.error("Embedding model dimension spec not found, model id:{}, model name:{}", aiModel.getId(), modelName);
                 throw new RuntimeException("model dimension is not configured, model name:" + modelName);
             }
-            dimension = jsonNode.asInt();
+            dimension = configuredDimension;
             suffix = platform + "_" + dimension;
             EMBEDDING_TABLE_SUFFIX = suffix;
         }
@@ -47,7 +46,7 @@ public class ZhiMeshPropertiesUtil {
         String platform = platformAndModel[0];
         String modelName = platformAndModel[1];
         AiModel aiModel = LocalCache.MODEL_ID_TO_OBJ.values().stream()
-                .filter(item -> item.getPlatform().equals(platform) && item.getName().equals(modelName))
+                .filter(item -> platform.equals(item.getPlatform()) && modelName.equals(item.getName()))
                 .findFirst()
                 .orElse(null);
         if (null == aiModel) {

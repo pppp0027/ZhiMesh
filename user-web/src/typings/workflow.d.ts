@@ -278,6 +278,7 @@ declare namespace Workflow {
   interface NodeConfigAnswer implements NodeConfig {
     model_platform: string
     model_name: string
+    reasoning_effort?: string
     prompt: string
   }
 
@@ -362,16 +363,10 @@ declare namespace Workflow {
   }
 
   interface NodeConfigOpenAiImage implements NodeConfig {
+    model_name?: string
     prompt: string
     size: string
     quality: string
-  }
-
-  interface NodeConfigTongyiwanx implements NodeConfig {
-    model_name: string
-    prompt: string
-    size: string
-    seed: number
   }
 
   interface NodeConfigHumanFeedback implements NodeConfig {
@@ -421,6 +416,7 @@ declare namespace Workflow {
     conversation_uuid?: string
     model_platform?: string
     model_name?: string
+    reasoning_effort?: string
     prompt?: string
     enable_rag?: boolean
     enable_mcp?: boolean

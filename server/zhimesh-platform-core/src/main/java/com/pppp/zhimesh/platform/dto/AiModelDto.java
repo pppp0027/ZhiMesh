@@ -1,6 +1,7 @@
 package com.pppp.zhimesh.platform.dto;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.pppp.zhimesh.platform.model.ModelCapabilities;
 import com.pppp.zhimesh.platform.validation.AiModelAddGroup;
 import com.pppp.zhimesh.platform.validation.AiModelEditGroup;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,11 @@ public class AiModelDto {
     @NotNull(groups = AiModelEditGroup.class)
     private Long id;
 
+    private Long platformId;
+
+    /** Optional platform name for display or legacy lookup when platformId is omitted. */
+    private String platform;
+
     @NotBlank(groups = AiModelAddGroup.class)
     private String type;
 
@@ -24,33 +30,22 @@ public class AiModelDto {
     private String name;
 
     private String title;
-    @NotBlank(groups = AiModelAddGroup.class)
-    private String platform;
 
-    private String remark;
+    private ModelCapabilities capabilities;
+
+    private ObjectNode spec;
+
+    private String source;
 
     private Boolean isEnable;
 
     private Boolean isFree;
 
-    private Integer maxInputTokens;
+    private Integer sortOrder;
 
-    private String inputTypes;
-
-    private Boolean isReasoner;
-
-    private Boolean isThinkingClosable;
-
-    private Boolean isDefaultCloseThinking;
-
-    private String responseFormatTypes;
-
-    private Boolean isSupportWebSearch;
-
-    private ObjectNode properties;
+    private String remark;
 
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
-
 }

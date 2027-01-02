@@ -72,8 +72,6 @@ zhimesh:
   cache:
     broadcast-enabled: ${ZHIMESH_CACHE_BROADCAST_ENABLED:true}
     reconcile-ms: ${ZHIMESH_CACHE_RECONCILE_MS:60000}
-  openrouter-sync:
-    enabled: false
   mcp:
     idle-sweep-enabled: false
   knowledge-scope-gate:

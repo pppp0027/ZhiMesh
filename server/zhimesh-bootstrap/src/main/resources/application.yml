@@ -171,31 +171,6 @@ zhimesh:
       shutdown-drain-timeout-ms: ${ZHIMESH_INDEXING_PERSISTENT_SHUTDOWN_DRAIN_TIMEOUT_MS:15000}
       graph-lock-lease-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_LEASE_SECONDS:180}
       graph-lock-wait-seconds: ${ZHIMESH_INDEXING_PERSISTENT_GRAPH_LOCK_WAIT_SECONDS:10}
-  openrouter-sync:
-    enabled: ${ZHIMESH_OPENROUTER_SYNC_ENABLED:true}
-    platform-name: ${ZHIMESH_OPENROUTER_PLATFORM_NAME:OpenRouter}
-    cron: "${ZHIMESH_OPENROUTER_SYNC_CRON:0 0 4 * * *}"
-    zone: ${ZHIMESH_OPENROUTER_SYNC_ZONE:Asia/Shanghai}
-    health-check-enabled: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_ENABLED:true}
-    health-check-cron: "${ZHIMESH_OPENROUTER_HEALTH_CHECK_CRON:0 0 16 * * *}"
-    health-check-min-active-models: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MIN_ACTIVE_MODELS:5}
-    health-check-max-probes-per-run: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MAX_PROBES_PER_RUN:5}
-    active-run-timeout-minutes: ${ZHIMESH_OPENROUTER_ACTIVE_RUN_TIMEOUT_MINUTES:35}
-    rate-limit-backoff-minutes: ${ZHIMESH_OPENROUTER_RATE_LIMIT_BACKOFF_MINUTES:60}
-    rate-limit-retry-enabled: ${ZHIMESH_OPENROUTER_RATE_LIMIT_RETRY_ENABLED:false}
-    min-context-tokens: ${ZHIMESH_OPENROUTER_MIN_CONTEXT_TOKENS:8192}
-    max-catalog-p50-latency-ms: ${ZHIMESH_OPENROUTER_MAX_CATALOG_P50_LATENCY_MS:4000}
-    min-catalog-throughput-tps: ${ZHIMESH_OPENROUTER_MIN_THROUGHPUT_TPS:12}
-    min-catalog-uptime-1d: ${ZHIMESH_OPENROUTER_MIN_UPTIME_1D:98}
-    max-probe-ttft-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TTFT_MS:6000}
-    max-probe-total-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TOTAL_MS:15000}
-    connect-timeout-ms: ${ZHIMESH_OPENROUTER_CONNECT_TIMEOUT_MS:5000}
-    request-timeout-ms: ${ZHIMESH_OPENROUTER_REQUEST_TIMEOUT_MS:20000}
-    probe-interval-ms: ${ZHIMESH_OPENROUTER_PROBE_INTERVAL_MS:10000}
-    max-probes-per-run: ${ZHIMESH_OPENROUTER_MAX_PROBES_PER_RUN:20}
-    min-active-models: ${ZHIMESH_OPENROUTER_MIN_ACTIVE_MODELS:10}
-    catch-up-after-hours: ${ZHIMESH_OPENROUTER_CATCH_UP_AFTER_HOURS:26}
-    protected-models: ${ZHIMESH_OPENROUTER_PROTECTED_MODELS:}
   async:
     chat:
       core-pool-size: ${ZHIMESH_CHAT_CORE_POOL_SIZE:4}

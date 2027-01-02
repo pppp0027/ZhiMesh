@@ -1,16 +1,19 @@
 package com.pppp.zhimesh.common.platform.util;
 
+import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import dev.langchain4j.model.output.TokenUsage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
 import java.text.MessageFormat;
 import java.time.Duration;
 import java.util.List;
 
+import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.TOKEN_REASONING_USAGE_KEY;
 import static com.pppp.zhimesh.kernel.constant.RedisKeyConstant.TOKEN_USAGE_KEY;
 
 @Slf4j
@@ -37,6 +40,52 @@ public class LLMTokenUtil {
                 String.valueOf(inputTokenCount != null ? inputTokenCount : 0),
                 String.valueOf(outputTokenCount != null ? outputTokenCount : 0));
         stringRedisTemplate.expire(redisKey, Duration.ofMinutes(10));
+
+        int reasoningTokens = extractReasoningTokens(tokenUsage);
+        if (reasoningTokens > 0) {
+            ValueOperations<String, String> valueOps = stringRedisTemplate.opsForValue();
+            if (valueOps != null) {
+                String reasoningKey = MessageFormat.format(TOKEN_REASONING_USAGE_KEY, uuid);
+                valueOps.increment(reasoningKey, reasoningTokens);
+                stringRedisTemplate.expire(reasoningKey, Duration.ofMinutes(10));
+            }
+        }
+    }
+
+    /**
+     * Extracts provider-reported reasoning/thinking token count from {@link OpenAiTokenUsage}.
+     * Returns {@code 0} when unavailable.
+     */
+    public static int extractReasoningTokens(TokenUsage tokenUsage) {
+        if (tokenUsage instanceof OpenAiTokenUsage openAiTokenUsage
+                && openAiTokenUsage.outputTokensDetails() != null
+                && openAiTokenUsage.outputTokensDetails().reasoningTokens() != null) {
+            return Math.max(0, openAiTokenUsage.outputTokensDetails().reasoningTokens());
+        }
+        return 0;
+    }
+
+    /**
+     * Returns the accumulated reasoning token count cached for a request UUID across tool rounds.
+     */
+    public static int calAllReasoningTokensByUuid(StringRedisTemplate stringRedisTemplate, String uuid) {
+        if (stringRedisTemplate == null || StringUtils.isBlank(uuid)) {
+            return 0;
+        }
+        ValueOperations<String, String> valueOps = stringRedisTemplate.opsForValue();
+        if (valueOps == null) {
+            return 0;
+        }
+        String raw = valueOps.get(MessageFormat.format(TOKEN_REASONING_USAGE_KEY, uuid));
+        if (StringUtils.isBlank(raw)) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(raw.strip()));
+        } catch (NumberFormatException e) {
+            log.warn("Invalid cached reasoning token value for uuid:{}, raw:{}", uuid, raw);
+            return 0;
+        }
     }
 
     /**
@@ -82,6 +131,7 @@ public class LLMTokenUtil {
         }
         try {
             stringRedisTemplate.delete(MessageFormat.format(TOKEN_USAGE_KEY, uuid));
+            stringRedisTemplate.delete(MessageFormat.format(TOKEN_REASONING_USAGE_KEY, uuid));
         } catch (Exception e) {
             log.warn("resetTokenUsage failed, uuid:{}", uuid, e);
         }

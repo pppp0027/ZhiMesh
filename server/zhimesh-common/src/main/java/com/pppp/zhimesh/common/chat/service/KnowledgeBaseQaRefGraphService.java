@@ -1,10 +1,10 @@
 package com.pppp.zhimesh.common.chat.service;
 
-import com.alibaba.dashscope.utils.JsonUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.chat.entity.KnowledgeBaseQaRefGraph;
 import com.pppp.zhimesh.common.chat.mapper.KnowledgeBaseQaRecordRefGraphMapper;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -40,7 +40,10 @@ public class KnowledgeBaseQaRefGraphService extends ServiceImpl<KnowledgeBaseQaR
         RefGraphDto result = new RefGraphDto();
         String graphStr = refGraph.getGraphFromStore();
         if (StringUtils.isNotBlank(graphStr)) {
-            result = JsonUtils.fromJson(graphStr, RefGraphDto.class);
+            RefGraphDto parsed = JsonUtil.fromJson(graphStr, RefGraphDto.class);
+            if (parsed != null) {
+                result = parsed;
+            }
         }
         result.setEntitiesFromQuestion(Arrays.stream(refGraph.getEntitiesFromQuestion().split(",")).filter(StringUtils::isNotBlank).toList());
         if (null == result.getVertices()) {

@@ -7,8 +7,8 @@ import { appendToolStart, applySuspension, backfillToolCall, createChunkFlusher,
 import { SvgIcon } from '@/components/common'
 import { useAppStore, useAuthStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { emptyAudioPlayState, emptyChatMessage } from '@/utils/functions'
-import { CHAT_MESSAGE_CONTENT_TYPE, parseChatState } from '@/utils/constant'
+import { emptyChatMessage } from '@/utils/functions'
+import { parseChatState } from '@/utils/constant'
 import { t } from '@/locales'
 import api from '@/api'
 interface Props {
@@ -29,6 +29,8 @@ interface Emit {
   (ev: 'messageComplelted', questionUuid: string): void
   (ev: 'isChatting', isChatting: boolean): void
   (ev: 'mobileToolsChange', expanded: boolean): void
+  (ev: 'pasteImage', file: File): void
+  (ev: 'clearImages'): void
 }
 const prompt = ref<string>('')
 const { isMobile } = useBasicLayout()
@@ -102,6 +104,22 @@ function handleEnter(event: KeyboardEvent) {
   arrowKeyIdx = -1
 }
 
+function handlePaste(event: ClipboardEvent) {
+  const items = event.clipboardData?.items
+  if (!items)
+    return
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (file) {
+        event.preventDefault()
+        emit('pasteImage', file)
+      }
+    }
+  }
+}
+
 function handleStop() {
   if (isChatting.value) {
     activeRequestId++
@@ -161,6 +179,9 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
     chatKey: requestChatKey,
     onReceiving: () => emit('messageReceiving', requestMessage.uuid),
   })
+  const requestImageUrls = [...(props.imageUuids || [])]
+  if (requestImageUrls.length > 0)
+    emit('clearImages')
   return api.sseProcess({
     options: {
       prompt: message,
@@ -169,9 +190,8 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
       regenerateQuestionUuid: '',
       modelPlatform: appStore.selectedLLM.modelPlatform,
       modelName: appStore.selectedLLM.modelName,
-      imageUrls: props.imageUuids,
-      audioUuid: '',
-      audioDuration: 0,
+      reasoningEffort: appStore.getReasoningEffortForSelectedLLM,
+      imageUrls: requestImageUrls,
     },
     signal: controller.signal,
     startCallback(_chunk) {
@@ -253,11 +273,6 @@ const fetchChatAPIOnce = async (message: string, requestId: number) => {
         updateMessageSomeFields(requestChatKey, answer.uuid, { ...metaData.answer, suspension: liveSuspension || metaData.answer.suspension, thinking: false, loading: false })
         if (answer.suspension && !answer.suspensionActive)
           answer.suspensionActive = true
-        if (metaData.audioInfo) {
-          answer.audioPlayState.audioUrl = metaData.audioInfo.url
-          answer.audioDuration = metaData.audioInfo.duration
-          answer.audioUuid = metaData.audioInfo.uuid
-        }
       } else {
         updateMessageSomeFields(requestChatKey, requestMessage.uuid, { thinking: false, loading: false })
         updateMessageSomeFields(requestChatKey, answer.uuid, { thinking: false, loading: false })
@@ -318,25 +333,16 @@ async function createChatTask() {
       ms.error(t('chat.characterNotFound'))
       return
     }
-    const audioPlayState = emptyAudioPlayState()
     chattingMsg.value = {
       uuid: questionUuid,
-      contentType: CHAT_MESSAGE_CONTENT_TYPE.text,
       createTime: new Date().toLocaleString(),
       thinkingContent: '',
       remark: message,
-      audioUuid: '',
-      audioUrl: '',
-      audioDuration: 0,
       children: [{
         uuid: answerUuid,
-        contentType: CHAT_MESSAGE_CONTENT_TYPE.text,
         createTime: new Date().toLocaleString(),
         thinkingContent: '', // 思考过程
         remark: '',
-        audioUuid: '',
-        audioUrl: '',
-        audioDuration: 0,
         children: [],
         loading: true,
         inversion: false,
@@ -347,7 +353,6 @@ async function createChatTask() {
         isRefGraph: false,
         isRefMemoryEmbedding: false,
         isRefBm25: false,
-        audioPlayState: emptyAudioPlayState(),
       }],
       inversion: true,
       error: false,
@@ -356,7 +361,6 @@ async function createChatTask() {
       isRefGraph: false,
       isRefMemoryEmbedding: false,
       isRefBm25: false,
-      audioPlayState,
     }
     // add my question
     addMessage(
@@ -431,7 +435,7 @@ defineExpose({
         ref="inputRef" v-model:value="prompt" type="textarea"
         :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
         :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }"
-        @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter"
+        @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter" @paste="handlePaste"
       />
     </div>
     <div class="composer-bar">

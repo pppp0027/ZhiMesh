@@ -90,37 +90,6 @@ zhimesh:
     # A DOING graphical status older than this is treated as abandoned and recovered to FAIL.
     graph-doing-timeout-minutes: ${ZHIMESH_GRAPH_DOING_TIMEOUT_MINUTES:60}
     embedding-concurrency: ${ZHIMESH_INDEXING_EMBEDDING_CONCURRENCY:2}
-  # Daily OpenRouter free-model discovery and validation. The platform row must
-  # be named exactly "OpenRouter" and contain its own API key.
-  # OpenRouter 免费模型每天发现与验证；平台名必须精确为 OpenRouter，并配置 API Key。
-  openrouter-sync:
-    enabled: ${ZHIMESH_OPENROUTER_SYNC_ENABLED:true}
-    platform-name: ${ZHIMESH_OPENROUTER_PLATFORM_NAME:OpenRouter}
-    cron: "${ZHIMESH_OPENROUTER_SYNC_CRON:0 0 4 * * *}"
-    zone: ${ZHIMESH_OPENROUTER_SYNC_ZONE:Asia/Shanghai}
-    health-check-enabled: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_ENABLED:true}
-    health-check-cron: "${ZHIMESH_OPENROUTER_HEALTH_CHECK_CRON:0 0 0,9,14,19 * * *}"
-    health-check-min-active-models: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MIN_ACTIVE_MODELS:5}
-    health-check-max-probes-per-run: ${ZHIMESH_OPENROUTER_HEALTH_CHECK_MAX_PROBES_PER_RUN:20}
-    active-run-timeout-minutes: ${ZHIMESH_OPENROUTER_ACTIVE_RUN_TIMEOUT_MINUTES:35}
-    rate-limit-backoff-minutes: ${ZHIMESH_OPENROUTER_RATE_LIMIT_BACKOFF_MINUTES:10}
-    min-context-tokens: ${ZHIMESH_OPENROUTER_MIN_CONTEXT_TOKENS:8192}
-    max-catalog-p50-latency-ms: ${ZHIMESH_OPENROUTER_MAX_CATALOG_P50_LATENCY_MS:4000}
-    min-catalog-throughput-tps: ${ZHIMESH_OPENROUTER_MIN_THROUGHPUT_TPS:12}
-    min-catalog-uptime-1d: ${ZHIMESH_OPENROUTER_MIN_UPTIME_1D:98}
-    max-probe-ttft-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TTFT_MS:6000}
-    max-probe-total-ms: ${ZHIMESH_OPENROUTER_MAX_PROBE_TOTAL_MS:15000}
-    connect-timeout-ms: ${ZHIMESH_OPENROUTER_CONNECT_TIMEOUT_MS:5000}
-    request-timeout-ms: ${ZHIMESH_OPENROUTER_REQUEST_TIMEOUT_MS:20000}
-    probe-interval-ms: ${ZHIMESH_OPENROUTER_PROBE_INTERVAL_MS:4000}
-    max-probes-per-run: ${ZHIMESH_OPENROUTER_MAX_PROBES_PER_RUN:100}
-    # Existing OpenRouter models are validated first; discovery only fills a shortfall.
-    # 先验证现有 OpenRouter 模型，仅在不足时补充到该数量。
-    min-active-models: ${ZHIMESH_OPENROUTER_MIN_ACTIVE_MODELS:10}
-    catch-up-after-hours: ${ZHIMESH_OPENROUTER_CATCH_UP_AFTER_HOURS:26}
-    # Comma-separated exact model IDs that automation must never change.
-    # 自动任务绝不修改的模型 ID，多个值使用逗号分隔。
-    protected-models: ${ZHIMESH_OPENROUTER_PROTECTED_MODELS:}
   proxy:
     # Enable proxy
     # 是否启用代理

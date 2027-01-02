@@ -1,12 +1,13 @@
 # ZhiMesh 微服务拆分执行计划
 
-**S0、S1-A/B/C、S2 至 S5、S5.1（默认 remote + 分 DB 账号）、R1/R2 结构重构、S6 联合验收、S7 决策（结论：暂不拆 platform，维持 2+1）、R3 knowledge 物理独立（路线 A）与 R4 core 上帝类拆解（`AbstractLLMService`、`CharacterChatService`）均已完成实施与全量验收。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 5 套件 21 条零豁免 ArchUnit/POM 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1132 / 1132` 通过：Surefire `1127` + Failsafe `5`）。
+**S0、S1-A/B/C、S2 至 S5、S5.1（默认 remote + 分 DB 账号）、R1/R2 结构重构、S6 联合验收、S7 决策（结论：暂不拆 platform，维持 2+1）、R3 knowledge 物理独立（路线 A）与 R4 core 上帝类拆解（`AbstractLLMService`、`CharacterChatService`）均已完成实施与全量验收。** 完整回归在 `server/` 下执行 `mvn -B -ntp clean verify`，覆盖 5 套件 21 条零豁免 ArchUnit/POM 边界测试以及 worker 和 knowledge 的独立进程测试（当前 `1131 / 1131` 通过：Surefire `1126` + Failsafe `5`）。
 
 - 架构与模块/域结构地图见 [ARCHITECTURE.md](../ARCHITECTURE.md)
 - R1 结构重构记录见 [R1 项目结构重构](R1-structure-refactor.md)
 - R2 kernel 瘦身与冻结桥接清零记录见 [R2 结构优化](R2-kernel-and-bridges-cleanup.md)
 - R3 knowledge 物理独立与内部重构记录见 [R3 knowledge 重构](R3-knowledge-refactor.md)
 - R4 core 上帝类拆分记录见 [R4 上帝类拆分](R4-god-class-split.md)
+- R5 模型路由收口 ArgusGate、推理强度、多模态与语音清理及库表重构规划见 [R5 模型路由与库表重构](R5-model-gateway-schema-redesign.md)（ZhiMesh 侧 `R5-B` ~ `R5-F`、`"none"` 协议统一及与 ArgusGate `R5-A` 隔离 7 项实测联调已全部通过；待 ArgusGate 固定提交 SHA 回填及用户审批后执行 `R5-G` 生产库割接）
 - S5.1 默认 remote、分 DB 登录账号与收口验证记录见 [S5.1 收口文档](S5-1-remote-default-closeout.md)
 - S6 联合验收报告与 S7 决策见 [S6 联合验收报告](S6-verification-report.md)
 
@@ -28,6 +29,7 @@
 | [S7 拆分决策](S6-verification.md#5-s7-决策用数据说话) | S6 有实测数据 | **决策完成：暂不拆 platform，维持 2+1**（依据数字与重开触发条件见 [验收报告](S6-verification-report.md#5-s7-决策结论用数据说话)） |
 | [R3 knowledge 物理独立](R3-knowledge-refactor.md) | S6/S7 收口 | **已完成**：拆出 `zhimesh-platform-core` 与 `zhimesh-knowledge-core`，切断 `knowledge`/`worker` 对 `zhimesh-common` 依赖，按 7 聚合重组并拆解三大上帝类，顺手解决 S6 遗留 L2/L4，双模式冒烟与 S6 C 列性能复测全绿 |
 | [R4 上帝类拆分](R4-god-class-split.md) | R3 收口 | **已完成**：`AbstractLLMService`（2329 → 302 行 + 7 协作者 ≤354 行）迁入 `platform.llm`，`CharacterChatService`（2183 → 422 行 + 4 协作者 ≤536 行）迁入 `chat.character`，补齐 6 笔计费等价对账（差额 0）、7 项 SSE 等价测试与 3 条域内 ArchUnit 规则（21 条零豁免），双模式含长期记忆冒烟与同机 A/B C 列性能抽测全绿，`clean verify` `1132/1132` |
+| [R5 模型路由与库表重构](R5-model-gateway-schema-redesign.md) | R4 收口 | **ZhiMesh 侧 `R5-B`~`R5-F` 与 ArgusGate 隔离实测联调已全部通过**：全栈语音与 `jave`/DashScope/Ollama SDK 清零；`all_ddl`/`051`/`053`/`054`/`verify_schema` 对齐并通过双路径迁库等价验证；统一 `GatewayClientFactory` + AES Key 加密运维接口 + 网关连通测试与 `/v1/models` 同步；GPT 思考强度全链路统一 `"none"` 协议值与后台零思考税；`ImageUtil` 魔数 MIME 与 OSS 统一读取；修复远端 Embedding 启动顺序两处实测缺陷；`scripts/r5/verify.py` 7/7 门禁全绿，`clean verify` `1131/1131`（Surefire `1126` + Failsafe `5`），`admin-web`/`user-web` 构建通过。待推进：ArgusGate `R5-A` 固定提交 SHA 回填及 `R5-G` 生产库割接（需单独确认） |
 
 S0 后可以并行做网关和业务划界。S1-C 由 core 通过现有 LLM 路由发起灰度模型请求。S5 先在内网验证，S6 再联合验证入口。单人推进时优先做 S2 → S3 → S4，尽早验证索引负载隔离的收益。
 

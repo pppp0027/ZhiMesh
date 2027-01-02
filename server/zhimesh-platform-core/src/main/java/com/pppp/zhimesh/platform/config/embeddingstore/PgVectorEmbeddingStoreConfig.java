@@ -66,6 +66,7 @@ public class PgVectorEmbeddingStoreConfig {
      */
     @Bean(name = "kbEmbeddingStore")
     @Primary
+    @DependsOn("initializer")
     public EmbeddingStore<TextSegment> initKbEmbeddingStore() {
         log.info("Initializing kbEmbeddingStore...");
         String tableName = "adi_knowledge_base_embedding";
@@ -82,6 +83,7 @@ public class PgVectorEmbeddingStoreConfig {
      * @return EmbeddingStore实例
      */
     @Bean(name = "semanticEmbeddingStore")
+    @DependsOn("initializer")
     public EmbeddingStore<TextSegment> initSemanticEmbeddingStore() {
         log.info("Initializing semanticEmbeddingStore...");
         String tableName = "adi_character_memory_embedding";
@@ -101,6 +103,7 @@ public class PgVectorEmbeddingStoreConfig {
      * @return EmbeddingStore实例
      */
     @Bean(name = "episodicEmbeddingStore")
+    @DependsOn("initializer")
     public EmbeddingStore<TextSegment> initEpisodicEmbeddingStore() {
         log.info("Initializing episodicEmbeddingStore...");
         String tableName = "adi_character_episodic_memory_embedding";

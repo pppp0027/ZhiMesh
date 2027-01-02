@@ -64,6 +64,7 @@ abstract class ApplicationIntegrationTest {
                     "/docker-entrypoint-initdb.d/05-disable-models.sql");
 
     private static final String REDIS_PASSWORD = UUID.randomUUID().toString();
+    private static final String ENCRYPTION_KEY = UUID.randomUUID().toString().substring(0, 16);
     private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine")
             .withCommand("redis-server", "--requirepass", REDIS_PASSWORD)
             .withExposedPorts(6379);
@@ -78,14 +79,13 @@ abstract class ApplicationIntegrationTest {
             return;
         }
         Startables.deepStart(POSTGRES, REDIS).join();
-        String encryptionKey = UUID.randomUUID().toString().substring(0, 16);
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", REDIS::getFirstMappedPort);
         registry.add("spring.data.redis.password", () -> REDIS_PASSWORD);
-        registry.add("zhimesh.encrypt.aes-key", () -> encryptionKey);
+        registry.add("zhimesh.encrypt.aes-key", () -> ENCRYPTION_KEY);
     }
 
     @Autowired

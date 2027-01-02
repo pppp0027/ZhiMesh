@@ -1,14 +1,24 @@
 package com.pppp.zhimesh.common.chat.validation;
 
 import com.pppp.zhimesh.common.chat.dto.AskReq;
+import com.pppp.zhimesh.platform.model.ReasoningEffort;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class AskReqValidator implements
         ConstraintValidator<AskReqCheck, AskReq> {
+
+    private static final Set<String> ALLOWED_REASONING_EFFORTS = Set.of(
+            ReasoningEffort.NONE.code(),
+            ReasoningEffort.LOW.code(),
+            ReasoningEffort.MEDIUM.code(),
+            ReasoningEffort.HIGH.code()
+    );
 
     @Override
     public void initialize(AskReqCheck constraintAnnotation) {
@@ -20,8 +30,8 @@ public class AskReqValidator implements
         if (value == null) {
             return false;
         }
-        if (StringUtils.isAllBlank(value.getPrompt(), value.getRegenerateQuestionUuid(), value.getAudioUuid())) {
-            return violation(context, "prompt, regenerateQuestionUuid and audioUuid cannot all be empty");
+        if (StringUtils.isAllBlank(value.getPrompt(), value.getRegenerateQuestionUuid())) {
+            return violation(context, "prompt and regenerateQuestionUuid cannot both be empty");
         }
 
         String uuidRegex = "^[0-9a-fA-F]{8}[0-9a-fA-F]{4}4[0-9a-fA-F]{3}[89abAB][0-9a-fA-F]{3}[0-9a-fA-F]{12}$";
@@ -41,6 +51,12 @@ public class AskReqValidator implements
             boolean isValid2 = Pattern.matches(uuidRegex, value.getRegenerateQuestionUuid());
             if (!isValid2) {
                 return violation(context, "regenerateQuestionUuid format is invalid");
+            }
+        }
+        if (StringUtils.isNotBlank(value.getReasoningEffort())) {
+            String normalized = value.getReasoningEffort().strip().toLowerCase(Locale.ROOT);
+            if (!ALLOWED_REASONING_EFFORTS.contains(normalized)) {
+                return violation(context, "reasoningEffort must be one of: none, low, medium, high");
             }
         }
         return true;

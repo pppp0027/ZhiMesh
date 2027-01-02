@@ -8,6 +8,7 @@ import WfLLMSelector from '../WfLLMSelector.vue'
 import api from '@/api'
 import { t } from '@/locales'
 import { useAppStore } from '@/store'
+import { getModelThinking, modelSupportsWebSearch } from '@/utils/functions'
 
 interface Props {
   workflow: Workflow.WorkflowInfo
@@ -20,10 +21,26 @@ const appStore = useAppStore()
 
 const characterOptions = ref<{ label: string; value: string }[]>([])
 
-// Resolve the currently selected model so we can gate capabilities (web search)
+// Resolve the currently selected model so we can gate capabilities (web search / thinking)
 // by what the model actually supports. Reactive on nodeConfig.model_* changes.
 const currentLLM = computed(() => appStore.getLLMByPlatformAndName(nodeConfig.model_platform || '', nodeConfig.model_name || ''))
-const supportsWebSearch = computed(() => !!currentLLM.value?.isSupportWebSearch)
+const supportsWebSearch = computed(() => modelSupportsWebSearch(currentLLM.value))
+const currentThinking = computed(() => getModelThinking(currentLLM.value))
+const reasoningEffortOptions = computed(() => {
+  if (currentThinking.value.mode === 'NONE')
+    return []
+  const supported = currentThinking.value.supportedEfforts?.length
+    ? currentThinking.value.supportedEfforts
+    : (['medium'] as ActiveReasoningEffort[])
+  const efforts: ReasoningEffort[] = currentThinking.value.mode === 'OPTIONAL' ? ['none', ...supported] : [...supported]
+  const labels: Record<ReasoningEffort, string> = {
+    none: t('chat.effortOff'),
+    low: t('chat.effortLow'),
+    medium: t('chat.effortMedium'),
+    high: t('chat.effortHigh'),
+  }
+  return efforts.map(effort => ({ label: labels[effort], value: effort }))
+})
 
 onMounted(async () => {
   try {
@@ -38,10 +55,10 @@ onMounted(async () => {
 function llmSelected(aiModel: AiModelInfo) {
   nodeConfig.model_name = aiModel.modelName
   nodeConfig.model_platform = aiModel.modelPlatform
-  // Auto-disable web search if the newly selected model doesn't support it,
-  // otherwise the runtime would silently ignore the flag and confuse the user.
-  if (!aiModel.isSupportWebSearch && nodeConfig.enable_web_search)
+  if (!modelSupportsWebSearch(aiModel) && nodeConfig.enable_web_search)
     nodeConfig.enable_web_search = false
+  if (getModelThinking(aiModel).mode === 'NONE')
+    nodeConfig.reasoning_effort = undefined
 }
 </script>
 
@@ -83,6 +100,19 @@ function llmSelected(aiModel: AiModelInfo) {
         {{ t('common.model') }}
       </div>
       <WfLLMSelector :model-platform="nodeConfig.model_platform" :model-name="nodeConfig.model_name" @llm-selected="llmSelected" />
+    </div>
+
+    <!-- 思考强度（仅推理模型展示） -->
+    <div v-if="reasoningEffortOptions.length > 0" class="mt-6">
+      <div class="text-xl mb-1">
+        {{ t('workflow.reasoningEffort') }}
+      </div>
+      <NSelect
+        v-model:value="nodeConfig.reasoning_effort"
+        clearable
+        :options="reasoningEffortOptions"
+        :placeholder="t('workflow.reasoningEffortInherit')"
+      />
     </div>
 
     <!-- Prompt 模板 -->

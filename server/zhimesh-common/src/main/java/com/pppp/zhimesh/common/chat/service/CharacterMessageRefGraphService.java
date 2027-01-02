@@ -1,12 +1,12 @@
 package com.pppp.zhimesh.common.chat.service;
 
-import com.alibaba.dashscope.utils.JsonUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pppp.zhimesh.contract.knowledge.dto.RefGraphDto;
 import com.pppp.zhimesh.common.chat.entity.CharacterMessageRefGraph;
 import com.pppp.zhimesh.common.chat.mapper.CharacterMessageRefGraphMapper;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphEdge;
 import com.pppp.zhimesh.contract.knowledge.dto.GraphVertex;
+import com.pppp.zhimesh.kernel.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -89,7 +89,7 @@ public class CharacterMessageRefGraphService extends ServiceImpl<CharacterMessag
             return null;
         }
         try {
-            return JsonUtils.fromJson(graphStr, RefGraphDto.class);
+            return JsonUtil.fromJson(graphStr, RefGraphDto.class);
         } catch (RuntimeException exception) {
             log.warn("Unable to parse legacy graph reference payload, ignoring malformed JSON: {}",
                     exception.getMessage());

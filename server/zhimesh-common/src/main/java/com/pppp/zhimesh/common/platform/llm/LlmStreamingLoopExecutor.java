@@ -29,6 +29,7 @@ import dev.langchain4j.model.chat.response.PartialResponseContext;
 import dev.langchain4j.model.chat.response.PartialThinking;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
@@ -105,7 +106,6 @@ final class LlmStreamingLoopExecutor {
                 .toolContext(null != params.getToolContext()
                         ? params.getToolContext()
                         : requestAssembler.createToolContext(params.getUser(), httpRequestParams))
-                .answerContentType(params.getAnswerContentType())
                 .toolCallDepth(null != httpRequestParams.getResumedToolCallDepth()
                         && httpRequestParams.getResumedToolCallDepth() > 0
                         ? httpRequestParams.getResumedToolCallDepth() : 0)
@@ -238,7 +238,12 @@ final class LlmStreamingLoopExecutor {
                         response.metadata().tokenUsage());
             }
             List<ToolExecutionResultMessage> toolExecutionMessages = toolRound.resultMessages();
-            AiMessage aiMessage = AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
+            AiMessage aiMessage = StringUtils.isNotBlank(responseAiMessage.thinking())
+                    ? AiMessage.builder()
+                    .thinking(responseAiMessage.thinking())
+                    .toolExecutionRequests(responseAiMessage.toolExecutionRequests())
+                    .build()
+                    : AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
             List<ChatMessage> messages = new ArrayList<>(params.getChatRequest().messages());
             messages.add(aiMessage);
             messages.addAll(toolExecutionMessages);
@@ -264,10 +269,9 @@ final class LlmStreamingLoopExecutor {
                                            InnerStreamChatParam params,
                                            ChatResponse response) {
         service.recordInvocationSuccess();
-        String filePath = null; // 语音输出已停用：始终无音频文件
         Pair<PromptMeta, AnswerMeta> pair = SseManager.calculateToken(response, params.getUuid());
         params.getConsumer().accept(
-                new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text(), filePath),
+                new LLMResponseContent(response.aiMessage().thinking(), response.aiMessage().text()),
                 pair.getLeft(), pair.getRight());
         toolAssembler.closeMcpClients(params.getMcpClients());
     }

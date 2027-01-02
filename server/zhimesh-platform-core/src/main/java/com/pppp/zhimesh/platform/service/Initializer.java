@@ -43,12 +43,14 @@ public class Initializer {
      */
     @PostConstruct
     public void init() {
+        // Initialize AES key first so model platform decryption and file operator setup work on startup.
+        if (adiProperties != null && adiProperties.getEncrypt() != null) {
+            AesUtil.AES_KEY = adiProperties.getEncrypt().getAesKey();
+        }
         sysConfigService.loadAndCache();
         initDefaultLocale();
         aiModelService.init();
         checkAndInitFileOperator();
-
-        AesUtil.AES_KEY = adiProperties.getEncrypt().getAesKey();
     }
 
     /**

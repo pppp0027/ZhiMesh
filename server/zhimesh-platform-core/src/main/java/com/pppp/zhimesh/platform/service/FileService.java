@@ -210,6 +210,16 @@ public class FileService extends ServiceImpl<FileMapper, ZhiMeshFile> {
         return adiFile.getPath();
     }
 
+    /**
+     * Reads raw bytes and file extension for a stored file UUID regardless of
+     * whether the file lives on local disk or Aliyun OSS.
+     */
+    public Pair<byte[], String> readFileBytes(String uuid) {
+        ZhiMeshFile adiFile = getFile(uuid);
+        byte[] bytes = FileOperatorContext.readBytes(adiFile);
+        return Pair.of(bytes, adiFile.getExt());
+    }
+
 
     public ZhiMeshFile getFile(String uuid) {
         ZhiMeshFile adiFile = this.lambdaQuery()

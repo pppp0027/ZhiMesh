@@ -1,5 +1,4 @@
 import { BasicColumn } from '@/components/Table'
-import { renderYesNoTag } from '@/utils'
 import { useI18n } from '@/locales'
 import { Character } from '/#/conversation'
 
@@ -30,14 +29,6 @@ export function getColumns(): BasicColumn<Character>[] {
       title: t('columns.tokens'),
       key: 'tokens',
       width: 150,
-    },
-    {
-      title: t('columns.understandContextEnable'),
-      key: 'understandContextEnable',
-      width: 100,
-      render(row) {
-        return renderYesNoTag(row.understandContextEnable, t('common.yes'), t('common.no'))
-      },
     },
     {
       title: t('columns.createTime'),

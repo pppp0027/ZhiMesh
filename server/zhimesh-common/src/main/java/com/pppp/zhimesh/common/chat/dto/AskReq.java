@@ -22,13 +22,6 @@ public class AskReq {
 
     private String prompt;
 
-//Day
-    //语音聊天时产生的音频文件uuid
-    private String audioUuid;
-//Day
-    //语音聊天时产生的音频时长，单位秒
-    private Integer audioDuration;
-
     /**
      * 图片地址，多模态LLM使用，目前只支持本地图片uuid
      */
@@ -41,6 +34,9 @@ public class AskReq {
 
     private String modelPlatform;
     private String modelName;
+
+    @Schema(title = "思考强度（none / low / medium / high，可空则按模型默认策略） | Reasoning Effort")
+    private String reasoningEffort;
 
 //Backend temporary variable
     //后端用的临时变量

@@ -40,22 +40,20 @@ class ServiceDbRoleIsolationIntegrationTest extends ApplicationIntegrationTest {
         // S5-03 data integrity audit queries (zero orphans / duplicate active builds on clean schema).
         Integer orphanItems = database.queryForObject("""
                 select count(*) from adi_knowledge_base_item i
-                where i.is_deleted = false
-                  and not exists (select 1 from adi_knowledge_base kb where kb.uuid = i.kb_uuid)
+                where not exists (select 1 from adi_knowledge_base kb where kb.uuid = i.kb_uuid)
                 """, Integer.class);
         Integer duplicateActiveBuilds = database.queryForObject("""
                 select count(*) from (
                     select kb_item_uuid, index_type
                     from adi_knowledge_base_index_build
-                    where is_active = true and is_deleted = false
+                    where is_active = true
                     group by kb_item_uuid, index_type
                     having count(*) > 1
                 ) dup
                 """, Integer.class);
         Integer orphanExtKeys = database.queryForObject("""
                 select count(*) from adi_user_ext_api_key k
-                where k.is_deleted = false
-                  and not exists (select 1 from adi_user u where u.id = k.user_id)
+                where not exists (select 1 from adi_user u where u.id = k.user_id)
                 """, Integer.class);
         assertThat(orphanItems).isZero();
         assertThat(duplicateActiveBuilds).isZero();

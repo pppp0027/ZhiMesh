@@ -3,20 +3,13 @@ import com.pppp.zhimesh.platform.languagemodel.CommonModelService;
 import com.pppp.zhimesh.common.chat.vo.AnswerMeta;
 import com.pppp.zhimesh.common.chat.vo.PromptMeta;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
-import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
-import com.pppp.zhimesh.common.platform.vo.TtsJobInfo;
-import com.pppp.zhimesh.common.platform.vo.TtsSetting;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.kernel.util.TriConsumer;
 import com.pppp.zhimesh.common.platform.languagemodel.data.InnerStreamChatParam;
@@ -33,14 +26,12 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.net.InetSocketAddress;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.LLM_MAX_INPUT_TOKENS_DEFAULT;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_PARAMS_ERROR;
@@ -50,9 +41,6 @@ import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_LLM_SERVICE_DISABLED;
 public abstract class AbstractLLMService extends CommonModelService {
 
     protected volatile StringRedisTemplate stringRedisTemplate;
-
-    //User#uuid => ttsJobInfo
-    private final Cache<String, TtsJobInfo> ttsJobCache;
 
     /**
      * 工具循环的单轮执行层：一轮请求解析/协作分派/熔断/护栏/轨迹都收敛在
@@ -104,26 +92,8 @@ public abstract class AbstractLLMService extends CommonModelService {
      */
     public static final String SUSPENSION_UNSUPPORTED_TEXT = "当前会话不支持挂起提问，请基于已有信息直接回答";
 
-    @Getter
-    private final TtsSetting ttsSetting;
-
     protected AbstractLLMService(AiModel aiModel, ModelPlatform modelPlatform) {
         super(aiModel, modelPlatform);
-
-        initMaxInputTokens();
-        ttsSetting = JsonUtil.fromJson(LocalCache.CONFIGS.get(ZhiMeshConstant.SysConfigKey.TTS_SETTING), TtsSetting.class);
-        if (null == ttsSetting) {
-            log.error("TTS configuration not found, please check adi_sys_config for tts_setting entry");
-            throw new BaseException(ErrorEnum.B_TTS_SETTING_NOT_FOUND);
-        }
-
-        ttsJobCache = CacheBuilder.newBuilder().expireAfterWrite(10, TimeUnit.MINUTES).build();
-    }
-
-    private void initMaxInputTokens() {
-        if (this.aiModel.getMaxInputTokens() < 1) {
-            this.aiModel.setMaxInputTokens(LLM_MAX_INPUT_TOKENS_DEFAULT);
-        }
     }
 
     public StringRedisTemplate getStringRedisTemplate() {
@@ -195,8 +165,8 @@ public abstract class AbstractLLMService extends CommonModelService {
     }
 
     boolean isGatewayQuotaRejection(Throwable error) {
-        if (!"argusgate".equals(aiModel.getPlatform())
-                || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
+        boolean isGateway = platform != null && platform.getEffectiveConfig().isArgusGateFor(platform);
+        if (!isGateway || !StringUtils.contains(error.getMessage(), "LLM_QUOTA_EXCEEDED")) {
             return false;
         }
         var body = JsonUtil.toJsonNode(error.getMessage());
@@ -265,38 +235,5 @@ public abstract class AbstractLLMService extends CommonModelService {
 
     protected ChatRequestParameters doCreateChatRequestParameters(ChatRequestParameters defaultParameters, Map<String, Object> customParameters) {
         return defaultParameters;
-    }
-
-    /**
-     * 将收到的内容转换成音频
-     * 条件：系统设置了tts为服务端转换 && 答案类型为音频
-     * Convert received content to audio
-     * Condition: System TTS is set to server-side conversion && answer type is audio
-     *
-     * @param params          内部迭代方法入参 / Internal iteration method input
-     * @param partialResponse 文本内容 / Text content
-     */
-    private void ttsOnPartialMessage(InnerStreamChatParam params, String partialResponse) {
-        TtsJobInfo jobInfo = ttsJobCache.getIfPresent(params.getUser().getUuid());
-        if (null != jobInfo && null != jobInfo.getTtsModelContext()
-            && ZhiMeshConstant.TtsConstant.SYNTHESIZER_SERVER.equals(ttsSetting.getSynthesizerSide())
-            && params.getAnswerContentType() == ZhiMeshConstant.CharacterConstant.ANSWER_CONTENT_TYPE_AUDIO) {
-            jobInfo.getTtsModelContext().processPartialText(jobInfo.getJobId(), partialResponse);
-        }
-    }
-
-    private TtsJobInfo ttsOnComplete(InnerStreamChatParam params) {
-        TtsJobInfo jobInfo = ttsJobCache.getIfPresent(params.getUser().getUuid());
-        if (null != jobInfo && null != jobInfo.getTtsModelContext()) {
-            // complete() 内部会阻塞至 TTS 异步回调结束（最多 30s），保证 jobInfo.filePath 已被回填。
-            // 详见 AbstractTtsModelService#complete 的模板方法实现。
-            // <p>
-            // complete() blocks until the TTS async callback finishes (up to 30s), guaranteeing that
-            // jobInfo.filePath has been populated. See the template method in AbstractTtsModelService#complete.
-            jobInfo.getTtsModelContext().complete(jobInfo.getJobId());
-        }
-        //Remove job info
-        ttsJobCache.invalidate(params.getUser().getUuid());
-        return jobInfo;
     }
 }

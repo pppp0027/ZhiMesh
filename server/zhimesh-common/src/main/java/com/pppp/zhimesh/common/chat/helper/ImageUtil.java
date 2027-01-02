@@ -1,33 +1,21 @@
 package com.pppp.zhimesh.common.chat.helper;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 
-import com.alibaba.dashscope.aigc.imagegeneration.ImageGenerationResult;
-import com.alibaba.dashscope.aigc.imagesynthesis.ImageSynthesisOutput;
-import com.alibaba.dashscope.aigc.imagesynthesis.ImageSynthesisResult;
-import com.alibaba.dashscope.exception.NoApiKeyException;
-import com.alibaba.dashscope.utils.OSSUtils;
 import com.pppp.zhimesh.platform.service.FileService;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.ImageContent;
-import dev.langchain4j.internal.Utils;
-import jakarta.activation.MimetypesFileTypeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 public class ImageUtil {
@@ -99,38 +87,110 @@ public class ImageUtil {
     }
 
     /**
-     * 图片地址转ImageContent
-     * 如果是本地图片则转成base64，其他网站的图片使用url
-     *
-     * @param imageUrls
-     * @return
+     * Converts image UUIDs (stored on local disk or Aliyun OSS via {@link FileService})
+     * to base64 {@link ImageContent} with accurate MIME detection, while passing through
+     * remote HTTP(S) / data URIs directly.
      */
     public static List<Content> urlsToImageContent(List<String> imageUrls) {
         if (CollectionUtils.isEmpty(imageUrls)) {
             return new ArrayList<>();
         }
         List<Content> result = new ArrayList<>();
-        try {
-            for (String imageUrl : imageUrls) {
-                log.info("urlsToImageContent,imageUrl:{}", imageUrl);
-                if (!imageUrl.contains("http") && imageUrl.length() == 32) {
-                    String absolutePath = SpringUtil.getBean(FileService.class).getImagePath(imageUrl);
-                    File file = new File(absolutePath);
-                    MimetypesFileTypeMap mimetypesFileTypeMap = new MimetypesFileTypeMap();
-                    String mimeType = mimetypesFileTypeMap.getContentType(file);
-                    try (FileInputStream fileInputStream = new FileInputStream(file)) {
-                        byte[] fileBytes = new byte[(int) file.length()];
-                        fileInputStream.read(fileBytes);
-                        result.add(ImageContent.from(Base64.getEncoder().encodeToString(fileBytes), mimeType));
-                    }
-                } else {
-                    result.add(ImageContent.from(imageUrl));
-                }
+        for (String imageUrl : imageUrls) {
+            if (StringUtils.isBlank(imageUrl)) {
+                continue;
             }
-        } catch (IOException e) {
-            log.error("urlsToImageContent error", e);
+            String trimmed = imageUrl.strip();
+            log.info("urlsToImageContent,imageUrl:{}", trimmed);
+            if (isStoredImageUuid(trimmed)) {
+                try {
+                    Pair<byte[], String> fileData = SpringUtil.getBean(FileService.class).readFileBytes(trimmed);
+                    byte[] fileBytes = fileData.getLeft();
+                    if (fileBytes == null || fileBytes.length == 0) {
+                        log.warn("urlsToImageContent skipped empty image file, uuid:{}", trimmed);
+                        continue;
+                    }
+                    String mimeType = detectImageMimeType(fileBytes, fileData.getRight());
+                    result.add(ImageContent.from(Base64.getEncoder().encodeToString(fileBytes), mimeType));
+                } catch (Exception e) {
+                    log.error("urlsToImageContent failed for stored image uuid:{}", trimmed, e);
+                }
+            } else {
+                result.add(ImageContent.from(trimmed));
+            }
         }
         return result;
+    }
+
+    /**
+     * Detects image MIME type by inspecting file magic bytes first and falling back
+     * to file extension mapping (avoids {@code MimetypesFileTypeMap} returning
+     * {@code application/octet-stream} for PNG/WEBP/JPG).
+     */
+    public static String detectImageMimeType(byte[] bytes, String fileExt) {
+        if (bytes != null) {
+            if (bytes.length >= 8
+                    && (bytes[0] & 0xFF) == 0x89
+                    && bytes[1] == 0x50
+                    && bytes[2] == 0x4E
+                    && bytes[3] == 0x47
+                    && bytes[4] == 0x0D
+                    && bytes[5] == 0x0A
+                    && bytes[6] == 0x1A
+                    && bytes[7] == 0x0A) {
+                return "image/png";
+            }
+            if (bytes.length >= 3
+                    && (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8
+                    && (bytes[2] & 0xFF) == 0xFF) {
+                return "image/jpeg";
+            }
+            if (bytes.length >= 4
+                    && bytes[0] == 'G'
+                    && bytes[1] == 'I'
+                    && bytes[2] == 'F'
+                    && bytes[3] == '8') {
+                return "image/gif";
+            }
+            if (bytes.length >= 12
+                    && bytes[0] == 'R'
+                    && bytes[1] == 'I'
+                    && bytes[2] == 'F'
+                    && bytes[3] == 'F'
+                    && bytes[8] == 'W'
+                    && bytes[9] == 'E'
+                    && bytes[10] == 'B'
+                    && bytes[11] == 'P') {
+                return "image/webp";
+            }
+            if (bytes.length >= 2 && bytes[0] == 'B' && bytes[1] == 'M') {
+                return "image/bmp";
+            }
+        }
+        if (StringUtils.isNotBlank(fileExt)) {
+            String normalized = fileExt.strip().toLowerCase(Locale.ROOT);
+            if (normalized.startsWith(".")) {
+                normalized = normalized.substring(1);
+            }
+            return switch (normalized) {
+                case "png" -> "image/png";
+                case "jpg", "jpeg" -> "image/jpeg";
+                case "webp" -> "image/webp";
+                case "gif" -> "image/gif";
+                case "bmp" -> "image/bmp";
+                default -> "image/png";
+            };
+        }
+        return "image/png";
+    }
+
+    private static boolean isStoredImageUuid(String imageUrl) {
+        String lower = imageUrl.toLowerCase(Locale.ROOT);
+        return !lower.startsWith("http://")
+                && !lower.startsWith("https://")
+                && !lower.startsWith("data:")
+                && imageUrl.length() == 32;
     }
 
     public static void createThumbnail(String inputFile, String outputFile, int thumbWidth, int thumbHeight, int quality) throws IOException {
@@ -158,84 +218,6 @@ public class ImageUtil {
         // 保存缩略图
         File output = new File(outputFile);
         ImageIO.write(outputImage, "JPEG", output);
-    }
-
-    public static List<dev.langchain4j.data.image.Image> imagesFrom(ImageSynthesisResult result) {
-        return Optional.of(result)
-                .map(ImageSynthesisResult::getOutput)
-                .map(ImageSynthesisOutput::getResults)
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(resultMap -> resultMap.get("url"))
-                .map(url -> dev.langchain4j.data.image.Image.builder().url(url).build())
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * 解析 wan2.7 新一代 image-generation 接口的响应,提取所有图片 URL。
-     * <p>
-     * Parse the response of the new wan2.7 image-generation API and extract all image URLs.
-     */
-    public static List<dev.langchain4j.data.image.Image> imagesFrom(ImageGenerationResult result) {
-        // SDK 的 message/content 是 Gson 默认值,缺字段时为 null,这里逐层过滤避免 NPE
-        // SDK leaves message/content as Gson defaults (null when absent); filter each layer to avoid NPE
-        return Optional.ofNullable(result)
-                .map(ImageGenerationResult::getOutput)
-                .map(output -> output.getChoices())
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(choice -> choice.getMessage())
-                .filter(Objects::nonNull)
-                .map(message -> message.getContent())
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .filter(content -> "image".equals(content.get("type")))
-                .map(content -> content.get("image"))
-                .filter(image -> image instanceof String)
-                .map(image -> (String) image)
-                .map(url -> dev.langchain4j.data.image.Image.builder().url(url).build())
-                .collect(Collectors.toList());
-    }
-
-    public static String imageUrl(dev.langchain4j.data.image.Image image, String model, String apiKey) {
-        String imageUrl;
-
-        if (image.url() != null) {
-            imageUrl = image.url().toString();
-        } else if (Utils.isNotNullOrBlank(image.base64Data())) {
-            String filePath = saveDataAsTemporaryFile(image.base64Data(), image.mimeType());
-            try {
-                imageUrl = OSSUtils.upload(model, filePath, apiKey);
-            } catch (NoApiKeyException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            throw new IllegalArgumentException("Failed to get image url from " + image);
-        }
-
-        return imageUrl;
-    }
-
-    public static String saveDataAsTemporaryFile(String base64Data, String mimeType) {
-        String tmpDir = System.getProperty("java.io.tmpdir", "/tmp");
-        String tmpFileName = UUID.randomUUID().toString();
-        if (Utils.isNotNullOrBlank(mimeType)) {
-            // e.g. "image/png", "image/jpeg"...
-            int lastSlashIndex = mimeType.lastIndexOf("/");
-            if (lastSlashIndex >= 0 && lastSlashIndex < mimeType.length() - 1) {
-                String fileSuffix = mimeType.substring(lastSlashIndex + 1);
-                tmpFileName = tmpFileName + "." + fileSuffix;
-            }
-        }
-
-        Path tmpFilePath = Paths.get(tmpDir, tmpFileName);
-        byte[] data = Base64.getDecoder().decode(base64Data);
-        try {
-            Files.copy(new ByteArrayInputStream(data), tmpFilePath, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        return tmpFilePath.toAbsolutePath().toString();
     }
 
     public static boolean isImage(String fileExt) {

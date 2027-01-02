@@ -32,6 +32,10 @@ public class LLMCallRecord extends BaseEntity {
     @TableField("user_id")
     private Long userId;
 
+    @Schema(title = "模型 ID | AI Model ID")
+    @TableField("ai_model_id")
+    private Long aiModelId;
+
     @Schema(title = "模型平台名称 | Model platform name")
     @TableField("model_platform")
     private String modelPlatform;
@@ -40,6 +44,10 @@ public class LLMCallRecord extends BaseEntity {
     @TableField("model_name")
     private String modelName;
 
+    @Schema(title = "思考强度 | Reasoning effort")
+    @TableField("reasoning_effort")
+    private String reasoningEffort;
+
     @Schema(title = "输入 token 数量 | Input token count")
     @TableField("input_tokens")
     private Integer inputTokens;
@@ -47,6 +55,10 @@ public class LLMCallRecord extends BaseEntity {
     @Schema(title = "输出 token 数量 | Output token count")
     @TableField("output_tokens")
     private Integer outputTokens;
+
+    @Schema(title = "思考 token 数量 | Reasoning token count")
+    @TableField("reasoning_tokens")
+    private Integer reasoningTokens;
 
     @Schema(title = "调用耗时（毫秒） | Call duration in ms")
     @TableField("duration")

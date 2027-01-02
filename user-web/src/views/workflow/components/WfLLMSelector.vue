@@ -11,10 +11,7 @@ interface Props {
   modelPlatform?: string
   modelName?: string
   /**
-   * Restrict the dropdown to a single backend model type ('text' | 'vision' | etc.).
-   * Workflow LLM nodes (Answer / Agent / Classifier / extractors) do text tasks, so the
-   * default is 'text' — note that many text models do support image input via inputTypes,
-   * so filtering by type (purpose) instead of inputTypes (capability) is the correct lens.
+   * Restrict the dropdown to a single backend model type ('chat' | etc.).
    * Pass an empty string to disable filtering.
    */
   modelType?: string
@@ -25,18 +22,16 @@ interface Emit {
 const props = withDefaults(defineProps<Props>(), {
   modelPlatform: '',
   modelName: () => emptyAiModel().modelName,
-  modelType: 'text',
+  modelType: 'chat',
 })
 const emit = defineEmits<Emit>()
 const appStore = useAppStore()
 
-// appStore.llms holds chat-purpose models (text + vision); image / embedding / tts / asr are
-// already segregated by separate APIs. Filter by `type` so we keep purpose-text models even
-// when they happen to accept image input.
 const options = computed(() => {
   if (!props.modelType)
     return appStore.llms
-  return appStore.llms.filter(item => item.type === props.modelType)
+  const normalizedType = props.modelType === 'text' ? 'chat' : props.modelType
+  return appStore.llms.filter(item => item.type === normalizedType)
 })
 
 function renderLabel(option: SelectOption): VNodeChild {

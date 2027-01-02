@@ -76,18 +76,6 @@ class ToolExecutorResolutionTest {
 
     private final TestLLMService llmService = new TestLLMService();
 
-    @BeforeAll
-    static void seedTtsConfig() {
-        // AbstractLLMService 构造器需要 tts_setting；{} 即可得到非空 TtsSetting
-        // The AbstractLLMService constructor needs tts_setting; "{}" yields a non-null TtsSetting
-        LocalCache.CONFIGS.put(ZhiMeshConstant.SysConfigKey.TTS_SETTING, "{}");
-    }
-
-    @AfterAll
-    static void clearTtsConfig() {
-        LocalCache.CONFIGS.remove(ZhiMeshConstant.SysConfigKey.TTS_SETTING);
-    }
-
     @BeforeEach
     void setUp() {
         context = mock(ApplicationContext.class);
@@ -653,7 +641,9 @@ class ToolExecutorResolutionTest {
 
         private static AiModel testAiModel() {
             AiModel aiModel = new AiModel();
-            aiModel.setMaxInputTokens(8192);
+            var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+            caps.setContextWindow(8192);
+            aiModel.setCapabilities(caps);
             return aiModel;
         }
 

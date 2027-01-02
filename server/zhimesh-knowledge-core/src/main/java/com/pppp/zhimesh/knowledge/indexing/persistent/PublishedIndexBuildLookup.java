@@ -39,7 +39,6 @@ public class PublishedIndexBuildLookup {
                   AND index_type = :indexType
                   AND is_active = true
                   AND status = 'ACTIVE'
-                  AND is_deleted = false
                 """,
                 new MapSqlParameterSource()
                         .addValue("kbUuids", scope)
@@ -68,7 +67,6 @@ public class PublishedIndexBuildLookup {
                       AND index_type = :indexType
                       AND is_active = false
                       AND status IN ('PENDING', 'BUILDING', 'READY')
-                      AND is_deleted = false
                 )
                 """,
                 new MapSqlParameterSource()

@@ -27,28 +27,20 @@ const routes: Array<RouteRecordRaw> = [
     },
     children: [
       {
+        path: 'default-models',
+        name: 'DefaultModels',
+        meta: {
+          title: 'route.defaultModelsConfig',
+        },
+        component: () => import('@/views/system/default-models/index.vue'),
+      },
+      {
         path: 'storage',
         name: 'storage',
         meta: {
           title: 'route.storageConfig',
         },
         component: () => import('@/views/system/storage/index.vue'),
-      },
-      {
-        path: 'audio/asr',
-        name: 'asr',
-        meta: {
-          title: 'route.asrConfig',
-        },
-        component: () => import('@/views/system/audio/Asr.vue'),
-      },
-      {
-        path: 'audio/tts',
-        name: 'tts',
-        meta: {
-          title: 'route.ttsConfig',
-        },
-        component: () => import('@/views/system/audio/Tts.vue'),
       },
       {
         path: 'quota',

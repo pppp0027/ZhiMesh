@@ -119,8 +119,9 @@ class CharacterChatSseEquivalenceTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setIsReasoner(false);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
         ReflectionTestUtils.setField(LLMContext.class, "healthService", null);
@@ -160,7 +161,6 @@ class CharacterChatSseEquivalenceTest {
         character.setId(77L);
         character.setUuid("char-uuid-77");
         character.setAiSystemMessage("Helpful assistant.");
-        character.setAnswerContentType(0);
         character.setIsAgentic(Boolean.FALSE);
 
         conversation = new Conversation();
@@ -211,7 +211,7 @@ class CharacterChatSseEquivalenceTest {
                 .thenReturn(new ChatContext(user, character, conversation, "req-1", "mem-1"));
         doAnswer(invocation -> {
             TriConsumer<LLMResponseContent, PromptMeta, AnswerMeta> callback = invocation.getArgument(3);
-            callback.accept(new LLMResponseContent(null, "hello", null),
+            callback.accept(new LLMResponseContent(null, "hello"),
                     new PromptMeta(5, "q-1"),
                     AnswerMeta.builder().inputTokens(5).outputTokens(3).uuid("a-1").build());
             return null;
@@ -227,9 +227,9 @@ class CharacterChatSseEquivalenceTest {
                     SSE_UUID, SSEEventName.STATE_CHANGED, SSEEventData.STATE_RESPONDING));
             order.verify(sseManager).call(eq(llmService), any(SseAskParam.class), any(), any());
             order.verify(turnLease).requireValid();
-            order.verify(sseManager).sendComplete(eq(42L), eq(SSE_UUID), any(), any(), isNull(), eq("conv-uuid-100"));
+            order.verify(sseManager).sendComplete(eq(42L), eq(SSE_UUID), any(), any(), eq("conv-uuid-100"));
             order.verify(persistenceService).saveAfterAiResponse(any(), eq(req), any(), any(), any(), any(),
-                    isNull(), eq(llmService), any(), isNull());
+                    eq(llmService), any(), isNull());
             verify(sseManager, never()).sendErrorAndComplete(anyLong(), anyString(), any());
         }
     }
@@ -242,17 +242,17 @@ class CharacterChatSseEquivalenceTest {
                 .thenReturn(new ChatContext(user, character, conversation, "req-2", "mem-2"));
         doAnswer(invocation -> {
             TriConsumer<LLMResponseContent, PromptMeta, AnswerMeta> callback = invocation.getArgument(3);
-            callback.accept(new LLMResponseContent(null, "hello", null),
+            callback.accept(new LLMResponseContent(null, "hello"),
                     new PromptMeta(5, "q-2"),
                     AnswerMeta.builder().inputTokens(5).outputTokens(3).uuid("a-2").build());
             return null;
         }).when(sseManager).call(eq(llmService), any(SseAskParam.class), any(), any());
         doThrow(new RuntimeException("db connection lost")).when(persistenceService)
-                .saveAfterAiResponse(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                .saveAfterAiResponse(any(), any(), any(), any(), any(), any(), any(), any(), any());
 
         chatService.executeChat(SSE_UUID, user, req);
 
-        verify(sseManager).sendComplete(eq(42L), eq(SSE_UUID), any(), any(), isNull(), eq("conv-uuid-100"));
+        verify(sseManager).sendComplete(eq(42L), eq(SSE_UUID), any(), any(), eq("conv-uuid-100"));
         verify(sseManager, never()).sendErrorAndComplete(anyLong(), anyString(), any());
         verify(turnLease, never()).close();
     }

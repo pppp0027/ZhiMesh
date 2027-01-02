@@ -144,6 +144,7 @@ public class RedisKeyConstant {
     public static final String STATISTIC_IMAGE_COST = "image-cost";
 
     public static final String TOKEN_USAGE_KEY = "token:usage:{0}";
+    public static final String TOKEN_REASONING_USAGE_KEY = "token:reasoning-usage:{0}";
 
     /**
      * 用户正在对文档进行索引

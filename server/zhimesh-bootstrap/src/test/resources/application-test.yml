@@ -3,8 +3,6 @@ zhimesh:
   backend-url: http://localhost
   auth:
     demo-register-enabled: false
-  openrouter-sync:
-    enabled: false
   intent-routing:
     enabled: false
   knowledge-scope-gate:

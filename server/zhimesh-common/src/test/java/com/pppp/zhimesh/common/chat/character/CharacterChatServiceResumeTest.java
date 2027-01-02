@@ -147,8 +147,9 @@ class CharacterChatServiceResumeTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setIsReasoner(false);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         when(llmService.resolveTokenCountEstimator()).thenReturn(trivialEstimator());
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
@@ -164,9 +165,9 @@ class CharacterChatServiceResumeTest {
         persistenceService = org.mockito.Mockito.spy(new CharacterChatPersistenceService(
                 characterMessageService, null, shortTermMemoryService, null, null, null, null));
         org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any(), any());
         org.mockito.Mockito.doNothing().when(persistenceService).saveAfterAiResponse(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
 
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
@@ -204,7 +205,6 @@ class CharacterChatServiceResumeTest {
         character.setId(55L);
         character.setUuid("char-uuid");
         character.setAiSystemMessage("You are a helpful assistant.");
-        character.setAnswerContentType(0);
         character.setIsAgentic(Boolean.TRUE);
 
         conversation = new Conversation();
@@ -228,7 +228,6 @@ class CharacterChatServiceResumeTest {
 
     @Test
     void resumeConsumesCheckpointFirstThenAppendsAnswerToMemoryWithInheritedBudgets() {
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(901L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -282,7 +281,6 @@ class CharacterChatServiceResumeTest {
         // understandContextEnable toggle is retired, the column kept but never
         // read): the append happens unconditionally even when a legacy row
         // still carries flag=false, and the resume still proceeds
-        character.setUnderstandContextEnable(false);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(902L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -308,7 +306,6 @@ class CharacterChatServiceResumeTest {
         // round; the loser appends nothing into short-term memory (its text is
         // recorded by the normal round's ordinary path, and never interleaves
         // between the winner's turns); no supersede
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(903L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -330,7 +327,6 @@ class CharacterChatServiceResumeTest {
         // resume still proceeds — the answer already rides in the snapshot
         // pairing chain so this round's model sees it; only later turns'
         // memory misses the entry (warn + degraded bookkeeping)
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(909L, 55L, "id-ask-1",
                 suspensionSnapshot("id-w", "id-ask-1"));
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
@@ -378,7 +374,6 @@ class CharacterChatServiceResumeTest {
 
     @Test
     void corruptSnapshotSupersedesCheckpointAndFallsBackToNormalRound() {
-        character.setUnderstandContextEnable(true);
         AgentPendingCheckpoint checkpoint = activeCheckpoint(904L, 55L, "id-ask-1", "{corrupt-json");
         when(pendingCheckpointService.findActive(CONVERSATION_ID)).thenReturn(checkpoint);
         when(pendingCheckpointService.consume(904L)).thenReturn(true);
@@ -474,7 +469,7 @@ class CharacterChatServiceResumeTest {
         // An ordinary non-suspending round: the meta carries no suspension
         // payload (legacy payload shape)
         AnswerMeta plainMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "answer", null),
+        captured.callback.accept(new LLMResponseContent(null, "answer"),
                 new PromptMeta(1, "q-uuid"), plainMeta);
         assertThat(plainMeta.getSuspension()).isNull();
 
@@ -490,7 +485,7 @@ class CharacterChatServiceResumeTest {
                 .checkpointUuid("ckpt-uuid-r")
                 .build());
         AnswerMeta suspendedMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "你负责哪个部门？", null),
+        captured.callback.accept(new LLMResponseContent(null, "你负责哪个部门？"),
                 new PromptMeta(1, "q-uuid"), suspendedMeta);
         assertThat(suspendedMeta.getSuspension()).isNotNull();
         assertThat(suspendedMeta.getSuspension().getType()).isEqualTo("ASK_USER");
@@ -514,7 +509,7 @@ class CharacterChatServiceResumeTest {
                 .checkpointUuid("ckpt-uuid-ap")
                 .build());
         AnswerMeta approvalMeta = AnswerMeta.builder().build();
-        captured.callback.accept(new LLMResponseContent(null, "该操作需要人工审批", null),
+        captured.callback.accept(new LLMResponseContent(null, "该操作需要人工审批"),
                 new PromptMeta(1, "q-uuid"), approvalMeta);
         assertThat(approvalMeta.getSuspension().getType()).isEqualTo("MCP_APPROVAL");
         assertThat(approvalMeta.getSuspension().getAction()).isEqualTo("调用工具 submit_expense_report");

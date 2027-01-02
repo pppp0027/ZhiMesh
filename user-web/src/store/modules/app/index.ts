@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
 import type { AppState, Language, SiderPage, Theme } from './helper'
 import { getLocalSetting, setLocalSetting } from './helper'
-import { AUDIO_SYNTHESIZER_SIDE } from '@/utils/constant'
-import { emptyAiModel } from '@/utils/functions'
+import { emptyAiModel, resolveEffectiveReasoningEffort } from '@/utils/functions'
 import { store } from '@/store'
 
 export function detectBrowserLocale(): Language | null {
@@ -49,14 +48,14 @@ export const useAppStore = defineStore('app-store', {
       }
     },
     getFirstLLM(state: AppState) {
-      // Optional `type` arg restricts to a model type ('text' | 'vision' | …).
-      // Workflow text nodes need this — without it the first vision model wins
-      // when it happens to be free+healthy and ordered earlier in /model/llms.
+      // Optional `type` arg restricts to a model type ('chat' | 'embedding' | …).
+      // Legacy callers passing 'text' are mapped to 'chat'.
       return (type?: string) => {
+        const normalizedType = type === 'text' ? 'chat' : type
         const enableList = state.llms.filter(item =>
           item.enable
           && item.healthStatus !== 'UNHEALTHY'
-          && (!type || item.type === type),
+          && (!normalizedType || item.type === normalizedType),
         )
         const freeLLM = enableList.find(item => item.isFree)
         if (freeLLM)
@@ -65,19 +64,15 @@ export const useAppStore = defineStore('app-store', {
           return enableList[0]
       }
     },
+    getReasoningEffortForSelectedLLM(state: AppState): ReasoningEffort | undefined {
+      const model = state.selectedLLM
+      const preferred = model?.modelId ? state.reasoningEffortByModel?.[model.modelId] : undefined
+      return resolveEffectiveReasoningEffort(model, preferred)
+    },
     getImageModelByName(state: AppState) {
       return (name: string) => {
         return state.imageModels.find(item => item.modelName === name)
       }
-    },
-    audioSynthesizerSide(state: AppState) {
-      return state.sysConfigInfo.ttsSetting.synthesizer_side || AUDIO_SYNTHESIZER_SIDE.client
-    },
-    ttsSetting(state: AppState) {
-      return state.sysConfigInfo.ttsSetting
-    },
-    availableVoices(state: AppState) {
-      return state.sysConfigInfo.availableVoices || []
     },
   },
 
@@ -132,6 +127,15 @@ export const useAppStore = defineStore('app-store', {
 
       this.recordState()
     },
+    setReasoningEffort(modelId: string, effort: ReasoningEffort) {
+      if (!modelId)
+        return
+      this.reasoningEffortByModel = {
+        ...this.reasoningEffortByModel,
+        [modelId]: effort,
+      }
+      this.recordState()
+    },
     setSelectedImageModel(selected: string) {
       const selectedModel = this.imageModels.find(item => item.modelName === selected)
       if (selectedModel)
@@ -154,7 +158,7 @@ export const useAppStore = defineStore('app-store', {
     },
     setLLMs(llms: AiModelInfo[]) {
       const selectableLLMs = llms.filter((item, index, models) =>
-        item.type === 'text'
+        item.type === 'chat'
         && item.enable
         && models.findIndex(candidate => candidate.modelId === item.modelId) === index,
       )
@@ -178,11 +182,8 @@ export const useAppStore = defineStore('app-store', {
         item.value = item.modelName
       })
       this.imageModels = selectableModels
-      if (this.selectedImageModel.modelId === 'default') {
-        const selectedModel = this.imageModels.find(item => item.enable)
-        if (selectedModel)
-          this.selectedImageModel = selectedModel
-      }
+      const matched = this.imageModels.find(item => item.modelName === this.selectedImageModel?.modelName)
+      this.selectedImageModel = matched || this.imageModels[0] || emptyAiModel()
       this.recordState()
     },
   },

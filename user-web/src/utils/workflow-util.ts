@@ -207,7 +207,7 @@ function createSwitcherNode(workflow: Workflow.WorkflowInfo, node: Workflow.Work
 
 function createClassifierNode(node: Workflow.WorkflowNode) {
   const appStore = useAppStore()
-  const first = appStore.getFirstLLM('text')
+  const first = appStore.getFirstLLM('chat')
   node.nodeConfig = {
     model_platform: first?.modelPlatform || '',
     model_name: first?.modelName || '',
@@ -228,7 +228,7 @@ function createClassifierNode(node: Workflow.WorkflowNode) {
 
 function createAnswer(node: Workflow.WorkflowNode) {
   const appStore = useAppStore()
-  const first = appStore.getFirstLLM('text')
+  const first = appStore.getFirstLLM('chat')
   node.nodeConfig = {
     prompt: '',
     model_platform: first?.modelPlatform || '',
@@ -242,7 +242,7 @@ function createTemplate(node: Workflow.WorkflowNode) {
 
 function createKeywordExtractor(node: Workflow.WorkflowNode) {
   const appStore = useAppStore()
-  const first = appStore.getFirstLLM('text')
+  const first = appStore.getFirstLLM('chat')
   node.nodeConfig = {
     top_n: 5,
     model_platform: first?.modelPlatform || '',
@@ -252,7 +252,7 @@ function createKeywordExtractor(node: Workflow.WorkflowNode) {
 
 function createFaqExtractor(node: Workflow.WorkflowNode) {
   const appStore = useAppStore()
-  const first = appStore.getFirstLLM('text')
+  const first = appStore.getFirstLLM('chat')
   node.nodeConfig = {
     top_n: 5,
     model_platform: first?.modelPlatform || '',

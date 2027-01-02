@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue'
-import { NButton, NCheckbox, NCheckboxGroup, NFlex, NIcon, NInput, NModal, NRadio, NRadioGroup, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
+import { NButton, NCheckbox, NCheckboxGroup, NFlex, NIcon, NInput, NModal, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
 import { QuestionCircle16Regular } from '@vicons/fluent'
 import ConvKnowledgeSelector from '@/views/chat/ConvKnowledgeSelector.vue'
 import { useChatStore, useMcpStore } from '@/store'
@@ -9,7 +9,6 @@ import { emptyCharacter } from '@/utils/functions'
 import api from '@/api'
 import { t } from '@/locales'
 import { openDeleteDialog } from '@/utils/dialog'
-import { CHAT_MESSAGE_CONTENT_TYPE } from '@/utils/constant'
 interface Props {
   character: Chat.Character
   compact?: boolean
@@ -32,9 +31,6 @@ const compact = props.compact === true
 
 function initEditCharacter(item: Chat.Character) {
   Object.assign(tmpCharacter.value, item)
-  // 语音服务已从后端下线，角色配置统一使用文本回复。
-  tmpCharacter.value.answerContentType = CHAT_MESSAGE_CONTENT_TYPE.text
-  tmpCharacter.value.isAutoplayAnswer = false
   // 无开关 UI：回显时恒为 true（角色对话即 Agentic），防止表单复用残留关闭态
   tmpCharacter.value.isAgentic = true
   tmpCharacter.value.kbIds = []
@@ -67,9 +63,6 @@ async function handleEdit(event?: KeyboardEvent) {
   }
   try {
     submitting.value = true
-    // 防止旧角色保存时把历史语音配置重新提交给已禁用的语音服务。
-    tmpCharacter.value.answerContentType = CHAT_MESSAGE_CONTENT_TYPE.text
-    tmpCharacter.value.isAutoplayAnswer = false
     if (!tmpCharacter.value.uuid) {
       const { data: newCharacter } = await api.characterAdd<Chat.Character>(tmpCharacter.value)
       chatStore.addCharacterAndActive(newCharacter)
@@ -179,31 +172,6 @@ watch(() => props.character.uuid, (val) => {
             :autosize="{ minRows: 1, maxRows: 10 }"
           />
           <div class="settings-field-hint">{{ t('chat.editCharacterDetail.roleSettingHint') }}</div>
-        </div>
-        <div class="settings-section">
-          <div class="settings-section-title">
-            {{ t('chat.editCharacterDetail.deepThinking') }}
-            <NTooltip trigger="hover">
-              <template #trigger>
-                <NIcon style="margin-top: 0.2rem">
-                  <QuestionCircle16Regular />
-                </NIcon>
-              </template>
-              <span>{{ t('chat.editCharacterDetail.deepThinkingTip1') }}<br></span>
-              <span>{{ t('chat.editCharacterDetail.deepThinkingTip2') }}</span>
-            </NTooltip>
-          </div>
-          <NRadioGroup
-            :value="tmpCharacter.isEnableThinking" name="isEnableThinkingRadio" class="settings-choice-row"
-            size="small" @update:value="(checked) => tmpCharacter.isEnableThinking = checked"
-          >
-            <NRadio :value="false">
-              {{ t('chat.editCharacterDetail.off') }}
-            </NRadio>
-            <NRadio :value="true">
-              {{ t('chat.editCharacterDetail.on') }}
-            </NRadio>
-          </NRadioGroup>
         </div>
         <div class="settings-section">
           <div class="settings-section-title">

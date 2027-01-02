@@ -1,6 +1,5 @@
 import { format } from 'date-fns'
 import type { Edge, Node } from '@vue-flow/core'
-import { CHAT_MESSAGE_CONTENT_TYPE } from '@/utils/constant'
 
 export function getCurrentDate() {
   const date = new Date()
@@ -81,7 +80,53 @@ export function knowledgeBaseEmptyRecord() {
   }
 }
 
-export function emptyAiModel() {
+export function defaultModelCapabilities(): ModelCapabilities {
+  return {
+    inputModalities: ['text'],
+    outputModalities: ['text'],
+    contextWindow: 0,
+    maxOutputTokens: 0,
+    toolCalling: false,
+    structuredOutput: [],
+    webSearch: false,
+    thinking: {
+      mode: 'NONE',
+      supportedEfforts: [],
+      defaultEffort: 'none',
+      compatibleWithTools: true,
+    },
+  }
+}
+
+export function modelSupportsImage(model?: AiModelInfo | null): boolean {
+  return !!model?.capabilities?.inputModalities?.includes('image')
+}
+
+export function modelSupportsWebSearch(model?: AiModelInfo | null): boolean {
+  return !!model?.capabilities?.webSearch
+}
+
+export function getModelThinking(model?: AiModelInfo | null): ThinkingCapability {
+  return model?.capabilities?.thinking || defaultModelCapabilities().thinking
+}
+
+export function resolveEffectiveReasoningEffort(
+  model?: AiModelInfo | null,
+  preferred?: ReasoningEffort | string | null,
+): ReasoningEffort | undefined {
+  const thinking = getModelThinking(model)
+  if (!thinking || thinking.mode === 'NONE')
+    return undefined
+  const supported = thinking.supportedEfforts?.length ? thinking.supportedEfforts : (['medium'] as ActiveReasoningEffort[])
+  const allowed: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['none', ...supported] : [...supported]
+  if (preferred && allowed.includes(preferred as ReasoningEffort))
+    return preferred as ReasoningEffort
+  if (thinking.defaultEffort && allowed.includes(thinking.defaultEffort))
+    return thinking.defaultEffort
+  return allowed[0]
+}
+
+export function emptyAiModel(): AiModelInfo {
   return {
     // from api
     modelId: '',
@@ -93,12 +138,9 @@ export function emptyAiModel() {
     platformHost: '',
     enable: false,
     isFree: false,
-    type: 'text',
-    inputTypes: 'text',
-    isReasoner: false,
-    isThinkingClosable: false,
-    isSupportWebSearch: false,
-    properties: {} as object,
+    type: 'chat',
+    capabilities: defaultModelCapabilities(),
+    spec: {},
 
     // for NSelector
     value: '',
@@ -223,25 +265,14 @@ export function emptyCharacter(): Chat.Character {
     title: '',
     remark: '',
     aiSystemMessage: '',
-    understandContextEnable: false,
     loadedAll: false,
     loadedFirstPageMsg: false,
     minMsgUuid: '',
     mcpIds: [],
     kbIds: [], // 关联的知识库ID
     characterKnowledgeList: [], // 关联的知识库
-    answerContentType: CHAT_MESSAGE_CONTENT_TYPE.auto, // 1: auto, 2: text, 3: audio
-    isAutoplayAnswer: false, // 聊天时音频类型的响应内容是否自动播放
-    isEnableThinking: false, // 是否启用思考过程
     isEnableWebSearch: false, // 是否启用网络搜索
     isAgentic: true, // 是否启用 Agentic 模式（自主工具调用，产品默认开启）
-    audioConfig: {
-      voice: {
-        param_name: '',
-        model: '',
-        platform: '',
-      },
-    }, // 语音配置
   }
 }
 
@@ -251,18 +282,12 @@ export function emptyChatMessage(): Chat.ChatMessage {
     createTime: '',
     thinkingContent: '',
     remark: '',
-    audioUuid: '',
-    audioUrl: '',
-    audioDuration: 0, // in seconds
     messageRole: 0,
     children: [{ // for reply
       uuid: '',
       createTime: '',
       thinkingContent: '',
       remark: '',
-      audioUuid: '',
-      audioUrl: '',
-      audioDuration: 0,
       messageRole: 0,
       children: [],
       aiModelPlatform: '',
@@ -271,8 +296,6 @@ export function emptyChatMessage(): Chat.ChatMessage {
       isRefGraph: false,
       isRefMemoryEmbedding: false,
       isRefBm25: false,
-      audioPlayState: emptyAudioPlayState(),
-      contentType: CHAT_MESSAGE_CONTENT_TYPE.text, // 2: text, 3: audio
     }], // for reply
     aiModelPlatform: '',
     attachmentUrls: [],
@@ -280,8 +303,6 @@ export function emptyChatMessage(): Chat.ChatMessage {
     isRefGraph: false,
     isRefMemoryEmbedding: false,
     isRefBm25: false,
-    audioPlayState: emptyAudioPlayState(),
-    contentType: CHAT_MESSAGE_CONTENT_TYPE.text, // 2: text, 3: audio
   }
 }
 
@@ -394,42 +415,8 @@ export function fillCompleteUrl(fileUrl: string) {
   return `/api${fileUrl}`
 }
 
-export function emptyAudioPlayState(): AudioPlayState {
-  return {
-    audioUrl: '',
-    playDuration: 0,
-    playing: false,
-    audio: null, // Audio object
-    text: '', // Text to be read
-    showText: false, // Whether to show the text
-    audioUuid: '', // UUID of the audio file
-    msgPart: '', // 聊天时不断接收到的消息片段，即时播放时使用
-    audioFrame: '', // audio frame
-  }
-}
-
-export function emptyAsrSetting(): AsrSetting {
-  return {
-    model_name: '', // ASR model name
-    platform: '', // ASR platform, eg: local or remote
-    max_record_duration: 60, // Maximum recording duration in seconds
-    max_file_size: 10 * 1024 * 1024, // Maximum file
-  }
-}
-
-export function emptyTtsSetting(): TtsSetting {
-  return {
-    synthesizer_side: 'client', // client | server
-    model_name: '', // TTS model name
-    platform: '', // TTS platform, eg: local or remote
-  }
-}
-
 export function emptySysConfigInfo(): SysConfigInfo {
   return {
-    asrSetting: emptyAsrSetting(),
-    ttsSetting: emptyTtsSetting(),
-    availableVoices: [],
     defaultLocale: 'zh-CN',
     conversationEnabled: false,
   }

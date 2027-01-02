@@ -24,6 +24,7 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.request.DefaultChatRequestParameters;
 import dev.langchain4j.model.chat.request.ResponseFormat;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -36,6 +37,7 @@ import java.util.Map;
 
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_THINKING;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.ENABLE_WEB_SEARCH;
+import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.CustomChatRequestParameterKeys.REASONING_EFFORT;
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.RESPONSE_FORMAT_TYPE_JSON_OBJECT;
 
 /**
@@ -59,6 +61,31 @@ final class LlmChatRequestAssembler {
     static ChatRequestParameters withoutToolSpecifications(ChatRequestParameters original) {
         if (null == original) {
             return null;
+        }
+        if (original instanceof OpenAiChatRequestParameters openAi) {
+            return OpenAiChatRequestParameters.builder()
+                    .modelName(openAi.modelName())
+                    .temperature(openAi.temperature())
+                    .topP(openAi.topP())
+                    .topK(openAi.topK())
+                    .frequencyPenalty(openAi.frequencyPenalty())
+                    .presencePenalty(openAi.presencePenalty())
+                    .maxOutputTokens(openAi.maxOutputTokens())
+                    .stopSequences(openAi.stopSequences())
+                    .responseFormat(openAi.responseFormat())
+                    .maxCompletionTokens(openAi.maxCompletionTokens())
+                    .logitBias(openAi.logitBias())
+                    .parallelToolCalls(openAi.parallelToolCalls())
+                    .seed(openAi.seed())
+                    .user(openAi.user())
+                    .store(openAi.store())
+                    .metadata(openAi.metadata())
+                    .serviceTier(openAi.serviceTier())
+                    .reasoningEffort(openAi.reasoningEffort())
+                    .logprobs(openAi.logprobs())
+                    .topLogprobs(openAi.topLogprobs())
+                    .customParameters(openAi.customParameters())
+                    .build();
         }
         return ChatRequestParameters.builder()
                 .modelName(original.modelName())
@@ -97,18 +124,21 @@ final class LlmChatRequestAssembler {
         String responseFormat = httpRequestParams.getResponseFormat();
         log.info("Response format:{}", responseFormat);
         if (StringUtils.isNotBlank(responseFormat)) {
-            if (aiModel.getResponseFormatTypes().contains(responseFormat)) {
+            if ("text".equalsIgnoreCase(responseFormat) || aiModel.supportsStructuredOutput(responseFormat)) {
                 builder.responseFormat(RESPONSE_FORMAT_TYPE_JSON_OBJECT.equals(responseFormat)
                         ? ResponseFormat.JSON : ResponseFormat.TEXT);
             } else {
-                log.warn("Current model does not support JSON response format (most LLMs support JSON format, please check ai_model.response_format_types for json_object), model name: {}, supported formats: {}",
-                        aiModel.getName(), aiModel.getResponseFormatTypes());
+                log.warn("Current model does not support JSON response format (check ai_model.capabilities.structured_output), model name: {}, supported formats: {}",
+                        aiModel.getName(), aiModel.getEffectiveCapabilities().getStructuredOutput());
             }
         }
 
         Map<String, Object> customParameters = new HashMap<>();
         if (null != httpRequestParams.getReturnThinking()) {
             customParameters.put(ENABLE_THINKING, httpRequestParams.getReturnThinking());
+        }
+        if (StringUtils.isNotBlank(httpRequestParams.getWireReasoningEffort())) {
+            customParameters.put(REASONING_EFFORT, httpRequestParams.getWireReasoningEffort());
         }
         if (null != httpRequestParams.getEnableWebSearch()) {
             customParameters.put(ENABLE_WEB_SEARCH, httpRequestParams.getEnableWebSearch());
@@ -222,7 +252,7 @@ final class LlmChatRequestAssembler {
 
         ZhiMeshProperties.Conversation settings = SpringUtil.getBean(ZhiMeshProperties.class).getConversation();
         ShortTermMemoryTokenBudget budget = ShortTermMemoryTokenBudget.calculate(
-                aiModel.getMaxInputTokens(),
+                aiModel.getContextWindow(),
                 settings.getShortMemoryMaxHistoryTokens(),
                 fixedMessageTokens,
                 toolTokens,

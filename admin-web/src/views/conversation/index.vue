@@ -129,7 +129,6 @@
     uuid: '',
     title: '',
     aiSystemMessage: '',
-    understandContextEnable: false,
   })
 
   const actionColumn = reactive({

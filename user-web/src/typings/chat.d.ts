@@ -2,13 +2,9 @@ declare namespace Chat {
 
 	interface ChatMessage {
 		uuid: string | '',
-		contentType: number // 2: text, 3: audio
 		createTime: string
 		thinkingContent: string //思考过程
 		remark: string
-		audioUuid: string
-		audioUrl: string
-		audioDuration: number // in seconds
 		messageRole?: number
 		children: ChatMessage[] //AI回复的消息
 		aiModelId?: string | number
@@ -24,12 +20,13 @@ declare namespace Chat {
 		error?: boolean
 		thinking?: boolean //是否正在思考
 		loading?: boolean
-		audioPlayState: AudioPlayState
 		state?: Map<string, string> //消息状态描述
 
 		//Token observability
 		inputTokens?: number
 		outputTokens?: number
+		reasoningTokens?: number
+		reasoningEffort?: string
 		duration?: number
 
 		//MCP tool call observability
@@ -119,23 +116,12 @@ declare namespace Chat {
 		isReadOnly?: boolean
 	}
 
-	interface ConfigVoice {
-		param_name: string // 用于API请求的参数名称
-		model: string
-		platform: string
-	}
-
-	interface AudioConfig {
-		voice: ConfigVoice
-	}
-
 	interface Character {
 		id?: string | number
 		title: string
 		uuid: string
 		remark: string
 		aiSystemMessage: string
-		understandContextEnable: boolean
 		loadedAll: boolean
 		loadedFirstPageMsg: boolean
 		minMsgUuid?: string | ''
@@ -147,12 +133,8 @@ declare namespace Chat {
 		systemKnowledgeCount?: number
 		/** Server-enforced total knowledge-base limit for this character. */
 		knowledgeBaseLimit?: number
-		answerContentType: number // 1: auto, 2: text, 3: audio
-		isAutoplayAnswer: boolean //聊天时音频类型的响应内容是否自动播放
-		isEnableThinking: boolean //是否启用思考过程
 		isEnableWebSearch: boolean //是否启用网络搜索
 		isAgentic?: boolean //是否启用Agentic模式（自主调用知识库检索等工具完成任务）
-		audioConfig: AudioConfig //语音配置
 	}
 
 	interface CharacterWithMessages {
@@ -207,12 +189,6 @@ declare namespace Chat {
 		text: string
 	}
 
-	interface AudioInfo {
-		url: string
-		uuid: string
-		duration: number // in seconds
-	}
-
 	interface MetaData {
 		conversationUuid?: string
 		question: {
@@ -222,6 +198,8 @@ declare namespace Chat {
 		answer: {
 			inputTokens: number,
 			outputTokens: number,
+			reasoningTokens?: number,
+			reasoningEffort?: string,
 			uuid: string,
 			duration?: number
 			isRefEmbedding?: boolean
@@ -232,8 +210,7 @@ declare namespace Chat {
 			toolCalls?: ToolCall[]
 			//挂起轮随 meta 事件下发的挂起载荷（键名为 type，与实时事件的 kind 不对称）
 			suspension?: SuspensionPayload
-		},
-		audioInfo: AudioInfo
+		}
 	}
 
 	interface CharacterMsgListResp {

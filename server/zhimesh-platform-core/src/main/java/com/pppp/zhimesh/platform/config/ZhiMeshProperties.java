@@ -56,9 +56,6 @@ public class ZhiMeshProperties {
     /** Bounded application executors tuned for a 4-core/4-GB deployment. */
     private AsyncExecution async = new AsyncExecution();
 
-    /** Daily OpenRouter free-model catalog synchronization. */
-    private OpenRouterSync openrouterSync = new OpenRouterSync();
-
     /** Safe, incremental intent-routing rollout. */
     private IntentRouting intentRouting = new IntentRouting();
 
@@ -238,41 +235,6 @@ public class ZhiMeshProperties {
             this.maxPoolSize = maxPoolSize;
             this.queueCapacity = queueCapacity;
         }
-    }
-
-    @Data
-    public static class OpenRouterSync {
-        private boolean enabled = true;
-        private String platformName = "OpenRouter";
-        private String cron = "0 0 4 * * *";
-        private String zone = "Asia/Shanghai";
-        /** Lightweight probes after the daily catalog synchronization. */
-        private boolean healthCheckEnabled = true;
-        /** One low-volume checkpoint per day; the catalog sync remains at 04:00. */
-        private String healthCheckCron = "0 0 16 * * *";
-        /** Trigger full discovery when fewer than this many free text models remain usable. */
-        private int healthCheckMinActiveModels = 5;
-        /** Safety cap for one lightweight health-check batch. */
-        private int healthCheckMaxProbesPerRun = 5;
-        /** QUEUED/RUNNING audit rows older than this cannot still own the 30-minute lock. */
-        private int activeRunTimeoutMinutes = 35;
-        /** Delay a recovery catalog request after OpenRouter responds with 429. */
-        private int rateLimitBackoffMinutes = 60;
-        /** Do not immediately retry a rate-limited provider by default. */
-        private boolean rateLimitRetryEnabled = false;
-        private int minContextTokens = 8192;
-        private int maxCatalogP50LatencyMs = 4000;
-        private double minCatalogThroughputTps = 12D;
-        private double minCatalogUptime1d = 98D;
-        private int maxProbeTtftMs = 6000;
-        private int maxProbeTotalMs = 15000;
-        private int connectTimeoutMs = 5000;
-        private int requestTimeoutMs = 20000;
-        private int probeIntervalMs = 10000;
-        private int maxProbesPerRun = 20;
-        private int minActiveModels = 10;
-        private int catchUpAfterHours = 26;
-        private List<String> protectedModels = new ArrayList<>();
     }
 
     @Data

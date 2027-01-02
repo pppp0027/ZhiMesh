@@ -86,16 +86,6 @@ class ToolLoopSuspensionTest {
 
     private final TestLLMService llmService = new TestLLMService();
 
-    @BeforeAll
-    static void seedTtsConfig() {
-        LocalCache.CONFIGS.put(ZhiMeshConstant.SysConfigKey.TTS_SETTING, "{}");
-    }
-
-    @AfterAll
-    static void clearTtsConfig() {
-        LocalCache.CONFIGS.remove(ZhiMeshConstant.SysConfigKey.TTS_SETTING);
-    }
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
@@ -492,7 +482,9 @@ class ToolLoopSuspensionTest {
 
         private static AiModel testAiModel() {
             AiModel aiModel = new AiModel();
-            aiModel.setMaxInputTokens(8192);
+            var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+            caps.setContextWindow(8192);
+            aiModel.setCapabilities(caps);
             return aiModel;
         }
 

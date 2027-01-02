@@ -1,6 +1,8 @@
 package com.pppp.zhimesh.platform.file;
 
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.kernel.enums.ErrorEnum;
+import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.contract.knowledge.model.ZhiMeshFile;
 import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.platform.vo.SaveRemoteImageResult;
@@ -56,6 +58,17 @@ public class FileOperatorContext {
 
     public static String getFileUrl(ZhiMeshFile adiFile) {
         return CONCRETE_OPT.get(adiFile.getStorageLocation()).getFileUrl(adiFile);
+    }
+
+    public static byte[] readBytes(ZhiMeshFile adiFile) {
+        if (adiFile == null) {
+            throw new BaseException(ErrorEnum.A_FILE_NOT_EXIST);
+        }
+        IFileOperator operator = CONCRETE_OPT.get(adiFile.getStorageLocation());
+        if (operator == null) {
+            operator = CONCRETE_OPT.get(STORAGE_LOCATION_VALUE_LOCAL);
+        }
+        return operator.readBytes(adiFile);
     }
 
     public static Document loadDocument(ZhiMeshFile adiFile) {

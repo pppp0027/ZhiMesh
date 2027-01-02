@@ -1,26 +1,47 @@
+export type ThinkingMode = 'NONE' | 'OPTIONAL' | 'ALWAYS_ON'
+export type ReasoningEffortCode = 'none' | 'low' | 'medium' | 'high'
+export type ActiveReasoningEffortCode = 'low' | 'medium' | 'high'
+
+export interface ThinkingCapability {
+  mode: ThinkingMode
+  supportedEfforts: ActiveReasoningEffortCode[]
+  defaultEffort: ReasoningEffortCode
+  compatibleWithTools: boolean
+}
+
+export interface ModelCapabilities {
+  inputModalities: string[]
+  outputModalities: string[]
+  contextWindow: number
+  maxOutputTokens: number
+  toolCalling: boolean
+  structuredOutput: string[]
+  webSearch: boolean
+  thinking: ThinkingCapability
+}
+
+export interface ModelPlatformConfig {
+  gatewayKind?: string
+  timeoutSeconds?: number
+  maxRetries?: number
+  customHeaders?: Record<string, string>
+  traceChildPrefix?: string
+}
+
 export interface AiModelData {
-  id: string
-  type: string
+  id: string | number
+  platformId?: number | string
+  platform: string
+  type: 'chat' | 'embedding' | 'rerank' | 'image_gen' | string
   name: string
   title: string
-  platform: string
+  capabilities?: ModelCapabilities
+  spec?: Record<string, any> | null
+  source?: string
+  isEnable: boolean
+  isFree: boolean
+  sortOrder?: number
   remark: string
   createTime: string
   updateTime: string
-  isEnable: boolean
-  isFree: boolean
-  setting: string
-  inputTypes: string
-  responseFormatTypes: string
-  isReasoner: boolean
-  isThinkingClosable: boolean
-  isDefaultCloseThinking: boolean
-  isSupportWebSearch: boolean
-  maxInputTokens: number
-  properties?: Record<string, any> | string | null
-  openRouterState?: import('../src/api/openRouterModelSync').OpenRouterModelState
-
-  //For ui
-  inputTypeList: string[]
-  responseFormatTypeList: string[]
 }

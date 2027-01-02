@@ -9,8 +9,6 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import ws.schild.jave.MultimediaObject;
-import ws.schild.jave.info.MultimediaInfo;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -189,16 +187,5 @@ public class LocalFileUtil {
             throw new BaseException(B_SAVE_IMAGE_ERROR);
         }
         return filePath;
-    }
-
-    public static MultimediaInfo getAudioFileInfo(String path) {
-        try {
-            File file = new File(path);
-            MultimediaObject multimediaObject = new MultimediaObject(file);
-            return multimediaObject.getInfo();
-        } catch (Exception e) {
-            log.error("Error processing audio file", e);
-        }
-        return null;
     }
 }

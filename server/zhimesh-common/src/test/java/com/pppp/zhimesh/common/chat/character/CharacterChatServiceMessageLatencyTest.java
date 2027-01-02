@@ -96,7 +96,9 @@ class CharacterChatServiceMessageLatencyTest {
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
         aiModel.setIsFree(true);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         when(llmService.getAiModel()).thenReturn(aiModel);
         when(llmService.resolveTokenCountEstimator()).thenReturn(trivialEstimator());
         previousLlmServices = List.copyOf(LLMContext.getAllServices());
@@ -123,9 +125,6 @@ class CharacterChatServiceMessageLatencyTest {
         character = new Character();
         character.setId(55L);
         character.setUuid("char-uuid");
-        // getAnswerContentType 直接拆箱实体字段，测试里给一个合法默认值
-        // getAnswerContentType unboxes the entity field directly; give it a valid default here
-        character.setAnswerContentType(0);
     }
 
     @AfterEach
@@ -155,6 +154,8 @@ class CharacterChatServiceMessageLatencyTest {
         AnswerMeta answerMeta = AnswerMeta.builder()
                 .inputTokens(10)
                 .outputTokens(20)
+                .reasoningTokens(12)
+                .reasoningEffort("medium")
                 .duration(229_800)
                 .uuid("a-uuid")
                 .build();
@@ -165,8 +166,8 @@ class CharacterChatServiceMessageLatencyTest {
         askReq.setModelName(MODEL_NAME);
 
         persistenceService.saveAfterAiResponse(chatContext, askReq, new ArrayList<>(),
-                new LLMResponseContent(null, "answer", null), questionMeta, answerMeta,
-                null, llmService, null, null);
+                new LLMResponseContent(null, "answer"), questionMeta, answerMeta,
+                llmService, null, null);
 
         // 两条 save：先用户问题、后助手回答；耗时只落在助手行
         // Two saves: the user question first, then the assistant answer; the
@@ -180,17 +181,21 @@ class CharacterChatServiceMessageLatencyTest {
         assertThat(savedAnswer.getDurationMs())
                 .as("answer duration (ms) must be persisted unchanged on the assistant row")
                 .isEqualTo(229_800L);
+        assertThat(savedAnswer.getReasoningEffort()).isEqualTo("medium");
         assertThat(savedAnswer.getParentMessageId()).isEqualTo(123L);
         assertThat(savedQuestion.getMessageRole()).isEqualTo(ChatMessageRoleEnum.USER.getValue());
         assertThat(savedQuestion.getDurationMs())
                 .as("the user question row must not carry a duration")
                 .isNull();
 
-        // 调用级记录同值落 adi_llm_call_record.duration（既有行为回归锁）
-        // The call-level record keeps the same value (existing-behavior lock)
+        // 调用级记录同值落 adi_llm_call_record.duration（既有行为回归锁）并同步落 aiModelId/reasoningEffort/reasoningTokens
+        // The call-level record keeps the same value (existing-behavior lock) and persists R5-D fields
         ArgumentCaptor<LLMCallRecord> recordCaptor = ArgumentCaptor.forClass(LLMCallRecord.class);
         verify(llmCallRecordService).saveRecord(recordCaptor.capture());
         assertThat(recordCaptor.getValue().getDuration()).isEqualTo(229_800);
+        assertThat(recordCaptor.getValue().getAiModelId()).isEqualTo(1L);
+        assertThat(recordCaptor.getValue().getReasoningEffort()).isEqualTo("medium");
+        assertThat(recordCaptor.getValue().getReasoningTokens()).isEqualTo(12);
     }
 
     /** 恒定小值的 token 估算器（窗口足够容纳测试消息）/ Constantly small token estimator (window fits the test messages) */

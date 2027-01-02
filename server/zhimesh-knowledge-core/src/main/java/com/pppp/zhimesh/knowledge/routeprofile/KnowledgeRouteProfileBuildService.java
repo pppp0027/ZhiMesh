@@ -4,9 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBase;
 import com.pppp.zhimesh.contract.knowledge.model.KnowledgeBaseItem;
 import com.pppp.zhimesh.platform.mapper.AiModelMapper;
+import com.pppp.zhimesh.platform.mapper.ModelPlatformMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.pppp.zhimesh.knowledge.document.KnowledgeBaseItemMapper;
 import com.pppp.zhimesh.knowledge.kb.KnowledgeBaseMapper;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
@@ -40,6 +43,8 @@ public class KnowledgeRouteProfileBuildService {
     private final KnowledgeBaseRouteProfileSetMapper setMapper;
     private final KnowledgeBaseRouteProfileMapper profileMapper;
     private final AiModelMapper aiModelMapper;
+    @Autowired(required = false)
+    private ModelPlatformMapper modelPlatformMapper;
     private final EmbeddingModel embeddingModel;
     private final ZhiMeshProperties properties;
     private final KnowledgeRouteProfileCandidateCollector candidateCollector;
@@ -345,14 +350,27 @@ public class KnowledgeRouteProfileBuildService {
     private long resolveModelId(String identity) {
         String[] parts = StringUtils.split(identity, ':');
         if (parts == null || parts.length < 2) return 0L;
-        String platform = parts[0];
-        String modelName = identity.substring(platform.length() + 1);
-        List<AiModel> models = aiModelMapper.selectList(new LambdaQueryWrapper<AiModel>()
-                .eq(AiModel::getPlatform, platform)
+        String platformName = parts[0];
+        String modelName = identity.substring(platformName.length() + 1);
+        Long platformId = null;
+        if (modelPlatformMapper != null) {
+            ModelPlatform mp = modelPlatformMapper.selectOne(new LambdaQueryWrapper<ModelPlatform>()
+                    .eq(ModelPlatform::getName, platformName)
+                    .last("LIMIT 1"));
+            if (mp == null) {
+                return 0L;
+            }
+            platformId = mp.getId();
+        }
+        LambdaQueryWrapper<AiModel> query = new LambdaQueryWrapper<AiModel>()
                 .eq(AiModel::getName, modelName)
                 .eq(AiModel::getType, "embedding")
                 .eq(AiModel::getIsEnable, true)
-                .last("LIMIT 1"));
+                .last("LIMIT 1");
+        if (platformId != null) {
+            query.eq(AiModel::getPlatformId, platformId);
+        }
+        List<AiModel> models = aiModelMapper.selectList(query);
         return models.isEmpty() ? 0L : models.get(0).getId();
     }
 

@@ -93,11 +93,9 @@ function scheduleNextWorkspacePrefetch() {
 }
 
 /**
- * The daily OpenRouter synchronizer refreshes the server-side model context,
- * but an already-open browser tab still has the previous model list in Pinia.
- * Keep that list convergent without requiring a full page reload. The request
- * is lightweight (it only reads enabled model metadata), and visibility/focus
- * checks avoid background-tab traffic.
+ * Gateway sync and admin model edits can refresh the server-side model catalog
+ * while a browser tab is already open. Keep the Pinia list convergent without
+ * requiring a full page reload; visibility/focus checks avoid background traffic.
  */
 async function refreshAvailableModels() {
   if (modelRefreshInFlight || document.visibilityState !== 'visible')

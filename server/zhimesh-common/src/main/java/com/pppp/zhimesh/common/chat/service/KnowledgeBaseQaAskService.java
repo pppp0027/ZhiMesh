@@ -199,7 +199,7 @@ public class KnowledgeBaseQaAskService {
                 : LLMContext.getServiceOrDefault(null, null);
         String memoryId = knowledgeBase.getUuid() + "_" + user.getUuid();
 
-        int maxInputTokens = aiModel.getMaxInputTokens();
+        int maxInputTokens = aiModel == null ? 8192 : aiModel.getContextWindow();
         int maxResults = knowledgeBase.getRetrieveMaxResults();
         if (maxResults < 1) {
             maxResults = InputAdaptor.getRetrieveMaxResults(qaRecord.getQuestion(), maxInputTokens);
@@ -293,10 +293,13 @@ public class KnowledgeBaseQaAskService {
             callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
             callRecord.setSourceId(qaRecord.getId());
             callRecord.setUserId(user.getId());
+            callRecord.setAiModelId(aiModel != null && aiModel.getId() != null ? aiModel.getId() : 0L);
             callRecord.setModelPlatform(aiModel.getPlatform());
             callRecord.setModelName(aiModel.getName());
+            callRecord.setReasoningEffort("");
             callRecord.setInputTokens(chatResponse.metadata().tokenUsage().inputTokenCount());
             callRecord.setOutputTokens(chatResponse.metadata().tokenUsage().outputTokenCount());
+            callRecord.setReasoningTokens(LLMTokenUtil.extractReasoningTokens(chatResponse.metadata().tokenUsage()));
             callRecord.setDuration(llmDuration);
             llmCallRecordService.saveRecord(callRecord);
         }
@@ -333,7 +336,7 @@ public class KnowledgeBaseQaAskService {
             }
         }
 
-        int maxInputTokens = Optional.ofNullable(answerModel.getMaxInputTokens()).orElse(8192);
+        int maxInputTokens = answerModel.getContextWindow();
         int maxResults = Optional.ofNullable(knowledgeBase.getRetrieveMaxResults()).orElse(0);
         if (maxResults < 1) {
             maxResults = InputAdaptor.getRetrieveMaxResults(request.question(), maxInputTokens);
@@ -472,7 +475,7 @@ public class KnowledgeBaseQaAskService {
         boolean processLockReleaseDeferred = false;
 
         try {
-            int maxInputTokens = aiModel.getMaxInputTokens();
+            int maxInputTokens = aiModel.getContextWindow();
             int maxResults = knowledgeBase.getRetrieveMaxResults();
             if (maxResults < 1) {
                 maxResults = InputAdaptor.getRetrieveMaxResults(qaRecord.getQuestion(), maxInputTokens);
@@ -607,7 +610,7 @@ public class KnowledgeBaseQaAskService {
                 .duration(Math.max(0, duration))
                 .build();
         sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
-                promptMeta, answerMeta, null);
+                promptMeta, answerMeta);
     }
 
     private void persistNoKnowledgeEvidenceAnswer(KnowledgeBaseQa qaRecord) {
@@ -708,9 +711,11 @@ public class KnowledgeBaseQaAskService {
                             .response(response.getContent())
                             .duration(answerMeta.getDuration())
                             .isTokenFree(aiModel.getIsFree())
-                            .build());
+                            .build(),
+                            aiModel.getId(),
+                            answerMeta.getReasoningTokens());
                     sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
-                            questionMeta, answerMeta, null);
+                            questionMeta, answerMeta);
                 } finally {
                     turnLease.close();
                     releaseKnowledgeBaseQaProcessLock(qaRecordUuid, sseAskParam.getSseUuid());
@@ -740,12 +745,12 @@ public class KnowledgeBaseQaAskService {
         int maxTokens = chatRequest.getMemoryWindowMaxTokens() != null
                 && chatRequest.getMemoryWindowMaxTokens() > 0
                 ? chatRequest.getMemoryWindowMaxTokens()
-                : llmService.getAiModel().getMaxInputTokens();
+                : llmService.getAiModel().getContextWindow();
         ShortTermMemoryWindow.append(shortTermMemoryService, memoryId, maxTokens,
                 llmService.resolveTokenCountEstimator(), aiMessage);
     }
 
-    private void updateQaRecord(UpdateQaParam updateQaParam) {
+    private void updateQaRecord(UpdateQaParam updateQaParam, Long aiModelId, Integer reasoningTokens) {
         Pair<Integer, Integer> inputOutputTokenCost = LLMTokenUtil.calAllTokenCostByUuid(
                 stringRedisTemplate, updateQaParam.getSseAskParam().getUuid());
 
@@ -763,10 +768,13 @@ public class KnowledgeBaseQaAskService {
         callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
         callRecord.setSourceId(qaRecord.getId());
         callRecord.setUserId(user.getId());
+        callRecord.setAiModelId(aiModelId != null ? aiModelId : 0L);
         callRecord.setModelPlatform(updateQaParam.getSseAskParam().getModelPlatform());
         callRecord.setModelName(updateQaParam.getSseAskParam().getModelName());
+        callRecord.setReasoningEffort("");
         callRecord.setInputTokens(inputOutputTokenCost.getLeft());
         callRecord.setOutputTokens(inputOutputTokenCost.getRight());
+        callRecord.setReasoningTokens(reasoningTokens != null ? reasoningTokens : 0);
         callRecord.setDuration(updateQaParam.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 

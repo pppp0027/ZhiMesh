@@ -1,5 +1,5 @@
 -- Read-only schema verification for the current application version.
--- Run after all_ddl.sql or after incremental migrations 001 through 052.
+-- Run after all_ddl.sql or after incremental migrations 001 through 054.
 
 WITH required_tables(table_name) AS (
     VALUES
@@ -42,8 +42,6 @@ WITH required_tables(table_name) AS (
         ('adi_llm_call_record'),
         ('adi_mcp'),
         ('adi_model_platform'),
-        ('adi_openrouter_model_state'),
-        ('adi_openrouter_sync_run'),
         ('adi_sys_config'),
         ('adi_team'),
         ('adi_team_member'),
@@ -68,14 +66,26 @@ SELECT count(*) AS missing_required_table_count,
        coalesce(string_agg(table_name, ', ' ORDER BY table_name), '') AS missing_required_tables
 FROM missing;
 
+WITH retired_tables(table_name) AS (
+    VALUES
+        ('adi_openrouter_model_state'),
+        ('adi_openrouter_sync_run')
+)
+SELECT count(*) AS retired_table_count,
+       coalesce(string_agg(r.table_name, ', ' ORDER BY r.table_name), '') AS retired_tables
+FROM retired_tables r
+JOIN information_schema.tables t
+  ON t.table_schema = 'public' AND t.table_name = r.table_name;
+
 WITH required_indexes(index_name) AS (
     VALUES
         ('idx_wf_runtime_open_update_time'),
         ('idx_wf_runtime_workflow_user_update'),
         ('idx_wf_runtime_workflow_update'),
         ('idx_wf_runtime_node_runtime_id'),
-        ('uk_ai_model_platform_name'),
-        ('uk_openrouter_model_state_model_id'),
+        ('uk_model_platform_name'),
+        ('uk_ai_model_platform_id_name'),
+        ('idx_ai_model_type_enable_sort'),
         ('uk_team_uuid'),
         ('uk_team_member'),
         ('uk_kb_index_batch_uuid'),
@@ -100,22 +110,57 @@ FROM missing;
 WITH removed_columns(table_name, column_name) AS (
     VALUES
         ('adi_model_platform', 'secret_key'),
+        ('adi_model_platform', 'is_openai_api_compatible'),
         ('adi_ai_model', 'setting'),
         ('adi_ai_model', 'context_window'),
-        ('adi_ai_model', 'max_output_tokens')
+        ('adi_ai_model', 'max_output_tokens'),
+        ('adi_ai_model', 'platform'),
+        ('adi_ai_model', 'max_input_tokens'),
+        ('adi_ai_model', 'input_types'),
+        ('adi_ai_model', 'properties'),
+        ('adi_ai_model', 'response_format_types'),
+        ('adi_ai_model', 'is_support_web_search'),
+        ('adi_ai_model', 'is_reasoner'),
+        ('adi_ai_model', 'is_thinking_closable'),
+        ('adi_ai_model', 'is_default_close_thinking'),
+        ('adi_character', 'understand_context_enable'),
+        ('adi_character', 'is_enable_thinking'),
+        ('adi_character', 'answer_content_type'),
+        ('adi_character', 'is_autoplay_answer'),
+        ('adi_character', 'audio_config'),
+        ('adi_character_message', 'content_type'),
+        ('adi_character_message', 'audio_uuid'),
+        ('adi_character_message', 'audio_duration')
 )
-SELECT count(*) AS legacy_model_column_count,
+SELECT count(*) AS legacy_column_count,
        coalesce(string_agg(r.table_name || '.' || r.column_name, ', '
-                           ORDER BY r.table_name, r.column_name), '') AS legacy_model_columns
+                           ORDER BY r.table_name, r.column_name), '') AS legacy_columns
 FROM removed_columns r
 JOIN information_schema.columns c
   ON c.table_schema = 'public'
  AND c.table_name = r.table_name
  AND c.column_name = r.column_name;
 
+SELECT count(*) AS leftover_is_deleted_column_count,
+       coalesce(string_agg(table_name || '.' || column_name, ', ' ORDER BY table_name), '')
+           AS leftover_is_deleted_columns
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND column_name = 'is_deleted';
+
 WITH required_columns(table_name, column_name) AS (
     VALUES
-        ('adi_ai_model', 'is_default_close_thinking'),
+        ('adi_model_platform', 'is_enable'),
+        ('adi_model_platform', 'config'),
+        ('adi_ai_model', 'platform_id'),
+        ('adi_ai_model', 'capabilities'),
+        ('adi_ai_model', 'spec'),
+        ('adi_ai_model', 'source'),
+        ('adi_ai_model', 'sort_order'),
+        ('adi_character_message', 'reasoning_effort'),
+        ('adi_llm_call_record', 'ai_model_id'),
+        ('adi_llm_call_record', 'reasoning_effort'),
+        ('adi_llm_call_record', 'reasoning_tokens'),
         ('adi_user', 'avatar'),
         ('adi_knowledge_base_item', 'fulltext_chunk_set_uuid'),
         ('adi_knowledge_base_item', 'fulltext_status'),
@@ -169,6 +214,28 @@ WHERE table_schema = 'public'
   AND table_name = 'adi_ai_model'
   AND column_name IN ('name', 'title')
   AND character_maximum_length IS DISTINCT FROM 255;
+
+WITH required_constraints(table_name, constraint_name) AS (
+    VALUES
+        ('adi_character_message', 'ck_character_message_reasoning_effort'),
+        ('adi_llm_call_record', 'ck_llm_call_record_reasoning_effort')
+), missing AS (
+    SELECT r.table_name, r.constraint_name
+    FROM required_constraints r
+    LEFT JOIN pg_constraint c
+      ON c.conrelid = ('public.' || r.table_name)::regclass
+     AND c.conname = r.constraint_name
+    WHERE c.conname IS NULL
+)
+SELECT count(*) AS missing_required_constraint_count,
+       coalesce(string_agg(table_name || '.' || constraint_name, ', ' ORDER BY table_name, constraint_name), '')
+           AS missing_required_constraints
+FROM missing;
+
+SELECT count(*) AS legacy_off_default_effort_count,
+       coalesce(string_agg(name, ', ' ORDER BY name), '') AS legacy_off_default_effort_models
+FROM adi_ai_model
+WHERE capabilities #>> '{thinking,default_effort}' = 'off';
 
 SELECT extname AS installed_extension, extversion
 FROM pg_extension

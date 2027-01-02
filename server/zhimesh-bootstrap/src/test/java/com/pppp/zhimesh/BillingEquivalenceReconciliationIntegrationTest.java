@@ -214,25 +214,32 @@ class BillingEquivalenceReconciliationIntegrationTest extends ApplicationIntegra
     }
 
     private void registerGatewayModel(String baseUrl) {
-        if (database.update("update adi_model_platform set base_url = ?, is_deleted = false where name = ?",
-                baseUrl, PLATFORM) == 0) {
-            database.update("""
-                    insert into adi_model_platform(name, title, base_url, api_key, is_openai_api_compatible, is_proxy_enable)
-                    values (?, 'ArgusGate Test', ?, ?, true, false)
-                    """, PLATFORM, baseUrl, UUID.randomUUID().toString());
+        Long platformId;
+        if (database.update("update adi_model_platform set base_url = ?, api_key = ?, is_enable = true where name = ?",
+                baseUrl, UUID.randomUUID().toString(), PLATFORM) == 0) {
+            platformId = database.queryForObject("""
+                    insert into adi_model_platform(name, title, base_url, api_key, is_enable, is_proxy_enable)
+                    values (?, 'ArgusGate Test', ?, ?, true, false) returning id
+                    """, Long.class, PLATFORM, baseUrl, UUID.randomUUID().toString());
+        } else {
+            platformId = database.queryForObject(
+                    "select id from adi_model_platform where name = ?", Long.class, PLATFORM);
         }
-        if (database.update("update adi_ai_model set is_enable = true, is_deleted = false where platform = ? and name = ?",
-                PLATFORM, MODEL) == 0) {
+        if (database.update("update adi_ai_model set is_enable = true where platform_id = ? and name = ?",
+                platformId, MODEL) == 0) {
             database.update("""
-                    insert into adi_ai_model(name, platform, is_enable, is_free, max_input_tokens)
-                    values (?, ?, true, true, 8192)
-                    """, MODEL, PLATFORM);
+                    insert into adi_ai_model(platform_id, name, title, type, capabilities, is_enable, is_free)
+                    values (?, ?, ?, 'chat', '{"context_window":8192}'::jsonb, true, true)
+                    """, platformId, MODEL, MODEL);
         }
         aiModelService.init();
     }
 
     private void cleanupGatewayModel() {
-        database.update("update adi_ai_model set is_enable = false where platform = ? and name = ?", PLATFORM, MODEL);
+        database.update("""
+                update adi_ai_model set is_enable = false
+                where platform_id = (select id from adi_model_platform where name = ?) and name = ?
+                """, PLATFORM, MODEL);
         aiModelService.init();
     }
 

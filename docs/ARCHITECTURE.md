@@ -66,7 +66,6 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 | `Jobs` | `zhimesh-knowledge-core` / `knowledge.config` | 周期统计重算（S6 L2 已升级为原子 Redis `SPOP`；remote write 下在 core 空转） | 运行（remote 空转） | 运行 | 排除 |
 | `CacheRefresh` | `zhimesh-platform-core` / `platform.service` | Redis pub/sub 缓存对账（`zhimesh.cache.reconcile-ms`） | 运行 | 运行 | 运行 |
 | `UserMcpService` | `zhimesh-common` / `common.chat.service` | MCP 空闲连接清理（`zhimesh.mcp.idle-sweep-enabled`） | 运行 | 不在 classpath | 不在 classpath |
-| `OpenRouterModelSyncJob` | `zhimesh-common` / `common.platform.openrouter` | OpenRouter 模型目录同步与健康探测 | 运行 | 不在 classpath | 不在 classpath |
 | `WorkflowRuntimeRecoveryJob` | `zhimesh-common` / `common.chat.workflow` | 工作流运行时恢复 | 运行 | 不在 classpath | 不在 classpath |
 | `KnowledgeRouteProfileCoordinator` | `zhimesh-knowledge-core` / `knowledge.routeprofile` | 知识库路由画像生成/刷新（`zhimesh.knowledge-scope-gate.scheduler-enabled`） | Compose 关闭 | 运行 | 配置关闭 |
 | `IndexingRecoveryJob` | `zhimesh-knowledge-core` / `knowledge.indexing.service` | 索引过期租约回收与待重试图清理 | Compose 关闭 | 排除 | 运行 |
@@ -80,7 +79,7 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 
 | 顶层域包 | 主源码 | 单测 | MyBatis XML | 职责范围 |
 | --- | ---: | ---: | ---: | --- |
-| `com.pppp.zhimesh.common.platform` | 177 | 40 | 1 | core 专属平台能力：用户/团队/认证过滤器/外部 API Key（`adi_user_ext_api_key`）、LLM 适配模板与无状态多轮执行协作者（`platform.llm`）、图像/ASR/TTS 适配器（`languagemodel`）、OpenRouter 同步、成本/配额、Web/AOP 及 knowledge HTTP/Routing 客户端与文档上传解析协调器（`knowledgeclient`） |
+| `com.pppp.zhimesh.common.platform` | — | — | 1 | core 专属平台能力：用户/团队/认证过滤器/外部 API Key（`adi_user_ext_api_key`）、统一网关 LLM 适配模板与无状态多轮执行协作者（`platform.llm`）、统一生图适配器（`languagemodel`）、成本/配额、Web/AOP 及 knowledge HTTP/Routing 客户端与文档上传解析协调器（`knowledgeclient`） |
 | `com.pppp.zhimesh.common.chat` | 331 | 55 | 15 | 角色对话编排（`chat.character`）、角色与预设管理、会话、消息与引用快照、Agent 与检查点、短期/长期记忆（`memory`，含 core 自有 `CharacterMemoryVectorRetriever`）、知识库问答及评估编排（`adi_knowledge_base_qa*`、`KnowledgeBaseQaAskService`）、工作流（`workflow`）、绘图、提示词、MCP、搜索引擎（`searchengine`）、SSE |
 
 ### `zhimesh-common` 域内拆分结构：`platform.llm` 与 `chat.character`（R4 实测）
@@ -90,7 +89,7 @@ R3 物理切断 `zhimesh-knowledge` / `zhimesh-indexing-worker` 对 `zhimesh-com
 | 类别 / 文件 | 行数 | 职责范围 |
 | --- | ---: | --- |
 | `AbstractLLMService` | 302 | 薄模板基类（`extends CommonModelService`）：模型配置/代理/健康上报、网关 429 配额识别、供应商模型构建抽象与 `chat`/`streamingChat` 入口编排 |
-| 6 个供应商子类 + `McpToolRegistry` | 589 | `OpenAiLLMService`(227)、`DashScopeLLMService`(136)、`DeepSeekLLMService`(101)、`OllamaLLMService`(53)、`McpToolRegistry`(37)、`SiliconflowLLMService`(18)、`OpenAiCompatibleLLMService`(17) |
+| 网关子类 + `McpToolRegistry` | — | `GatewayLlmService`（统一经 `GatewayClientFactory` 路由至 ArgusGate）、`McpToolRegistry` |
 | `LlmToolAssembler` | 203 | 工具发现（内置 + MCP）、`ArgScopeDecorator` / `ApprovalRequiredDecorator` 策略装饰、工具清单注入与 MCP 客户端关闭 |
 | `LlmChatRequestAssembler` | 243 | 短期记忆滑动窗口预算与裁剪、`ChatRequest` / `ChatMessage`（含多模态图片）构建及 `ToolContext` 构造 |
 | `LlmDataQueryFastPathExecutor` | 124 | `data_query` 单工具快路径（T3）调用者解析、首轮直执与历史回填 |

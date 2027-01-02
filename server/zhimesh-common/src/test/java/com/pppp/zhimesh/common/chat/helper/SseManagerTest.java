@@ -271,4 +271,51 @@ class SseManagerTest {
 
         assertThat(payload.get("toolName")).isEqualTo("unknown");
     }
+
+    @Test
+    void calculateTokenAccumulatesReasoningTokensFromOpenAiTokenUsage() {
+        org.springframework.context.ApplicationContext context = mock(org.springframework.context.ApplicationContext.class);
+        org.springframework.data.redis.core.StringRedisTemplate redisTemplate =
+                mock(org.springframework.data.redis.core.StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        org.springframework.data.redis.core.ListOperations<String, String> listOperations =
+                mock(org.springframework.data.redis.core.ListOperations.class);
+        @SuppressWarnings("unchecked")
+        org.springframework.data.redis.core.ValueOperations<String, String> valueOperations =
+                mock(org.springframework.data.redis.core.ValueOperations.class);
+        org.mockito.Mockito.when(redisTemplate.opsForList()).thenReturn(listOperations);
+        org.mockito.Mockito.when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        org.mockito.Mockito.when(listOperations.range(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(0L), org.mockito.ArgumentMatchers.eq(-1L)))
+                .thenReturn(java.util.List.of("100", "80"));
+        org.mockito.Mockito.when(valueOperations.get("token:reasoning-usage:reason-uuid"))
+                .thenReturn("95");
+        org.mockito.Mockito.when(context.getBean(org.mockito.ArgumentMatchers.eq(org.springframework.data.redis.core.StringRedisTemplate.class)))
+                .thenReturn(redisTemplate);
+        Object previous = ReflectionTestUtils.getField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext");
+        ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", context);
+        try {
+            dev.langchain4j.model.openai.OpenAiTokenUsage usage = dev.langchain4j.model.openai.OpenAiTokenUsage.builder()
+                    .inputTokenCount(100)
+                    .outputTokenCount(80)
+                    .outputTokensDetails(dev.langchain4j.model.openai.OpenAiTokenUsage.OutputTokensDetails.builder()
+                            .reasoningTokens(45)
+                            .build())
+                    .build();
+            dev.langchain4j.model.chat.response.ChatResponse response =
+                    dev.langchain4j.model.chat.response.ChatResponse.builder()
+                            .metadata(dev.langchain4j.model.chat.response.ChatResponseMetadata.builder()
+                                    .tokenUsage(usage)
+                                    .build())
+                            .aiMessage(dev.langchain4j.data.message.AiMessage.builder().text("ok").build())
+                            .build();
+
+            var pair = SseManager.calculateToken(response, "reason-uuid");
+
+            verify(valueOperations).increment("token:reasoning-usage:reason-uuid", 45L);
+            assertThat(pair.getRight().getReasoningTokens()).isEqualTo(95);
+        } finally {
+            ReflectionTestUtils.setField(com.pppp.zhimesh.platform.util.SpringUtil.class, "applicationContext", previous);
+        }
+    }
 }

@@ -24,7 +24,6 @@ import com.pppp.zhimesh.common.platform.languagemodel.tool.ToolContext;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
-import com.pppp.zhimesh.common.platform.vo.AudioInfo;
 import com.pppp.zhimesh.contract.knowledge.retrieval.KnowledgeTypedReferences;
 import com.pppp.zhimesh.kernel.enums.ChatMessageRoleEnum;
 import com.pppp.zhimesh.kernel.enums.LLMCallRecordSourceType;
@@ -93,16 +92,16 @@ public class CharacterChatPersistenceService {
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext) {
         saveAfterAiResponse(chatContext, askReq, retrievers, response, questionMeta, answerMeta,
-                audioInfo, llmService, memoryWindowMaxTokens, toolContext, null);
+                llmService, memoryWindowMaxTokens, toolContext, null);
     }
 
     @Transactional
     public void saveAfterAiResponse(ChatContext chatContext, AskReq askReq, List<RetrieverWrapper> retrievers,
                                     LLMResponseContent response, PromptMeta questionMeta, AnswerMeta answerMeta,
-                                    AudioInfo audioInfo, AbstractLLMService llmService,
+                                    AbstractLLMService llmService,
                                     Integer memoryWindowMaxTokens, ToolContext toolContext,
                                     KnowledgeTypedReferences knowledgeRefs) {
         User user = chatContext.user();
@@ -143,6 +142,7 @@ public class CharacterChatPersistenceService {
         setConversationOwnership(aiAnswer, chatContext);
         aiAnswer.setMessageRole(ChatMessageRoleEnum.ASSISTANT.getValue());
         aiAnswer.setThinkingContent(Objects.toString(response.getThinkingContent(), ""));
+        aiAnswer.setReasoningEffort(StringUtils.defaultString(answerMeta.getReasoningEffort()));
         aiAnswer.setRemark(response.getContent());
         aiAnswer.setParentMessageId(promptMsg.getId());
         aiAnswer.setAiModelId(aiModel.getId());
@@ -152,7 +152,6 @@ public class CharacterChatPersistenceService {
         aiAnswer.setIsRefBm25(answerMeta.getIsRefBm25());
         aiAnswer.setDurationMs(null == answerMeta.getDuration()
                 ? null : answerMeta.getDuration().longValue());
-        aiAnswer.setContentType(resolveAnswerContentType(character, askReq));
         characterMessageService.save(aiAnswer);
 
         if (chatContext.conversation() != null) {
@@ -168,10 +167,13 @@ public class CharacterChatPersistenceService {
         callRecord.setSourceType(LLMCallRecordSourceType.CHARACTER_CHAT.getValue());
         callRecord.setSourceId(aiAnswer.getId());
         callRecord.setUserId(user.getId());
+        callRecord.setAiModelId(aiModel != null && aiModel.getId() != null ? aiModel.getId() : 0L);
         callRecord.setModelPlatform(modelPlatform);
         callRecord.setModelName(modelName);
+        callRecord.setReasoningEffort(StringUtils.defaultString(answerMeta.getReasoningEffort()));
         callRecord.setInputTokens(answerMeta.getInputTokens());
         callRecord.setOutputTokens(answerMeta.getOutputTokens());
+        callRecord.setReasoningTokens(answerMeta.getReasoningTokens() != null ? answerMeta.getReasoningTokens() : 0);
         callRecord.setDuration(answerMeta.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 
@@ -182,7 +184,7 @@ public class CharacterChatPersistenceService {
 
         int maxTokens = memoryWindowMaxTokens != null && memoryWindowMaxTokens > 0
                 ? memoryWindowMaxTokens
-                : aiModel.getMaxInputTokens();
+                : aiModel.getContextWindow();
         TokenCountEstimator tokenCountEstimator = llmService.resolveTokenCountEstimator();
         ShortTermMemoryWindow.append(
                 shortTermMemoryService,
@@ -206,10 +208,6 @@ public class CharacterChatPersistenceService {
         }
         return getPromptMsgByQuestionUuid(
                 questionUuid, chatContext.user().getId(), chatContext.character().getId());
-    }
-
-    static int resolveAnswerContentType(Character character, AskReq askReq) {
-        return character.getAnswerContentType();
     }
 
     void createKnowledgeRefs(KnowledgeTypedReferences refs, User user, Long msgId) {
@@ -286,8 +284,7 @@ public class CharacterChatPersistenceService {
         String memoryPlatform = modelPlatform;
         String memoryModelName = modelName;
         boolean memoryIsFreeToken = aiModel.getIsFree();
-        boolean supportsJsonOutput = aiModel.getResponseFormatTypes() != null
-                && aiModel.getResponseFormatTypes().contains("json_object");
+        boolean supportsJsonOutput = aiModel.supportsStructuredOutput("json_object");
         if (!supportsJsonOutput) {
             Optional<AbstractLLMService> fallback = LLMContext.getFirstEnableAndFree();
             if (fallback.isEmpty()) {

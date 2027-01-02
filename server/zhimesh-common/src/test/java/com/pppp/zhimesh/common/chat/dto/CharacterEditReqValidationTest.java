@@ -14,7 +14,7 @@ class CharacterEditReqValidationTest {
     @Test
     void partialToggleDoesNotRequireSystemMessage() {
         CharacterEditReq request = new CharacterEditReq();
-        request.setUnderstandContextEnable(false);
+        request.setIsAgentic(false);
 
         assertTrue(validator.validate(request).isEmpty());
     }

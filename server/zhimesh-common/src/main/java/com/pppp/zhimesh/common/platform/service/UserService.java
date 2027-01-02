@@ -43,7 +43,7 @@ import com.pppp.zhimesh.common.platform.vo.TokenCostStatistic;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.jetbrains.annotations.NotNull;
+import org.springframework.lang.NonNull;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -464,7 +464,7 @@ public class UserService extends ServiceImpl<UserMapper, User> {
      * @param user          用户|user
      * @param quotaCostResp 配额费用响应|quota cost response
      */
-    private void setFreeCostStat(@NotNull User user, CostStatResp quotaCostResp) {
+    private void setFreeCostStat(@NonNull User user, CostStatResp quotaCostResp) {
         CostStat cost = userDayCostService.costStatByUser(user.getId(), true);
         quotaCostResp.setFreeTokenCost(TokenCostStatistic.builder().todayTokenCost(cost.getTextTokenCostByDay()).monthTokenCost(cost.getTextTokenCostByMonth()).build());
         quotaCostResp.setFreeRequestTimes(RequestTimesStatistic.builder().todayRequestTimes(cost.getTextRequestTimesByDay()).monthRequestTimes(cost.getTextRequestTimesByMonth()).build());

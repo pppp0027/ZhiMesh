@@ -12,6 +12,8 @@ import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
 import com.pppp.zhimesh.platform.file.AliyunOssFileHelper;
 import com.pppp.zhimesh.platform.mapper.SysConfigMapper;
+import com.pppp.zhimesh.platform.model.DefaultModelsConfig;
+import com.pppp.zhimesh.platform.typehandler.ModelCapabilitiesTypeHandler;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.platform.util.LocalCache;
 import com.pppp.zhimesh.platform.util.MPPageUtil;
@@ -82,6 +84,21 @@ public class SysConfigService extends ServiceImpl<SysConfigMapper, SysConfig> {
 
     public static String getByKey(String key) {
         return LocalCache.CONFIGS.get(key);
+    }
+
+    public static DefaultModelsConfig getDefaultModels() {
+        String raw = LocalCache.CONFIGS.get(ZhiMeshConstant.SysConfigKey.DEFAULT_MODELS);
+        if (StringUtils.isBlank(raw)) {
+            return new DefaultModelsConfig();
+        }
+        try {
+            DefaultModelsConfig parsed = ModelCapabilitiesTypeHandler.SNAKE_CASE_MAPPER
+                    .readValue(raw, DefaultModelsConfig.class);
+            return parsed == null ? new DefaultModelsConfig() : parsed;
+        } catch (Exception e) {
+            log.warn("Invalid adi_sys_config.default_models JSON; falling back to empty defaults: {}", e.getMessage());
+            return new DefaultModelsConfig();
+        }
     }
 
     public static Integer getIntByKey(String key, int defaultValue) {

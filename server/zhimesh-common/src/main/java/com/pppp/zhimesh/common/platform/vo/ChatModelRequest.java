@@ -107,5 +107,9 @@ public class ChatModelRequest {
     private Map<String, Map<String, String>> argConstraints;
     private String responseFormat;
     private Boolean returnThinking;
+    /** Effective persisted reasoning effort protocol value ("", "none", "low", "medium", "high"). */
+    private String reasoningEffort;
+    /** Unified gateway wire parameter ("none", "low", "medium", "high"), or null when omitted. */
+    private String wireReasoningEffort;
     private Boolean enableWebSearch;
 }

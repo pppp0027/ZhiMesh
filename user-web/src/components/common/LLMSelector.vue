@@ -5,6 +5,7 @@ import type { DropdownOption } from 'naive-ui'
 import PlatformAvatar from '@/components/common/PlatformAvatar.vue'
 import SvgIcon from '@/components/common/SvgIcon/index.vue'
 import { useAppStore } from '@/store'
+import { getModelThinking, modelSupportsImage, modelSupportsWebSearch } from '@/utils/functions'
 import api from '@/api'
 import { t } from '@/locales'
 
@@ -55,6 +56,37 @@ function renderLabel(option: DropdownOption) {
       option.label as string,
     ),
   ]
+
+  const capabilityIcons = []
+  if (modelSupportsImage(llm)) {
+    capabilityIcons.push(
+      h('span', { class: 'model-cap-icon', title: t('chat.capabilityImage') }, [
+        h(SvgIcon, { icon: 'ri:image-line' }),
+      ]),
+    )
+  }
+  if (getModelThinking(llm).mode !== 'NONE') {
+    capabilityIcons.push(
+      h('span', { class: 'model-cap-icon', title: t('chat.capabilityThinking') }, [
+        h(SvgIcon, { icon: 'ri:sparkling-line' }),
+      ]),
+    )
+  }
+  if (modelSupportsWebSearch(llm)) {
+    capabilityIcons.push(
+      h('span', { class: 'model-cap-icon', title: t('chat.capabilityWebSearch') }, [
+        h(SvgIcon, { icon: 'ri:global-line' }),
+      ]),
+    )
+  }
+  if (llm?.isFree) {
+    capabilityIcons.push(
+      h('span', { class: 'model-cap-free' }, t('chat.capabilityFree')),
+    )
+  }
+  if (capabilityIcons.length > 0) {
+    children.push(h('span', { class: 'model-option-caps' }, capabilityIcons))
+  }
   if (isUnhealthy) {
     return h(NTooltip, { placement: 'right' }, {
       trigger: () => h('div', { class: 'model-option' }, children),
@@ -150,5 +182,31 @@ async function handleVisibilityChange(show: boolean) {
 
 .model-option-name.is-disabled {
   opacity: 0.52;
+}
+
+.model-option-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 8px;
+  flex: none;
+}
+
+.model-cap-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--zhimesh-text-3);
+  font-size: 13px;
+}
+
+.model-cap-free {
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--zhimesh-primary);
+  background: var(--zhimesh-primary-soft);
+  font-size: 10.5px;
+  line-height: 17px;
+  font-weight: 500;
 }
 </style>

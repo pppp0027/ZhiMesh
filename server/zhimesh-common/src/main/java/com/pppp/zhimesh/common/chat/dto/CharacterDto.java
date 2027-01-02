@@ -1,7 +1,6 @@
 package com.pppp.zhimesh.common.chat.dto;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.pppp.zhimesh.common.platform.vo.AudioConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -23,8 +22,6 @@ public class CharacterDto {
     @Schema(title = "set the system message to ai, ig: you are a lawyer")
     private String aiSystemMessage;
 
-    private Boolean understandContextEnable;
-
     private List<Long> mcpIds;
     private List<Long> kbIds;
     private List<CharacterKnowledge> characterKnowledgeList;
@@ -34,13 +31,9 @@ public class CharacterDto {
     private Integer systemKnowledgeCount;
     /** Effective per-character knowledge-base limit, including system bindings. */
     private Integer knowledgeBaseLimit;
-    private Integer answerContentType;
-    private Boolean isAutoplayAnswer;
-    private Boolean isEnableThinking;
     private Boolean isEnableWebSearch;
     private Boolean isAgentic;
     private String toolPolicy;
-    private AudioConfig audioConfig;
 
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

@@ -4,7 +4,7 @@ import { computed, inject, nextTick, onActivated, onDeactivated, onMounted, onUn
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NCollapse, NCollapseItem, NDrawer, NDrawerContent, NModal, NSpin, NTabPane, NTabs, useDialog, useLoadingBar, useMessage } from 'naive-ui'
 import { v4 as uuidv4 } from 'uuid'
-import { AudioMessage, Message } from './components'
+import { Message } from './components'
 import { useScroll } from './hooks/useScroll'
 import { useChat } from './hooks/useChat'
 import { useCopyCode } from './hooks/useCopyCode'
@@ -22,12 +22,11 @@ import LoginTip from '@/views/user/LoginTip.vue'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { useAppStore, useAuthStore, useChatStore, useKbStore, useWfStore } from '@/store'
 import { getDefaultCharacter } from '@/store/modules/chat/helper'
-import { AUDIO_SYNTHESIZER_SIDE, CHAT_MESSAGE_CONTENT_TYPE, parseChatState } from '@/utils/constant'
+import { parseChatState } from '@/utils/constant'
 import { SvgIcon } from '@/components/common'
 import api from '@/api'
 import { t } from '@/locales'
 import { debounce } from '@/utils/functions/debounce'
-import { emptyAudioPlayState } from '@/utils/functions'
 import { openDeleteDialog } from '@/utils/dialog'
 let controller = new AbortController()
 let chatRequestGeneration = 0
@@ -55,6 +54,7 @@ const curConversationUuid = computed(() => conversationEnabled.value ? initialCo
 const chatKey = computed(() => curConversationUuid.value || curCharacterUuid)
 const regenerateQuestionUuid = ref<string>('')
 const inputEditorRef = ref()
+const inputToolbarRef = ref()
 const mobileToolsOpen = ref(false)
 const tabsActiveTab = ref<string[]>([])
 const messages = computed(() => {
@@ -164,7 +164,7 @@ function handleKeywordClick(msgUuid: string) {
   showKeywordModal.value = true
 }
 
-const fetchChatAPIOnce = async (regenerateQuestionUuid: string, childAudioPlayState: AudioPlayState, requestId: number) => {
+const fetchChatAPIOnce = async (regenerateQuestionUuid: string, requestId: number) => {
 
   const characterUuid = currCharacter.value.uuid
   const requestConversationUuid = curConversationUuid.value
@@ -195,9 +195,8 @@ const fetchChatAPIOnce = async (regenerateQuestionUuid: string, childAudioPlaySt
       regenerateQuestionUuid,
       modelPlatform: appStore.selectedLLM.modelPlatform,
       modelName: appStore.selectedLLM.modelName,
+      reasoningEffort: appStore.getReasoningEffortForSelectedLLM,
       imageUrls: imageUuids.value,
-      audioUuid: '',
-      audioDuration: 0,
     },
     signal: controller.signal,
     startCallback(_chunk) {
@@ -224,21 +223,6 @@ const fetchChatAPIOnce = async (regenerateQuestionUuid: string, childAudioPlaySt
       flusher.pushText(chunk)
       // 回复阶段无需显示状态
       requestQuestion.state = new Map<string, string>()
-      const answerContentType = chatStore.answerContentType(character, requestQuestion.audioUuid)
-      const ttsPartText = chunk.replace('\n', '')
-      if (ttsPartText && appStore.audioSynthesizerSide === AUDIO_SYNTHESIZER_SIDE.client && answerContentType === CHAT_MESSAGE_CONTENT_TYPE.audio && character.isAutoplayAnswer) {
-        // settimeout是防止执行太快导致 AudioMessage 中的 watch 没有触发
-        setTimeout(() => {
-          childAudioPlayState.msgPart = chunk
-        }, 0)
-      }
-    },
-    audioDataReceived(audioFrame) {
-      if (!isCurrentRequest())
-        return
-      // AudioMessage 监听pcmPart的变化并决定要不要自动播放
-      if (appStore.audioSynthesizerSide !== AUDIO_SYNTHESIZER_SIDE.client && audioFrame)
-        childAudioPlayState.audioFrame = audioFrame
     },
     toolStartedReceived: (data) => {
       if (!isCurrentRequest())
@@ -283,11 +267,6 @@ const fetchChatAPIOnce = async (regenerateQuestionUuid: string, childAudioPlaySt
         updateMessageSomeFields(requestChatKey, answer.uuid, { ...metaData.answer, suspension: liveSuspension || metaData.answer.suspension, inputTokens: metaData.answer.inputTokens, outputTokens: metaData.answer.outputTokens, duration: metaData.answer.duration, uuid: answer.uuid, loading: false })
         if (answer.suspension && !answer.suspensionActive)
           answer.suspensionActive = true
-        if (metaData.audioInfo) {
-          answer.audioPlayState.audioUrl = metaData.audioInfo.url
-          answer.audioDuration = metaData.audioInfo.duration
-          answer.audioUuid = metaData.audioInfo.uuid
-        }
       } else {
         updateMessageSomeFields(requestChatKey, regenerateQuestionUuid, { loading: false })
         updateMessageSomeFields(requestChatKey, answer.uuid, { uuid: answer.uuid, loading: false })
@@ -330,21 +309,15 @@ async function onRegenerate(questionUuid: string) {
   controller = new AbortController()
 
   try {
-    const answerContentType = chatStore.answerContentType(currCharacter.value, message.audioUuid)
     const answerUuid = uuidv4().replace(/-/g, '')
-    const audioPlayState = emptyAudioPlayState()
     unshiftAnswer(
       chatKey.value,
       questionUuid,
       {
         uuid: answerUuid,
-        contentType: answerContentType,
         createTime: new Date().toLocaleString(),
         thinkingContent: '',
         remark: '',
-        audioUuid: '',
-        audioUrl: '',
-        audioDuration: 0,
         children: [],
         inversion: false,
         error: false,
@@ -356,10 +329,9 @@ async function onRegenerate(questionUuid: string) {
         isRefBm25: false,
         aiModelId: appStore.selectedLLM.modelId,
         aiModelPlatform: appStore.selectedLLM.modelPlatform,
-        audioPlayState,
       },
     )
-    await fetchChatAPIOnce(questionUuid, audioPlayState, requestId)
+    await fetchChatAPIOnce(questionUuid, requestId)
     selectedLatestAnswer(questionUuid)
   } catch (error: any) {
     console.error(error)
@@ -552,6 +524,14 @@ function imagesChange(uuids: string[]) {
   imageUuids.value = uuids
 }
 
+function handlePasteImage(file: File) {
+  inputToolbarRef.value?.uploadPastedFile?.(file)
+}
+
+function handleClearImages() {
+  inputToolbarRef.value?.clearUploadedImages?.()
+}
+
 // The first page is restored asynchronously after refresh. Scroll only when
 // that restoration completes (for either a character or a conversation), so
 // loading older messages at the top does not unexpectedly jump to the bottom.
@@ -663,41 +643,14 @@ onDeactivated(() => {
             <TransitionGroup name="message-list" tag="div" class="message-thread">
               <div v-for="(qaMessage, index) of messages" :key="qaMessage.uuid" class="message-pair">
               <!-- 用户消息 start -->
-
-              <!-- 多模态的请求消息，携带有附件 -->
-              <template v-if="qaMessage.attachmentUrls.length > 0">
-                <!-- 语音聊天 -->
-                <AudioMessage
-                  v-if="qaMessage.contentType === CHAT_MESSAGE_CONTENT_TYPE.audio" :inversion="true"
-                  :character="currCharacter" :message-uuid="qaMessage.uuid" :date-time="qaMessage.createTime"
-                  :audio-play-state="qaMessage.audioPlayState" :duration="qaMessage.audioDuration"
-                  @delete="handleDelete(qaMessage.uuid, '', true)"
-                />
-                <!-- 文本聊天 -->
-                <Message
-                  v-else :date-time="qaMessage.createTime" :text="qaMessage.remark"
-                  :image-urls="qaMessage.attachmentUrls" type="text-image" :inversion="true" :error="qaMessage.error"
-                  :loading="false" @regenerate="onRegenerate(qaMessage.uuid)"
-                  @delete="handleDelete(qaMessage.uuid, '', true)"
-                />
-              </template>
-              <!-- 非多模态的请求消息，没有附件 -->
-              <template v-if="qaMessage.attachmentUrls.length === 0">
-                <!-- 语音聊天 -->
-                <AudioMessage
-                  v-if="qaMessage.contentType === CHAT_MESSAGE_CONTENT_TYPE.audio" :inversion="true"
-                  :character="currCharacter" :message-uuid="qaMessage.uuid" :date-time="qaMessage.createTime"
-                  :audio-play-state="qaMessage.audioPlayState" :duration="qaMessage.audioDuration"
-                  @delete="handleDelete(qaMessage.uuid, '', true)"
-                />
-                <!-- 文本聊天 -->
-                <Message
-                  v-else :date-time="qaMessage.createTime" :text="qaMessage.remark" type="text" :inversion="true"
-                  :error="qaMessage.error" :loading="false" @regenerate="onRegenerate(qaMessage.uuid)"
-                  @delete="handleDelete(qaMessage.uuid, '', true)"
-                />
-              </template>
-
+              <Message
+                :date-time="qaMessage.createTime" :text="qaMessage.remark"
+                :image-urls="qaMessage.attachmentUrls"
+                :type="qaMessage.attachmentUrls.length > 0 ? 'text-image' : 'text'"
+                :inversion="true" :error="qaMessage.error"
+                :loading="false" @regenerate="onRegenerate(qaMessage.uuid)"
+                @delete="handleDelete(qaMessage.uuid, '', true)"
+              />
               <!-- 用户消息 end -->
 
               <!-- LLM回复 start -->
@@ -711,22 +664,8 @@ onDeactivated(() => {
                     v-for="(answer, index) of qaMessage.children" :key="`tab_${answer.uuid}`"
                     :name="`tab_${answer.uuid}`" :tab="`${t('chat.answer')} ${index + 1}`"
                   >
-                    <AudioMessage
-                      v-if="answer.contentType === CHAT_MESSAGE_CONTENT_TYPE.audio" :character="currCharacter"
-                      :duration="answer.audioDuration" :inversion="false" :message-uuid="answer.uuid"
-                      :date-time="answer.createTime" :audio-play-state="answer.audioPlayState" :loading="answer.loading"
-                      :ai-model-id="answer.aiModelId" :ai-model-platform="answer.aiModelPlatform"
-                      @delete="handleDelete(qaMessage.uuid, answer.uuid)"
-                    >
-                      <template #actions>
-                        <AnswerEvidenceActions
-                          :answer="answer" @memory="handleMemoryRefClick" @reference="handleEmbeddingRefClick"
-                          @graph="handleGraphClick" @keyword="handleKeywordClick"
-                        />
-                      </template>
-                    </AudioMessage>
                     <Message
-                      v-else :show-avatar="false" :date-time="answer.createTime" :thinking="answer.thinking"
+                      :show-avatar="false" :date-time="answer.createTime" :thinking="answer.thinking"
                       :thinking-content="answer.thinkingContent" :text="answer.remark" type="text" :inversion="false"
                       :regenerate="true" :regenerate-disabled="isChatting" :error="answer.error" :loading="answer.loading"
                       :input-tokens="answer.inputTokens" :output-tokens="answer.outputTokens"
@@ -752,24 +691,8 @@ onDeactivated(() => {
 
               <!-- LLM的单条回复消息 -->
               <template v-if="qaMessage.children.length === 1">
-                <AudioMessage
-                  v-if="qaMessage.children[0].contentType === CHAT_MESSAGE_CONTENT_TYPE.audio"
-                  :character="currCharacter" :duration="qaMessage.children[0].audioDuration" :inversion="false"
-                  :message-uuid="qaMessage.children[0].uuid" :date-time="qaMessage.children[0].createTime"
-                  :audio-play-state="qaMessage.children[0].audioPlayState" :loading="qaMessage.children[0].loading"
-                  :ai-model-id="qaMessage.children[0].aiModelId"
-                  :ai-model-platform="qaMessage.children[0].aiModelPlatform"
-                  @delete="handleDelete(qaMessage.uuid, qaMessage.children[0].uuid)"
-                >
-                  <template #actions>
-                    <AnswerEvidenceActions
-                      :answer="qaMessage.children[0]" @memory="handleMemoryRefClick"
-                      @reference="handleEmbeddingRefClick" @graph="handleGraphClick" @keyword="handleKeywordClick"
-                    />
-                  </template>
-                </AudioMessage>
                 <Message
-                  v-else :date-time="qaMessage.children[0].createTime" :thinking="qaMessage.children[0].thinking"
+                  :date-time="qaMessage.children[0].createTime" :thinking="qaMessage.children[0].thinking"
                   :thinking-content="qaMessage.children[0].thinkingContent" :text="qaMessage.children[0].remark"
                   type="text" :inversion="qaMessage.children[0].inversion" :regenerate="true"
                   :regenerate-disabled="isChatting" :error="qaMessage.children[0].error" :loading="qaMessage.children[0].loading"
@@ -816,9 +739,11 @@ onDeactivated(() => {
           @sse-started="sseStarted" @message-receiving="chatMessageReceiving" @message-complelted="messageComplelted"
           @is-chatting="(chatting) => isChatting = chatting"
           @mobile-tools-change="handleMobileToolsChange"
+          @paste-image="handlePasteImage"
+          @clear-images="handleClearImages"
         >
           <template #toolbar>
-            <InputToolbar @images-change="imagesChange" />
+            <InputToolbar ref="inputToolbarRef" @images-change="imagesChange" />
           </template>
         </InputEditor>
       </div>

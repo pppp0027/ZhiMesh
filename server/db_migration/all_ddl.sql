@@ -53,7 +53,6 @@ CREATE TABLE adi_draw
     duration              int           default 0                 not null,
     create_time           timestamp     default CURRENT_TIMESTAMP not null,
     update_time           timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted            boolean       default false             not null,
     CONSTRAINT adi_draw_generate_number_check CHECK ((generate_number >= 1)),
     CONSTRAINT adi_draw_process_status_check CHECK ((process_status = ANY (ARRAY [1, 2, 3]))),
     CONSTRAINT adi_draw_user_id_check CHECK ((user_id >= 0))
@@ -81,7 +80,6 @@ COMMENT ON COLUMN adi_draw.with_watermark IS 'Whether the image has a watermark'
 COMMENT ON COLUMN adi_draw.star_count IS 'Like count';
 COMMENT ON COLUMN adi_draw.create_time IS 'Creation time';
 COMMENT ON COLUMN adi_draw.update_time IS 'Last update time';
-COMMENT ON COLUMN adi_draw.is_deleted IS 'Whether the record is soft-deleted';
 
 CREATE TRIGGER trigger_draw_update_time
     BEFORE UPDATE
@@ -95,8 +93,7 @@ CREATE TABLE adi_draw_star
     user_id     bigint    default 0                 not null,
     draw_id     bigint    default 0                 not null,
     create_time timestamp default CURRENT_TIMESTAMP not null,
-    update_time timestamp default CURRENT_TIMESTAMP not null,
-    is_deleted  boolean   default false             not null
+    update_time timestamp default CURRENT_TIMESTAMP not null
 );
 CREATE TRIGGER trigger_draw_star_update_time
     BEFORE UPDATE
@@ -112,8 +109,7 @@ CREATE TABLE adi_draw_comment
     draw_id     bigint      default 0                 not null,
     remark      text        default ''                not null,
     create_time timestamp   default CURRENT_TIMESTAMP not null,
-    update_time timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted  boolean     default false             not null
+    update_time timestamp   default CURRENT_TIMESTAMP not null
 );
 CREATE TRIGGER trigger_draw_comment_update_time
     BEFORE UPDATE
@@ -122,34 +118,36 @@ CREATE TRIGGER trigger_draw_comment_update_time
 EXECUTE PROCEDURE update_modified_column();
 
 -- ============================================================
--- Model Platform & AI Model: model provider and model configuration
+-- Model Platform & AI Model: unified gateway channel and model capability catalog
 -- ============================================================
 
--- In versions 3.15.0 and below, model platform data was stored in adi_sys_config
--- Manually migrate these config items: deepseek_setting, openai_setting, dashscope_setting, ollama_setting, siliconflow_setting
 CREATE TABLE adi_model_platform
 (
-    id                       bigserial primary key,
-    name                     varchar(45)   default ''                not null,
-    title                    varchar(45)   default ''                not null,
-    base_url                 varchar(250)  default ''                not null,
-    api_key                  varchar(100)  default ''                not null,
-    remark                   varchar(1000) default ''                not null,
-    is_proxy_enable          boolean       default false             not null,
-    is_openai_api_compatible boolean       default false             not null,
-    create_time              timestamp     default CURRENT_TIMESTAMP not null,
-    update_time              timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted               boolean       default false             not null
+    id              bigserial primary key,
+    name            varchar(64)   not null,
+    title           varchar(100)  default ''                not null,
+    base_url        varchar(255)  default ''                not null,
+    api_key         varchar(512)  default ''                not null,
+    is_enable       boolean       default true              not null,
+    is_proxy_enable boolean       default false             not null,
+    config          jsonb         default '{}'::jsonb       not null,
+    remark          varchar(1000) default ''                not null,
+    create_time     timestamp     default CURRENT_TIMESTAMP not null,
+    update_time     timestamp     default CURRENT_TIMESTAMP not null,
+    CONSTRAINT uk_model_platform_name UNIQUE (name),
+    CONSTRAINT ck_model_platform_name_not_empty CHECK (length(btrim(name)) > 0),
+    CONSTRAINT ck_model_platform_config_object CHECK (jsonb_typeof(config) = 'object')
 );
 
-COMMENT ON TABLE adi_model_platform IS 'Model platform (model provider)';
-COMMENT ON COLUMN adi_model_platform.name IS 'Model provider name, e.g., openai, dashscope, ollama';
-COMMENT ON COLUMN adi_model_platform.title IS 'Model provider title, a more readable name, e.g., OpenAI, DeepSeek';
-COMMENT ON COLUMN adi_model_platform.base_url IS 'API base URL of the model provider';
-COMMENT ON COLUMN adi_model_platform.api_key IS 'API Key of the model provider';
-COMMENT ON COLUMN adi_model_platform.is_proxy_enable IS 'Whether to access the model provider API through a proxy';
-COMMENT ON COLUMN adi_model_platform.is_openai_api_compatible IS 'Whether compatible with OpenAI API format';
-COMMENT ON COLUMN adi_model_platform.remark IS 'Additional remarks about the model provider';
+COMMENT ON TABLE adi_model_platform IS 'Model gateway channel configuration (unified OpenAI-compatible / ArgusGate routing)';
+COMMENT ON COLUMN adi_model_platform.name IS 'Unique gateway channel identifier, e.g. argusgate';
+COMMENT ON COLUMN adi_model_platform.title IS 'Human-readable channel display name';
+COMMENT ON COLUMN adi_model_platform.base_url IS 'Gateway API base URL (e.g. http://argusgate:8080/v1)';
+COMMENT ON COLUMN adi_model_platform.api_key IS 'AES-encrypted gateway API key (enc:v1:... prefix); never returned in plaintext';
+COMMENT ON COLUMN adi_model_platform.is_enable IS 'Whether this gateway channel is active; disabling hides all models under it';
+COMMENT ON COLUMN adi_model_platform.is_proxy_enable IS 'Whether to route requests through global zhimesh.proxy';
+COMMENT ON COLUMN adi_model_platform.config IS 'Structured gateway channel config JSON (gateway_kind, models_path, max_retries, trace_child_prefix, timeout_seconds, custom_headers)';
+COMMENT ON COLUMN adi_model_platform.remark IS 'Additional remarks about the gateway channel';
 
 CREATE TRIGGER trigger_model_platform_update_time
     BEFORE UPDATE
@@ -159,42 +157,41 @@ EXECUTE PROCEDURE update_modified_column();
 
 CREATE TABLE adi_ai_model
 (
-    id                    bigserial primary key,
-    name                  varchar(255)  default ''                not null,
-    title                 varchar(255)  default ''                not null,
-    type                  varchar(45)   default 'text'            not null,
-    remark                varchar(1000) default '',
-    platform              varchar(45)   default ''                not null,
-    max_input_tokens      int           default 0                 not null,
-    input_types           varchar(100)  default 'text'            not null,
-    properties            jsonb         default '{}'              not null,
-    response_format_types varchar(200)  default 'text'            not null,
-    is_support_web_search boolean       default false             not null,
-    is_reasoner           boolean       default false             not null,
-    is_thinking_closable  boolean       default false             not null,
-    is_default_close_thinking boolean       default false             not null,
-    is_free               boolean       default false             not null,
-    is_enable             boolean       default false             not null,
-    create_time           timestamp     default CURRENT_TIMESTAMP not null,
-    update_time           timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted            boolean       default false             not null
+    id           bigserial primary key,
+    platform_id  bigint        not null,
+    name         varchar(255)  not null,
+    title        varchar(255)  default ''                not null,
+    type         varchar(32)   default 'chat'            not null,
+    capabilities jsonb         default '{}'::jsonb       not null,
+    spec         jsonb         default '{}'::jsonb       not null,
+    source       varchar(16)   default 'MANUAL'          not null,
+    is_free      boolean       default false             not null,
+    is_enable    boolean       default false             not null,
+    sort_order   integer       default 0                 not null,
+    remark       varchar(1000) default ''                not null,
+    create_time  timestamp     default CURRENT_TIMESTAMP not null,
+    update_time  timestamp     default CURRENT_TIMESTAMP not null,
+    CONSTRAINT fk_ai_model_platform FOREIGN KEY (platform_id) REFERENCES adi_model_platform (id),
+    CONSTRAINT uk_ai_model_platform_id_name UNIQUE (platform_id, name),
+    CONSTRAINT ck_ai_model_name_not_empty CHECK (length(btrim(name)) > 0),
+    CONSTRAINT ck_ai_model_type CHECK (type IN ('chat', 'embedding', 'rerank', 'image_gen')),
+    CONSTRAINT ck_ai_model_source CHECK (source IN ('MANUAL', 'GATEWAY_SYNC')),
+    CONSTRAINT ck_ai_model_capabilities_object CHECK (jsonb_typeof(capabilities) = 'object'),
+    CONSTRAINT ck_ai_model_spec_object CHECK (jsonb_typeof(spec) = 'object')
 );
 
-COMMENT ON TABLE adi_ai_model IS 'AI model';
-COMMENT ON COLUMN adi_ai_model.type IS 'Model type: text, image, vision, embedding, rerank, multimodality';
-COMMENT ON COLUMN adi_ai_model.name IS 'Model name as defined by the provider, must match exactly';
-COMMENT ON COLUMN adi_ai_model.title IS 'Model title, a more readable name, e.g., openai-gpt3';
-COMMENT ON COLUMN adi_ai_model.properties IS 'JSON, e.g., {"dimension":1536} for embedding model, {"voices":["v1","v2","v3"]} for TTS model';
-COMMENT ON COLUMN adi_ai_model.remark IS 'Additional remarks about the AI model';
-COMMENT ON COLUMN adi_ai_model.platform IS 'Model platform (as model provider): openai, dashscope, ollama';
-COMMENT ON COLUMN adi_ai_model.input_types IS 'Input types: text, image, audio, video';
-COMMENT ON COLUMN adi_ai_model.response_format_types IS 'Response format: text, json_object, json_schema';
-COMMENT ON COLUMN adi_ai_model.is_support_web_search IS 'Whether web search is supported';
-COMMENT ON COLUMN adi_ai_model.is_reasoner IS 'Whether the model is a reasoning model';
-COMMENT ON COLUMN adi_ai_model.is_thinking_closable IS 'Whether the thinking process can be toggled off (e.g., Qwen3 yes, DeepSeek-R1 no)';
-COMMENT ON COLUMN adi_ai_model.is_default_close_thinking IS 'Whether to close thinking by default for reasoner models (effective only when is_thinking_closable is true; default false keeps current behavior)';
-COMMENT ON COLUMN adi_ai_model.is_enable IS 'Whether the model is available for use';
+COMMENT ON TABLE adi_ai_model IS 'AI model catalog routed through unified gateway channels';
+COMMENT ON COLUMN adi_ai_model.platform_id IS 'Owning gateway channel ID (references adi_model_platform.id)';
+COMMENT ON COLUMN adi_ai_model.name IS 'Logical model name as exposed by the gateway';
+COMMENT ON COLUMN adi_ai_model.title IS 'Human-readable display title';
+COMMENT ON COLUMN adi_ai_model.type IS 'Endpoint type: chat, embedding, rerank, image_gen';
+COMMENT ON COLUMN adi_ai_model.capabilities IS 'Structured capability contract JSON (input_modalities, output_modalities, context_window, max_output_tokens, tool_calling, structured_output, web_search, thinking)';
+COMMENT ON COLUMN adi_ai_model.spec IS 'Endpoint-specific specs JSON (e.g. {"dimension":1536} for embedding, {"max_images":4,"sizes":[...]} for image_gen)';
+COMMENT ON COLUMN adi_ai_model.source IS 'Catalog entry origin: MANUAL or GATEWAY_SYNC';
 COMMENT ON COLUMN adi_ai_model.is_free IS 'Whether the model is free to use';
+COMMENT ON COLUMN adi_ai_model.is_enable IS 'Whether the model is available for use';
+COMMENT ON COLUMN adi_ai_model.sort_order IS 'Display and fallback ordering priority (ascending)';
+COMMENT ON COLUMN adi_ai_model.remark IS 'Additional remarks about the AI model';
 COMMENT ON COLUMN adi_ai_model.create_time IS 'Creation time';
 COMMENT ON COLUMN adi_ai_model.update_time IS 'Last update time';
 
@@ -204,8 +201,8 @@ CREATE TRIGGER trigger_ai_model_update_time
     FOR EACH ROW
 EXECUTE PROCEDURE update_modified_column();
 
-CREATE UNIQUE INDEX uk_ai_model_platform_name
-    ON adi_ai_model (platform, name);
+CREATE INDEX idx_ai_model_type_enable_sort
+    ON adi_ai_model (type, is_enable, sort_order, id);
 
 -- ============================================================
 -- Character: persistent personas, presets, and messages
@@ -225,8 +222,7 @@ CREATE TABLE adi_character_preset
     is_system         boolean       default false             not null,
     tool_policy       text,
     create_time       timestamp     default CURRENT_TIMESTAMP not null,
-    update_time       timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted        boolean       default false             not null
+    update_time       timestamp     default CURRENT_TIMESTAMP not null
 );
 COMMENT ON TABLE adi_character_preset IS 'Preset Character table';
 COMMENT ON COLUMN adi_character_preset.tool_policy IS
@@ -248,27 +244,21 @@ execute procedure update_modified_column();
 
 CREATE TABLE adi_character
 (
-    id                        bigserial primary key,
-    user_id                   bigint        default 0                 not null,
-    uuid                      varchar(32)   default ''                not null,
-    title                     varchar(45)   default ''                not null,
-    remark                    varchar(500)  default ''                not null,
-    ai_system_message         varchar(1000) default ''                not null,
-    understand_context_enable boolean       default true              not null,
-    llm_temperature           numeric(2, 1) default 0.7               not null,
-    mcp_ids                   varchar(1000) default ''                not null,
-    kb_ids                    varchar(1000) default ''                not null,
-    answer_content_type       smallint      default 1                 not null,
-    is_autoplay_answer        boolean       default true              not null,
-    is_enable_thinking        boolean       default false             not null,
-    is_enable_web_search      boolean       default false             not null,
-    is_agentic                boolean       default true              not null,
-    tool_policy               text,
-    audio_config              jsonb         default '{}'              not null,
-    api_key                   varchar(200)  default ''                not null,
-    create_time               timestamp     default CURRENT_TIMESTAMP not null,
-    update_time               timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted                boolean       default false             not null
+    id                   bigserial primary key,
+    user_id              bigint        default 0                 not null,
+    uuid                 varchar(32)   default ''                not null,
+    title                varchar(45)   default ''                not null,
+    remark               varchar(500)  default ''                not null,
+    ai_system_message    varchar(1000) default ''                not null,
+    llm_temperature      numeric(2, 1) default 0.7               not null,
+    mcp_ids              varchar(1000) default ''                not null,
+    kb_ids               varchar(1000) default ''                not null,
+    is_enable_web_search boolean       default false             not null,
+    is_agentic           boolean       default true              not null,
+    tool_policy          text,
+    api_key              varchar(200)  default ''                not null,
+    create_time          timestamp     default CURRENT_TIMESTAMP not null,
+    update_time          timestamp     default CURRENT_TIMESTAMP not null
 );
 
 COMMENT ON TABLE adi_character IS 'Character table (represents a persistent persona with long-term memory, not a one-off session)';
@@ -279,14 +269,10 @@ COMMENT ON COLUMN adi_character.ai_system_message IS 'Character setting content,
 COMMENT ON COLUMN adi_character.llm_temperature IS 'LLM response creativity/randomness';
 COMMENT ON COLUMN adi_character.mcp_ids IS 'Enabled MCP service IDs, comma-separated';
 COMMENT ON COLUMN adi_character.kb_ids IS 'Associated knowledge base IDs, comma-separated';
-COMMENT ON COLUMN adi_character.answer_content_type IS 'Response content type: 1=Auto, 2=Text, 3=Audio';
-COMMENT ON COLUMN adi_character.is_autoplay_answer IS 'Whether audio responses play automatically';
-COMMENT ON COLUMN adi_character.is_enable_thinking IS 'Whether thinking/reasoning process is enabled (effective only if the model supports it)';
 COMMENT ON COLUMN adi_character.is_enable_web_search IS 'Whether to enable web search';
 COMMENT ON COLUMN adi_character.is_agentic IS '是否启用 Agentic 模式：开启后角色回答走工具调用循环，关闭则保持原有单次 RAG 问答 | Whether agentic tool-calling mode is enabled for this character';
 COMMENT ON COLUMN adi_character.tool_policy IS
     '角色工具策略 JSON 字符串：builtinDenylist=内置工具禁用清单；approvalRequiredMcpTools=调用前需人工审批的 MCP 工具名清单。NULL 或非法 JSON = 默认策略（内置工具全允许、无审批门）。 | Character tool policy JSON string: builtin denylist plus MCP tools requiring human approval before execution; NULL or invalid JSON falls back to the default policy.';
-COMMENT ON COLUMN adi_character.audio_config IS 'Audio configuration, stored in JSON format, e.g., {"voice":{"param_name":"longyingda","model":"cosyvoice-v2","platform":"dashscope"}}';
 COMMENT ON COLUMN adi_character.api_key IS 'API key for external system integration (AES encrypted)';
 
 
@@ -305,8 +291,7 @@ CREATE TABLE adi_character_preset_rel
     preset_character_id bigint    default 0                 not null,
     user_character_id   bigint    default 0                 not null,
     create_time       timestamp   default CURRENT_TIMESTAMP not null,
-    update_time       timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted        boolean     default false             not null
+    update_time       timestamp   default CURRENT_TIMESTAMP not null
 );
 
 COMMENT ON TABLE adi_character_preset_rel IS 'Preset Character Relation table';
@@ -331,13 +316,13 @@ CREATE TABLE adi_knowledge_base_chunk_set (
     total_tokens integer not null default 0, status varchar(16) not null,
     is_active boolean not null default false, error_type varchar(128), error_message text,
     started_at timestamp, completed_at timestamp, create_time timestamp not null default current_timestamp,
-    update_time timestamp not null default current_timestamp, is_deleted boolean not null default false,
+    update_time timestamp not null default current_timestamp,
     constraint ck_kb_chunk_set_active_status check ((status = 'ACTIVE') = is_active)
 );
 CREATE UNIQUE INDEX uk_kb_chunk_set_uuid ON adi_knowledge_base_chunk_set(uuid);
-CREATE INDEX idx_kb_chunk_set_item_active ON adi_knowledge_base_chunk_set(kb_item_uuid, is_active, is_deleted);
-CREATE UNIQUE INDEX uk_kb_chunk_set_source_config ON adi_knowledge_base_chunk_set(kb_item_uuid, source_content_hash, split_config_hash) WHERE is_deleted = false;
-CREATE UNIQUE INDEX uk_kb_chunk_set_active_item ON adi_knowledge_base_chunk_set(kb_item_uuid) WHERE is_active = true AND is_deleted = false;
+CREATE INDEX idx_kb_chunk_set_item_active ON adi_knowledge_base_chunk_set(kb_item_uuid, is_active);
+CREATE UNIQUE INDEX uk_kb_chunk_set_source_config ON adi_knowledge_base_chunk_set(kb_item_uuid, source_content_hash, split_config_hash);
+CREATE UNIQUE INDEX uk_kb_chunk_set_active_item ON adi_knowledge_base_chunk_set(kb_item_uuid) WHERE is_active = true;
 CREATE TRIGGER trigger_kb_chunk_set_update_time BEFORE UPDATE ON adi_knowledge_base_chunk_set FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
 
 CREATE TABLE adi_knowledge_base_chunk (
@@ -346,10 +331,10 @@ CREATE TABLE adi_knowledge_base_chunk (
     kb_item_id bigint not null, kb_item_uuid varchar(32) not null, chunk_index integer not null,
     content text not null, content_hash varchar(64) not null, token_count integer not null,
     char_start integer, char_end integer, create_time timestamp not null default current_timestamp,
-    update_time timestamp not null default current_timestamp, is_deleted boolean not null default false
+    update_time timestamp not null default current_timestamp
 );
 CREATE UNIQUE INDEX uk_kb_chunk_uuid ON adi_knowledge_base_chunk(uuid);
-CREATE UNIQUE INDEX uk_kb_chunk_set_index ON adi_knowledge_base_chunk(chunk_set_uuid, chunk_index) WHERE is_deleted = false;
+CREATE UNIQUE INDEX uk_kb_chunk_set_index ON adi_knowledge_base_chunk(chunk_set_uuid, chunk_index);
 CREATE INDEX idx_kb_chunk_item ON adi_knowledge_base_chunk(kb_item_uuid, chunk_set_uuid);
 CREATE INDEX idx_kb_chunk_content_hash ON adi_knowledge_base_chunk(content_hash);
 CREATE TRIGGER trigger_kb_chunk_update_time BEFORE UPDATE ON adi_knowledge_base_chunk FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
@@ -363,16 +348,15 @@ CREATE TABLE adi_knowledge_base_index_build (
     status varchar(16) not null, attempt integer not null default 1, is_active boolean not null default false,
     error_type varchar(128), error_message text, started_at timestamp, completed_at timestamp, activated_at timestamp,
     create_time timestamp not null default current_timestamp, update_time timestamp not null default current_timestamp,
-    is_deleted boolean not null default false,
     constraint ck_kb_index_build_type check (index_type in ('EMBEDDING', 'GRAPH', 'FULLTEXT')),
     constraint ck_kb_index_build_graph_scope check ((index_type = 'GRAPH' and graph_release_uuid <> '' and graph_namespace <> '') or (index_type in ('EMBEDDING', 'FULLTEXT') and graph_release_uuid = '' and graph_namespace = '')),
     constraint ck_kb_index_build_active_status check ((status = 'ACTIVE') = is_active)
 );
 CREATE UNIQUE INDEX uk_kb_index_build_uuid ON adi_knowledge_base_index_build(uuid);
-CREATE UNIQUE INDEX uk_kb_index_build_active ON adi_knowledge_base_index_build(kb_item_uuid, index_type) WHERE is_active = true AND is_deleted = false;
-CREATE UNIQUE INDEX uk_kb_index_build_inflight_target ON adi_knowledge_base_index_build(kb_item_uuid, index_type, build_key_hash) WHERE status IN ('PENDING', 'BUILDING', 'READY', 'ACTIVE') AND is_deleted = false;
-CREATE UNIQUE INDEX uk_kb_graph_release_item_build ON adi_knowledge_base_index_build(graph_release_uuid, kb_item_uuid) WHERE index_type = 'GRAPH' AND is_deleted = false;
-CREATE INDEX idx_kb_index_build_recovery ON adi_knowledge_base_index_build(status, update_time) WHERE is_deleted = false;
+CREATE UNIQUE INDEX uk_kb_index_build_active ON adi_knowledge_base_index_build(kb_item_uuid, index_type) WHERE is_active = true;
+CREATE UNIQUE INDEX uk_kb_index_build_inflight_target ON adi_knowledge_base_index_build(kb_item_uuid, index_type, build_key_hash) WHERE status IN ('PENDING', 'BUILDING', 'READY', 'ACTIVE');
+CREATE UNIQUE INDEX uk_kb_graph_release_item_build ON adi_knowledge_base_index_build(graph_release_uuid, kb_item_uuid) WHERE index_type = 'GRAPH';
+CREATE INDEX idx_kb_index_build_recovery ON adi_knowledge_base_index_build(status, update_time);
 CREATE TRIGGER trigger_kb_index_build_update_time BEFORE UPDATE ON adi_knowledge_base_index_build FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
 
 CREATE TABLE adi_knowledge_base_graph_release (
@@ -381,12 +365,12 @@ CREATE TABLE adi_knowledge_base_graph_release (
     status varchar(16) not null, expected_item_count integer not null default 0, ready_item_count integer not null default 0,
     is_active boolean not null default false, started_at timestamp, completed_at timestamp, activated_at timestamp,
     error_message text, create_time timestamp not null default current_timestamp,
-    update_time timestamp not null default current_timestamp, is_deleted boolean not null default false,
+    update_time timestamp not null default current_timestamp,
     constraint ck_kb_graph_release_active_status check ((status = 'ACTIVE') = is_active)
 );
 CREATE UNIQUE INDEX uk_kb_graph_release_uuid ON adi_knowledge_base_graph_release(uuid);
 CREATE UNIQUE INDEX uk_kb_graph_release_namespace ON adi_knowledge_base_graph_release(namespace);
-CREATE UNIQUE INDEX uk_kb_graph_release_active ON adi_knowledge_base_graph_release(kb_uuid) WHERE is_active = true AND is_deleted = false;
+CREATE UNIQUE INDEX uk_kb_graph_release_active ON adi_knowledge_base_graph_release(kb_uuid) WHERE is_active = true;
 CREATE TRIGGER trigger_kb_graph_release_update_time BEFORE UPDATE ON adi_knowledge_base_graph_release FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
 
 CREATE TABLE adi_knowledge_base_bm25_document (
@@ -528,20 +512,17 @@ CREATE TABLE adi_conversation
     is_default        boolean      not null default false,
     last_message_time timestamp,
     create_time       timestamp    not null default CURRENT_TIMESTAMP,
-    update_time       timestamp    not null default CURRENT_TIMESTAMP,
-    is_deleted        boolean      not null default false
+    update_time       timestamp    not null default CURRENT_TIMESTAMP
 );
 
 CREATE UNIQUE INDEX uk_conversation_uuid ON adi_conversation (uuid);
 CREATE UNIQUE INDEX uk_conversation_default_character
     ON adi_conversation (user_id, character_id)
-    WHERE is_default = true AND is_deleted = false;
+    WHERE is_default = true;
 CREATE INDEX idx_conversation_user_update_time
-    ON adi_conversation (user_id, update_time DESC)
-    WHERE is_deleted = false;
+    ON adi_conversation (user_id, update_time DESC);
 CREATE INDEX idx_conversation_character_user
-    ON adi_conversation (character_id, user_id)
-    WHERE is_deleted = false;
+    ON adi_conversation (character_id, user_id);
 
 COMMENT ON TABLE adi_conversation IS 'Independent chat session under a persistent Character';
 COMMENT ON COLUMN adi_conversation.is_default IS 'The unique default chat session for one user under one Character';
@@ -559,12 +540,10 @@ CREATE TABLE adi_character_message
     character_uuid                  varchar(32)   default ''                not null,
     conversation_id                 bigint        default 0                 not null,
     conversation_uuid               varchar(32)   default ''                not null,
-    content_type                    smallint      default 2                 not null,
     remark                          text          default ''                not null,
     processed_remark                text          default ''                not null,
     thinking_content                text          default ''                not null,
-    audio_uuid                      varchar(32)   default ''                not null,
-    audio_duration                  integer       default 0                 not null,
+    reasoning_effort                varchar(16)   default ''                not null,
     uuid                            varchar(32)   default ''                not null,
     message_role                    integer       default 1                 not null,
     user_id                         bigint        default 0                 not null,
@@ -577,7 +556,7 @@ CREATE TABLE adi_character_message
     is_ref_memory_embedding         boolean       default false             not null,
     is_ref_bm25                     boolean       default false             not null,
     duration_ms                     bigint,
-    is_deleted                      boolean       default false             not null
+    CONSTRAINT ck_character_message_reasoning_effort CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'))
 );
 
 COMMENT ON TABLE adi_character_message IS 'Character Message table';
@@ -588,10 +567,8 @@ COMMENT ON COLUMN adi_character_message.conversation_id IS 'Owning adi_conversat
 COMMENT ON COLUMN adi_character_message.conversation_uuid IS 'Owning conversation UUID, denormalized for compatibility and audit';
 COMMENT ON COLUMN adi_character_message.remark IS 'Original message (e.g., user question, AI answer)';
 COMMENT ON COLUMN adi_character_message.processed_remark IS 'Processed message (e.g., user question + knowledge base context for LLM input, or AI response after compliance filtering)';
-COMMENT ON COLUMN adi_character_message.content_type IS 'Message content type: 2=Text, 3=Audio';
+COMMENT ON COLUMN adi_character_message.reasoning_effort IS 'Effective reasoning effort for assistant messages: "", none, low, medium, high';
 COMMENT ON COLUMN adi_character_message.uuid IS 'Unique identifier for the message';
-COMMENT ON COLUMN adi_character_message.audio_uuid IS 'Audio file UUID (references adi_file.uuid)';
-COMMENT ON COLUMN adi_character_message.audio_duration IS 'Audio duration in seconds';
 COMMENT ON COLUMN adi_character_message.message_role IS 'Message role: 1=User, 2=System, 3=Assistant';
 COMMENT ON COLUMN adi_character_message.user_id IS 'User ID';
 COMMENT ON COLUMN adi_character_message.ai_model_id IS 'adi_ai_model id';
@@ -609,8 +586,7 @@ CREATE TRIGGER trigger_character_message_update_time
 EXECUTE PROCEDURE update_modified_column();
 
 CREATE INDEX idx_character_message_conversation_page
-    ON adi_character_message (conversation_id, parent_message_id, id DESC)
-    WHERE is_deleted = false;
+    ON adi_character_message (conversation_id, parent_message_id, id DESC);
 
 CREATE TABLE adi_conversation_backfill
 (
@@ -627,18 +603,15 @@ CREATE TABLE adi_conversation_backfill
     error_message             text,
     create_time               timestamp not null default CURRENT_TIMESTAMP,
     update_time               timestamp not null default CURRENT_TIMESTAMP,
-    is_deleted                boolean not null default false,
     CONSTRAINT ck_conversation_backfill_status
         CHECK (status IN ('PENDING', 'RUNNING', 'DONE', 'FAILED'))
 );
 
 CREATE UNIQUE INDEX uk_conversation_backfill_uuid ON adi_conversation_backfill (uuid);
 CREATE UNIQUE INDEX uk_conversation_backfill_character
-    ON adi_conversation_backfill (user_id, character_id)
-    WHERE is_deleted = false;
+    ON adi_conversation_backfill (user_id, character_id);
 CREATE INDEX idx_conversation_backfill_recovery
-    ON adi_conversation_backfill (status, update_time)
-    WHERE is_deleted = false;
+    ON adi_conversation_backfill (status, update_time);
 
 CREATE TRIGGER trigger_conversation_backfill_update_time
     BEFORE UPDATE ON adi_conversation_backfill
@@ -807,20 +780,23 @@ EXECUTE PROCEDURE agent_pending_checkpoint_touch_updated_at();
 
 CREATE TABLE adi_llm_call_record
 (
-    id             bigserial primary key,
-    uuid           varchar(32)  not null default '',
-    source_type    smallint     not null default 0,
-    source_id      bigint       not null default 0,
-    user_id        bigint       not null default 0,
-    model_platform varchar(50)  not null default '',
-    model_name     varchar(100) not null default '',
-    input_tokens   integer      not null default 0,
-    output_tokens  integer      not null default 0,
-    duration       integer      not null default 0,
-    request_time   timestamp    not null default CURRENT_TIMESTAMP,
-    create_time    timestamp    not null default CURRENT_TIMESTAMP,
-    update_time    timestamp    not null default CURRENT_TIMESTAMP,
-    is_deleted     boolean      not null default false
+    id               bigserial primary key,
+    uuid             varchar(32)  not null default '',
+    source_type      smallint     not null default 0,
+    source_id        bigint       not null default 0,
+    user_id          bigint       not null default 0,
+    ai_model_id      bigint       not null default 0,
+    model_platform   varchar(50)  not null default '',
+    model_name       varchar(100) not null default '',
+    reasoning_effort varchar(16)  not null default '',
+    input_tokens     integer      not null default 0,
+    output_tokens    integer      not null default 0,
+    reasoning_tokens integer      not null default 0,
+    duration         integer      not null default 0,
+    request_time     timestamp    not null default CURRENT_TIMESTAMP,
+    create_time      timestamp    not null default CURRENT_TIMESTAMP,
+    update_time      timestamp    not null default CURRENT_TIMESTAMP,
+    CONSTRAINT ck_llm_call_record_reasoning_effort CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'))
 );
 
 CREATE INDEX idx_llm_call_record_source ON adi_llm_call_record(source_type, source_id);
@@ -831,10 +807,13 @@ COMMENT ON TABLE adi_llm_call_record IS 'Unified LLM call resource consumption t
 COMMENT ON COLUMN adi_llm_call_record.source_type IS 'Source type: 0=unknown 1=character_chat 2=knowledge_base_qa 3=knowledge_base_ingest 4=workflow_node 5=agent';
 COMMENT ON COLUMN adi_llm_call_record.source_id IS 'Source record primary key';
 COMMENT ON COLUMN adi_llm_call_record.user_id IS 'User ID';
+COMMENT ON COLUMN adi_llm_call_record.ai_model_id IS 'adi_ai_model.id at call time (0 for legacy rows)';
 COMMENT ON COLUMN adi_llm_call_record.model_platform IS 'Model platform name';
 COMMENT ON COLUMN adi_llm_call_record.model_name IS 'Model name';
+COMMENT ON COLUMN adi_llm_call_record.reasoning_effort IS 'Effective reasoning effort sent upstream: "", none, low, medium, high';
 COMMENT ON COLUMN adi_llm_call_record.input_tokens IS 'Input token count';
 COMMENT ON COLUMN adi_llm_call_record.output_tokens IS 'Output token count';
+COMMENT ON COLUMN adi_llm_call_record.reasoning_tokens IS 'Reasoning/thinking token count reported by upstream gateway';
 COMMENT ON COLUMN adi_llm_call_record.duration IS 'Call duration in ms';
 COMMENT ON COLUMN adi_llm_call_record.request_time IS 'Request start time';
 
@@ -854,7 +833,6 @@ CREATE TABLE adi_file
     ref_count        integer      default 0                 not null,
     create_time      timestamp    default CURRENT_TIMESTAMP not null,
     update_time      timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted       boolean      default false             not null,
     sha256           varchar(64)  default ''                not null
 );
 
@@ -868,7 +846,6 @@ COMMENT ON COLUMN adi_file.storage_location IS 'Storage Location: 1 - Local Stor
 COMMENT ON COLUMN adi_file.ref_count IS 'The number of references to this file';
 COMMENT ON COLUMN adi_file.create_time IS 'Creation time';
 COMMENT ON COLUMN adi_file.update_time IS 'Last update time';
-COMMENT ON COLUMN adi_file.is_deleted IS 'Whether the record is soft-deleted';
 COMMENT ON COLUMN adi_file.sha256 IS 'Hash of the file';
 CREATE TRIGGER trigger_file_update_time
     BEFORE UPDATE
@@ -884,10 +861,9 @@ CREATE TABLE adi_sys_config
 (
     id          bigserial primary key,
     name        character varying(100)  default ''             not null,
-    value       character varying(1000) default ''             not null,
+    value       text                    default ''             not null,
     create_time timestamp               default localtimestamp not null,
-    update_time timestamp               default localtimestamp not null,
-    is_deleted  boolean                 default false          not null
+    update_time timestamp               default localtimestamp not null
 );
 
 COMMENT ON TABLE adi_sys_config IS 'System configuration table';
@@ -895,7 +871,6 @@ COMMENT ON COLUMN adi_sys_config.name IS 'Configuration item name';
 COMMENT ON COLUMN adi_sys_config.value IS 'Configuration item value';
 COMMENT ON COLUMN adi_sys_config.create_time IS 'Creation time';
 COMMENT ON COLUMN adi_sys_config.update_time IS 'Last update time';
-COMMENT ON COLUMN adi_sys_config.is_deleted IS 'Whether the record is soft-deleted';
 
 CREATE TRIGGER trigger_sys_config_update_time
     BEFORE UPDATE
@@ -922,8 +897,7 @@ CREATE TABLE adi_user
     quota_by_image_monthly          integer                default 0                 not null,
     locale                          character varying(10)  default ''                not null,
     create_time                     timestamp              default CURRENT_TIMESTAMP not null,
-    update_time                     timestamp              default CURRENT_TIMESTAMP not null,
-    is_deleted                      boolean                default false             not null
+    update_time                     timestamp              default CURRENT_TIMESTAMP not null
 );
 
 COMMENT ON TABLE adi_user IS 'User table';
@@ -937,7 +911,6 @@ COMMENT ON COLUMN adi_user.create_time IS 'Creation time';
 COMMENT ON COLUMN adi_user.update_time IS 'Last update time';
 COMMENT ON COLUMN adi_user.user_status IS 'User status: 1=Pending verification, 2=Active, 3=Frozen';
 COMMENT ON COLUMN adi_user.is_admin IS 'Whether the user is an admin';
-COMMENT ON COLUMN adi_user.is_deleted IS 'Whether the record is soft-deleted';
 COMMENT ON COLUMN adi_user.quota_by_token_daily IS 'Daily token quota';
 COMMENT ON COLUMN adi_user.quota_by_token_monthly IS 'Monthly token quota';
 COMMENT ON COLUMN adi_user.quota_by_request_daily IS 'Daily request quota';
@@ -961,8 +934,7 @@ CREATE TABLE adi_user_day_cost
     request_times integer   default 0                 not null,
     is_free       boolean   default false             not null,
     create_time   timestamp default CURRENT_TIMESTAMP not null,
-    update_time   timestamp default CURRENT_TIMESTAMP not null,
-    is_deleted    boolean   default false             not null
+    update_time   timestamp default CURRENT_TIMESTAMP not null
 );
 
 COMMENT ON TABLE adi_user_day_cost IS 'User daily consumption table';
@@ -988,13 +960,11 @@ CREATE TABLE adi_user_ext_api_key
     resource_type varchar(20)   default ''                not null,
     api_key       varchar(256)  default ''                not null,
     create_time   timestamp     default CURRENT_TIMESTAMP not null,
-    update_time   timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted    boolean       default false             not null
+    update_time   timestamp     default CURRENT_TIMESTAMP not null
 );
 
 CREATE UNIQUE INDEX udx_user_resource_type
-    ON adi_user_ext_api_key(user_id, resource_type)
-    WHERE is_deleted = false;
+    ON adi_user_ext_api_key(user_id, resource_type);
 
 COMMENT ON TABLE adi_user_ext_api_key IS 'User-level External API Key';
 COMMENT ON COLUMN adi_user_ext_api_key.user_id IS 'User ID';
@@ -1111,7 +1081,6 @@ create table adi_knowledge_base
     api_key                varchar(200)  default ''                not null,
     create_time            timestamp     default CURRENT_TIMESTAMP not null,
     update_time            timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted             boolean       default false             not null,
     constraint ck_kb_route_profile_status
         check (route_profile_status in ('NONE', 'STALE', 'BUILDING', 'READY', 'FAILED')),
     constraint ck_kb_route_profile_generation
@@ -1231,7 +1200,6 @@ CREATE TRIGGER trigger_kb_route_profile_update_time BEFORE UPDATE ON adi_knowled
     FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
 comment on column adi_knowledge_base.create_time is 'Creation time';
 comment on column adi_knowledge_base.update_time is 'Last update time';
-comment on column adi_knowledge_base.is_deleted is 'Whether the record is soft-deleted';
 comment on column adi_knowledge_base.api_key is 'API key for external system integration (AES encrypted)';
 
 create trigger trigger_kb_update_time
@@ -1274,8 +1242,7 @@ create table adi_knowledge_base_item
     fulltext_started_at          timestamp,
     fulltext_completed_at        timestamp,
     create_time                  timestamp    default CURRENT_TIMESTAMP not null,
-    update_time                  timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted                   boolean      default false             not null
+    update_time                  timestamp    default CURRENT_TIMESTAMP not null
 );
 
 comment on table adi_knowledge_base_item is 'Knowledge Base Item';
@@ -1294,7 +1261,6 @@ comment on column adi_knowledge_base_item.fulltext_started_at is 'BM25/FULLTEXT 
 comment on column adi_knowledge_base_item.fulltext_completed_at is 'BM25/FULLTEXT build completion or failure time';
 comment on column adi_knowledge_base_item.create_time is 'Creation time';
 comment on column adi_knowledge_base_item.update_time is 'Last update time';
-comment on column adi_knowledge_base_item.is_deleted is 'Whether the record is soft-deleted';
 
 create trigger trigger_kb_item_update_time
     before update
@@ -1311,7 +1277,6 @@ create table adi_knowledge_base_star
     user_uuid   varchar(32) default ''                not null,
     create_time timestamp   default CURRENT_TIMESTAMP not null,
     update_time timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted  boolean     default false             not null,
     UNIQUE (kb_id, user_id)
 );
 
@@ -1322,7 +1287,6 @@ comment on column adi_knowledge_base_star.user_id is 'adi_user id';
 comment on column adi_knowledge_base_star.user_uuid is 'adi_user uuid';
 comment on column adi_knowledge_base_star.create_time is 'Creation time';
 comment on column adi_knowledge_base_star.update_time is 'Last update time';
-comment on column adi_knowledge_base_star.is_deleted is 'Whether the record is soft-deleted';
 
 create trigger trigger_kb_star_update_time
     before update
@@ -1343,8 +1307,7 @@ create table adi_knowledge_base_qa
     user_id         bigint        default 0                 not null,
     ai_model_id     bigint        default 0                 not null,
     create_time     timestamp     default CURRENT_TIMESTAMP not null,
-    update_time     timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted      boolean       default false             not null
+    update_time     timestamp     default CURRENT_TIMESTAMP not null
 );
 
 comment on table adi_knowledge_base_qa is 'Knowledge Base - Question Records';
@@ -1357,7 +1320,6 @@ comment on column adi_knowledge_base_qa.source_file_ids is 'Source file IDs, sep
 comment on column adi_knowledge_base_qa.user_id is 'User ID of the questioner';
 comment on column adi_knowledge_base_qa.create_time is 'Creation time';
 comment on column adi_knowledge_base_qa.update_time is 'Last update time';
-comment on column adi_knowledge_base_qa.is_deleted is 'Whether the record is soft-deleted';
 
 create trigger trigger_kb_qa_update_time
     before update
@@ -1394,8 +1356,7 @@ create table adi_knowledge_base_graph_segment
     remark       text        default ''                not null,
     user_id      bigint      default 0                 not null,
     create_time  timestamp   default CURRENT_TIMESTAMP not null,
-    update_time  timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted   boolean     default false             not null
+    update_time  timestamp   default CURRENT_TIMESTAMP not null
 );
 
 comment on table adi_knowledge_base_graph_segment is 'Knowledge Base - Graph Segment';
@@ -1406,7 +1367,6 @@ comment on column adi_knowledge_base_graph_segment.remark is 'Content';
 comment on column adi_knowledge_base_graph_segment.user_id is 'adi_user ID';
 comment on column adi_knowledge_base_graph_segment.create_time is 'Creation time';
 comment on column adi_knowledge_base_graph_segment.update_time is 'Last update time';
-comment on column adi_knowledge_base_graph_segment.is_deleted is 'Whether the record is soft-deleted';
 
 create trigger trigger_kb_graph_segment_update_time
     before update
@@ -1437,7 +1397,6 @@ create table adi_knowledge_base_graph_element_source
     relation_status varchar(32) default '' not null,
     create_time        timestamp default CURRENT_TIMESTAMP not null,
     update_time        timestamp default CURRENT_TIMESTAMP not null,
-    is_deleted         boolean default false not null,
     unique (kb_item_uuid, graph_segment_uuid, element_type, element_id)
 );
 create index idx_kb_graph_element_source_item on adi_knowledge_base_graph_element_source (kb_item_uuid, element_type);
@@ -1473,8 +1432,7 @@ create table adi_workflow_component
     is_enable     boolean      default false             not null,
     create_time   timestamp    default CURRENT_TIMESTAMP not null,
     update_time   timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted    boolean      default false             not null,
-    constraint uk_workflow_component_name unique (name, is_deleted)
+    constraint uk_workflow_component_name unique (name)
 );
 create trigger trigger_workflow_component
     before update
@@ -1494,8 +1452,7 @@ create table adi_workflow
     is_enable   boolean      default true              not null,
     api_key     varchar(200) default ''                not null,
     create_time timestamp    default CURRENT_TIMESTAMP not null,
-    update_time timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted  boolean      default false             not null
+    update_time timestamp    default CURRENT_TIMESTAMP not null
 );
 -- definition
 -- template
@@ -1521,8 +1478,7 @@ create table adi_workflow_node
     position_x            double precision default 0                 not null,
     position_y            double precision default 0                 not null,
     create_time           timestamp        default CURRENT_TIMESTAMP not null,
-    update_time           timestamp        default CURRENT_TIMESTAMP not null,
-    is_deleted            boolean          default false             not null
+    update_time           timestamp        default CURRENT_TIMESTAMP not null
 );
 comment on table adi_workflow_node is 'Node of Workflow Definition';
 comment on column adi_workflow_node.input_config is '{"params":[{"name":"user_define_param01","type":"string"}]}';
@@ -1542,8 +1498,7 @@ create table adi_workflow_edge
     source_handle    varchar(32) default ''                not null,
     target_node_uuid varchar(32) default ''                not null,
     create_time      timestamp   default CURRENT_TIMESTAMP not null,
-    update_time      timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted       boolean     default false             not null
+    update_time      timestamp   default CURRENT_TIMESTAMP not null
 );
 create trigger trigger_workflow_edge
     before update
@@ -1566,8 +1521,7 @@ create table adi_workflow_runtime
     output_tokens int          default 0                 not null,
     duration      int          default 0                 not null,
     create_time   timestamp    default CURRENT_TIMESTAMP not null,
-    update_time   timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted    boolean      default false             not null
+    update_time   timestamp    default CURRENT_TIMESTAMP not null
 );
 COMMENT ON COLUMN adi_workflow_runtime.input IS '{"userInput01":"text01","userInput02":true,"userInput03":10,"userInput04":["selectedA","selectedB"],"userInput05":["https://a.com/a.xlxs","https://a.com/b.png"]}';
 COMMENT ON COLUMN adi_workflow_runtime.status IS 'Execution status: 1=Ready, 2=In progress, 3=Success, 4=Failed, 5=Waiting for input, 6=Cancel requested, 7=Cancelled';
@@ -1606,8 +1560,7 @@ create table adi_workflow_runtime_node
     duration            int          default 0                 not null,
     metadata            jsonb        default '{}'              not null,
     create_time         timestamp    default CURRENT_TIMESTAMP not null,
-    update_time         timestamp    default CURRENT_TIMESTAMP not null,
-    is_deleted          boolean      default false             not null
+    update_time         timestamp    default CURRENT_TIMESTAMP not null
 );
 COMMENT ON COLUMN adi_workflow_runtime_node.status IS 'Execution status: 1=Ready, 2=In progress, 3=Success, 4=Failed, 5=Cancelled';
 COMMENT ON COLUMN adi_workflow_runtime_node.status_remark IS 'Status remark';
@@ -1645,8 +1598,7 @@ create table adi_mcp
     remark                       text          default ''                not null,
     is_enable                    boolean       default false             not null,
     create_time                  timestamp     default CURRENT_TIMESTAMP not null,
-    update_time                  timestamp     default CURRENT_TIMESTAMP not null,
-    is_deleted                   boolean       default false             not null
+    update_time                  timestamp     default CURRENT_TIMESTAMP not null
 );
 COMMENT ON TABLE adi_mcp is 'MCP server template';
 COMMENT ON COLUMN adi_mcp.transport_type IS 'Transport type: sse, streamable_http, stdio';
@@ -1672,8 +1624,7 @@ create table adi_user_mcp
     mcp_customized_params jsonb       default '[]'              not null,
     is_enable             boolean     default false             not null,
     create_time           timestamp   default CURRENT_TIMESTAMP not null,
-    update_time           timestamp   default CURRENT_TIMESTAMP not null,
-    is_deleted            boolean     default false             not null
+    update_time           timestamp   default CURRENT_TIMESTAMP not null
 );
 comment on table adi_user_mcp is 'User-enabled MCP server and configuration';
 COMMENT ON COLUMN adi_user_mcp.mcp_customized_params IS 'User-defined MCP variables matching adi_mcp.customized_param_definitions, e.g., [{"name":"BAIDU_MAP_API_KEY","value":"111111","encrypted":true}]';
@@ -1683,130 +1634,4 @@ create trigger trigger_user_mcp
     on adi_user_mcp
     for each row
 execute procedure update_modified_column();
-
--- ============================================================
--- OpenRouter free-model synchronization and audit
--- ============================================================
-
-create table adi_openrouter_sync_run
-(
-    id             bigserial primary key,
-    uuid           varchar(32)   not null,
-    trigger_type   varchar(24)   not null,
-    status         varchar(32)   not null,
-    catalog_count  integer       default 0                 not null,
-    free_count     integer       default 0                 not null,
-    eligible_count integer       default 0                 not null,
-    probed_count   integer       default 0                 not null,
-    added_count    integer       default 0                 not null,
-    updated_count  integer       default 0                 not null,
-    enabled_count  integer       default 0                 not null,
-    disabled_count integer       default 0                 not null,
-    skipped_count  integer       default 0                 not null,
-    started_at     timestamp                               not null,
-    completed_at   timestamp,
-    error_code     varchar(64)   default ''                not null,
-    error_message  varchar(1000) default ''                not null,
-    summary        jsonb         default '{}'::jsonb       not null,
-    create_time    timestamp     default CURRENT_TIMESTAMP not null,
-    update_time    timestamp     default CURRENT_TIMESTAMP not null,
-    constraint uk_openrouter_sync_run_uuid unique (uuid)
-);
-
-create index idx_openrouter_sync_run_started_at
-    on adi_openrouter_sync_run (started_at desc);
-
-create index idx_openrouter_sync_run_status
-    on adi_openrouter_sync_run (status, started_at desc);
-
-create trigger trigger_openrouter_sync_run_update_time
-    before update
-    on adi_openrouter_sync_run
-    for each row
-execute procedure update_modified_column();
-
-comment on table adi_openrouter_sync_run is
-    'One audit row for each OpenRouter catalog sync, lightweight health check, or recovery execution';
-comment on column adi_openrouter_sync_run.trigger_type is
-    'SCHEDULED, MANUAL, STARTUP_CATCH_UP, STARTUP_RECOVERY, HEALTH_CHECK, or HEALTH_CHECK_RECOVERY';
-comment on column adi_openrouter_sync_run.status is
-    'QUEUED, RUNNING, SUCCESS, PARTIAL_RATE_LIMIT, FAILED, or SKIPPED_LOCKED';
-comment on column adi_openrouter_sync_run.summary is
-    'Sanitized model decisions and before/after state; must not contain credentials';
-
-create table adi_openrouter_model_state
-(
-    id                       bigserial primary key,
-    platform                 varchar(45)   not null,
-    model_name               varchar(255)  not null,
-    model_id                 bigint,
-    is_managed               boolean       default true              not null,
-    lifecycle_status         varchar(32)   default 'DISCOVERED'      not null,
-    catalog_status           varchar(32)   default 'UNKNOWN'         not null,
-    probe_status             varchar(32)   default 'NOT_RUN'         not null,
-    last_decision            varchar(64)   default ''                not null,
-    disable_reason           varchar(1000) default ''                not null,
-    catalog_latency_p50_ms   integer,
-    catalog_throughput_p50   numeric(12, 2),
-    catalog_uptime_1d        numeric(7, 3),
-    actual_ttft_ms           integer,
-    actual_total_latency_ms  integer,
-    consecutive_failures     integer       default 0                 not null,
-    last_error_code          varchar(64)   default ''                not null,
-    last_error_message       varchar(1000) default ''                not null,
-    last_seen_at             timestamp,
-    last_probe_at            timestamp,
-    last_success_at          timestamp,
-    last_disabled_at         timestamp,
-    raw_metadata             jsonb         default '{}'::jsonb       not null,
-    create_time              timestamp     default CURRENT_TIMESTAMP not null,
-    update_time              timestamp     default CURRENT_TIMESTAMP not null,
-    constraint uk_openrouter_model_state_identity unique (platform, model_name),
-    constraint fk_openrouter_model_state_model
-        foreign key (model_id) references adi_ai_model (id) on delete set null,
-    constraint ck_openrouter_model_state_failure_count
-        check (consecutive_failures >= 0),
-    constraint ck_openrouter_model_state_catalog_latency
-        check (catalog_latency_p50_ms is null or catalog_latency_p50_ms >= 0),
-    constraint ck_openrouter_model_state_catalog_throughput
-        check (catalog_throughput_p50 is null or catalog_throughput_p50 >= 0),
-    constraint ck_openrouter_model_state_catalog_uptime
-        check (catalog_uptime_1d is null or
-               (catalog_uptime_1d >= 0 and catalog_uptime_1d <= 100)),
-    constraint ck_openrouter_model_state_actual_ttft
-        check (actual_ttft_ms is null or actual_ttft_ms >= 0),
-    constraint ck_openrouter_model_state_actual_total_latency
-        check (actual_total_latency_ms is null or actual_total_latency_ms >= 0)
-);
-
-create unique index uk_openrouter_model_state_model_id
-    on adi_openrouter_model_state (model_id)
-    where model_id is not null;
-
-create index idx_openrouter_model_state_lifecycle
-    on adi_openrouter_model_state (platform, lifecycle_status);
-
-create index idx_openrouter_model_state_last_seen
-    on adi_openrouter_model_state (last_seen_at desc);
-
-create trigger trigger_openrouter_model_state_update_time
-    before update
-    on adi_openrouter_model_state
-    for each row
-execute procedure update_modified_column();
-
-comment on table adi_openrouter_model_state is
-    'Persistent OpenRouter catalog eligibility, probe performance, and lifecycle state';
-comment on column adi_openrouter_model_state.model_name is
-    'Exact OpenRouter model ID, including provider prefix and :free suffix';
-comment on column adi_openrouter_model_state.model_id is
-    'Nullable reference to adi_ai_model; null means discovered but not imported';
-comment on column adi_openrouter_model_state.is_managed is
-    'Whether the automatic sync is authorized to enable, disable, or update this model';
-comment on column adi_openrouter_model_state.catalog_latency_p50_ms is
-    'OpenRouter endpoint p50 latency normalized to milliseconds';
-comment on column adi_openrouter_model_state.actual_ttft_ms is
-    'Time to first content or reasoning delta measured from the ZhiMesh server';
-comment on column adi_openrouter_model_state.raw_metadata is
-    'Sanitized OpenRouter catalog and endpoint metadata; must not contain credentials';
 

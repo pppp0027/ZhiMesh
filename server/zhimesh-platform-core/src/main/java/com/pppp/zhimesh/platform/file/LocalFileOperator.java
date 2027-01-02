@@ -90,6 +90,19 @@ public class LocalFileOperator implements IFileOperator {
     }
 
     @Override
+    public byte[] readBytes(ZhiMeshFile adiFile) {
+        if (adiFile == null || StringUtils.isBlank(adiFile.getPath())) {
+            throw new BaseException(A_FILE_NOT_EXIST);
+        }
+        try {
+            return Files.readAllBytes(Paths.get(adiFile.getPath()));
+        } catch (IOException e) {
+            log.error("readBytes error, uuid:{}, path:{}", adiFile.getUuid(), adiFile.getPath(), e);
+            throw new BaseException(A_FILE_NOT_EXIST);
+        }
+    }
+
+    @Override
     public Document loadDocument(ZhiMeshFile adiFile) {
         Document result = null;
         String path = adiFile.getPath();

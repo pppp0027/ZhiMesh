@@ -1,0 +1,54 @@
+# Layer over docker-compose.yml and docker-compose.s1b-test.yml in a fresh isolated project.
+services:
+  argusgate:
+    command: ["java", "-jar", "/gateway.jar", "--spring.config.additional-location=file:/application-r5-test.yml"]
+    environment:
+      ZHIMESH_REDIS_PASSWORD: ${ZHIMESH_REDIS_PASSWORD:?}
+      ZHIMESH_GATEWAY_KEY_SHA256: ${ZHIMESH_GATEWAY_KEY_SHA256:?}
+      ZHIMESH_LLM_OPENAI_BASE_URL: http://stub:8000
+      ZHIMESH_LLM_OPENAI_API_KEY: ${R5_OPENAI_KEY:?}
+      ZHIMESH_LLM_DASHSCOPE_BASE_URL: http://stub:8000
+      ZHIMESH_LLM_DASHSCOPE_API_KEY: ${R5_DASHSCOPE_KEY:?}
+      ZHIMESH_LLM_CHAT_DAILY_LIMIT: ${ZHIMESH_LLM_CHAT_DAILY_LIMIT:-100000}
+    volumes: !override
+      - ${R5_DIR}/gateway-core-0.1.0-SNAPSHOT.jar:/gateway.jar:ro
+      - ../scripts/r5/application-r5-test.yml:/application-r5-test.yml:ro
+  api:
+    environment:
+      ZHIMESH_EMBEDDING_MODEL: argusgate:text-embedding-3-small
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_DEMO_REGISTER_ENABLED: "true"
+      SERVER_TOMCAT_MAX_SWALLOW_SIZE: 22MB
+    volumes:
+      - ${R5_DIR}/zhimesh-bootstrap-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-api.jar:ro
+  knowledge:
+    environment:
+      ZHIMESH_EMBEDDING_MODEL: argusgate:text-embedding-3-small
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+    volumes:
+      - ${R5_DIR}/zhimesh-knowledge-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-knowledge.jar:ro
+  indexing-worker:
+    environment:
+      ZHIMESH_EMBEDDING_MODEL: argusgate:text-embedding-3-small
+      ZHIMESH_VECTOR_AUTO_CREATE_TABLE: "false"
+      ZHIMESH_GRAPH_DATABASE: none
+      ZHIMESH_INDEXING_PERSISTENT_CLAIM_TYPES: FULLTEXT,EMBEDDING
+    volumes:
+      - ${R5_DIR}/zhimesh-indexing-worker-0.0.1-SNAPSHOT.jar:/data/app/zhimesh-indexing-worker.jar:ro
+  stub:
+    environment:
+      R5_OPENAI_KEY: ${R5_OPENAI_KEY:?}
+      R5_DASHSCOPE_KEY: ${R5_DASHSCOPE_KEY:?}
+    volumes: !override
+      - ../scripts/r5/model_stub.py:/stub.py:ro
+  postgres:
+    environment:
+      R5_GW_KEY: ${R5_GATEWAY_KEY:?}
+    volumes:
+      - ../scripts/r5/init.sql:/r5_init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "zhimesh"]
+      interval: 2s
+      retries: 30

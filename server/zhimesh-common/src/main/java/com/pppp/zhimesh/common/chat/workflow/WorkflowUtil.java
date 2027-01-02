@@ -9,6 +9,8 @@ import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
 import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
+import com.pppp.zhimesh.platform.model.ReasoningDecision;
+import com.pppp.zhimesh.platform.model.ReasoningPolicyResolver;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.trace.TraceContext;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
@@ -22,6 +24,7 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import dev.langchain4j.model.output.TokenUsage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -73,9 +76,22 @@ public class WorkflowUtil {
     public static void streamingInvokeLLM(WfState wfState, WfNodeState state, WorkflowNode node,
                                           String modelPlatform, String modelName, List<ChatMessage> msgs,
                                           Function<String, List<NodeIOData>> additionalOutputFactory) {
+        streamingInvokeLLM(wfState, state, node, modelPlatform, modelName, msgs, additionalOutputFactory, null);
+    }
+
+    public static void streamingInvokeLLM(WfState wfState, WfNodeState state, WorkflowNode node,
+                                          String modelPlatform, String modelName, List<ChatMessage> msgs,
+                                          Function<String, List<NodeIOData>> additionalOutputFactory,
+                                          String requestedReasoningEffort) {
         log.info("stream invoke");
         AbstractLLMService llmService = LLMContext.getServiceOrDefault(modelPlatform, modelName);
+        ReasoningDecision reasoningDecision = ReasoningPolicyResolver.resolve(
+                llmService.getAiModel(), requestedReasoningEffort, false);
         var properties = new ChatModelBuilderProperties();
+        if (reasoningDecision.sendWireEffort()) {
+            properties.setReasoningEffort(reasoningDecision.wireEffort());
+            properties.setReturnThinking(reasoningDecision.captureThinking());
+        }
         String traceId = TraceContext.current();
         StreamingChatGenerator<AgentState> streamingGenerator = StreamingChatGenerator.builder()
                 .mapResult(response -> {
@@ -97,7 +113,8 @@ public class WorkflowUtil {
                     }
                     //Save LLM call record
                     try (var ignored = TraceContext.open(traceId)) {
-                        saveLLMCallRecord(wfState, node, modelPlatform, modelName, tokenUsage, properties.getCallId());
+                        saveLLMCallRecord(wfState, node, llmService, modelPlatform, modelName,
+                                reasoningDecision.effectiveEffort(), tokenUsage, properties.getCallId());
                     }
                     //工作流内 LLM 消耗计入发起用户日成本（设计验收标准 4）
                     //Charge the in-workflow LLM consumption to the initiating user's daily cost
@@ -124,10 +141,13 @@ public class WorkflowUtil {
                 .startingState(state)
                 .build();
         StreamingChatModel streamingLLM = llmService.buildStreamingChatModel(properties);
-        ChatRequest request = ChatRequest.builder()
-                .messages(msgs)
-                .build();
-        streamingLLM.chat(request, streamingGenerator.handler());
+        ChatRequest.Builder requestBuilder = ChatRequest.builder().messages(msgs);
+        if (reasoningDecision.sendWireEffort()) {
+            requestBuilder.parameters(OpenAiChatRequestParameters.builder()
+                    .reasoningEffort(reasoningDecision.wireEffort())
+                    .build());
+        }
+        streamingLLM.chat(requestBuilder.build(), streamingGenerator.handler());
         wfState.getNodeToStreamingGenerator().put(node.getUuid(), streamingGenerator);
 //LLM returned chunks are stored in blocking queue, not processed here, handled by WorkflowEngine
         //LLM返回的chunk存放在阻塞队列中，此处不做处理，交由WorkflowEngine统一处理
@@ -164,7 +184,7 @@ public class WorkflowUtil {
             nodeMetrics.setModelName(modelName);
             nodeMetrics.setModelPlatform(modelPlatform);
             //Save LLM call record
-            saveLLMCallRecord(wfState, null, modelPlatform, modelName, tokenUsage,
+            saveLLMCallRecord(wfState, null, llmService, modelPlatform, modelName, "", tokenUsage,
                     sseAskParam.getModelProperties().getCallId());
             //工作流内 LLM 消耗计入发起用户日成本（设计验收标准 4）
             //Charge the in-workflow LLM consumption to the initiating user's daily cost
@@ -184,20 +204,26 @@ public class WorkflowUtil {
     /**
      * 异步保存 LLM 调用记录 | Save LLM call record asynchronously
      */
-    private static void saveLLMCallRecord(WfState wfState, WorkflowNode node, String modelPlatform, String modelName,
+    private static void saveLLMCallRecord(WfState wfState, WorkflowNode node, AbstractLLMService llmService,
+                                          String modelPlatform, String modelName, String reasoningEffort,
                                           TokenUsage tokenUsage, String callId) {
         try {
             Long sourceId = node != null ? node.getId() : 0L;
+            Long aiModelId = (llmService != null && llmService.getAiModel() != null
+                    && llmService.getAiModel().getId() != null) ? llmService.getAiModel().getId() : 0L;
             LLMCallRecord record = new LLMCallRecord();
             record.setUuid(callId);
             record.setSourceType(LLMCallRecordSourceType.WORKFLOW_NODE.getValue());
             record.setSourceId(sourceId);
             record.setUserId(wfState.getUser().getId());
+            record.setAiModelId(aiModelId);
             record.setModelPlatform(modelPlatform);
             record.setModelName(modelName);
+            record.setReasoningEffort(StringUtils.defaultString(reasoningEffort));
             if (tokenUsage != null) {
                 record.setInputTokens(tokenUsage.inputTokenCount());
                 record.setOutputTokens(tokenUsage.outputTokenCount());
+                record.setReasoningTokens(LLMTokenUtil.extractReasoningTokens(tokenUsage));
             }
             SpringUtil.getBean(LLMCallRecordService.class).saveRecord(record);
         } catch (Exception e) {

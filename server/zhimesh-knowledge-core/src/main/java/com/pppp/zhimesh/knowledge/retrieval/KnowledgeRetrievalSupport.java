@@ -209,8 +209,11 @@ final class KnowledgeRetrievalSupport {
                     || !ZhiMeshConstant.ModelType.RERANK.equals(model.getType())) {
                 return null;
             }
-            ModelPlatform platform = modelPlatformService.getByName(model.getPlatform());
-            return platform == null ? null : new BgeReranker(model, platform);
+            ModelPlatform platform = model.getPlatformId() != null
+                    ? modelPlatformService.getById(model.getPlatformId())
+                    : modelPlatformService.getByName(model.getPlatform());
+            return platform == null || !Boolean.TRUE.equals(platform.getIsEnable())
+                    ? null : new BgeReranker(model, platform);
         } catch (RuntimeException exception) {
             log.warn("Unable to configure request reranker; relevance gate will use conservative fallback: {}",
                     exception.getMessage());
@@ -226,7 +229,9 @@ final class KnowledgeRetrievalSupport {
         if (!ZhiMeshConstant.ModelType.RERANK.equals(rerankModel.getType())) {
             throw new BaseException(ErrorEnum.A_PARAMS_ERROR);
         }
-        ModelPlatform platform = modelPlatformService.getByName(rerankModel.getPlatform());
+        ModelPlatform platform = rerankModel.getPlatformId() != null
+                ? modelPlatformService.getById(rerankModel.getPlatformId())
+                : modelPlatformService.getByName(rerankModel.getPlatform());
         return new BgeReranker(rerankModel, platform);
     }
 

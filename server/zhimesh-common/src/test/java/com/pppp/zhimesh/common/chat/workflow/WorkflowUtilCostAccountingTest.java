@@ -75,18 +75,6 @@ class WorkflowUtilCostAccountingTest {
     private TestLLMService llmService;
     private AiModel aiModel;
 
-    @BeforeAll
-    static void seedTtsConfig() {
-        // AbstractLLMService 构造器需要 tts_setting；{} 即可得到非空 TtsSetting
-        // The AbstractLLMService constructor needs tts_setting; "{}" yields a non-null TtsSetting
-        LocalCache.CONFIGS.put(ZhiMeshConstant.SysConfigKey.TTS_SETTING, "{}");
-    }
-
-    @AfterAll
-    static void clearTtsConfig() {
-        LocalCache.CONFIGS.remove(ZhiMeshConstant.SysConfigKey.TTS_SETTING);
-    }
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
@@ -112,7 +100,9 @@ class WorkflowUtilCostAccountingTest {
         aiModel.setName(MODEL_NAME);
         aiModel.setPlatform(MODEL_PLATFORM);
         aiModel.setIsEnable(true);
-        aiModel.setMaxInputTokens(8192);
+        var caps = new com.pppp.zhimesh.platform.model.ModelCapabilities();
+        caps.setContextWindow(8192);
+        aiModel.setCapabilities(caps);
         ModelPlatform platform = new ModelPlatform();
         platform.setName(MODEL_PLATFORM);
         llmService = new TestLLMService(aiModel, platform);

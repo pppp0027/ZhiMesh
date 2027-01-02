@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.common.chat.dto;
 
-import com.pppp.zhimesh.common.platform.vo.AudioConfig;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -28,10 +27,6 @@ public class CharacterAddReq {
     private List<Long> mcpIds;
 
     private List<Long> kbIds;
-
-    private AudioConfig audioConfig;
-
-    private Boolean isEnableThinking;
 
     private Boolean isEnableWebSearch;
 

@@ -53,9 +53,6 @@ public class ZhiMeshConstant {
 
     public static final String DEFAULT_MODEL = "gpt-3.5-turbo";
 
-    public static final String PROMPT_EXTRA_AUDIO = "3. 回答的内容要尽量口语化，以方便将内容转成语音";
-    public static final String PROMPT_EXTRA_AUDIO_EN = "3. The response should be as colloquial as possible to facilitate converting the content to speech";
-
     public static final Double LLM_TEMPERATURE_DEFAULT = 0.7D;
     public static final Double RAG_RETRIEVE_MIN_SCORE_DEFAULT = 0.6D;
 
@@ -80,13 +77,6 @@ public class ZhiMeshConstant {
         public static final int MIN_KNOWLEDGE_SCOPE_PROFILE_VECTORS = 8;
         /** Maximum route-profile embedding vectors retained for one knowledge base. */
         public static final int MAX_KNOWLEDGE_SCOPE_PROFILE_VECTORS = 24;
-
-        public static final int ANSWER_CONTENT_TYPE_AUTO = 1;
-        public static final int ANSWER_CONTENT_TYPE_TEXT = 2;
-        public static final int ANSWER_CONTENT_TYPE_AUDIO = 3;
-
-        public static final String AUDIO_CONFIG_FIELD_ANSWER_VOICE = "answer_voice";
-        public static final String AUDIO_CONFIG_FIELD_VOICE_PLATFORM = "platform";
     }
 
     public static class GenerateImage {
@@ -202,13 +192,8 @@ public class ZhiMeshConstant {
         private SysConfigKey() {
         }
 
-        public static final String DEEPSEEK_SETTING = "deepseek_setting";
-        public static final String OPENAI_SETTING = "openai_setting";
-        public static final String DASHSCOPE_SETTING = "dashscope_setting";
-
-        public static final String OLLAMA_SETTING = "ollama_setting";
-        public static final String SILICONFLOW_SETTING = "siliconflow_setting";
         public static final String GOOGLE_SETTING = "google_setting";
+        public static final String DEFAULT_MODELS = "default_models";
         public static final String REQUEST_TEXT_RATE_LIMIT = "request_text_rate_limit";
         public static final String REQUEST_IMAGE_RATE_LIMIT = "request_image_rate_limit";
         public static final String CHARACTER_MAX_NUM = "character_max_num";
@@ -221,8 +206,6 @@ public class ZhiMeshConstant {
         public static final String QUOTA_BY_QA_ASK_DAILY = "quota_by_qa_ask_daily";
         public static final String STORAGE_LOCATION = "storage_location";
         public static final String STORAGE_LOCATION_ALI_OSS = "storage_location_ali_oss";
-        public static final String ASR_SETTING = "asr_setting";
-        public static final String TTS_SETTING = "tts_setting";
         public static final String DEFAULT_LOCALE = "default_locale";
     }
 
@@ -233,56 +216,29 @@ public class ZhiMeshConstant {
         private ModelPlatform() {
         }
 
-        public static final String DEEPSEEK = "deepseek";
-        public static final String OPENAI = "openai";
-        public static final String DASHSCOPE = "dashscope";
-
-        public static final String OLLAMA = "ollama";
-        public static final String SILICONFLOW = "siliconflow";
-
-        // 获取所有公共静态常量（String类型的值）的列表
-        public static List<String> getModelConstants() {
-            List<String> list = new ArrayList<>();
-            Class<ModelPlatform> clazz = ModelPlatform.class;
-            for (Field field : clazz.getDeclaredFields()) {
-                try {
-                    String value = (String) field.get(null);
-                    list.add(value);
-                } catch (ReflectiveOperationException e) {
-                    log.error("error", e);
-                }
-
-            }
-            return list;
-        }
+        public static final String ARGUSGATE = "argusgate";
     }
 
     public static class ModelType {
         private ModelType() {
         }
 
-        public static final String TEXT = "text";
-        public static final String IMAGE = "image";
-        public static final String VISION = "vision";
+        public static final String CHAT = "chat";
         public static final String EMBEDDING = "embedding";
         public static final String RERANK = "rerank";
-        public static final String ASR = "asr";
-        public static final String TTS = "tts";
+        public static final String IMAGE_GEN = "image_gen";
 
         public static List<String> getModelType() {
-            List<String> list = new ArrayList<>();
-            Class<ModelType> clazz = ModelType.class;
-            for (Field field : clazz.getDeclaredFields()) {
-                try {
-                    String value = (String) field.get(null);
-                    list.add(value);
-                } catch (ReflectiveOperationException e) {
-                    log.error("error", e);
-                }
-
-            }
-            return list;
+            return List.of(CHAT, EMBEDDING, RERANK, IMAGE_GEN);
         }
+    }
+
+    public static class ModelSource {
+        private ModelSource() {
+        }
+
+        public static final String MANUAL = "MANUAL";
+        public static final String GATEWAY_SYNC = "GATEWAY_SYNC";
     }
 
     public static class SearchEngineName {
@@ -305,7 +261,6 @@ public class ZhiMeshConstant {
         public static final String DONE = "[DONE]";
         public static final String ERROR = "[ERROR]";
         public static final String META = "[META]";
-        public static final String AUDIO = "[AUDIO]";
         public static final String THINKING = "[THINKING]";
         public static final String AI_SEARCH_SOURCE_LINKS = "[SOURCE_LINKS]";
         public static final String WF_NODE_CHUNK = "[WF_NODE_CHUNK]";
@@ -422,7 +377,6 @@ public class ZhiMeshConstant {
 
     public static final String LLM_INPUT_TYPE_TEXT = "text";
     public static final String LLM_INPUT_TYPE_IMAGE = "image";
-    public static final String LLM_INPUT_TYPE_AUDIO = "audio";
     public static final String LLM_INPUT_TYPE_VIDEO = "video";
 
     /** Controlled core vocabulary shared by graph prompts and response validation. */
@@ -525,9 +479,8 @@ public class ZhiMeshConstant {
     public static class TokenEstimator {
         public static String OPENAI = "openai";
         public static String HUGGING_FACE = "huggingface";
-        public static String QWEN = "qwen";
 
-        public static List<String> ALL = List.of(OPENAI, HUGGING_FACE, QWEN);
+        public static List<String> ALL = List.of(OPENAI, HUGGING_FACE);
     }
 
     public static class EmbeddingModel {
@@ -547,25 +500,6 @@ public class ZhiMeshConstant {
         public static final String INSTALL_TYPE_DOCKER = "docker";
     }
 
-    public static class TtsConstant {
-
-        /**
-         * 语音合成器位置-客户端
-         */
-        public static final String SYNTHESIZER_CLIENT = "client";
-        /**
-         * 语音合成器位置-服务端
-         */
-        public static final String SYNTHESIZER_SERVER = "server";
-
-        /**
-         * 通义默认语音音色-龙小淳(知性积极女)
-         */
-        public static final String DASHSCOPE_DEFAULT_VOICE = "longxiaochun_v3";
-        public static final String SILICONFLOW_DEFAULT_VOICE = "FunAudioLLM/CosyVoice2-0.5B:alex";
-        public static final String OPENAI_DEFAULT_VOICE = "alloy";
-    }
-
     public static class CustomChatRequestParameterKeys {
         private CustomChatRequestParameterKeys() {
         }
@@ -574,6 +508,10 @@ public class ZhiMeshConstant {
          * 是否开启思考模式，默认不开启
          */
         public static final String ENABLE_THINKING = "enable_thinking";
+        /**
+         * 统一思考强度 wire 值（none / low / medium / high）
+         */
+        public static final String REASONING_EFFORT = "reasoning_effort";
         /**
          * 是否启用联网搜索功能
          */

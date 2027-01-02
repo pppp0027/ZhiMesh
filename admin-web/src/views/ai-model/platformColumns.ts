@@ -2,15 +2,19 @@ import { BasicColumn } from '@/components/Table'
 import { useI18n } from '@/locales'
 import { h } from 'vue'
 import { renderStatusTag } from '@/utils'
+import type { ModelPlatformConfig } from '/#/aiModel'
 
 export interface AiPlatformData {
-  id: string
+  id: string | number
   name: string
   title: string
   baseUrl: string
-  apiKey: string
+  hasApiKey?: boolean
+  apiKeyMasked?: string
+  isEnable: boolean
   isProxyEnable: boolean
-  isOpenaiApiCompatible: boolean
+  config?: ModelPlatformConfig
+  remark?: string
   createTime: string
   updateTime: string
 }
@@ -21,7 +25,7 @@ export function getColumns(): BasicColumn<AiPlatformData>[] {
     {
       title: t('model.platformColumn'),
       key: 'platform',
-      width: 190,
+      width: 200,
       render(row) {
         return h('div', { class: 'model-cell has-logo' }, [
           h(
@@ -43,19 +47,25 @@ export function getColumns(): BasicColumn<AiPlatformData>[] {
     {
       title: t('model.credentialStatusColumn'),
       key: 'credentialStatus',
-      width: 120,
+      width: 170,
       render(row) {
-        return renderStatusTag(row.apiKey ? t('constants.configured') : t('constants.notConfigured'), row.apiKey ? 'success' : 'warning')
+        if (row.hasApiKey) {
+          return renderStatusTag(row.apiKeyMasked || t('constants.configured'), 'success')
+        }
+        return renderStatusTag(t('constants.notConfigured'), 'warning')
       },
     },
     {
-      title: t('model.protocolColumn'),
-      key: 'protocol',
-      width: 130,
+      title: t('common.status'),
+      key: 'isEnable',
+      width: 110,
       render(row) {
-        return renderStatusTag(row.isOpenaiApiCompatible ? t('model.openaiProtocol') : t('model.nativeProtocol'), 'info')
+        return renderStatusTag(
+          row.isEnable !== false ? t('common.enable') : t('common.disable'),
+          row.isEnable !== false ? 'success' : 'default'
+        )
       },
     },
-    { title: t('columns.updateTime'), key: 'updateTime', width: 150 },
+    { title: t('columns.updateTime'), key: 'updateTime', width: 160 },
   ]
 }
