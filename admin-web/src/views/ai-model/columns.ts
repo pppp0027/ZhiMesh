@@ -42,7 +42,7 @@ export function getColumns(): BasicColumn<AiModelData>[] {
         if (row.type === 'chat') {
           if (caps?.inputModalities?.includes('image')) labels.push(t('model.imageUnderstanding'))
           if (caps?.thinking?.mode && caps.thinking.mode !== 'NONE') {
-            const effort = caps.thinking.defaultEffort || 'off'
+            const effort = caps.thinking.defaultEffort || 'none'
             labels.push(
               `${t('model.deepThinkingCapability')}(${
                 caps.thinking.mode === 'ALWAYS_ON' ? t('model.thinkingAlwaysShort') : effort

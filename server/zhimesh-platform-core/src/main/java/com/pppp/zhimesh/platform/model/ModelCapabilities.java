@@ -141,7 +141,7 @@ public class ModelCapabilities {
         private List<String> supportedEfforts = new ArrayList<>();
 
         @JsonAlias("default_effort")
-        private String defaultEffort = ReasoningEffort.OFF.code();
+        private String defaultEffort = ReasoningEffort.NONE.code();
 
         @JsonAlias("compatible_with_tools")
         private Boolean compatibleWithTools = true;
@@ -150,7 +150,7 @@ public class ModelCapabilities {
             ThinkingCapability tc = new ThinkingCapability();
             tc.setMode(ThinkingMode.NONE);
             tc.setSupportedEfforts(new ArrayList<>());
-            tc.setDefaultEffort(ReasoningEffort.OFF.code());
+            tc.setDefaultEffort(ReasoningEffort.NONE.code());
             tc.setCompatibleWithTools(true);
             return tc;
         }
@@ -199,7 +199,7 @@ public class ModelCapabilities {
             this.supportedEfforts = cleanedEfforts;
 
             String normalizedDefault = this.defaultEffort == null || this.defaultEffort.isBlank()
-                    ? ReasoningEffort.OFF.code()
+                    ? ReasoningEffort.NONE.code()
                     : ReasoningEffort.fromCode(this.defaultEffort).code();
             this.defaultEffort = normalizedDefault;
 
@@ -208,8 +208,8 @@ public class ModelCapabilities {
                     if (!this.supportedEfforts.isEmpty()) {
                         throw new IllegalArgumentException("Thinking mode NONE requires empty supportedEfforts");
                     }
-                    if (!ReasoningEffort.OFF.code().equals(this.defaultEffort)) {
-                        throw new IllegalArgumentException("Thinking mode NONE requires defaultEffort='off'");
+                    if (!ReasoningEffort.NONE.code().equals(this.defaultEffort)) {
+                        throw new IllegalArgumentException("Thinking mode NONE requires defaultEffort='none'");
                     }
                 }
                 case ALWAYS_ON -> {
@@ -226,11 +226,11 @@ public class ModelCapabilities {
                     if (this.supportedEfforts.isEmpty()) {
                         throw new IllegalArgumentException("Thinking mode OPTIONAL requires non-empty supportedEfforts");
                     }
-                    boolean allowed = ReasoningEffort.OFF.code().equals(this.defaultEffort)
+                    boolean allowed = ReasoningEffort.NONE.code().equals(this.defaultEffort)
                             || this.supportedEfforts.contains(this.defaultEffort);
                     if (!allowed) {
                         throw new IllegalArgumentException(
-                                "Thinking mode OPTIONAL requires defaultEffort to be 'off' or in supportedEfforts "
+                                "Thinking mode OPTIONAL requires defaultEffort to be 'none' or in supportedEfforts "
                                         + this.supportedEfforts + ", got: " + this.defaultEffort);
                     }
                 }

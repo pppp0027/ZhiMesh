@@ -1,5 +1,5 @@
 export type ThinkingMode = 'NONE' | 'OPTIONAL' | 'ALWAYS_ON'
-export type ReasoningEffortCode = 'off' | 'low' | 'medium' | 'high'
+export type ReasoningEffortCode = 'none' | 'low' | 'medium' | 'high'
 export type ActiveReasoningEffortCode = 'low' | 'medium' | 'high'
 
 export interface ThinkingCapability {

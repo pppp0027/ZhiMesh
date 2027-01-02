@@ -12,7 +12,7 @@ interface Emit {
   (e: 'submitted'): void
 }
 
-const DEFAULT_SIZES = ['1024x1024', '1024x1536', '1536x1024', 'auto']
+const DEFAULT_SIZES = ['1024x1024', '1024x1536', '1536x1024']
 const DEFAULT_QUALITIES = ['auto', 'low', 'medium', 'high']
 
 const emit = defineEmits<Emit>()
@@ -22,7 +22,12 @@ const ms = useMessage()
 
 const imageSizes = computed<string[]>(() => {
   const sizes = appStore.selectedImageModel?.spec?.sizes
-  return Array.isArray(sizes) && sizes.length > 0 ? sizes : DEFAULT_SIZES
+  if (!Array.isArray(sizes) || sizes.length === 0)
+    return DEFAULT_SIZES
+  const normalized = sizes
+    .map((item: any) => (typeof item === 'string' ? item : item?.value))
+    .filter((item: any): item is string => typeof item === 'string' && item.trim().length > 0)
+  return normalized.length > 0 ? normalized : DEFAULT_SIZES
 })
 
 const imageQualities = computed<string[]>(() => {

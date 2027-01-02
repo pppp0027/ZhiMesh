@@ -32,8 +32,8 @@ public final class ReasoningPolicyResolver {
         if (toolsActive && !thinking.isCompatibleWithToolsEffective()) {
             return new ReasoningDecision(
                     true,
-                    ReasoningEffort.OFF.wireValue(),
-                    ReasoningEffort.OFF.code(),
+                    ReasoningEffort.NONE.wireValue(),
+                    ReasoningEffort.NONE.code(),
                     false,
                     true);
         }
@@ -43,20 +43,20 @@ public final class ReasoningPolicyResolver {
         ReasoningEffort requestedEffort = parseEffortOrNull(requestedEffortRaw);
 
         ReasoningEffort target = requestedEffort != null ? requestedEffort : defaultEffort;
-        if (thinking.getMode() == ThinkingMode.ALWAYS_ON && target == ReasoningEffort.OFF) {
-            target = (defaultEffort != null && defaultEffort != ReasoningEffort.OFF && supported.contains(defaultEffort))
+        if (thinking.getMode() == ThinkingMode.ALWAYS_ON && target == ReasoningEffort.NONE) {
+            target = (defaultEffort != null && defaultEffort != ReasoningEffort.NONE && supported.contains(defaultEffort))
                     ? defaultEffort
                     : supported.get(0);
         }
-        if (target != ReasoningEffort.OFF && !supported.contains(target)) {
+        if (target != ReasoningEffort.NONE && !supported.contains(target)) {
             target = clampToNearestSupported(target, supported, defaultEffort);
         }
 
-        if (target == ReasoningEffort.OFF) {
+        if (target == ReasoningEffort.NONE) {
             return new ReasoningDecision(
                     true,
-                    ReasoningEffort.OFF.wireValue(),
-                    ReasoningEffort.OFF.code(),
+                    ReasoningEffort.NONE.wireValue(),
+                    ReasoningEffort.NONE.code(),
                     false,
                     false);
         }
@@ -83,8 +83,8 @@ public final class ReasoningPolicyResolver {
         if (thinking.getMode() == ThinkingMode.OPTIONAL) {
             return new ReasoningDecision(
                     true,
-                    ReasoningEffort.OFF.wireValue(),
-                    ReasoningEffort.OFF.code(),
+                    ReasoningEffort.NONE.wireValue(),
+                    ReasoningEffort.NONE.code(),
                     false,
                     false);
         }
@@ -113,7 +113,7 @@ public final class ReasoningPolicyResolver {
                     continue;
                 }
                 ReasoningEffort parsed = ReasoningEffort.fromCode(raw);
-                if (parsed != null && parsed != ReasoningEffort.OFF && !result.contains(parsed)) {
+                if (parsed != null && parsed != ReasoningEffort.NONE && !result.contains(parsed)) {
                     result.add(parsed);
                 }
             }
@@ -129,15 +129,15 @@ public final class ReasoningPolicyResolver {
                                                         List<ReasoningEffort> supported) {
         ReasoningEffort parsed = parseEffortOrNull(thinking.getDefaultEffort());
         if (thinking.getMode() == ThinkingMode.ALWAYS_ON) {
-            if (parsed != null && parsed != ReasoningEffort.OFF && supported.contains(parsed)) {
+            if (parsed != null && parsed != ReasoningEffort.NONE && supported.contains(parsed)) {
                 return parsed;
             }
             return supported.get(0);
         }
         if (parsed == null) {
-            return ReasoningEffort.OFF;
+            return ReasoningEffort.NONE;
         }
-        if (parsed == ReasoningEffort.OFF || supported.contains(parsed)) {
+        if (parsed == ReasoningEffort.NONE || supported.contains(parsed)) {
             return parsed;
         }
         return clampToNearestSupported(parsed, supported, null);
@@ -164,7 +164,7 @@ public final class ReasoningPolicyResolver {
 
     private static int rank(ReasoningEffort effort) {
         return switch (effort) {
-            case OFF -> 0;
+            case NONE -> 0;
             case LOW -> 1;
             case MEDIUM -> 2;
             case HIGH -> 3;

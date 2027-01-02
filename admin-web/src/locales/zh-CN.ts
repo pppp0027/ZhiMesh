@@ -212,7 +212,7 @@ export default {
     supportedEffortsLabel: '支持强度档位',
     defaultEffortLabel: '默认思考强度',
     compatibleWithToolsLabel: '与工具调用兼容',
-    effortOff: '关闭 (off)',
+    effortOff: '关闭 (none)',
     effortLow: '低 (low)',
     effortMedium: '中 (medium)',
     effortHigh: '高 (high)',

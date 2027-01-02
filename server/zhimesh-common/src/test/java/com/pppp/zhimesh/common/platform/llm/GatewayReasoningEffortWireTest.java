@@ -138,7 +138,7 @@ class GatewayReasoningEffortWireTest {
     @Test
     void blockingRequestSendsWireReasoningEffortAndExtractsThinkingAndReasoningTokens() {
         AiModel model = chatModelWith(ThinkingCapability.optional(
-                List.of("low", "medium", "high"), "off", true));
+                List.of("low", "medium", "high"), "none", true));
         GatewayLlmService service = new GatewayLlmService(model, platform);
 
         LlmChatRequestAssembler assembler = new LlmChatRequestAssembler();

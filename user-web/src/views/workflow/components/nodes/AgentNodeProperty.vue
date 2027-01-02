@@ -32,9 +32,9 @@ const reasoningEffortOptions = computed(() => {
   const supported = currentThinking.value.supportedEfforts?.length
     ? currentThinking.value.supportedEfforts
     : (['medium'] as ActiveReasoningEffort[])
-  const efforts: ReasoningEffort[] = currentThinking.value.mode === 'OPTIONAL' ? ['off', ...supported] : [...supported]
+  const efforts: ReasoningEffort[] = currentThinking.value.mode === 'OPTIONAL' ? ['none', ...supported] : [...supported]
   const labels: Record<ReasoningEffort, string> = {
-    off: t('chat.effortOff'),
+    none: t('chat.effortOff'),
     low: t('chat.effortLow'),
     medium: t('chat.effortMedium'),
     high: t('chat.effortHigh'),

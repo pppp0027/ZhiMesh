@@ -30,7 +30,7 @@ const modelThinking = computed(() => getModelThinking(appStore.selectedLLM))
 const showReasoningSelector = computed(() => modelThinking.value.mode !== 'NONE')
 const activeReasoningEffort = computed<ReasoningEffort | undefined>(() => appStore.getReasoningEffortForSelectedLLM)
 const reasoningEffortLabels: Record<ReasoningEffort, () => string> = {
-  off: () => t('chat.effortOff'),
+  none: () => t('chat.effortOff'),
   low: () => t('chat.effortLow'),
   medium: () => t('chat.effortMedium'),
   high: () => t('chat.effortHigh'),
@@ -40,7 +40,7 @@ const reasoningOptions = computed<DropdownOption[]>(() => {
   if (thinking.mode === 'NONE')
     return []
   const supported = thinking.supportedEfforts?.length ? thinking.supportedEfforts : (['medium'] as ActiveReasoningEffort[])
-  const efforts: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['off', ...supported] : [...supported]
+  const efforts: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['none', ...supported] : [...supported]
   return efforts.map(effort => ({
     label: reasoningEffortLabels[effort](),
     key: effort,
@@ -52,7 +52,7 @@ const reasoningButtonLabel = computed(() => {
     return t('chat.reasoningEffort')
   return `${t('chat.reasoningEffort')} · ${reasoningEffortLabels[effort]()}`
 })
-const isReasoningActive = computed(() => !!activeReasoningEffort.value && activeReasoningEffort.value !== 'off')
+const isReasoningActive = computed(() => !!activeReasoningEffort.value && activeReasoningEffort.value !== 'none')
 const savingMcps = ref(false)
 const mcpModalShow = ref<boolean>(false)
 const knowledgeModalShow = ref<boolean>(false)

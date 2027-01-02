@@ -33,7 +33,7 @@ interface AuthState {
 }
 
 type ThinkingMode = 'NONE' | 'OPTIONAL' | 'ALWAYS_ON'
-type ReasoningEffort = 'off' | 'low' | 'medium' | 'high'
+type ReasoningEffort = 'none' | 'low' | 'medium' | 'high'
 type ActiveReasoningEffort = 'low' | 'medium' | 'high'
 
 interface ThinkingCapability {

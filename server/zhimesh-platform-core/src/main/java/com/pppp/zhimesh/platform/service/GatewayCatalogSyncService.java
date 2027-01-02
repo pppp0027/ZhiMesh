@@ -351,7 +351,7 @@ public class GatewayCatalogSyncService {
         ModelCapabilities.ThinkingCapability targetThinking = copy.getThinking();
         if (StringUtils.isNotBlank(adminDefault)) {
             if (targetThinking.getMode() == ThinkingMode.OPTIONAL
-                    && (ReasoningEffort.OFF.code().equals(adminDefault)
+                    && (ReasoningEffort.NONE.code().equals(adminDefault)
                     || targetThinking.getSupportedEfforts().contains(adminDefault))) {
                 targetThinking.setDefaultEffort(adminDefault);
             } else if (targetThinking.getMode() == ThinkingMode.ALWAYS_ON

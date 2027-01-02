@@ -81,7 +81,7 @@ public class AgentNodeConfig {
     private Boolean enableWebSearch = false;
 
     /**
-     * 思考强度（可选：off / low / medium / high；为空则继承模型默认档位）
+     * 思考强度（可选：none / low / medium / high；为空则继承模型默认档位）
      */
     @JsonProperty("reasoning_effort")
     private String reasoningEffort;

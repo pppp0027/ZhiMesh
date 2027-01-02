@@ -215,6 +215,28 @@ WHERE table_schema = 'public'
   AND column_name IN ('name', 'title')
   AND character_maximum_length IS DISTINCT FROM 255;
 
+WITH required_constraints(table_name, constraint_name) AS (
+    VALUES
+        ('adi_character_message', 'ck_character_message_reasoning_effort'),
+        ('adi_llm_call_record', 'ck_llm_call_record_reasoning_effort')
+), missing AS (
+    SELECT r.table_name, r.constraint_name
+    FROM required_constraints r
+    LEFT JOIN pg_constraint c
+      ON c.conrelid = ('public.' || r.table_name)::regclass
+     AND c.conname = r.constraint_name
+    WHERE c.conname IS NULL
+)
+SELECT count(*) AS missing_required_constraint_count,
+       coalesce(string_agg(table_name || '.' || constraint_name, ', ' ORDER BY table_name, constraint_name), '')
+           AS missing_required_constraints
+FROM missing;
+
+SELECT count(*) AS legacy_off_default_effort_count,
+       coalesce(string_agg(name, ', ' ORDER BY name), '') AS legacy_off_default_effort_models
+FROM adi_ai_model
+WHERE capabilities #>> '{thinking,default_effort}' = 'off';
+
 SELECT extname AS installed_extension, extversion
 FROM pg_extension
 WHERE extname IN ('vector', 'age')

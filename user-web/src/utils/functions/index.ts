@@ -92,7 +92,7 @@ export function defaultModelCapabilities(): ModelCapabilities {
     thinking: {
       mode: 'NONE',
       supportedEfforts: [],
-      defaultEffort: 'off',
+      defaultEffort: 'none',
       compatibleWithTools: true,
     },
   }
@@ -118,7 +118,7 @@ export function resolveEffectiveReasoningEffort(
   if (!thinking || thinking.mode === 'NONE')
     return undefined
   const supported = thinking.supportedEfforts?.length ? thinking.supportedEfforts : (['medium'] as ActiveReasoningEffort[])
-  const allowed: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['off', ...supported] : [...supported]
+  const allowed: ReasoningEffort[] = thinking.mode === 'OPTIONAL' ? ['none', ...supported] : [...supported]
   if (preferred && allowed.includes(preferred as ReasoningEffort))
     return preferred as ReasoningEffort
   if (thinking.defaultEffort && allowed.includes(thinking.defaultEffort))

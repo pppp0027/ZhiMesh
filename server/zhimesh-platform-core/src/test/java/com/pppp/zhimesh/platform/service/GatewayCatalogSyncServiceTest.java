@@ -160,7 +160,7 @@ class GatewayCatalogSyncServiceTest {
         existingChat.setSortOrder(5);
         ModelCapabilities oldCaps = ModelCapabilities.defaultsForType("chat");
         oldCaps.setContextWindow(128000);
-        oldCaps.setThinking(ThinkingCapability.optional(List.of("low", "medium", "high"), "off", true));
+        oldCaps.setThinking(ThinkingCapability.optional(List.of("low", "medium", "high"), "none", true));
         existingChat.setCapabilities(oldCaps);
 
         AiModel retiredSynced = new AiModel();
@@ -184,7 +184,7 @@ class GatewayCatalogSyncServiceTest {
         assertThat(resp.getMissingInGateway()).extracting(GatewayModelSyncResp.ModelChangeItem::getName)
                 .containsExactly("old-retired-model");
 
-        // Verify updated patch preserves admin title, isEnable, isFree, sortOrder, AND admin default_effort='off'
+        // Verify updated patch preserves admin title, isEnable, isFree, sortOrder, AND admin default_effort='none'
         ArgumentCaptor<AiModel> updateCaptor = ArgumentCaptor.forClass(AiModel.class);
         verify(aiModelService, org.mockito.Mockito.times(2)).updateById(updateCaptor.capture());
         AiModel updatedChatPatch = updateCaptor.getAllValues().stream()
@@ -194,7 +194,7 @@ class GatewayCatalogSyncServiceTest {
         assertThat(updatedChatPatch.getIsFree()).isNull();
         assertThat(updatedChatPatch.getSortOrder()).isNull();
         assertThat(updatedChatPatch.getCapabilities().getContextWindow()).isEqualTo(272000);
-        assertThat(updatedChatPatch.getCapabilities().getThinking().getDefaultEffort()).isEqualTo("off");
+        assertThat(updatedChatPatch.getCapabilities().getThinking().getDefaultEffort()).isEqualTo("none");
 
         // Verify retired synced model was disabled (not deleted)
         AiModel disabledPatch = updateCaptor.getAllValues().stream()

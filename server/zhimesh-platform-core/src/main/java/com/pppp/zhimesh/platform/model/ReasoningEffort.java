@@ -10,17 +10,15 @@ import java.util.Locale;
  * unified ArgusGate {@code reasoning_effort} wire parameter.
  */
 public enum ReasoningEffort {
-    OFF("off", "none"),
-    LOW("low", "low"),
-    MEDIUM("medium", "medium"),
-    HIGH("high", "high");
+    NONE("none"),
+    LOW("low"),
+    MEDIUM("medium"),
+    HIGH("high");
 
     private final String code;
-    private final String wireValue;
 
-    ReasoningEffort(String code, String wireValue) {
+    ReasoningEffort(String code) {
         this.code = code;
-        this.wireValue = wireValue;
     }
 
     @JsonValue
@@ -29,7 +27,7 @@ public enum ReasoningEffort {
     }
 
     public String wireValue() {
-        return wireValue;
+        return code;
     }
 
     @JsonCreator
@@ -39,7 +37,7 @@ public enum ReasoningEffort {
         }
         String normalized = raw.strip().toLowerCase(Locale.ROOT);
         return switch (normalized) {
-            case "off", "none" -> OFF;
+            case "none" -> NONE;
             case "low" -> LOW;
             case "medium" -> MEDIUM;
             case "high" -> HIGH;

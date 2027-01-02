@@ -39,7 +39,7 @@ class AskReqValidatorTest {
 
     @Test
     void acceptsValidReasoningEffortValuesAndRejectsInvalidOnes() {
-        for (String valid : new String[]{null, "", "off", "low", "medium", "high", " HIGH "}) {
+        for (String valid : new String[]{null, "", "none", "low", "medium", "high", " HIGH "}) {
             AskReq req = request();
             req.setConversationUuid("12345678123442348123123456789012");
             req.setReasoningEffort(valid);
@@ -48,7 +48,7 @@ class AskReqValidatorTest {
                     .isEmpty();
         }
 
-        for (String invalid : new String[]{"none", "ultra", "enabled"}) {
+        for (String invalid : new String[]{"off", "ultra", "enabled"}) {
             AskReq req = request();
             req.setConversationUuid("12345678123442348123123456789012");
             req.setReasoningEffort(invalid);

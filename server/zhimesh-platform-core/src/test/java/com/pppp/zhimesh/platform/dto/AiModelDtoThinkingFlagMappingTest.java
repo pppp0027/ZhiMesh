@@ -20,7 +20,7 @@ class AiModelDtoThinkingFlagMappingTest {
     void structuredCapabilitiesFlowFromDtoToEntityAndBack() {
         ModelCapabilities caps = ModelCapabilities.defaultsForType("chat");
         caps.setContextWindow(128000);
-        caps.setThinking(ThinkingCapability.optional(List.of("low", "medium", "high"), "off", true));
+        caps.setThinking(ThinkingCapability.optional(List.of("low", "medium", "high"), "none", true));
 
         AiModelDto dto = new AiModelDto();
         dto.setPlatformId(7L);
@@ -35,7 +35,7 @@ class AiModelDtoThinkingFlagMappingTest {
 
         AiModelDto roundTrip = new AiModelDto();
         BeanUtils.copyProperties(entity, roundTrip);
-        assertThat(roundTrip.getCapabilities().getThinking().getDefaultEffort()).isEqualTo("off");
+        assertThat(roundTrip.getCapabilities().getThinking().getDefaultEffort()).isEqualTo("none");
         assertThat(roundTrip.getCapabilities().getThinking().getSupportedEfforts())
                 .containsExactly("low", "medium", "high");
     }

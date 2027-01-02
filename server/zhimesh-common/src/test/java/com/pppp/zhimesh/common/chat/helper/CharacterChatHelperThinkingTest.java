@@ -58,11 +58,11 @@ class CharacterChatHelperThinkingTest {
 
     @Test
     void optionalThinkingRespectsDefaultEffort() {
-        AiModel defaultOff = modelWith(ThinkingCapability.optional(List.of("low", "medium", "high"), "off", true));
+        AiModel defaultNone = modelWith(ThinkingCapability.optional(List.of("low", "medium", "high"), "none", true));
         AiModel defaultMedium = modelWith(ThinkingCapability.optional(List.of("low", "medium", "high"), "medium", true));
 
-        assertThat(CharacterChatHelper.checkIfReturnThinking(defaultOff, "argusgate", false)).isFalse();
-        assertThat(CharacterChatHelper.checkIfReturnThinking(defaultOff, "argusgate", true)).isFalse();
+        assertThat(CharacterChatHelper.checkIfReturnThinking(defaultNone, "argusgate", false)).isFalse();
+        assertThat(CharacterChatHelper.checkIfReturnThinking(defaultNone, "argusgate", true)).isFalse();
         assertThat(CharacterChatHelper.checkIfReturnThinking(defaultMedium, "argusgate", false)).isTrue();
         assertThat(CharacterChatHelper.checkIfReturnThinking(defaultMedium, "argusgate", true)).isTrue();
     }
@@ -70,7 +70,7 @@ class CharacterChatHelperThinkingTest {
     @Test
     void buildChatRequestParamsResolvesRequestedEffortAndWireParameter() {
         AiModel optionalModel = modelWith(ThinkingCapability.optional(
-                List.of("low", "medium", "high"), "off", true));
+                List.of("low", "medium", "high"), "none", true));
         ModelPlatform platform = new ModelPlatform();
         platform.setName("argusgate");
         AbstractLLMService llmService = mock(AbstractLLMService.class);
@@ -88,11 +88,11 @@ class CharacterChatHelperThinkingTest {
         assertThat(highReq.getReasoningEffort()).isEqualTo("high");
         assertThat(highReq.getWireReasoningEffort()).isEqualTo("high");
 
-        ChatModelRequest defaultOffReq = CharacterChatHelper.buildChatRequestParams(
+        ChatModelRequest defaultNoneReq = CharacterChatHelper.buildChatRequestParams(
                 character, "mem-1", "hello", new User(), llmService,
                 false, false, List.of(), false, null);
-        assertThat(defaultOffReq.getReturnThinking()).isFalse();
-        assertThat(defaultOffReq.getReasoningEffort()).isEqualTo("off");
-        assertThat(defaultOffReq.getWireReasoningEffort()).isEqualTo("none");
+        assertThat(defaultNoneReq.getReturnThinking()).isFalse();
+        assertThat(defaultNoneReq.getReasoningEffort()).isEqualTo("none");
+        assertThat(defaultNoneReq.getWireReasoningEffort()).isEqualTo("none");
     }
 }

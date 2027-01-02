@@ -555,7 +555,8 @@ CREATE TABLE adi_character_message
     is_ref_graph                    boolean       default false             not null,
     is_ref_memory_embedding         boolean       default false             not null,
     is_ref_bm25                     boolean       default false             not null,
-    duration_ms                     bigint
+    duration_ms                     bigint,
+    CONSTRAINT ck_character_message_reasoning_effort CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'))
 );
 
 COMMENT ON TABLE adi_character_message IS 'Character Message table';
@@ -566,7 +567,7 @@ COMMENT ON COLUMN adi_character_message.conversation_id IS 'Owning adi_conversat
 COMMENT ON COLUMN adi_character_message.conversation_uuid IS 'Owning conversation UUID, denormalized for compatibility and audit';
 COMMENT ON COLUMN adi_character_message.remark IS 'Original message (e.g., user question, AI answer)';
 COMMENT ON COLUMN adi_character_message.processed_remark IS 'Processed message (e.g., user question + knowledge base context for LLM input, or AI response after compliance filtering)';
-COMMENT ON COLUMN adi_character_message.reasoning_effort IS 'Effective reasoning effort for assistant messages: "", off, low, medium, high';
+COMMENT ON COLUMN adi_character_message.reasoning_effort IS 'Effective reasoning effort for assistant messages: "", none, low, medium, high';
 COMMENT ON COLUMN adi_character_message.uuid IS 'Unique identifier for the message';
 COMMENT ON COLUMN adi_character_message.message_role IS 'Message role: 1=User, 2=System, 3=Assistant';
 COMMENT ON COLUMN adi_character_message.user_id IS 'User ID';
@@ -794,7 +795,8 @@ CREATE TABLE adi_llm_call_record
     duration         integer      not null default 0,
     request_time     timestamp    not null default CURRENT_TIMESTAMP,
     create_time      timestamp    not null default CURRENT_TIMESTAMP,
-    update_time      timestamp    not null default CURRENT_TIMESTAMP
+    update_time      timestamp    not null default CURRENT_TIMESTAMP,
+    CONSTRAINT ck_llm_call_record_reasoning_effort CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'))
 );
 
 CREATE INDEX idx_llm_call_record_source ON adi_llm_call_record(source_type, source_id);
@@ -808,7 +810,7 @@ COMMENT ON COLUMN adi_llm_call_record.user_id IS 'User ID';
 COMMENT ON COLUMN adi_llm_call_record.ai_model_id IS 'adi_ai_model.id at call time (0 for legacy rows)';
 COMMENT ON COLUMN adi_llm_call_record.model_platform IS 'Model platform name';
 COMMENT ON COLUMN adi_llm_call_record.model_name IS 'Model name';
-COMMENT ON COLUMN adi_llm_call_record.reasoning_effort IS 'Effective reasoning effort sent upstream: "", off, low, medium, high';
+COMMENT ON COLUMN adi_llm_call_record.reasoning_effort IS 'Effective reasoning effort sent upstream: "", none, low, medium, high';
 COMMENT ON COLUMN adi_llm_call_record.input_tokens IS 'Input token count';
 COMMENT ON COLUMN adi_llm_call_record.output_tokens IS 'Output token count';
 COMMENT ON COLUMN adi_llm_call_record.reasoning_tokens IS 'Reasoning/thinking token count reported by upstream gateway';

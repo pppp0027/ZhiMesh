@@ -468,7 +468,7 @@ public class CharacterChatHelper {
         ReasoningDecision reasoningDecision = ReasoningPolicyResolver.resolve(
                 aiModel, requestedReasoningEffort, toolsOrWebSearchActive);
         if (reasoningDecision.downgraded()) {
-            log.info("Model {}/{} thinking downgraded to off because active tools are incompatible with thinking",
+            log.info("Model {}/{} thinking downgraded to none because active tools are incompatible with thinking",
                     aiModel.getPlatform(), aiModel.getName());
         }
         Boolean returnThinking = reasoningDecision.sendWireEffort() ? reasoningDecision.captureThinking() : null;

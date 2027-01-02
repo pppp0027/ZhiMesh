@@ -168,14 +168,14 @@ BEGIN
                         jsonb_build_object(
                             'mode', 'NONE',
                             'supported_efforts', '[]'::jsonb,
-                            'default_effort', 'off',
+                            'default_effort', 'none',
                             'compatible_with_tools', true
                         )
                     WHEN COALESCE(is_thinking_closable, false) = true THEN
                         jsonb_build_object(
                             'mode', 'OPTIONAL',
                             'supported_efforts', '["low", "medium", "high"]'::jsonb,
-                            'default_effort', CASE WHEN COALESCE(is_default_close_thinking, false) THEN 'off' ELSE 'medium' END,
+                            'default_effort', CASE WHEN COALESCE(is_default_close_thinking, false) THEN 'none' ELSE 'medium' END,
                             'compatible_with_tools', CASE WHEN lower(btrim(COALESCE(platform, ''))) = 'deepseek' THEN false ELSE true END
                         )
                     ELSE
@@ -214,6 +214,44 @@ WHERE lower(btrim(type)) IN ('text', 'vision');
 UPDATE adi_ai_model
 SET type = 'image_gen'
 WHERE lower(btrim(type)) = 'image';
+
+-- Normalize any pre-existing default_effort='off' JSONB rows to the unified protocol value 'none'.
+UPDATE adi_ai_model
+SET capabilities = jsonb_set(capabilities, '{thinking,default_effort}', '"none"'::jsonb, false)
+WHERE capabilities #>> '{thinking,default_effort}' = 'off';
+
+-- Normalize legacy spec.image_sizes -> spec.sizes and flatten [{"value":"1024x1024",...}] to ["1024x1024"]
+-- so spec.sizes strictly matches ArgusGate LlmModel.Spec string array contract (WxH).
+UPDATE adi_ai_model
+SET spec = (spec - 'image_sizes') || jsonb_build_object('sizes', spec -> 'image_sizes')
+WHERE spec ? 'image_sizes'
+  AND NOT (spec ? 'sizes');
+
+UPDATE adi_ai_model
+SET spec = spec - 'image_sizes'
+WHERE spec ? 'image_sizes';
+
+UPDATE adi_ai_model
+SET spec = jsonb_set(
+    spec,
+    '{sizes}',
+    COALESCE((
+        SELECT jsonb_agg(size_val ORDER BY ord)
+        FROM (
+            SELECT CASE
+                       WHEN jsonb_typeof(elem) = 'string' THEN elem #>> '{}'
+                       WHEN jsonb_typeof(elem) = 'object' THEN elem ->> 'value'
+                       ELSE NULL
+                   END AS size_val,
+                   ord
+            FROM jsonb_array_elements(spec -> 'sizes') WITH ORDINALITY AS t(elem, ord)
+        ) extracted
+        WHERE size_val ~ '^[0-9]{2,5}x[0-9]{2,5}$'
+    ), '[]'::jsonb),
+    false
+)
+WHERE spec ? 'sizes'
+  AND jsonb_typeof(spec -> 'sizes') = 'array';
 
 DO $$
 BEGIN
@@ -295,15 +333,45 @@ ALTER TABLE adi_sys_config
 ALTER TABLE adi_character_message
     ADD COLUMN IF NOT EXISTS reasoning_effort varchar(16) DEFAULT '' NOT NULL;
 
-COMMENT ON COLUMN adi_character_message.reasoning_effort IS 'Effective reasoning effort for assistant messages: "", off, low, medium, high';
+UPDATE adi_character_message
+SET reasoning_effort = 'none'
+WHERE reasoning_effort = 'off';
 
 ALTER TABLE adi_llm_call_record
     ADD COLUMN IF NOT EXISTS ai_model_id bigint DEFAULT 0 NOT NULL,
     ADD COLUMN IF NOT EXISTS reasoning_effort varchar(16) DEFAULT '' NOT NULL,
     ADD COLUMN IF NOT EXISTS reasoning_tokens integer DEFAULT 0 NOT NULL;
 
+UPDATE adi_llm_call_record
+SET reasoning_effort = 'none'
+WHERE reasoning_effort = 'off';
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.adi_character_message'::regclass
+          AND conname = 'ck_character_message_reasoning_effort'
+    ) THEN
+        ALTER TABLE adi_character_message
+            ADD CONSTRAINT ck_character_message_reasoning_effort
+            CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.adi_llm_call_record'::regclass
+          AND conname = 'ck_llm_call_record_reasoning_effort'
+    ) THEN
+        ALTER TABLE adi_llm_call_record
+            ADD CONSTRAINT ck_llm_call_record_reasoning_effort
+            CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'));
+    END IF;
+END $$;
+
+COMMENT ON COLUMN adi_character_message.reasoning_effort IS 'Effective reasoning effort for assistant messages: "", none, low, medium, high';
 COMMENT ON COLUMN adi_llm_call_record.ai_model_id IS 'adi_ai_model.id at call time (0 for legacy rows)';
-COMMENT ON COLUMN adi_llm_call_record.reasoning_effort IS 'Effective reasoning effort sent upstream: "", off, low, medium, high';
+COMMENT ON COLUMN adi_llm_call_record.reasoning_effort IS 'Effective reasoning effort sent upstream: "", none, low, medium, high';
 COMMENT ON COLUMN adi_llm_call_record.reasoning_tokens IS 'Reasoning/thinking token count reported by upstream gateway';
 
 COMMIT;

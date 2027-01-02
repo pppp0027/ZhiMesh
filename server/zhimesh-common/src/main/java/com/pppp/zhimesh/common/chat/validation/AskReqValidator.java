@@ -14,7 +14,7 @@ public class AskReqValidator implements
         ConstraintValidator<AskReqCheck, AskReq> {
 
     private static final Set<String> ALLOWED_REASONING_EFFORTS = Set.of(
-            ReasoningEffort.OFF.code(),
+            ReasoningEffort.NONE.code(),
             ReasoningEffort.LOW.code(),
             ReasoningEffort.MEDIUM.code(),
             ReasoningEffort.HIGH.code()
@@ -56,7 +56,7 @@ public class AskReqValidator implements
         if (StringUtils.isNotBlank(value.getReasoningEffort())) {
             String normalized = value.getReasoningEffort().strip().toLowerCase(Locale.ROOT);
             if (!ALLOWED_REASONING_EFFORTS.contains(normalized)) {
-                return violation(context, "reasoningEffort must be one of: off, low, medium, high");
+                return violation(context, "reasoningEffort must be one of: none, low, medium, high");
             }
         }
         return true;

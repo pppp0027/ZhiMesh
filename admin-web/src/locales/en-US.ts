@@ -223,7 +223,7 @@ export default {
     supportedEffortsLabel: 'Supported Efforts',
     defaultEffortLabel: 'Default Effort',
     compatibleWithToolsLabel: 'Compatible with Tools',
-    effortOff: 'Off (off)',
+    effortOff: 'Off (none)',
     effortLow: 'Low (low)',
     effortMedium: 'Medium (medium)',
     effortHigh: 'High (high)',

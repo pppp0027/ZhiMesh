@@ -39,7 +39,7 @@ public class AgentRequest {
     /** Model name (optional, uses system default if null). */
     private String modelName;
 
-    /** Optional reasoning effort override ("off", "low", "medium", "high"). */
+    /** Optional reasoning effort override ("none", "low", "medium", "high"). */
     private String reasoningEffort;
 
     /** Input text (rendered prompt). */

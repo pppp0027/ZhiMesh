@@ -14,26 +14,37 @@ class ModelCapabilitiesTest {
 
     @Test
     void enforcesThinkingModeInvariants() {
-        assertThat(ThinkingCapability.none().normalizeAndValidate().getDefaultEffort()).isEqualTo("off");
-        assertThat(ThinkingCapability.optional(List.of("low", "medium", "high"), "off", true).getMode())
+        assertThat(ThinkingCapability.none().normalizeAndValidate().getDefaultEffort()).isEqualTo("none");
+        assertThat(ThinkingCapability.optional(List.of("low", "medium", "high"), "none", true).getMode())
                 .isEqualTo(ThinkingMode.OPTIONAL);
         assertThat(ThinkingCapability.alwaysOn(List.of("low", "high"), "high", false).isCompatibleWithToolsEffective())
                 .isFalse();
 
-        // NONE rejects non-empty efforts or non-off default
+        // NONE rejects non-empty efforts, non-none default, or legacy 'off'
         ThinkingCapability badNone = new ThinkingCapability();
         badNone.setMode(ThinkingMode.NONE);
         badNone.setSupportedEfforts(List.of("low"));
         assertThatThrownBy(badNone::normalizeAndValidate).isInstanceOf(IllegalArgumentException.class);
 
-        // ALWAYS_ON rejects defaultEffort='off'
+        ThinkingCapability legacyOffNone = new ThinkingCapability();
+        legacyOffNone.setMode(ThinkingMode.NONE);
+        legacyOffNone.setDefaultEffort("off");
+        assertThatThrownBy(legacyOffNone::normalizeAndValidate).isInstanceOf(IllegalArgumentException.class);
+
+        // ALWAYS_ON rejects defaultEffort='none'
         ThinkingCapability badAlwaysOn = new ThinkingCapability();
         badAlwaysOn.setMode(ThinkingMode.ALWAYS_ON);
         badAlwaysOn.setSupportedEfforts(List.of("low", "medium"));
-        badAlwaysOn.setDefaultEffort("off");
+        badAlwaysOn.setDefaultEffort("none");
         assertThatThrownBy(badAlwaysOn::normalizeAndValidate).isInstanceOf(IllegalArgumentException.class);
 
-        // OPTIONAL rejects defaultEffort outside supportedEfforts (other than off)
+        // OPTIONAL rejects legacy 'off' and defaultEffort outside supportedEfforts (other than none)
+        ThinkingCapability legacyOffOptional = new ThinkingCapability();
+        legacyOffOptional.setMode(ThinkingMode.OPTIONAL);
+        legacyOffOptional.setSupportedEfforts(List.of("low", "medium"));
+        legacyOffOptional.setDefaultEffort("off");
+        assertThatThrownBy(legacyOffOptional::normalizeAndValidate).isInstanceOf(IllegalArgumentException.class);
+
         ThinkingCapability badOptional = new ThinkingCapability();
         badOptional.setMode(ThinkingMode.OPTIONAL);
         badOptional.setSupportedEfforts(List.of("low", "medium"));

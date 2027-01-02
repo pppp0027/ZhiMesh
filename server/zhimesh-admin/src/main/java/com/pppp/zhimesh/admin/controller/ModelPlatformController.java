@@ -16,6 +16,8 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Tag(name = "模型网关通道管理 | Model Gateway Channel Management", description = "模型网关通道管理 | Model Gateway Channel Management")
 @RestController
 @RequestMapping("/admin/model-platform")
@@ -69,5 +71,11 @@ public class ModelPlatformController {
                 ? dryRun
                 : (req == null || req.getDryRun() == null || req.getDryRun());
         return gatewayCatalogSyncService.syncModels(id, effectiveDryRun);
+    }
+
+    @Operation(summary = "加密存量明文网关密钥（幂等） | Encrypt Legacy Plaintext Gateway API Keys")
+    @PostMapping("/encrypt-legacy-keys")
+    public Map<String, Integer> encryptLegacyKeys() {
+        return Map.of("encryptedCount", modelPlatformService.encryptUnencryptedApiKeys());
     }
 }

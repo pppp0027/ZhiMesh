@@ -1,6 +1,7 @@
 package com.pppp.zhimesh;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.pppp.zhimesh.admin.controller.ModelPlatformController;
 import com.pppp.zhimesh.platform.config.ThreadContext;
 import com.pppp.zhimesh.platform.dto.ModelPlatformDto;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
@@ -43,6 +44,9 @@ class R5SchemaMigrationEquivalenceIntegrationTest extends ApplicationIntegration
 
     @Autowired
     ModelPlatformService modelPlatformService;
+
+    @Autowired
+    ModelPlatformController modelPlatformController;
 
     @Test
     void freshInstallPassesVerifySchemaAndUpgradedLegacySchemaMatchesColumnForColumn() throws Exception {
@@ -114,6 +118,8 @@ class R5SchemaMigrationEquivalenceIntegrationTest extends ApplicationIntegration
             assertThat(queryInt(upConn, "SELECT count(*) FROM adi_sys_config WHERE name IN ('asr_setting', 'tts_setting', 'deepseek_setting')")).isZero();
             assertThat(queryInt(upConn, "SELECT count(*) FROM adi_workflow_component WHERE name IN ('Tongyiwanx', 'OpenAiImage')")).isZero();
             assertThat(queryInt(upConn, "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name LIKE 'adi_openrouter_%'")).isZero();
+            assertThat(queryInt(upConn, "SELECT count(*) FROM adi_ai_model WHERE capabilities #>> '{thinking,default_effort}' = 'off'")).isZero();
+            assertThat(queryInt(upConn, "SELECT count(*) FROM pg_constraint WHERE conname IN ('ck_character_message_reasoning_effort', 'ck_llm_call_record_reasoning_effort')")).isEqualTo(2);
 
             // Exact column-by-column schema equivalence across all 6 R5-modified tables!
             Map<String, List<ColumnSpec>> upgradedColumns = readTargetTableColumns(upConn);
@@ -168,16 +174,16 @@ class R5SchemaMigrationEquivalenceIntegrationTest extends ApplicationIntegration
             assertThat(database.queryForObject("select api_key from adi_model_platform where id = ?",
                     String.class, createdId)).isEqualTo(storedInDb);
 
-            // Simulate a legacy plaintext row and verify encryptUnencryptedApiKeys() migrates it idempotently.
+            // Simulate a legacy plaintext row and verify admin encrypt-legacy-keys endpoint migrates it idempotently.
             legacyId = database.queryForObject("""
                     insert into adi_model_platform(name, title, base_url, api_key, is_enable)
                     values ('r5-legacy-plain', 'Legacy', 'http://127.0.0.1:1', 'sk-plain-legacy-4321', false)
                     returning id
                     """, Long.class);
-            int migratedFirst = modelPlatformService.encryptUnencryptedApiKeys();
-            int migratedSecond = modelPlatformService.encryptUnencryptedApiKeys();
-            assertThat(migratedFirst).isGreaterThanOrEqualTo(1);
-            assertThat(migratedSecond).isZero();
+            Map<String, Integer> firstResp = modelPlatformController.encryptLegacyKeys();
+            Map<String, Integer> secondResp = modelPlatformController.encryptLegacyKeys();
+            assertThat(firstResp.get("encryptedCount")).isGreaterThanOrEqualTo(1);
+            assertThat(secondResp.get("encryptedCount")).isZero();
             ModelPlatform migrated = modelPlatformService.getById(legacyId);
             assertThat(GatewayApiKeyCipher.isEncrypted(migrated.getApiKey())).isTrue();
             assertThat(GatewayApiKeyCipher.decrypt(migrated.getApiKey())).isEqualTo("sk-plain-legacy-4321");
@@ -356,14 +362,14 @@ class R5SchemaMigrationEquivalenceIntegrationTest extends ApplicationIntegration
             JsonNode caps = json.readTree(rs.getString(2));
             assertThat(caps.path("input_modalities").toString()).contains("image");
         }
-        // Closable reasoner with default_close=true -> OPTIONAL + default_effort='off' + web_search=true.
+        // Closable reasoner with default_close=true -> OPTIONAL + default_effort='none' + web_search=true.
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT capabilities::text FROM adi_ai_model WHERE name = 'qwen-turbo'")) {
             assertThat(rs.next()).isTrue();
             JsonNode caps = json.readTree(rs.getString(1));
             assertThat(caps.path("web_search").asBoolean()).isTrue();
             assertThat(caps.path("thinking").path("mode").asText()).isEqualTo("OPTIONAL");
-            assertThat(caps.path("thinking").path("default_effort").asText()).isEqualTo("off");
+            assertThat(caps.path("thinking").path("default_effort").asText()).isEqualTo("none");
             assertThat(caps.path("thinking").path("compatible_with_tools").asBoolean()).isTrue();
         }
         // DeepSeek non-closable reasoner -> ALWAYS_ON + compatible_with_tools=false.
@@ -375,12 +381,16 @@ class R5SchemaMigrationEquivalenceIntegrationTest extends ApplicationIntegration
             assertThat(caps.path("thinking").path("default_effort").asText()).isEqualTo("medium");
             assertThat(caps.path("thinking").path("compatible_with_tools").asBoolean()).isFalse();
         }
-        // image -> image_gen and spec preserved.
+        // image -> image_gen and spec preserved with legacy object sizes flattened to WxH strings.
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT type, spec::text FROM adi_ai_model WHERE name = 'gpt-image-2'")) {
             assertThat(rs.next()).isTrue();
             assertThat(rs.getString(1)).isEqualTo("image_gen");
-            assertThat(json.readTree(rs.getString(2)).path("max_images").asInt()).isEqualTo(4);
+            JsonNode spec = json.readTree(rs.getString(2));
+            assertThat(spec.path("max_images").asInt()).isEqualTo(4);
+            assertThat(spec.path("sizes").isArray()).isTrue();
+            assertThat(spec.path("sizes").size()).isEqualTo(1);
+            assertThat(spec.path("sizes").get(0).asText()).isEqualTo("1024x1024");
         }
     }
 

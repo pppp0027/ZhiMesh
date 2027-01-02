@@ -342,7 +342,6 @@
     { label: '1536x1024', value: '1536x1024' },
     { label: '1024x1792', value: '1024x1792' },
     { label: '1792x1024', value: '1792x1024' },
-    { label: 'auto', value: 'auto' },
   ]
 
   const DEFAULT_IMAGE_QUALITY_OPTIONS = [
@@ -405,7 +404,7 @@
       webSearch: false,
       thinkingMode: 'NONE' as ThinkingMode,
       supportedEfforts: [] as ActiveReasoningEffortCode[],
-      defaultEffort: 'off' as ReasoningEffortCode,
+      defaultEffort: 'none' as ReasoningEffortCode,
       compatibleWithTools: true,
       // Type-specific spec
       embeddingDimension: 1536,
@@ -421,7 +420,7 @@
   const defaultEffortOptions = computed(() => {
     const opts: Array<{ label: string; value: ReasoningEffortCode }> = []
     if (editFormParams.thinkingMode === 'OPTIONAL') {
-      opts.push({ label: t('model.effortOff'), value: 'off' })
+      opts.push({ label: t('model.effortOff'), value: 'none' })
     }
     ACTIVE_EFFORTS.forEach((effort) => {
       if (editFormParams.supportedEfforts.includes(effort.value as ActiveReasoningEffortCode)) {
@@ -436,14 +435,14 @@
     (mode) => {
       if (mode === 'NONE') {
         editFormParams.supportedEfforts = []
-        editFormParams.defaultEffort = 'off'
+        editFormParams.defaultEffort = 'none'
       } else {
         if (!editFormParams.supportedEfforts.length) {
           editFormParams.supportedEfforts = ['low', 'medium', 'high']
         }
         if (
           mode === 'ALWAYS_ON' &&
-          (editFormParams.defaultEffort === 'off' ||
+          (editFormParams.defaultEffort === 'none' ||
             !editFormParams.supportedEfforts.includes(
               editFormParams.defaultEffort as ActiveReasoningEffortCode
             ))
@@ -451,12 +450,12 @@
           editFormParams.defaultEffort = editFormParams.supportedEfforts[0]
         } else if (
           mode === 'OPTIONAL' &&
-          editFormParams.defaultEffort !== 'off' &&
+          editFormParams.defaultEffort !== 'none' &&
           !editFormParams.supportedEfforts.includes(
             editFormParams.defaultEffort as ActiveReasoningEffortCode
           )
         ) {
-          editFormParams.defaultEffort = 'off'
+          editFormParams.defaultEffort = 'none'
         }
       }
     }
@@ -471,11 +470,11 @@
         return
       }
       if (
-        editFormParams.defaultEffort !== 'off' &&
+        editFormParams.defaultEffort !== 'none' &&
         !efforts.includes(editFormParams.defaultEffort as ActiveReasoningEffortCode)
       ) {
         editFormParams.defaultEffort =
-          editFormParams.thinkingMode === 'ALWAYS_ON' ? efforts[0] : 'off'
+          editFormParams.thinkingMode === 'ALWAYS_ON' ? efforts[0] : 'none'
       }
     }
   )
@@ -640,7 +639,7 @@
           : {
               mode: 'NONE',
               supportedEfforts: [],
-              defaultEffort: 'off',
+              defaultEffort: 'none',
               compatibleWithTools: true,
             },
     }
@@ -755,14 +754,19 @@
     editFormParams.supportedEfforts = caps?.thinking?.supportedEfforts
       ? ([...caps.thinking.supportedEfforts] as ActiveReasoningEffortCode[])
       : []
-    editFormParams.defaultEffort = (caps?.thinking?.defaultEffort || 'off') as ReasoningEffortCode
+    editFormParams.defaultEffort = (caps?.thinking?.defaultEffort || 'none') as ReasoningEffortCode
     editFormParams.compatibleWithTools = caps?.thinking?.compatibleWithTools !== false
 
     const spec = record.spec || {}
     editFormParams.embeddingDimension = Number(spec.dimension) || 1536
     editFormParams.rerankMaxDocs = Number(spec.max_documents) || 0
-    editFormParams.imageSizes = Array.isArray(spec.sizes) && spec.sizes.length
-      ? [...spec.sizes]
+    const normalizedSizes = Array.isArray(spec.sizes)
+      ? spec.sizes
+          .map((item: any) => (typeof item === 'string' ? item : item?.value))
+          .filter((item: any): item is string => typeof item === 'string' && item.trim().length > 0)
+      : []
+    editFormParams.imageSizes = normalizedSizes.length
+      ? normalizedSizes
       : ['1024x1024', '1024x1536', '1536x1024']
     editFormParams.imageQualities = Array.isArray(spec.qualities) && spec.qualities.length
       ? [...spec.qualities]
