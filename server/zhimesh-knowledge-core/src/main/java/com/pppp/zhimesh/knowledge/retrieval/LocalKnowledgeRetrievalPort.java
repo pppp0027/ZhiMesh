@@ -216,8 +216,7 @@ public class LocalKnowledgeRetrievalPort implements KnowledgeRetrievalPort {
             int maxInputTokens = strategy.maxInputTokens() != null && strategy.maxInputTokens() > 0
                     ? strategy.maxInputTokens()
                     : (modelHandle != null && modelHandle.getAiModel() != null
-                    && modelHandle.getAiModel().getMaxInputTokens() != null
-                    ? modelHandle.getAiModel().getMaxInputTokens() : 0);
+                    ? modelHandle.getAiModel().getContextWindow() : 0);
 
             RetrieverCreateParam retrieveParam = RetrieverCreateParam.builder()
                     .retrievalRoutes(effectiveRoutes)

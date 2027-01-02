@@ -2,16 +2,17 @@ package com.pppp.zhimesh.platform.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pppp.zhimesh.kernel.trace.TraceContext;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.gateway.GatewayClientFactory;
 import com.pppp.zhimesh.platform.util.SpringUtil;
 import dev.langchain4j.rag.content.Content;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.InetSocketAddress;
-import java.net.ProxySelector;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Calls a BGE reranker server compatible with the OpenAI-style /v1/rerank API. */
+/** Calls a reranker endpoint compatible with the unified ArgusGate {@code /v1/rerank} API. */
 @Slf4j
 public class BgeReranker {
 
@@ -71,14 +72,20 @@ public class BgeReranker {
             requestBody.put("query", query);
             requestBody.put("documents", documents);
             requestBody.put("top_n", Math.min(topN, candidates.size()));
+            String rerankUrl = GatewayClientFactory.resolveEndpointUrl(platform.getBaseUrl(), "/rerank", true);
             HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(normalizeBaseUrl(platform.getBaseUrl()) + "/v1/rerank"))
+                    .uri(URI.create(rerankUrl))
                     .timeout(Duration.ofMillis(Math.max(1L, timeoutMs)))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(OBJECT_MAPPER.writeValueAsString(requestBody)));
-            if (StringUtils.isNotBlank(platform.getApiKey())) {
-                requestBuilder.header("Authorization", "Bearer " + platform.getApiKey());
+            String decryptedKey = GatewayClientFactory.decryptApiKey(platform);
+            if (StringUtils.isNotBlank(decryptedKey)) {
+                requestBuilder.header("Authorization", "Bearer " + decryptedKey);
             }
+            Map<String, String> headers = TraceContext.headers(
+                    GatewayClientFactory.resolveCustomHeaders(platform, null));
+            headers.forEach(requestBuilder::header);
+
             HttpResponse<String> response = httpClient.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IllegalStateException("BGE reranker returned HTTP " + response.statusCode());
@@ -96,34 +103,35 @@ public class BgeReranker {
 
     private boolean isEnabled() {
         return model != null && Boolean.TRUE.equals(model.getIsEnable())
-                && platform != null && StringUtils.isNotBlank(platform.getBaseUrl());
+                && platform != null
+                && !Boolean.FALSE.equals(platform.getIsEnable())
+                && StringUtils.isNotBlank(platform.getBaseUrl());
     }
 
-    /**
-     * Rerank requests must follow the same platform-level proxy decision as
-     * chat, embedding and image requests. Previously this path always used a
-     * direct connection, so a reranker configured to use a proxy could never
-     * work after deployment.
-     */
     private HttpClient createHttpClient() {
-        HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3));
-        if (!Boolean.TRUE.equals(platform == null ? null : platform.getIsProxyEnable())) {
-            return builder.build();
+        InetSocketAddress proxyAddress = resolveProxyAddress();
+        if (Boolean.TRUE.equals(platform == null ? null : platform.getIsProxyEnable()) && proxyAddress == null) {
+            log.warn("Reranker platform {} has proxy enabled, but no valid global HTTP proxy is configured",
+                    platform.getName());
+            return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        }
+        return GatewayClientFactory.buildJdkHttpClient(platform, proxyAddress, Duration.ofSeconds(3));
+    }
+
+    private InetSocketAddress resolveProxyAddress() {
+        if (platform == null || !Boolean.TRUE.equals(platform.getIsProxyEnable())) {
+            return null;
         }
         try {
             ZhiMeshProperties.Proxy proxy = SpringUtil.getBean(ZhiMeshProperties.class).getProxy();
             if (proxy != null && proxy.isEnable() && StringUtils.isNotBlank(proxy.getHost())
                     && proxy.getHttpPort() > 0) {
-                builder.proxy(ProxySelector.of(new InetSocketAddress(proxy.getHost(), proxy.getHttpPort())));
-            } else {
-                log.warn("Reranker platform {} has proxy enabled, but no valid global HTTP proxy is configured",
-                        platform.getName());
+                return new InetSocketAddress(proxy.getHost(), proxy.getHttpPort());
             }
         } catch (Exception exception) {
-            log.warn("Unable to initialise configured proxy for reranker platform {}; using direct connection",
-                    platform.getName(), exception);
+            log.warn("Unable to read global proxy config for reranker platform {}", platform.getName(), exception);
         }
-        return builder.build();
+        return null;
     }
 
     private List<RerankResult.RerankScore> mapResults(JsonNode response, List<Content> candidates, int topN) {
@@ -147,12 +155,8 @@ public class BgeReranker {
                 .limit(topN).toList();
     }
 
-    private String normalizeBaseUrl(String baseUrl) {
-        return StringUtils.removeEnd(baseUrl, "/");
-    }
-
     private String circuitKey() {
-        return normalizeBaseUrl(platform.getBaseUrl()) + "|" + model.getName();
+        return GatewayClientFactory.resolveEndpointUrl(platform.getBaseUrl(), "/rerank", true) + "|" + model.getName();
     }
 
     private static long elapsedMs(long startedAt) {

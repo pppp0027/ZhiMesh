@@ -11,11 +11,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.pppp.zhimesh.platform.model.ModelCapabilities;
+import com.pppp.zhimesh.platform.model.ModelPlatformConfig;
+import com.pppp.zhimesh.platform.service.AiModelService;
+import com.pppp.zhimesh.platform.typehandler.ModelCapabilitiesTypeHandler;
+import com.pppp.zhimesh.platform.typehandler.ModelPlatformConfigTypeHandler;
 import com.pppp.zhimesh.platform.typehandler.UUIDTypeHandler;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.service.ModelPlatformService;
-import com.pppp.zhimesh.platform.languagemodel.DashScopeEmbeddingModelService;
 import com.pppp.zhimesh.platform.languagemodel.OpenAiEmbeddingModelService;
 import com.pppp.zhimesh.platform.util.ZhiMeshPropertiesUtil;
 import com.pppp.zhimesh.kernel.util.LocalDateTimeUtil;
@@ -107,6 +112,8 @@ public class BeanConfig {
         }
         bean.getConfiguration().getTypeHandlerRegistry().register(PGvector.class, PostgresVectorTypeHandler.class);
         bean.getConfiguration().getTypeHandlerRegistry().register(UUID.class, UUIDTypeHandler.class);
+        bean.getConfiguration().getTypeHandlerRegistry().register(ModelCapabilities.class, ModelCapabilitiesTypeHandler.class);
+        bean.getConfiguration().getTypeHandlerRegistry().register(ModelPlatformConfig.class, ModelPlatformConfigTypeHandler.class);
         customizers.orderedStream().forEach(customizer ->
                 customizer.customize(bean.getConfiguration().getTypeHandlerRegistry()));
         return bean.getObject();
@@ -127,14 +134,17 @@ public class BeanConfig {
             return new BgeSmallZhV15EmbeddingModel();
         }
         ModelPlatformService modelPlatformService = SpringUtil.getBean(ModelPlatformService.class);
+        AiModelService aiModelService = SpringUtil.getBean(AiModelService.class);
         AiModel aiModel = ZhiMeshPropertiesUtil.getEmbeddingModelByProperty(adiProperties);
-        if (aiModel.getPlatform().equals(ZhiMeshConstant.ModelPlatform.DASHSCOPE)) {
-            return new DashScopeEmbeddingModelService(aiModel, modelPlatformService.getByName(aiModel.getPlatform())).buildModel();
-        } else if (aiModel.getPlatform().equals(ZhiMeshConstant.ModelPlatform.OPENAI)) {
-            return new OpenAiEmbeddingModelService(aiModel, modelPlatformService.getByName(aiModel.getPlatform())).buildModel();
-        } else {
-            throw new RuntimeException("Unsupported embedding model: " + adiProperties.getEmbeddingModel());
+        ModelPlatform platform = aiModel.getPlatformId() != null
+                ? modelPlatformService.getById(aiModel.getPlatformId())
+                : modelPlatformService.getByName(aiModel.getPlatform());
+        if (platform == null || !Boolean.TRUE.equals(platform.getIsEnable())) {
+            throw new RuntimeException("Embedding model gateway channel not found or disabled: " + adiProperties.getEmbeddingModel());
         }
+        return new OpenAiEmbeddingModelService(aiModel, platform)
+                .setProxyAddress(aiModelService.resolveProxyAddress())
+                .buildModel();
     }
 
 //    @Bean(name = "queryRouterRagService")

@@ -192,13 +192,8 @@ public class ZhiMeshConstant {
         private SysConfigKey() {
         }
 
-        public static final String DEEPSEEK_SETTING = "deepseek_setting";
-        public static final String OPENAI_SETTING = "openai_setting";
-        public static final String DASHSCOPE_SETTING = "dashscope_setting";
-
-        public static final String OLLAMA_SETTING = "ollama_setting";
-        public static final String SILICONFLOW_SETTING = "siliconflow_setting";
         public static final String GOOGLE_SETTING = "google_setting";
+        public static final String DEFAULT_MODELS = "default_models";
         public static final String REQUEST_TEXT_RATE_LIMIT = "request_text_rate_limit";
         public static final String REQUEST_IMAGE_RATE_LIMIT = "request_image_rate_limit";
         public static final String CHARACTER_MAX_NUM = "character_max_num";
@@ -221,54 +216,29 @@ public class ZhiMeshConstant {
         private ModelPlatform() {
         }
 
-        public static final String DEEPSEEK = "deepseek";
-        public static final String OPENAI = "openai";
-        public static final String DASHSCOPE = "dashscope";
-
-        public static final String OLLAMA = "ollama";
-        public static final String SILICONFLOW = "siliconflow";
-
-        // 获取所有公共静态常量（String类型的值）的列表
-        public static List<String> getModelConstants() {
-            List<String> list = new ArrayList<>();
-            Class<ModelPlatform> clazz = ModelPlatform.class;
-            for (Field field : clazz.getDeclaredFields()) {
-                try {
-                    String value = (String) field.get(null);
-                    list.add(value);
-                } catch (ReflectiveOperationException e) {
-                    log.error("error", e);
-                }
-
-            }
-            return list;
-        }
+        public static final String ARGUSGATE = "argusgate";
     }
 
     public static class ModelType {
         private ModelType() {
         }
 
-        public static final String TEXT = "text";
-        public static final String IMAGE = "image";
-        public static final String VISION = "vision";
+        public static final String CHAT = "chat";
         public static final String EMBEDDING = "embedding";
         public static final String RERANK = "rerank";
+        public static final String IMAGE_GEN = "image_gen";
 
         public static List<String> getModelType() {
-            List<String> list = new ArrayList<>();
-            Class<ModelType> clazz = ModelType.class;
-            for (Field field : clazz.getDeclaredFields()) {
-                try {
-                    String value = (String) field.get(null);
-                    list.add(value);
-                } catch (ReflectiveOperationException e) {
-                    log.error("error", e);
-                }
-
-            }
-            return list;
+            return List.of(CHAT, EMBEDDING, RERANK, IMAGE_GEN);
         }
+    }
+
+    public static class ModelSource {
+        private ModelSource() {
+        }
+
+        public static final String MANUAL = "MANUAL";
+        public static final String GATEWAY_SYNC = "GATEWAY_SYNC";
     }
 
     public static class SearchEngineName {
@@ -509,9 +479,8 @@ public class ZhiMeshConstant {
     public static class TokenEstimator {
         public static String OPENAI = "openai";
         public static String HUGGING_FACE = "huggingface";
-        public static String QWEN = "qwen";
 
-        public static List<String> ALL = List.of(OPENAI, HUGGING_FACE, QWEN);
+        public static List<String> ALL = List.of(OPENAI, HUGGING_FACE);
     }
 
     public static class EmbeddingModel {

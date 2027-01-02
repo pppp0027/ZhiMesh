@@ -1,15 +1,17 @@
 package com.pppp.zhimesh.platform.languagemodel;
 
-import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
-import com.pppp.zhimesh.platform.entity.AiModel;
-import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.platform.service.ModelCatalogRefreshHook;
-import com.pppp.zhimesh.platform.service.ModelHealthService;
-import com.pppp.zhimesh.platform.util.LocalCache;
-import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.kernel.enums.ErrorEnum;
 import com.pppp.zhimesh.kernel.exception.BaseException;
+import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
+import com.pppp.zhimesh.platform.entity.AiModel;
+import com.pppp.zhimesh.platform.entity.ModelPlatform;
+import com.pppp.zhimesh.platform.model.DefaultModelScene;
+import com.pppp.zhimesh.platform.service.ModelCatalogRefreshHook;
+import com.pppp.zhimesh.platform.service.ModelHealthService;
+import com.pppp.zhimesh.platform.service.SysConfigService;
+import com.pppp.zhimesh.platform.util.LocalCache;
+import com.pppp.zhimesh.platform.util.SpringUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -25,16 +27,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelType.TEXT;
-import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.ModelType.VISION;
-
 /**
  * Shared synchronous chat-model registry populated on {@link ModelCatalogRefreshHook}
  * in every service process ({@code core}, {@code knowledge}, {@code indexing-worker}).
  *
- * <p>Mirrors {@code LLMContext} lookup semantics (health filtering and free-model
- * fallback) while remaining completely independent of core's streaming/tool-loop
- * {@code AbstractLLMService}.</p>
+ * <p>All remote models route uniformly through OpenAI-compatible / ArgusGate gateway
+ * channels without vendor-specific branching. Default selection prefers explicit
+ * {@code adi_sys_config.default_models} before falling back by {@code sort_order, id}.</p>
  */
 @Slf4j
 @Component
@@ -50,59 +49,29 @@ public class SyncChatModelRegistry implements ModelCatalogRefreshHook {
     public synchronized void onModelsLoaded(List<AiModel> enabledModels,
                                             Map<String, ModelPlatform> platformsByName,
                                             InetSocketAddress proxyAddress) {
+        Map<Long, ModelPlatform> platformsById = platformsByName.values().stream()
+                .collect(Collectors.toMap(ModelPlatform::getId, Function.identity(), (first, other) -> first));
+        Map<String, Map<String, String>> platformHeaders =
+                adiProperties == null ? null : adiProperties.getPlatformHeaders();
+
         Map<Long, SyncChatModelHandle> resolved = new LinkedHashMap<>();
-        registerForType(resolved, enabledModels, platformsByName, TEXT, proxyAddress);
-        registerForType(resolved, enabledModels, platformsByName, VISION, proxyAddress);
+        for (AiModel model : enabledModels) {
+            if (!ZhiMeshConstant.ModelType.CHAT.equals(model.getType())) {
+                continue;
+            }
+            ModelPlatform platform = model.getPlatformId() != null
+                    ? platformsById.get(model.getPlatformId())
+                    : platformsByName.get(model.getPlatform());
+            if (platform == null || !Boolean.TRUE.equals(platform.getIsEnable())) {
+                continue;
+            }
+            model.setPlatform(platform.getName());
+            Map<String, String> headers = platformHeaders == null ? null : platformHeaders.get(platform.getName());
+            resolved.put(model.getId(), new SyncChatModelHandle(model, platform, proxyAddress, headers));
+        }
         HANDLES = List.copyOf(resolved.values());
         LocalCache.MODEL_ID_TO_OBJ = enabledModels.stream().collect(Collectors.toMap(
                 AiModel::getId, Function.identity(), (first, other) -> first, ConcurrentHashMap::new));
-    }
-
-    private void registerForType(Map<Long, SyncChatModelHandle> target,
-                                 List<AiModel> enabledModels,
-                                 Map<String, ModelPlatform> platformsByName,
-                                 String modelType,
-                                 InetSocketAddress proxyAddress) {
-        Map<String, Map<String, String>> platformHeaders =
-                adiProperties == null ? null : adiProperties.getPlatformHeaders();
-        // OpenAI-compatible platforms first, matching AiModelInitializer order
-        for (ModelPlatform platform : platformsByName.values()) {
-            if (Boolean.TRUE.equals(platform.getIsOpenaiApiCompatible())) {
-                Map<String, String> headers = platformHeaders == null ? null : platformHeaders.get(platform.getName());
-                registerPlatform(target, enabledModels, platform, modelType, proxyAddress, headers);
-            }
-        }
-        registerNamedPlatform(target, enabledModels, platformsByName, ZhiMeshConstant.ModelPlatform.DEEPSEEK, modelType, proxyAddress);
-        registerNamedPlatform(target, enabledModels, platformsByName, ZhiMeshConstant.ModelPlatform.OPENAI, modelType, proxyAddress);
-        registerNamedPlatform(target, enabledModels, platformsByName, ZhiMeshConstant.ModelPlatform.DASHSCOPE, modelType, proxyAddress);
-        registerNamedPlatform(target, enabledModels, platformsByName, ZhiMeshConstant.ModelPlatform.OLLAMA, modelType, null);
-        registerNamedPlatform(target, enabledModels, platformsByName, ZhiMeshConstant.ModelPlatform.SILICONFLOW, modelType, null);
-    }
-
-    private void registerNamedPlatform(Map<Long, SyncChatModelHandle> target,
-                                       List<AiModel> enabledModels,
-                                       Map<String, ModelPlatform> platformsByName,
-                                       String platformName,
-                                       String modelType,
-                                       InetSocketAddress proxyAddress) {
-        ModelPlatform platform = platformsByName.get(platformName);
-        if (platform == null) {
-            return;
-        }
-        registerPlatform(target, enabledModels, platform, modelType, proxyAddress, null);
-    }
-
-    private void registerPlatform(Map<Long, SyncChatModelHandle> target,
-                                  List<AiModel> enabledModels,
-                                  ModelPlatform platform,
-                                  String modelType,
-                                  InetSocketAddress proxyAddress,
-                                  Map<String, String> customHeaders) {
-        for (AiModel model : enabledModels) {
-            if (modelType.equals(model.getType()) && platform.getName().equals(model.getPlatform())) {
-                target.put(model.getId(), new SyncChatModelHandle(model, platform, proxyAddress, customHeaders));
-            }
-        }
     }
 
     private static ModelHealthService getHealthService() {
@@ -147,9 +116,9 @@ public class SyncChatModelRegistry implements ModelCatalogRefreshHook {
             return handle;
         }
         if (useDefault) {
-            Optional<SyncChatModelHandle> fallback = getFirstEnableAndFree();
+            Optional<SyncChatModelHandle> fallback = getDefaultHandle(DefaultModelScene.KB_INGEST);
             if (fallback.isPresent()) {
-                log.warn("^^^^^ modelId:{} not found or unhealthy, using the first available model {} ^^^^^",
+                log.warn("^^^^^ modelId:{} not found or unhealthy, using fallback model {} ^^^^^",
                         modelId, fallback.get().getAiModel().getName());
                 return fallback.get();
             }
@@ -168,9 +137,9 @@ public class SyncChatModelRegistry implements ModelCatalogRefreshHook {
                 .findFirst()
                 .orElse(null);
         if (handle == null && useDefault) {
-            Optional<SyncChatModelHandle> fallback = getFirstEnableAndFree();
+            Optional<SyncChatModelHandle> fallback = getDefaultHandle(DefaultModelScene.KB_INGEST);
             if (fallback.isPresent()) {
-                log.warn("^^^^^ {} not found or unhealthy, using the first available free model {} ^^^^^",
+                log.warn("^^^^^ {} not found or unhealthy, using fallback model {} ^^^^^",
                         modelName, fallback.get().getAiModel().getName());
                 return fallback.get();
             }
@@ -180,25 +149,36 @@ public class SyncChatModelRegistry implements ModelCatalogRefreshHook {
         return handle;
     }
 
-    public static Optional<SyncChatModelHandle> getFirstEnableAndFree() {
+    public static Optional<SyncChatModelHandle> getDefaultHandle(DefaultModelScene scene) {
         ModelHealthService health = getHealthService();
-        SyncChatModelHandle freeObj = null;
-        SyncChatModelHandle enableObj = null;
+        Long configuredId = SysConfigService.getDefaultModels().modelIdFor(scene);
+        if (configuredId != null && configuredId > 0) {
+            Optional<SyncChatModelHandle> configured = HANDLES.stream()
+                    .filter(h -> configuredId.equals(h.getAiModel().getId())
+                            && Boolean.TRUE.equals(h.getAiModel().getIsEnable())
+                            && health.isHealthy(h.getPlatform().getName(), h.getAiModel().getName()))
+                    .findFirst();
+            if (configured.isPresent()) {
+                return configured;
+            }
+            log.warn("Configured default model id={} for scene={} is unavailable or unhealthy; falling back by sort_order",
+                    configuredId, scene);
+        }
+        return getFirstHealthyInOrder(health);
+    }
+
+    public static Optional<SyncChatModelHandle> getFirstEnableAndFree() {
+        return getDefaultHandle(DefaultModelScene.CHAT);
+    }
+
+    private static Optional<SyncChatModelHandle> getFirstHealthyInOrder(ModelHealthService health) {
         for (SyncChatModelHandle handle : HANDLES) {
             AiModel aiModel = handle.getAiModel();
             if (Boolean.TRUE.equals(aiModel.getIsEnable())
                     && health.isHealthy(handle.getPlatform().getName(), aiModel.getName())) {
-                if (Boolean.TRUE.equals(aiModel.getIsFree())) {
-                    freeObj = handle;
-                    break;
-                } else if (enableObj == null) {
-                    enableObj = handle;
-                }
+                return Optional.of(handle);
             }
         }
-        if (freeObj != null) {
-            return Optional.of(freeObj);
-        }
-        return Optional.ofNullable(enableObj);
+        return Optional.empty();
     }
 }

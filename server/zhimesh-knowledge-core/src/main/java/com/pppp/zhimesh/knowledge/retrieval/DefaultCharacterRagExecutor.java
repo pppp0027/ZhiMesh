@@ -216,7 +216,7 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
                         .rerankTopN(rerankTopN)
                         .rerankSingleCandidate(true)
                         .maxInputTokens(modelHandle != null && modelHandle.getAiModel() != null
-                                ? modelHandle.getAiModel().getMaxInputTokens() : 0)
+                                ? modelHandle.getAiModel().getContextWindow() : 0)
                         .relevanceGateEnabled(true)
                         .build();
                 List<RetrieverWrapper> kbRetrievers = new CompositeRag(
@@ -318,9 +318,11 @@ public class DefaultCharacterRagExecutor implements CharacterRagExecutor {
                     || !ZhiMeshConstant.ModelType.RERANK.equals(model.getType())) {
                 return null;
             }
-            ModelPlatform platform = SpringUtil.getBean(ModelPlatformService.class)
-                    .getByName(model.getPlatform());
-            return platform == null ? null : new BgeReranker(model, platform);
+            ModelPlatform platform = model.getPlatformId() != null
+                    ? SpringUtil.getBean(ModelPlatformService.class).getById(model.getPlatformId())
+                    : SpringUtil.getBean(ModelPlatformService.class).getByName(model.getPlatform());
+            return platform == null || !Boolean.TRUE.equals(platform.getIsEnable())
+                    ? null : new BgeReranker(model, platform);
         } catch (RuntimeException exception) {
             log.warn("Unable to configure request reranker; relevance gate will use conservative fallback: {}",
                     exception.getMessage());

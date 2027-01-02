@@ -1,15 +1,17 @@
 package com.pppp.zhimesh.platform.entity;
-import com.pppp.zhimesh.kernel.base.BaseEntity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.pppp.zhimesh.kernel.base.BaseEntity;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
+import com.pppp.zhimesh.platform.model.ModelCapabilities;
+import com.pppp.zhimesh.platform.typehandler.ModelCapabilitiesTypeHandler;
 import com.pppp.zhimesh.platform.typehandler.ObjectNodeTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.ibatis.type.JdbcType;
 
 import java.util.ArrayList;
@@ -22,104 +24,134 @@ import java.util.List;
 @Schema(title = "AiModel对象 | AiModel Object", description = "AI模型表 | AI Model Table")
 public class AiModel extends BaseEntity {
 
-    @Schema(title = "模型类型:text,image,embedding,rerank | Model Type: text, image, embedding, rerank")
-    @TableField("type")
-    private String type;
+    @Schema(title = "所属网关通道ID | Owning Gateway Channel ID")
+    @TableField("platform_id")
+    private Long platformId;
+
+    /**
+     * Resolved platform name populated from {@link ModelPlatform#getName()} for
+     * runtime logging, health-cache keys, billing snapshots, and DTO display.
+     * Not a database column on {@code adi_ai_model}.
+     */
+    @TableField(exist = false)
+    private String platform;
 
     @Schema(title = "模型名称 | Model Name")
     @TableField("name")
     private String name;
 
-    @Schema(title = "模型标题(更易理解记忆的名称) | Model Title (A More Memorable Name)")
+    @Schema(title = "模型标题 | Model Title")
     @TableField("title")
     private String title;
 
-    @Schema(title = "模型所属平台 | Model Platform")
-    @TableField("platform")
-    private String platform;
+    @Schema(title = "端点类型: chat, embedding, rerank, image_gen")
+    @TableField("type")
+    private String type;
+
+    @Schema(title = "结构化能力声明 | Structured Capabilities JSON")
+    @TableField(value = "capabilities", jdbcType = JdbcType.JAVA_OBJECT, typeHandler = ModelCapabilitiesTypeHandler.class)
+    private ModelCapabilities capabilities;
+
+    @Schema(title = "端点专属规格 | Endpoint-specific Specs JSON")
+    @TableField(value = "spec", jdbcType = JdbcType.JAVA_OBJECT, typeHandler = ObjectNodeTypeHandler.class)
+    private ObjectNode spec;
+
+    @Schema(title = "来源: MANUAL, GATEWAY_SYNC")
+    @TableField("source")
+    private String source;
+
+    @Schema(title = "是否免费 | Is Free")
+    @TableField("is_free")
+    private Boolean isFree;
+
+    @Schema(title = "是否启用 | Is Enabled")
+    @TableField("is_enable")
+    private Boolean isEnable;
+
+    @Schema(title = "排序优先级（升序） | Display and Fallback Sort Order (Ascending)")
+    @TableField("sort_order")
+    private Integer sortOrder;
 
     @Schema(title = "说明 | Description")
     @TableField("remark")
     private String remark;
 
-    @Schema(title = "是否免费(true:免费,false:收费) | Is Free (true: Free, false: Paid)")
-    @TableField("is_free")
-    private Boolean isFree;
+    public ModelCapabilities getEffectiveCapabilities() {
+        return capabilities != null ? capabilities : ModelCapabilities.defaultsForType(type);
+    }
 
-    @Schema(title = "状态(1:正常使用,0:不可用) | Status (1: Available, 0: Unavailable)")
-    @TableField("is_enable")
-    private Boolean isEnable;
+    public int getContextWindow() {
+        return getEffectiveCapabilities().effectiveContextWindow(ZhiMeshConstant.LLM_MAX_INPUT_TOKENS_DEFAULT);
+    }
 
-    @Schema(title = "最大输入长度 | Max Input Length")
-    @TableField("max_input_tokens")
-    private Integer maxInputTokens;
+    public boolean supportsImageInput() {
+        return getEffectiveCapabilities().supportsImageInput();
+    }
 
-    @Schema(title = "输入类型 | Input Types")
-    @TableField("input_types")
-    private String inputTypes;
+    public boolean supportsWebSearch() {
+        return getEffectiveCapabilities().isWebSearchEnabled();
+    }
 
-    @Schema(title = "支持的输出格式: text,json_object | Supported Output Formats: text, json_object")
-    @TableField("response_format_types")
-    private String responseFormatTypes;
-
-    @Schema(title = "属性 | Properties")
-    @TableField(value = "properties", jdbcType = JdbcType.JAVA_OBJECT, typeHandler = ObjectNodeTypeHandler.class)
-    private ObjectNode properties;
-
-    @Schema(title = "是否推理模型 | Is Reasoner Model")
-    @TableField("is_reasoner")
-    private Boolean isReasoner;
-
-    @Schema(title = "思考过程是否可以关闭 | Is Thinking Process Closable")
-    @TableField("is_thinking_closable")
-    private Boolean isThinkingClosable;
-
-    @Schema(title = "是否默认关闭思考(需思考可关闭才生效,默认false维持现状) | Whether to Close Thinking by Default (effective only when thinking is closable; default false keeps current behavior)")
-    @TableField("is_default_close_thinking")
-    private Boolean isDefaultCloseThinking;
-
-    @Schema(title = "是否支持web搜索 | Is Web Search Supported")
-    @TableField("is_support_web_search")
-    private Boolean isSupportWebSearch;
+    public boolean supportsStructuredOutput(String format) {
+        return getEffectiveCapabilities().supportsStructuredOutput(format);
+    }
 
     /**
-     * 从 properties 中获取 max_images 属性
-     * 如果未配置，默认返回 1
+     * Reads {@code spec.dimension} for embedding models; returns null when absent.
+     */
+    public Integer getEmbeddingDimension() {
+        if (spec == null || spec.isEmpty()) {
+            return null;
+        }
+        JsonNode dim = spec.get("dimension");
+        if (dim == null || dim.isNull()) {
+            return null;
+        }
+        int val = dim.asInt(0);
+        return val > 0 ? val : null;
+    }
+
+    /**
+     * Reads {@code spec.max_images} for image generation models (defaults to 1).
      */
     public int getMaxImages() {
-        if (properties == null || properties.isEmpty()) {
+        if (spec == null || spec.isEmpty()) {
             return 1;
         }
-        JsonNode maxImages = properties.get("max_images");
+        JsonNode maxImages = spec.get("max_images");
         if (maxImages == null || maxImages.isNull()) {
             return 1;
         }
         try {
-            return maxImages.asInt(1);
+            return Math.max(1, maxImages.asInt(1));
         } catch (Exception e) {
             return 1;
         }
     }
 
     /**
-     * 从 properties.sizes 中提取可选尺寸的 value 列表,用于后端校验前端传入的 size 是否合法。
-     * <p>
-     * Extract the list of valid size values from properties.sizes; used to validate the size
-     * submitted by the frontend against the model's allowed options.
+     * Extracts allowed size values from {@code spec.sizes} (objects with {@code value} or plain strings).
      */
     public List<String> getSizes() {
-        if (properties == null || properties.isEmpty()) {
+        if (spec == null || spec.isEmpty()) {
             return Collections.emptyList();
         }
-        JsonNode sizes = properties.get("sizes");
+        JsonNode sizes = spec.get("sizes");
+        if (sizes == null || !sizes.isArray() || sizes.isEmpty()) {
+            sizes = spec.get("image_sizes");
+        }
         if (sizes == null || !sizes.isArray() || sizes.isEmpty()) {
             return Collections.emptyList();
         }
         List<String> result = new ArrayList<>();
         for (JsonNode item : sizes) {
-            JsonNode value = item.get("value");
-            if (value != null && !value.isNull()) {
-                result.add(value.asText());
+            if (item.isTextual()) {
+                result.add(item.asText());
+            } else {
+                JsonNode value = item.get("value");
+                if (value != null && !value.isNull()) {
+                    result.add(value.asText());
+                }
             }
         }
         return result;
