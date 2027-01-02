@@ -19,6 +19,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -139,7 +140,12 @@ final class LlmBlockingLoopExecutor {
                 List<ToolExecutionResultMessage> toolExecutionMessages = toolRoundExecutor
                         .executeToolRound(responseAiMessage, toolExecutorMap, toolContext, null).resultMessages();
 
-                AiMessage aiMessage = AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
+                AiMessage aiMessage = StringUtils.isNotBlank(responseAiMessage.thinking())
+                        ? AiMessage.builder()
+                        .thinking(responseAiMessage.thinking())
+                        .toolExecutionRequests(responseAiMessage.toolExecutionRequests())
+                        .build()
+                        : AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
                 List<ChatMessage> messages = new ArrayList<>(chatRequest.messages());
                 messages.add(aiMessage);
                 messages.addAll(toolExecutionMessages);

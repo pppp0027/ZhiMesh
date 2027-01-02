@@ -37,6 +37,28 @@ class AskReqValidatorTest {
         assertThat(validator.validate(malformed)).isNotEmpty();
     }
 
+    @Test
+    void acceptsValidReasoningEffortValuesAndRejectsInvalidOnes() {
+        for (String valid : new String[]{null, "", "off", "low", "medium", "high", " HIGH "}) {
+            AskReq req = request();
+            req.setConversationUuid("12345678123442348123123456789012");
+            req.setReasoningEffort(valid);
+            assertThat(validator.validate(req))
+                    .as("reasoningEffort=%s should be valid", valid)
+                    .isEmpty();
+        }
+
+        for (String invalid : new String[]{"none", "ultra", "enabled"}) {
+            AskReq req = request();
+            req.setConversationUuid("12345678123442348123123456789012");
+            req.setReasoningEffort(invalid);
+            assertThat(validator.validate(req))
+                    .as("reasoningEffort=%s should be rejected", invalid)
+                    .isNotEmpty()
+                    .anyMatch(v -> v.getMessage().contains("reasoningEffort"));
+        }
+    }
+
     private AskReq request() {
         AskReq req = new AskReq();
         req.setPrompt("hello");

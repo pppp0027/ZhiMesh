@@ -37,6 +37,13 @@ public class ChatModelBuilderProperties {
      */
     private Boolean returnThinking;
 
+    /**
+     * Unified wire {@code reasoning_effort} parameter forwarded to ArgusGate
+     * ({@code "none"}, {@code "low"}, {@code "medium"}, {@code "high"}), or {@code null}
+     * to omit for non-reasoning models.
+     */
+    private String reasoningEffort;
+
     /** Optional request timeout for non-streaming/internal model calls. */
     private Duration timeout;
 

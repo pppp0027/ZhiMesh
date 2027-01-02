@@ -700,13 +700,16 @@ public class SseManager {
         log.info("Streaming response completed, uuid:{},hasMetadata:{}", uuid, response.metadata() != null);
         int inputTokenCount = 0;
         int outputTokenCount = 0;
+        int reasoningTokenCount = 0;
         if (response.metadata() != null && response.metadata().tokenUsage() != null) {
             Integer input = response.metadata().tokenUsage().inputTokenCount();
             Integer output = response.metadata().tokenUsage().outputTokenCount();
             inputTokenCount = input != null ? input : 0;
             outputTokenCount = output != null ? output : 0;
+            reasoningTokenCount = LLMTokenUtil.extractReasoningTokens(response.metadata().tokenUsage());
         }
-        log.info("StreamingChatModel token cost,uuid:{},inputTokenCount:{},outputTokenCount:{}", uuid, inputTokenCount, outputTokenCount);
+        log.info("StreamingChatModel token cost,uuid:{},inputTokenCount:{},outputTokenCount:{},reasoningTokenCount:{}",
+                uuid, inputTokenCount, outputTokenCount, reasoningTokenCount);
         //只在 tokenUsage 不为 null 时才缓存，避免 NPE | Only cache when tokenUsage is non-null to avoid NPE
         if (response.metadata() != null && response.metadata().tokenUsage() != null) {
             LLMTokenUtil.cacheTokenUsage(SpringUtil.getBean(StringRedisTemplate.class), uuid, response.metadata().tokenUsage());
@@ -722,11 +725,15 @@ public class SseManager {
         // final-round numbers when the cache is unavailable. For single-round
         // requests the List holds only the final round, so nothing changes.
         try {
-            Pair<Integer, Integer> accumulated = LLMTokenUtil.calAllTokenCostByUuid(
-                    SpringUtil.getBean(StringRedisTemplate.class), uuid);
+            StringRedisTemplate redisTemplate = SpringUtil.getBean(StringRedisTemplate.class);
+            Pair<Integer, Integer> accumulated = LLMTokenUtil.calAllTokenCostByUuid(redisTemplate, uuid);
             if (null != accumulated && (accumulated.getLeft() > 0 || accumulated.getRight() > 0)) {
                 inputTokenCount = accumulated.getLeft();
                 outputTokenCount = accumulated.getRight();
+            }
+            int accumulatedReasoning = LLMTokenUtil.calAllReasoningTokensByUuid(redisTemplate, uuid);
+            if (accumulatedReasoning > 0) {
+                reasoningTokenCount = accumulatedReasoning;
             }
         } catch (Exception e) {
             log.warn("calculateToken failed to read accumulated usage, falling back to final round, uuid:{}", uuid, e);
@@ -736,6 +743,7 @@ public class SseManager {
         AnswerMeta answerMeta = AnswerMeta.builder()
                 .inputTokens(inputTokenCount)
                 .outputTokens(outputTokenCount)
+                .reasoningTokens(reasoningTokenCount)
                 .uuid(UuidUtil.createShort())
                 .build();
         return Pair.of(questionMeta, answerMeta);

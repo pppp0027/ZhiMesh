@@ -140,6 +140,9 @@ public final class GatewayClientFactory {
                 .maxRetries(maxRetries)
                 .timeout(timeout)
                 .apiKey(apiKey);
+        if (StringUtils.isNotBlank(effective.getReasoningEffort())) {
+            builder.reasoningEffort(effective.getReasoningEffort());
+        }
         if (Boolean.TRUE.equals(effective.getReturnThinking())) {
             builder.returnThinking(true);
             builder.sendThinking(true);
@@ -166,6 +169,9 @@ public final class GatewayClientFactory {
                 .temperature(effective.getTemperatureWithDefault(0.7))
                 .apiKey(apiKey)
                 .timeout(timeout);
+        if (StringUtils.isNotBlank(effective.getReasoningEffort())) {
+            builder.reasoningEffort(effective.getReasoningEffort());
+        }
         if (Boolean.TRUE.equals(effective.getReturnThinking())) {
             builder.returnThinking(true);
             builder.sendThinking(true);

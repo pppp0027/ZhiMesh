@@ -142,6 +142,7 @@ public class CharacterChatPersistenceService {
         setConversationOwnership(aiAnswer, chatContext);
         aiAnswer.setMessageRole(ChatMessageRoleEnum.ASSISTANT.getValue());
         aiAnswer.setThinkingContent(Objects.toString(response.getThinkingContent(), ""));
+        aiAnswer.setReasoningEffort(StringUtils.defaultString(answerMeta.getReasoningEffort()));
         aiAnswer.setRemark(response.getContent());
         aiAnswer.setParentMessageId(promptMsg.getId());
         aiAnswer.setAiModelId(aiModel.getId());
@@ -166,10 +167,13 @@ public class CharacterChatPersistenceService {
         callRecord.setSourceType(LLMCallRecordSourceType.CHARACTER_CHAT.getValue());
         callRecord.setSourceId(aiAnswer.getId());
         callRecord.setUserId(user.getId());
+        callRecord.setAiModelId(aiModel != null && aiModel.getId() != null ? aiModel.getId() : 0L);
         callRecord.setModelPlatform(modelPlatform);
         callRecord.setModelName(modelName);
+        callRecord.setReasoningEffort(StringUtils.defaultString(answerMeta.getReasoningEffort()));
         callRecord.setInputTokens(answerMeta.getInputTokens());
         callRecord.setOutputTokens(answerMeta.getOutputTokens());
+        callRecord.setReasoningTokens(answerMeta.getReasoningTokens() != null ? answerMeta.getReasoningTokens() : 0);
         callRecord.setDuration(answerMeta.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 

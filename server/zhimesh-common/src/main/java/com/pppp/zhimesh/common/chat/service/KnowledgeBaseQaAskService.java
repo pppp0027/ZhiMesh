@@ -293,10 +293,13 @@ public class KnowledgeBaseQaAskService {
             callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
             callRecord.setSourceId(qaRecord.getId());
             callRecord.setUserId(user.getId());
+            callRecord.setAiModelId(aiModel != null && aiModel.getId() != null ? aiModel.getId() : 0L);
             callRecord.setModelPlatform(aiModel.getPlatform());
             callRecord.setModelName(aiModel.getName());
+            callRecord.setReasoningEffort("");
             callRecord.setInputTokens(chatResponse.metadata().tokenUsage().inputTokenCount());
             callRecord.setOutputTokens(chatResponse.metadata().tokenUsage().outputTokenCount());
+            callRecord.setReasoningTokens(LLMTokenUtil.extractReasoningTokens(chatResponse.metadata().tokenUsage()));
             callRecord.setDuration(llmDuration);
             llmCallRecordService.saveRecord(callRecord);
         }
@@ -708,7 +711,9 @@ public class KnowledgeBaseQaAskService {
                             .response(response.getContent())
                             .duration(answerMeta.getDuration())
                             .isTokenFree(aiModel.getIsFree())
-                            .build());
+                            .build(),
+                            aiModel.getId(),
+                            answerMeta.getReasoningTokens());
                     sseManager.sendComplete(user.getId(), sseAskParam.getSseUuid(),
                             questionMeta, answerMeta);
                 } finally {
@@ -745,7 +750,7 @@ public class KnowledgeBaseQaAskService {
                 llmService.resolveTokenCountEstimator(), aiMessage);
     }
 
-    private void updateQaRecord(UpdateQaParam updateQaParam) {
+    private void updateQaRecord(UpdateQaParam updateQaParam, Long aiModelId, Integer reasoningTokens) {
         Pair<Integer, Integer> inputOutputTokenCost = LLMTokenUtil.calAllTokenCostByUuid(
                 stringRedisTemplate, updateQaParam.getSseAskParam().getUuid());
 
@@ -763,10 +768,13 @@ public class KnowledgeBaseQaAskService {
         callRecord.setSourceType(LLMCallRecordSourceType.KNOWLEDGE_BASE_QA.getValue());
         callRecord.setSourceId(qaRecord.getId());
         callRecord.setUserId(user.getId());
+        callRecord.setAiModelId(aiModelId != null ? aiModelId : 0L);
         callRecord.setModelPlatform(updateQaParam.getSseAskParam().getModelPlatform());
         callRecord.setModelName(updateQaParam.getSseAskParam().getModelName());
+        callRecord.setReasoningEffort("");
         callRecord.setInputTokens(inputOutputTokenCost.getLeft());
         callRecord.setOutputTokens(inputOutputTokenCost.getRight());
+        callRecord.setReasoningTokens(reasoningTokens != null ? reasoningTokens : 0);
         callRecord.setDuration(updateQaParam.getDuration());
         llmCallRecordService.saveRecord(callRecord);
 

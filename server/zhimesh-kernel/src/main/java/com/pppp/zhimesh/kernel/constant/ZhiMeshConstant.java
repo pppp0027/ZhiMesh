@@ -509,6 +509,10 @@ public class ZhiMeshConstant {
          */
         public static final String ENABLE_THINKING = "enable_thinking";
         /**
+         * 统一思考强度 wire 值（none / low / medium / high）
+         */
+        public static final String REASONING_EFFORT = "reasoning_effort";
+        /**
          * 是否启用联网搜索功能
          */
         public static final String ENABLE_WEB_SEARCH = "enable_web_search";

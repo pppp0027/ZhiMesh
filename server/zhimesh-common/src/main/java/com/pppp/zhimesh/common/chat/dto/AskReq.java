@@ -35,6 +35,9 @@ public class AskReq {
     private String modelPlatform;
     private String modelName;
 
+    @Schema(title = "思考强度（off / low / medium / high，可空则按模型默认策略） | Reasoning Effort")
+    private String reasoningEffort;
+
 //Backend temporary variable
     //后端用的临时变量
     private String processedPrompt;

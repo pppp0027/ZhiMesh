@@ -20,5 +20,7 @@ public class LLMAnswerNodeConfig {
     private String modelName;
     @JsonProperty("model_platform")
     private String modelPlatform;
+    @JsonProperty("reasoning_effort")
+    private String reasoningEffort;
     private Boolean streaming;
 }

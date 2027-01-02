@@ -74,7 +74,8 @@ public class LLMAnswerNode extends AbstractWfNode {
                 nodeConfigObj.getModelPlatform(),
                 modelName,
                 List.of(UserMessage.from(prompt)),
-                this::extractStructuredOutputs
+                this::extractStructuredOutputs,
+                nodeConfigObj.getReasoningEffort()
         );
         return new NodeProcessResult();
     }

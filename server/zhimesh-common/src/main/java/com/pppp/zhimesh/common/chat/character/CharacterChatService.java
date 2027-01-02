@@ -157,6 +157,7 @@ public class CharacterChatService {
                     .manageMemoryTurn(false)
                     .modelPlatform(askReq.getModelPlatform())
                     .modelName(askReq.getModelName())
+                    .reasoningEffort(askReq.getReasoningEffort())
                     .inputText(askReq.getPrompt())
                     .enableRag(true)
                     .enableMcp(true)
@@ -171,6 +172,8 @@ public class CharacterChatService {
             AnswerMeta answerMeta = AnswerMeta.builder()
                     .inputTokens(result.getInputTokens() != null ? result.getInputTokens() : 0)
                     .outputTokens(result.getOutputTokens() != null ? result.getOutputTokens() : 0)
+                    .reasoningTokens(result.getReasoningTokens() != null ? result.getReasoningTokens() : 0)
+                    .reasoningEffort(result.getReasoningEffort())
                     .duration(llmDuration)
                     .uuid(UuidUtil.createShort())
                     .build();
@@ -305,7 +308,7 @@ public class CharacterChatService {
                 character, chatContext.shortTermMemoryId(),
                 askReq.getProcessedPrompt() != null ? askReq.getProcessedPrompt() : askReq.getPrompt(),
                 user, llmService, true, Boolean.TRUE.equals(character.getIsEnableWebSearch()),
-                askReq.getImageUrls(), agenticEffective);
+                askReq.getImageUrls(), agenticEffective, askReq.getReasoningEffort());
         chatRequestParams.setShortTermMemoryUserMessage(askReq.getPrompt());
         if (resumed) {
             chatRequestParams.setResumedMessages(resumeAssembly.resumedMessages());
@@ -326,6 +329,7 @@ public class CharacterChatService {
         sseAskParam.setModelProperties(ChatModelBuilderProperties.builder()
                 .temperature(character.getLlmTemperature())
                 .returnThinking(chatRequestParams.getReturnThinking())
+                .reasoningEffort(chatRequestParams.getWireReasoningEffort())
                 .build());
 
         ShortTermMemoryTurnCoordinator.TurnLease turnLease;
@@ -345,6 +349,7 @@ public class CharacterChatService {
                 response.setCallId(sseAskParam.getModelProperties().getCallId());
                 turnLease.requireValid();
                 answerMeta.setDuration(NumberUtil.saturatedCastToInt(System.currentTimeMillis() - llmStartTime));
+                answerMeta.setReasoningEffort(chatRequestParams.getReasoningEffort());
 
                 CharacterChatRetrievalService.MergedReferenceOutcome refOutcome =
                         retrievalService.mergeAndEvaluateReferences(retrievalContext, toolContext);

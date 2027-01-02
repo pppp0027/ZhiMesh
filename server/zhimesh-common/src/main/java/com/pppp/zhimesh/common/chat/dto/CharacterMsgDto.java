@@ -26,6 +26,9 @@ public class CharacterMsgDto {
     @Schema(title = "思考的内容 | Thinking Content")
     private String thinkingContent;
 
+    @Schema(title = "本轮实际生效的思考强度 | Effective Reasoning Effort")
+    private String reasoningEffort;
+
     @Schema(title = "产生该消息的角色：1: 用户,2:系统,3:助手 | Message Role: 1=User, 2=System, 3=Assistant")
     private Integer messageRole;
 

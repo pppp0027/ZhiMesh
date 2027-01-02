@@ -2,6 +2,7 @@ package com.pppp.zhimesh.common.platform.llm;
 
 import com.knuddels.jtokkit.api.ModelType;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMException;
+import com.pppp.zhimesh.kernel.constant.ZhiMeshConstant;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.gateway.GatewayClientFactory;
@@ -66,12 +67,12 @@ public class GatewayLlmService extends AbstractLLMService {
         if (customParameters == null || customParameters.isEmpty()) {
             return defaultParameters;
         }
-        Object rawEffort = customParameters.get("reasoning_effort");
+        Object rawEffort = customParameters.get(ZhiMeshConstant.CustomChatRequestParameterKeys.REASONING_EFFORT);
         if (rawEffort instanceof String effort && StringUtils.isNotBlank(effort)) {
             OpenAiChatRequestParameters openAiParams = OpenAiChatRequestParameters.builder()
                     .reasoningEffort(effort)
                     .build();
-            return openAiParams.overrideWith(defaultParameters);
+            return defaultParameters == null ? openAiParams : openAiParams.overrideWith(defaultParameters);
         }
         log.debug("Ignoring non-standard custom request parameters for gateway platform {}: {}",
                 platform.getName(), customParameters.keySet());

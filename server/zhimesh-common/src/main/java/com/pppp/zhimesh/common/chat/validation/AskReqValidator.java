@@ -1,14 +1,24 @@
 package com.pppp.zhimesh.common.chat.validation;
 
 import com.pppp.zhimesh.common.chat.dto.AskReq;
+import com.pppp.zhimesh.platform.model.ReasoningEffort;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class AskReqValidator implements
         ConstraintValidator<AskReqCheck, AskReq> {
+
+    private static final Set<String> ALLOWED_REASONING_EFFORTS = Set.of(
+            ReasoningEffort.OFF.code(),
+            ReasoningEffort.LOW.code(),
+            ReasoningEffort.MEDIUM.code(),
+            ReasoningEffort.HIGH.code()
+    );
 
     @Override
     public void initialize(AskReqCheck constraintAnnotation) {
@@ -41,6 +51,12 @@ public class AskReqValidator implements
             boolean isValid2 = Pattern.matches(uuidRegex, value.getRegenerateQuestionUuid());
             if (!isValid2) {
                 return violation(context, "regenerateQuestionUuid format is invalid");
+            }
+        }
+        if (StringUtils.isNotBlank(value.getReasoningEffort())) {
+            String normalized = value.getReasoningEffort().strip().toLowerCase(Locale.ROOT);
+            if (!ALLOWED_REASONING_EFFORTS.contains(normalized)) {
+                return violation(context, "reasoningEffort must be one of: off, low, medium, high");
             }
         }
         return true;

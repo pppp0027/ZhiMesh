@@ -4,6 +4,8 @@ import com.knuddels.jtokkit.api.ModelType;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
 import com.pppp.zhimesh.platform.gateway.GatewayClientFactory;
+import com.pppp.zhimesh.platform.model.ReasoningDecision;
+import com.pppp.zhimesh.platform.model.ReasoningPolicyResolver;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
@@ -59,6 +61,13 @@ public class SyncChatModelHandle {
         if (effective.getTemperature() == null || effective.getTemperature() <= 0 || effective.getTemperature() > 1) {
             effective.setTemperature(0.7);
             log.info("llmBuilderProperties temperature is invalid, set default temperature:{}", effective.getTemperature());
+        }
+        if (StringUtils.isBlank(effective.getReasoningEffort()) && aiModel != null) {
+            ReasoningDecision decision = ReasoningPolicyResolver.resolveForBackgroundSync(
+                    aiModel.getEffectiveCapabilities().getThinking());
+            if (decision.sendWireEffort()) {
+                effective.setReasoningEffort(decision.wireEffort());
+            }
         }
         return GatewayClientFactory.buildSyncChatModel(aiModel, platform, effective, proxyAddress, customHeaders);
     }

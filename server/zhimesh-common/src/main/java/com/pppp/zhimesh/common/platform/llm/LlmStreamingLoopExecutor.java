@@ -29,6 +29,7 @@ import dev.langchain4j.model.chat.response.PartialResponseContext;
 import dev.langchain4j.model.chat.response.PartialThinking;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
@@ -237,7 +238,12 @@ final class LlmStreamingLoopExecutor {
                         response.metadata().tokenUsage());
             }
             List<ToolExecutionResultMessage> toolExecutionMessages = toolRound.resultMessages();
-            AiMessage aiMessage = AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
+            AiMessage aiMessage = StringUtils.isNotBlank(responseAiMessage.thinking())
+                    ? AiMessage.builder()
+                    .thinking(responseAiMessage.thinking())
+                    .toolExecutionRequests(responseAiMessage.toolExecutionRequests())
+                    .build()
+                    : AiMessage.aiMessage(responseAiMessage.toolExecutionRequests());
             List<ChatMessage> messages = new ArrayList<>(params.getChatRequest().messages());
             messages.add(aiMessage);
             messages.addAll(toolExecutionMessages);

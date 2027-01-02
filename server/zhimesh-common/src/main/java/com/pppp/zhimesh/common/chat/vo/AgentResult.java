@@ -24,11 +24,17 @@ public class AgentResult {
     /** Thinking content from reasoning models, may be null. */
     private String thinking;
 
+    /** Effective user-facing reasoning effort applied to this invocation. */
+    private String reasoningEffort;
+
     /** Input token count. */
     private Integer inputTokens;
 
     /** Output token count. */
     private Integer outputTokens;
+
+    /** Reasoning/thinking token count reported by provider, 0 if unavailable. */
+    private Integer reasoningTokens;
 
     /** Knowledge retrieval result count. */
     private Integer retrievalCount;

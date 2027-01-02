@@ -13,11 +13,15 @@ import com.pppp.zhimesh.common.chat.memory.vo.MemoryAddParam;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
 import com.pppp.zhimesh.common.platform.service.LLMCallRecordService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
+import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
 import com.pppp.zhimesh.kernel.util.ZhiMeshStringUtil;
 import com.pppp.zhimesh.kernel.util.JsonUtil;
 import com.pppp.zhimesh.kernel.util.UuidUtil;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 import com.pppp.zhimesh.common.chat.vo.SseAskParam;
+import com.pppp.zhimesh.platform.model.ReasoningDecision;
+import com.pppp.zhimesh.platform.model.ReasoningPolicyResolver;
+import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -68,10 +72,13 @@ public class LongTermMemoryService {
         log.info("Long-term memory input prepared, characterId:{},inputChars:{}",
                 request.getCharacterId(), inputMessage.length());
         AbstractLLMService llmService = LLMContext.getServiceOrDefault(request.getModelPlatform(), request.getModelName());
+        ReasoningDecision bgDecision = ReasoningPolicyResolver.resolveForBackgroundSync(
+                llmService.getAiModel() == null ? null : llmService.getAiModel().getEffectiveCapabilities().getThinking());
 
         // ===== Stage 1: fact extraction (1 LLM call) =====
-        ChatResponse response = llmService.chat(buildExtractionRequest(request, inputMessage));
-        recordLlmCall(request, response, LLMCallRecordSourceType.LONG_TERM_MEMORY_EXTRACTION);
+        ChatResponse response = llmService.chat(buildExtractionRequest(request, inputMessage, bgDecision));
+        recordLlmCall(llmService, request, response, bgDecision.effectiveEffort(),
+                LLMCallRecordSourceType.LONG_TERM_MEMORY_EXTRACTION);
 
         log.info("Fact extraction completed, characterId:{},responseChars:{}", request.getCharacterId(),
                 StringUtils.length(response.aiMessage().text()));
@@ -126,8 +133,9 @@ public class LongTermMemoryService {
             // ===== Stage 3: batch memory analysis (1 LLM call for ALL facts) =====
             String analyzePrompt = LongTermMemoryPrompt.buildBatchUpdatePrompt(
                     candidates.factToOldMemoriesForPrompt);
-            ChatResponse analyzeResp = llmService.chat(buildAnalysisRequest(request, analyzePrompt));
-            recordLlmCall(request, analyzeResp, LLMCallRecordSourceType.LONG_TERM_MEMORY_ANALYSIS);
+            ChatResponse analyzeResp = llmService.chat(buildAnalysisRequest(request, analyzePrompt, bgDecision));
+            recordLlmCall(llmService, request, analyzeResp, bgDecision.effectiveEffort(),
+                    LLMCallRecordSourceType.LONG_TERM_MEMORY_ANALYSIS);
 
             String resp = analyzeResp.aiMessage().text();
             log.info("Batch memory analysis completed, characterId:{},responseChars:{}",
@@ -152,31 +160,45 @@ public class LongTermMemoryService {
         }
     }
 
-    private SseAskParam buildExtractionRequest(MemoryAddParam request, String inputMessage) {
+    private SseAskParam buildExtractionRequest(MemoryAddParam request, String inputMessage,
+                                               ReasoningDecision bgDecision) {
         SseAskParam sseAskParam = new SseAskParam();
         sseAskParam.setUuid(UuidUtil.createShort());
+        String wireEffort = bgDecision.sendWireEffort() ? bgDecision.wireEffort() : null;
         sseAskParam.setHttpRequestParams(
                 ChatModelRequest.builder()
                         .systemMessage(LongTermMemoryPrompt.buildExtractionPrompt(
                                 sourceMessageTime(request), ZoneId.systemDefault()))
                         .userMessage(inputMessage)
                         .responseFormat(RESPONSE_FORMAT_TYPE_JSON_OBJECT)
+                        .reasoningEffort(bgDecision.effectiveEffort())
+                        .wireReasoningEffort(wireEffort)
                         .build()
         );
+        sseAskParam.setModelProperties(ChatModelBuilderProperties.builder()
+                .reasoningEffort(wireEffort)
+                .build());
         sseAskParam.setModelName(request.getModelName());
         sseAskParam.setUser(request.getUser());
         return sseAskParam;
     }
 
-    private SseAskParam buildAnalysisRequest(MemoryAddParam request, String analyzePrompt) {
+    private SseAskParam buildAnalysisRequest(MemoryAddParam request, String analyzePrompt,
+                                             ReasoningDecision bgDecision) {
+        String wireEffort = bgDecision.sendWireEffort() ? bgDecision.wireEffort() : null;
         return SseAskParam.builder()
                 .uuid(UuidUtil.createShort())
                 .httpRequestParams(
                         ChatModelRequest.builder()
                                 .userMessage(analyzePrompt)
                                 .responseFormat(RESPONSE_FORMAT_TYPE_JSON_OBJECT)
+                                .reasoningEffort(bgDecision.effectiveEffort())
+                                .wireReasoningEffort(wireEffort)
                                 .build()
                 )
+                .modelProperties(ChatModelBuilderProperties.builder()
+                        .reasoningEffort(wireEffort)
+                        .build())
                 .modelName(request.getModelName())
                 .user(request.getUser())
                 .build();
@@ -193,11 +215,13 @@ public class LongTermMemoryService {
      * @param sourceType identifies which LLM step produced this call; one value per
      *                   request, so it doubles as the call's business provenance.
      */
-    private void recordLlmCall(MemoryAddParam request, ChatResponse response,
-                                LLMCallRecordSourceType sourceType) {
+    private void recordLlmCall(AbstractLLMService llmService, MemoryAddParam request, ChatResponse response,
+                               String reasoningEffort, LLMCallRecordSourceType sourceType) {
         int[] tokens = extractTokenUsage(response);
-        saveCallRecord(request.getUser(), request.getModelPlatform(), request.getModelName(),
-                tokens[0], tokens[1], sourceType);
+        Long aiModelId = (llmService != null && llmService.getAiModel() != null
+                && llmService.getAiModel().getId() != null) ? llmService.getAiModel().getId() : 0L;
+        saveCallRecord(request.getUser(), aiModelId, request.getModelPlatform(), request.getModelName(),
+                reasoningEffort, tokens[0], tokens[1], tokens[2], sourceType);
         appendCostSafely(request.getUser(), tokens[0] + tokens[1], request.isFreeToken());
     }
 
@@ -279,14 +303,16 @@ public class LongTermMemoryService {
                     response.metadata().tokenUsage().inputTokenCount() != null
                             ? response.metadata().tokenUsage().inputTokenCount() : 0,
                     response.metadata().tokenUsage().outputTokenCount() != null
-                            ? response.metadata().tokenUsage().outputTokenCount() : 0
+                            ? response.metadata().tokenUsage().outputTokenCount() : 0,
+                    LLMTokenUtil.extractReasoningTokens(response.metadata().tokenUsage())
             };
         }
-        return new int[]{0, 0};
+        return new int[]{0, 0, 0};
     }
 
-    private void saveCallRecord(User user, String modelPlatform, String modelName,
-                                int inputTokens, int outputTokens, LLMCallRecordSourceType sourceType) {
+    private void saveCallRecord(User user, Long aiModelId, String modelPlatform, String modelName,
+                                String reasoningEffort, int inputTokens, int outputTokens, int reasoningTokens,
+                                LLMCallRecordSourceType sourceType) {
         if (inputTokens == 0 && outputTokens == 0) {
             return;
         }
@@ -296,11 +322,14 @@ public class LongTermMemoryService {
             record.setSourceType(sourceType.getValue());
             record.setSourceId(0L);
             record.setUserId(user.getId());
+            record.setAiModelId(aiModelId != null ? aiModelId : 0L);
             record.setModelPlatform(modelPlatform);
             record.setModelName(modelName);
+            record.setReasoningEffort(StringUtils.defaultString(reasoningEffort));
             record.setInputTokens(inputTokens);
             record.setOutputTokens(outputTokens);
-        llmCallRecordService.saveRecord(record);
+            record.setReasoningTokens(reasoningTokens);
+            llmCallRecordService.saveRecord(record);
         } catch (Exception e) {
             log.error("Failed to save LLM call record, sourceType: {}", sourceType, e);
         }

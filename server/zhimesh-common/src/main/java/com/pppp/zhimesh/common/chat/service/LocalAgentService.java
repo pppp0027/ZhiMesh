@@ -5,6 +5,7 @@ import com.pppp.zhimesh.common.chat.vo.SseAskParam;
 import com.pppp.zhimesh.platform.vo.RetrieverWrapper;
 import com.pppp.zhimesh.platform.service.SysConfigService;
 import com.pppp.zhimesh.common.platform.service.UserDayCostService;
+import com.pppp.zhimesh.common.platform.util.LLMTokenUtil;
 import com.pppp.zhimesh.platform.vo.ChatModelBuilderProperties;
 import com.pppp.zhimesh.common.platform.vo.ChatModelRequest;
 
@@ -201,7 +202,7 @@ public class LocalAgentService implements AgentService {
         ChatModelRequest chatRequestParams = CharacterChatHelper.buildChatRequestParams(
                 character, memoryId,
                 processedPrompt, user, llmService, request.isEnableMcp(), request.isEnableWebSearch(), null,
-                false);
+                false, request.getReasoningEffort());
         chatRequestParams.setShortTermMemoryUserMessage(request.getInputText());
 
         // 6. Blocking LLM call
@@ -214,6 +215,7 @@ public class LocalAgentService implements AgentService {
                 ChatModelBuilderProperties.builder()
                         .temperature(character.getLlmTemperature())
                         .returnThinking(chatRequestParams.getReturnThinking())
+                        .reasoningEffort(chatRequestParams.getWireReasoningEffort())
                         .build()
         );
 
@@ -238,17 +240,21 @@ public class LocalAgentService implements AgentService {
         // 7. Build result
         Integer inputTokens = null;
         Integer outputTokens = null;
+        int reasoningTokens = 0;
         if (chatResponse.metadata() != null && chatResponse.metadata().tokenUsage() != null) {
             inputTokens = chatResponse.metadata().tokenUsage().inputTokenCount();
             outputTokens = chatResponse.metadata().tokenUsage().outputTokenCount();
+            reasoningTokens = LLMTokenUtil.extractReasoningTokens(chatResponse.metadata().tokenUsage());
             appendLlmCostToUserSafely(user, llmService, chatResponse.metadata().tokenUsage());
         }
         return AgentResult.builder()
                 .callId(sseAskParam.getModelProperties().getCallId())
                 .answer(chatResponse.aiMessage().text())
                 .thinking(chatResponse.aiMessage().thinking())
+                .reasoningEffort(chatRequestParams.getReasoningEffort())
                 .inputTokens(inputTokens)
                 .outputTokens(outputTokens)
+                .reasoningTokens(reasoningTokens)
                 .retrievalCount(retrievalCount)
                 .memoryWindowMaxTokens(chatRequestParams.getMemoryWindowMaxTokens())
                 .build();

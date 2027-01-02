@@ -75,6 +75,7 @@ public class AgentNode extends AbstractWfNode {
                 .conversationUuid(config.getConversationUuid())
                 .modelPlatform(config.getModelPlatform())
                 .modelName(config.getModelName())
+                .reasoningEffort(config.getReasoningEffort())
                 .inputText(prompt)
                 .enableRag(Boolean.TRUE.equals(config.getEnableRag()))
                 .enableMcp(!Boolean.FALSE.equals(config.getEnableMcp()))

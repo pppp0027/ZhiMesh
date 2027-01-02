@@ -13,6 +13,9 @@ public class AnswerMeta {
 
     private Integer inputTokens;
     private Integer outputTokens;
+    @Builder.Default
+    private Integer reasoningTokens = 0;
+    private String reasoningEffort;
     private String uuid;
     @Builder.Default
     private Integer duration = 0;

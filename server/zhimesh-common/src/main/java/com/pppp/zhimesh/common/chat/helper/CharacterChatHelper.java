@@ -8,9 +8,8 @@ import com.pppp.zhimesh.common.chat.service.UserMcpService;
 import com.pppp.zhimesh.platform.config.ZhiMeshProperties;
 import com.pppp.zhimesh.platform.entity.AiModel;
 import com.pppp.zhimesh.platform.entity.ModelPlatform;
-import com.pppp.zhimesh.platform.model.ModelCapabilities;
-import com.pppp.zhimesh.platform.model.ReasoningEffort;
-import com.pppp.zhimesh.platform.model.ThinkingMode;
+import com.pppp.zhimesh.platform.model.ReasoningDecision;
+import com.pppp.zhimesh.platform.model.ReasoningPolicyResolver;
 import com.pppp.zhimesh.platform.entity.User;
 import com.pppp.zhimesh.common.platform.helper.LabeledEvidenceFormatter;
 import com.pppp.zhimesh.common.platform.llm.AbstractLLMService;
@@ -347,6 +346,17 @@ public class CharacterChatHelper {
                                                                   boolean enableMcp, boolean enableWebSearch,
                                                                   List<String> imageUrls,
                                                                   boolean callerIdentityApplicable) {
+        return buildChatRequestParams(character, memoryId, userPrompt, user, llmService,
+                enableMcp, enableWebSearch, imageUrls, callerIdentityApplicable, null);
+    }
+
+    public static ChatModelRequest buildChatRequestParams(Character character, String memoryId,
+                                                                  String userPrompt, User user,
+                                                                  AbstractLLMService llmService,
+                                                                  boolean enableMcp, boolean enableWebSearch,
+                                                                  List<String> imageUrls,
+                                                                  boolean callerIdentityApplicable,
+                                                                  String requestedReasoningEffort) {
         ChatModelRequest.ChatModelRequestBuilder builder = ChatModelRequest.builder();
 
         //System message（注入当前日期与星期：模型自身感知不到“今天”，缺了这个
@@ -451,21 +461,20 @@ public class CharacterChatHelper {
             }
         }
 
-        //Thinking — 思考开关跟随模型能力（推理模型=思考），不再读角色 is_enable_thinking；
-        //DeepSeek 平台在工具/联网活跃时强制关闭思考（langchain4j #3461，工具优先）；
-        //管理端可为「思考可关闭」的推理模型配置默认关思考（adi_ai_model.is_default_close_thinking）
-        //Thinking — the switch follows model capability only (reasoner = think);
-        //the character's is_enable_thinking column is no longer read. DeepSeek
-        //force-disables thinking while tools/web search are active
-        //(langchain4j #3461; tools take priority); the admin console may also
-        //close thinking by default per closable reasoner model
-        //(adi_ai_model.is_default_close_thinking).
+        //Thinking — GPT-style reasoning effort resolved deterministically from
+        //structured capabilities.thinking + optional user/node request + tool-active state.
         AiModel aiModel = llmService.getAiModel();
         boolean toolsOrWebSearchActive = mcpActive || enableWebSearch || Boolean.TRUE.equals(character.getIsAgentic());
-        ModelPlatform platform = llmService.getPlatform();
-        Boolean returnThinking = checkIfReturnThinking(aiModel,
-                null == platform ? null : platform.getName(), toolsOrWebSearchActive);
+        ReasoningDecision reasoningDecision = ReasoningPolicyResolver.resolve(
+                aiModel, requestedReasoningEffort, toolsOrWebSearchActive);
+        if (reasoningDecision.downgraded()) {
+            log.info("Model {}/{} thinking downgraded to off because active tools are incompatible with thinking",
+                    aiModel.getPlatform(), aiModel.getName());
+        }
+        Boolean returnThinking = reasoningDecision.sendWireEffort() ? reasoningDecision.captureThinking() : null;
         builder.returnThinking(returnThinking);
+        builder.reasoningEffort(reasoningDecision.effectiveEffort());
+        builder.wireReasoningEffort(reasoningDecision.sendWireEffort() ? reasoningDecision.wireEffort() : null);
 
         //Web search — drop the flag if the resolved model does not support it,
         //so a stale config or capability change cannot cause a confusing LLM error.
@@ -482,29 +491,16 @@ public class CharacterChatHelper {
 
     /**
      * Decides whether to return the thinking stream from structured
-     * {@code aiModel.capabilities.thinking} (replacing legacy 3-column booleans
-     * and hardcoded DeepSeek platform checks).
+     * {@code aiModel.capabilities.thinking} via {@link ReasoningPolicyResolver}.
      *
      * @param aiModel                AI model
-     * @param platformName           ignored (retained for signature compatibility until R5-D)
+     * @param platformName           ignored (retained for signature compatibility)
      * @param toolsOrWebSearchActive whether tools or web search are active
      * @return null = non-thinking model (NONE); true = capture thinking; false = suppress thinking
      */
     public static Boolean checkIfReturnThinking(AiModel aiModel, String platformName, boolean toolsOrWebSearchActive) {
-        if (aiModel == null) {
-            return null;
-        }
-        ModelCapabilities.ThinkingCapability thinking = aiModel.getEffectiveCapabilities().getThinking();
-        if (thinking == null || thinking.getMode() == null || thinking.getMode() == ThinkingMode.NONE) {
-            return null;
-        }
-        if (toolsOrWebSearchActive && !thinking.isCompatibleWithToolsEffective()) {
-            return false;
-        }
-        if (thinking.getMode() == ThinkingMode.ALWAYS_ON) {
-            return true;
-        }
-        return !ReasoningEffort.OFF.code().equalsIgnoreCase(thinking.getDefaultEffort());
+        ReasoningDecision decision = ReasoningPolicyResolver.resolve(aiModel, null, toolsOrWebSearchActive);
+        return decision.sendWireEffort() ? decision.captureThinking() : null;
     }
 
     /**
