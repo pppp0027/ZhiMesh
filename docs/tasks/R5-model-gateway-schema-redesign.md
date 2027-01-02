@@ -32,7 +32,7 @@
 
 1. **完善目标库表设计**：一次性对齐 `all_ddl.sql`、增量迁移、`verify_schema.sql` 与 `051_split_service_db_roles.sql`，明确“结构定稿 → 隔离验证 → 服务器迁库”的严格分期。
 2. **模型接入全面收口至 ArgusGate**：ZhiMesh 只通过统一的 ArgusGate 网关协议访问远端模型（聊天、向量、重排、可选生图），彻底清理直连厂商 SDK 与 OpenRouter 同步模块；同时定义 ArgusGate 侧必须补齐的协议归一化与模型目录能力。
-3. **GPT 风格思考强度（`off / low / medium / high`）**：模型能力与强度配置结构化，用户在聊天输入框按需切换思考强度，后端经 LangChain4j 1.14.1 原生 `reasoningEffort` + `returnThinking`/`sendThinking` 下发 ArgusGate，由网关翻译至各上游模型。
+3. **GPT 风格思考强度（`none / low / medium / high`）**：模型能力与强度配置结构化（协议值统一为 `none / low / medium / high`，前端“关闭”文案对应协议值 `none`），用户在聊天输入框按需切换思考强度，后端经 LangChain4j 1.14.1 原生 `reasoningEffort` + `returnThinking`/`sendThinking` 下发 ArgusGate，由网关翻译至各上游模型。
 4. **多模态图片上传与模型选择闭环**：合并 `vision → chat`，以结构化 `capabilities` 驱动识图、思考、联网、工具调用等全部能力展示与校验，修复图片 MIME/OSS 传输缺陷，升级用户端与管理端选型与配置体验。
 5. **彻底删除语音功能（ASR + TTS + 音频消息）**：前后端、数据库 Schema、种子数据与 `jave-all-deps` 依赖全栈清零。
 
@@ -162,16 +162,16 @@ CREATE INDEX idx_ai_model_type_enable_sort
   "thinking": {
     "mode": "OPTIONAL",
     "supported_efforts": ["low", "medium", "high"],
-    "default_effort": "off",
+    "default_effort": "none",
     "compatible_with_tools": true
   }
 }
 ```
 
 `thinking` 字段不变量（入库与同步时均须强校验）：
-- `mode = "NONE"`：`supported_efforts` 必须为空 `[]`，`default_effort` 必须为 `"off"`。
-- `mode = "ALWAYS_ON"`：`supported_efforts` 非空且为 `["low", "medium", "high"]` 的非空子集，`default_effort` 必须属于 `supported_efforts`（禁止 `"off"`）。
-- `mode = "OPTIONAL"`：`supported_efforts` 非空且为 `["low", "medium", "high"]` 的非空子集，`default_effort` 必须属于 `["off"] ∪ supported_efforts`。
+- `mode = "NONE"`：`supported_efforts` 必须为空 `[]`，`default_effort` 必须为 `"none"`。
+- `mode = "ALWAYS_ON"`：`supported_efforts` 非空且为 `["low", "medium", "high"]` 的非空子集，`default_effort` 必须属于 `supported_efforts`（禁止 `"none"`）。
+- `mode = "OPTIONAL"`：`supported_efforts` 非空且为 `["low", "medium", "high"]` 的非空子集，`default_effort` 必须属于 `["none"] ∪ supported_efforts`。
 - `compatible_with_tools`：默认 `true`；仅当上游推理流与工具调用不兼容时置 `false`（由 ArgusGate 目录或管理员声明，取代代码里写死的平台名特判）。
 
 ### 1.4 场景默认模型路由（`adi_sys_config`）
@@ -195,8 +195,8 @@ CREATE INDEX idx_ai_model_type_enable_sort
 | 表名 | 删除列 | 新增/调整列 | 说明 |
 | --- | --- | --- | --- |
 | `adi_character` | `understand_context_enable`、`is_enable_thinking`、`answer_content_type`、`is_autoplay_answer`、`audio_config`（共删 5 列，20 → 15 列） | 无 | 彻底清理已下线的上下文开关、角色级思考假开关与语音配置 |
-| `adi_character_message` | `content_type`、`audio_uuid`、`audio_duration`（共删 3 列） | 新增 `reasoning_effort varchar(16) default '' not null` | 消息均为文本（可带图片附件），记录本轮助手回答实际生效的思考强度（`""`/`off`/`low`/`medium`/`high`） |
-| `adi_llm_call_record` | 无 | 新增 `ai_model_id bigint default 0 not null`、`reasoning_effort varchar(16) default '' not null`、`reasoning_tokens integer default 0 not null` | 兼顾 `ai_model_id` 关联与 `(model_platform, model_name)` 历史审计快照，支持思考 token 计量对账 |
+| `adi_character_message` | `content_type`、`audio_uuid`、`audio_duration`（共删 3 列） | 新增 `reasoning_effort varchar(16) default '' not null`（带 `CHECK (reasoning_effort IN ('', 'none', 'low', 'medium', 'high'))`） | 消息均为文本（可带图片附件），记录本轮助手回答实际生效的思考强度（`""`/`none`/`low`/`medium`/`high`） |
+| `adi_llm_call_record` | 无 | 新增 `ai_model_id bigint default 0 not null`、`reasoning_effort varchar(16) default '' not null`（带 `CHECK` 约束）、`reasoning_tokens integer default 0 not null` | 兼顾 `ai_model_id` 关联与 `(model_platform, model_name)` 历史审计快照，支持思考 token 计量对账 |
 
 ### 1.6 计划下线的整表清单
 
@@ -302,7 +302,7 @@ CREATE INDEX idx_ai_model_type_enable_sort
           "thinking": {
             "mode": "OPTIONAL",
             "supported_efforts": ["low", "medium", "high"],
-            "default_effort": "off",
+            "default_effort": "none",
             "compatible_with_tools": true
           }
         },
@@ -334,6 +334,50 @@ CREATE INDEX idx_ai_model_type_enable_sort
 ### 2.4 可观测与容错契约延续
 
 - 沿用 S1-C 已验证契约：`X-Trace-Id` 接受 `llm_<callId>`（≤64 字符）、生成前 5xx 主备切换、429 返回 `{"error":{"code":"LLM_QUOTA_EXCEEDED",...}}`、SSE 客户端断开即时取消上游。
+
+### 2.5 ZhiMesh 专属 ArgusGate 路由配置与 Nacos 清单（保留在 ZhiMesh 仓维护）
+
+> ArgusGate 仓库只维护通用网关能力与通用示例配置；ZhiMesh 专属的路由 ID、API Key 授权范围、配额上限、Nacos 动态配置骨架以及多模态大请求体配置统一保留在 ZhiMesh 仓库内维护。
+
+- **YAML 启动配置模板**：见 [docker/argusgate/application-r5.yml](../../docker/argusgate/application-r5.yml)（与 `application-s1b.yml` / `application-s1c.yml` / `application-s6.yml` 同目录管理）。
+- **ZhiMesh 模型路由清单**（同时适用于 ArgusGate Nacos / Config Center `schemaVersion: 1` 动态发布；`argusgate.llm.providers` 仅放启动配置与环境变量，绝不进 Nacos）：
+
+| 路由 ID | 路径与方法 | 目标类型 | `max-request-size-bytes` | ZhiMesh 消费方 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| `zhimesh-llm-models` | `GET /v1/models` | `llm-catalog: true` | — | `GatewayCatalogSyncService`（管理端测试连接与一键同步） | 仅返回 `zhimesh-app` 授权交集模型 |
+| `zhimesh-llm-chat` | `POST /v1/chat/completions` | `llm`（`model-type: chat`） | `23068672`（22 MiB） | `GatewayLlmService`、`SyncChatModelHandle`（聊天/工作流/记忆/构图） | 覆盖多模态 Base64 图片载荷，透传 `X-Trace-Id: llm_<callId>` |
+| `zhimesh-llm-embeddings` | `POST /v1/embeddings` | `llm`（`model-type: embedding`） | 默认或按批大小显式配置 | `GatewayClientFactory.buildEmbeddingModel`（`knowledge` / `indexing-worker`） | 远端向量切片与查询 |
+| `zhimesh-llm-rerank` | `POST /v1/rerank` | `llm`（`model-type: rerank`） | 默认或按候选数显式配置 | `BgeReranker`（`knowledge` / `core`） | 统一 `{model, query, documents, top_n}` 契约 |
+| `zhimesh-llm-images` | `POST /v1/images/generations` | `llm`（`model-type: image_gen`） | — | `GatewayImageService`（聊天绘图页与通用生图工作流节点） | 配额按每日生图张数计量 |
+
+- **Nacos / Config Center 动态配置 JSON 骨架（`schemaVersion: 1`）**：
+  ```json
+  {
+    "schemaVersion": 1,
+    "routes": [
+      { "route-id": "zhimesh-llm-models", "path-pattern": "/v1/models", "methods": ["GET"], "auth-policy": "API_KEY", "llm-catalog": true },
+      { "route-id": "zhimesh-llm-chat", "path-pattern": "/v1/chat/completions", "methods": ["POST"], "auth-policy": "API_KEY", "max-request-size-bytes": 23068672, "llm": { "models": [ /* model-type: chat */ ] } },
+      { "route-id": "zhimesh-llm-embeddings", "path-pattern": "/v1/embeddings", "methods": ["POST"], "auth-policy": "API_KEY", "llm": { "models": [ /* model-type: embedding */ ] } },
+      { "route-id": "zhimesh-llm-rerank", "path-pattern": "/v1/rerank", "methods": ["POST"], "auth-policy": "API_KEY", "llm": { "models": [ /* model-type: rerank */ ] } },
+      { "route-id": "zhimesh-llm-images", "path-pattern": "/v1/images/generations", "methods": ["POST"], "auth-policy": "API_KEY", "llm": { "models": [ /* model-type: image_gen */ ] } }
+    ],
+    "api-keys": [
+      {
+        "key-id": "zhimesh-app",
+        "owner": "zhimesh",
+        "key-hash": "<ZHIMESH_GATEWAY_KEY_SHA256>",
+        "status": "ACTIVE",
+        "allowed-routes": [
+          "zhimesh-llm-models",
+          "zhimesh-llm-chat",
+          "zhimesh-llm-embeddings",
+          "zhimesh-llm-rerank",
+          "zhimesh-llm-images"
+        ]
+      }
+    ]
+  }
+  ```
 
 ---
 
@@ -384,20 +428,20 @@ CREATE INDEX idx_ai_model_type_enable_sort
 5. **移除旧黑盒默认选型**：
    - `LLMContext` 与 `SyncChatModelRegistry` 优先读取 `adi_sys_config.default_models` 中对应场景的 `model_id`，仅在未配置或该模型不健康时按 `sort_order` 回退到首个健康的启用模型（并在日志明确告警）。
 
-### 3.3 `R5-D`：GPT 风格思考强度（`off / low / medium / high`）全链路实现
+### 3.3 `R5-D`：GPT 风格思考强度（`none / low / medium / high`）全链路实现
 
 1. **领域值对象（位于 `zhimesh-platform-core`）**：
    - `ThinkingMode` 枚举：`NONE`、`OPTIONAL`、`ALWAYS_ON`。
-   - `ReasoningEffort` 枚举：`OFF("off", "none")`、`LOW("low", "low")`、`MEDIUM("medium", "medium")`、`HIGH("high", "high")`。
+   - `ReasoningEffort` 枚举：`NONE("none")`、`LOW("low")`、`MEDIUM("medium")`、`HIGH("high")`（协议值与网关线协议完全统一，前端展示文案可译为“关闭 / 低 / 中 / 高”）。
    - `ReasoningPolicyResolver`（纯函数，单测全矩阵覆盖）：
      - 输入：`ModelCapabilities.ThinkingCapability`、`requestedEffort`（可空）、`toolsActive`。
      - 规则：
        1. `mode == NONE` → `ReasoningDecision(sendWireEffort=false, wireEffort=null, effectiveEffort="", captureThinking=false)`。
-       2. `toolsActive && !compatibleWithTools` → 强制降级 `ReasoningDecision(sendWireEffort=true, wireEffort="none", effectiveEffort="off", captureThinking=false, downgraded=true)`。
+       2. `toolsActive && !compatibleWithTools` → 强制降级 `ReasoningDecision(sendWireEffort=true, wireEffort="none", effectiveEffort="none", captureThinking=false, downgraded=true)`。
        3. 目标档位 `target = requestedEffort != null ? requestedEffort : defaultEffort`；
-          - 若 `mode == ALWAYS_ON` 且 `target == OFF` → 钳位为 `defaultEffort`；
-          - 若 `target != OFF` 且 `target ∉ supportedEfforts` → 钳位至 `supportedEfforts` 中最接近档位（`low < medium < high`）或 `defaultEffort`。
-       4. 最终 `target == OFF` → `sendWireEffort=true, wireEffort="none", effectiveEffort="off", captureThinking=false`；
+          - 若 `mode == ALWAYS_ON` 且 `target == NONE` → 钳位为 `defaultEffort`；
+          - 若 `target != NONE` 且 `target ∉ supportedEfforts` → 钳位至 `supportedEfforts` 中最接近档位（`low < medium < high`）或 `defaultEffort`。
+       4. 最终 `target == NONE` → `sendWireEffort=true, wireEffort="none", effectiveEffort="none", captureThinking=false`；
           `target ∈ {LOW, MEDIUM, HIGH}` → `sendWireEffort=true, wireEffort=target.wireValue(), effectiveEffort=target.code(), captureThinking=true`。
 2. **LangChain4j 1.14.1 精确接线**（已实测 `OpenAiChatRequestParameters$Builder` 与 `OpenAiStreamingChatModelBuilder` 字节码）：
    - `GatewayLlmService`（流式与阻塞）：
@@ -405,7 +449,7 @@ CREATE INDEX idx_ai_model_type_enable_sort
      - 在 `LlmChatRequestAssembler` 中构造 `OpenAiChatRequestParameters`（或通过 `GatewayLlmService.doCreateChatRequestParameters`）：当 `decision.sendWireEffort() == true` 时直接调用原生 `.reasoningEffort(decision.wireEffort())`，彻底告别向被丢弃的 `customParameters` 塞私有键。
    - **同步后台任务默认零思考税**：`SyncChatModelHandle`（用于知识库图谱抽取、摘要、上下文改写、记忆提取、意图分类等）默认显式传入 `reasoningEffort = "none"`（当模型 `mode == OPTIONAL` 时），避免后台批处理任务耗费高昂思考 token 与拖慢索引吞吐。
 3. **接口与落库**：
-   - `AskReq` 新增 `reasoningEffort`（允许 `null`/`off`/`low`/`medium`/`high`）；`CharacterChatService` 经 `ReasoningPolicyResolver` 解析后传入 `ChatModelRequest` 与 `ChatModelBuilderProperties`。
+   - `AskReq` 新增 `reasoningEffort`（允许 `null`/`none`/`low`/`medium`/`high`）；`CharacterChatService` 经 `ReasoningPolicyResolver` 解析后传入 `ChatModelRequest` 与 `ChatModelBuilderProperties`。
    - `LlmStreamingLoopExecutor` 继续将 `onPartialThinking` 经 `[THINKING]` SSE 事件推送，并将最终 `thinkingContent`、`effectiveEffort` 写入 `adi_character_message`；`adi_llm_call_record` 同步记录 `ai_model_id`、`reasoning_effort`、`reasoning_tokens`。
    - 工作流节点（`LLMAnswerNodeConfig` / `AgentNodeConfig`）支持可选 `reasoning_effort` 配置，默认继承模型 `default_effort`。
 
@@ -471,15 +515,30 @@ CREATE INDEX idx_ai_model_type_enable_sort
 2. **路径 2（存量升级库）**：构造含真实形态旧数据的库（执行升级前 `001~052` + 植入多平台明文 Key、混合 `text/vision/asr/tts` 模型、旧角色与语音消息、OpenRouter 状态行）→ 执行 `053` 扩展回填 → 执行 API Key AES 加密迁移命令 → 核对行数、能力字段与密文可读性 → 执行 `054` 物理清理 → 执行 `051` → 执行 `verify_schema.sql`。
 3. **结构等价比对**：对比路径 1 与路径 2 的 `pg_dump --schema-only` 差异，除序列当前值外必须完全一致。
 
-### 5.2 服务器正式迁移与切流步骤
+### 5.2 ZhiMesh ↔ ArgusGate 隔离联合验收门禁（进入服务器正式迁库前置条件）
+
+在 ArgusGate 完成 `R5-A` 后，于本地隔离环境加载 [docker/argusgate/application-r5.yml](../../docker/argusgate/application-r5.yml) / [scripts/r5/application-r5-test.yml](../../scripts/r5/application-r5-test.yml)（挂本地 fake provider [scripts/r5/model_stub.py](../../scripts/r5/model_stub.py)，严禁真实收费调用）并启动 ZhiMesh（`core` + `knowledge` + `indexing-worker` + `admin-web` + `user-web`），经自动化实测脚本 [scripts/r5/verify.py](../../scripts/r5/verify.py) 逐项验证：
+
+- [x] **管理端网关同步与 Key 加密闭环**（Gate 1 & Gate 2，实测通过）：`POST /admin/model-platform/encrypt-legacy-keys` 幂等（首调 `encryptedCount=1`、复调 `0`，库内为 `enc:v1:`）；`/sys/config/public/info` 零 `asrSetting`/`ttsSetting`；`POST /admin/model-platform/{id}/test`（HTTP 200，`modelCount=5`）+ `sync-models?dryRun=true/false` 写入 4 类 5 项模型，`default_effort` 统一为 `"none"`，`gpt-image-1.spec.sizes` 为 `["1024x1024","1024x1536","1536x1024"]`，接口全程零明文 API Key。
+- [x] **用户端思考强度流式、异构 Failover 与落库闭环**（Gate 3，实测通过）：非法旧值 `"off"` 被拒绝；`none` 无 `[THINKING]`；`high` 推送 `[THINKING]`（`step-1`/`step-2`）且 `adi_llm_call_record` 落库 `ai_model_id=5|high|reasoning_tokens=80|input=25|output=120`；异构 `OPENAI(503) -> DASHSCOPE(enable_thinking=true, thinking_budget=16384)` 透传同一 `X-Trace-Id`（`llm_41cd3aebad894795b7d3a247cabb3b80`）且 `source_type=1` 仅计费 1 条；后台异步同步调用全部自动强制 `"none"` / `enable_thinking=false`（`bgSyncNone=2`）。
+- [x] **多模态图片与防呆闭环**（Gate 4，实测通过）：上传 `1,250,200 B`（~1.25 MiB）PNG 经 `gpt-5.4-mini` 在严格 `100,000` token 日配额下放行并完整透传上游（`image_decoded_bytes=[1250200]`）；纯文本模型 `text-only-chat` 在 ZhiMesh 能力守卫拦截且直调 ArgusGate 返回 `400 INVALID_CAPABILITY`。
+- [x] **非聊天全链路、大体积生图与计量/日志零泄露贯通**（Gate 5 ~ Gate 7，实测通过）：知识库切片调用 `/v1/embeddings`（`dimensions=1536`，2 次）+ 混合召回调用 DashScope 原生 `/v1/rerank` 翻译（1 次）命中 `ORBIT729`；`DrawService` 经 `/v1/images/generations` 出图，直探 `4,800,190 B`（>4.5 MiB）`b64_json` 返回 HTTP 200，非法尺寸 `"auto"` 返回 `400 INVALID_CAPABILITY`；ArgusGate 日志确认 `promptTokens=25 completionTokens=120 totalTokens=145 reasoningTokens=80` 无重复计费，全容器日志与 `/data/zhimesh-logs/app.log` 零密钥明文泄露。
+- [ ] **固定 ArgusGate 提交号**：本次实测使用 ArgusGate `feat/r5-a-llm-protocol-and-catalog`（基线 `86c20df` + 工作区实测构建的 `gateway-core-0.1.0-SNAPSHOT.jar`）；待 ArgusGate 侧按用户授权正式提交后，将固定提交 SHA 回填本任务文档第 2 节与第 9 节，方可进入 `R5-G` 正式割接。
+
+> **联调实测捕获并修复的启动问题与 `R5-G` 关注项**（项目 `zhimesh-r5-df5df70e`，55s 全绿）：
+> 1. **已修复**：`BeanConfig.initEmbeddingModel` 在配置远端网关嵌入模型（`argusgate:text-embedding-3-small`）时过早调用 `SpringUtil.getBean(...)` 导致 `knowledge` / `indexing-worker` 启动 NPE，已改为 Spring `@Bean` 参数注入 `(ModelPlatformService, AiModelService)`。
+> 2. **已修复**：`PgVectorEmbeddingStoreConfig` 三个向量库 `@Bean` 遗漏 `@DependsOn("initializer")`，远端嵌入模型启动时与 `Initializer` 竞态，已全部补齐并新增 `RemoteEmbeddingStartupConfigTest` 回归锁定。
+> 3. **`R5-G` 割接前关注项（不擅自修改 `051` 权限范围）**：若生产环境由本地嵌入切换至远端网关嵌入模型（动态后缀表如 `adi_character_*memory_embedding_argusgate_1536`），`051_split_service_db_roles.sql` 当前仅动态向 `knowledge`/`worker` 授权 `adi_knowledge_base_embedding%`，尚未涵盖 `core` 的远端后缀角色记忆向量表；如割接期切换远端嵌入模型，需在用户确认后同步评估补齐对应表授权。
+
+### 5.3 服务器正式迁移与切流步骤
 
 1. **停服前准备**：在 ArgusGate 生产环境配齐所有需要承接的逻辑模型与上游部署，通过 `GET /v1/models` 验证健康。
 2. **全量备份 + 恢复演练**：`pg_dump -Fc` 导出服务器库并在影子库验证可完整恢复；导出存量模型与平台清单留档。
-3. **影子库预演**：将备份恢复到影子库，试跑 `053` + Key 加密迁移 + `054` + `051` + `verify_schema.sql`，核对：
-   - 存量有效模型均正确关联至 `argusgate` 通道且 `capabilities` 映射准确；
+3. **影子库预演**：将备份恢复到影子库，试跑 `053` → 启动新包后调用幂等运维接口 `POST /admin/model-platform/encrypt-legacy-keys` 完成存量明文 API Key AES 加密 → 试跑 `054` + `051` + `verify_schema.sql`，核对：
+   - 存量有效模型均正确关联至 `argusgate` 通道且 `capabilities` / `spec.sizes` 映射准确；
    - 历史消息 `adi_character_message.ai_model_id` 与 `adi_llm_call_record` 审计完整性零丢失；
    - 确认 `adi_conversation_backfill` 无未完成记录后清理。
-4. **生产窗口执行**：停写（停止 core/knowledge/worker）→ 生产库执行 `053` + Key 加密迁移 → 发布新镜像并验证核心链路（聊天、思考强度、识图、知识库检索与索引、工作流、计费对账）→ 观察稳定无误后再执行 `054` 物理清理旧列/旧表与 `051` 权限刷新。
+4. **生产窗口执行**：停写（停止 core/knowledge/worker）→ 生产库执行 `053` → 发布新镜像并调用 `POST /admin/model-platform/encrypt-legacy-keys`（验证返回加密条数且二次调用为 `0`）→ 验证核心链路（聊天、思考强度、识图、知识库检索与索引、生图、工作流、计费对账）→ 观察稳定无误后再执行 `054` 物理清理旧列/旧表与 `051` 权限刷新。
 5. **回滚预案**：在执行 `054` 之前，`053` 不删旧列，如新版本异常可直接回退旧镜像并切回旧库状态；一旦需回滚已执行 `054` 的库，直接从步骤 2 的 `pg_dump` 备份恢复。
 
 ---
@@ -542,23 +601,23 @@ flowchart LR
 ### 8.2 ArgusGate 收口与协议归一化验收（隔离 stub + 固定提交 ArgusGate）
 - [x] ZhiMesh 侧直连厂商适配（DashScope/DeepSeek/Ollama/SiliconFlow chat/embedding/image）与 OpenRouter 同步代码、配置及定时任务全部清除，`pom.xml` 中 `langchain4j-community-dashscope`、`langchain4j-ollama` 与 `ws.schild:jave-all-deps` 全部卸载。
 - [x] 管理端「测试连接」与「从网关同步模型」接口与 UI 均已实现并经 `GatewayCatalogSyncServiceTest` 验证 `dryRun` 差异预览与真实导入（保留管理员自定义的 `title`/`is_enable`/`is_free`/`sort_order`/`default_effort`）。
-- [ ] **待 `R5-A`（ArgusGate 仓）实测联调**：记录 ArgusGate 固定提交号，并用真实 ArgusGate 实例对聊天、生图、知识库检索+问答、索引构图、重排、工作流与 429/计量对账（含 `reasoning_tokens`）完成联合验收。
+- [x] **隔离环境真实 ArgusGate 实例联合实测（`scripts/r5/verify.py`，项目 `zhimesh-r5-df5df70e`，55s 全绿）**：使用 ArgusGate `feat/r5-a-llm-protocol-and-catalog`（基线 `86c20df` + 工作区实测 JAR）完成 7 项端到端门禁，覆盖聊天流式、异构 `OPENAI -> DASHSCOPE` failover、>1.25 MiB 多模态 PNG 配额放行与 `400 INVALID_CAPABILITY`、知识库 `/v1/embeddings` + DashScope `/v1/rerank`、文生图 + >4.5 MiB `b64_json`、`reasoningTokens` 无重复计费与日志零密钥泄露。
+- [ ] **待回填 ArgusGate 固定提交号**：ArgusGate `feat/r5-a-llm-protocol-and-catalog` 尚未提交，待其提交后回填固定 SHA 至本节及第 9 节。
 
-### 8.3 思考强度（`off / low / medium / high`）端到端验收
-- [x] 后端单测全矩阵覆盖 `ReasoningPolicyResolverTest`（`NONE`/`OPTIONAL`/`ALWAYS_ON` × `off/low/medium/high` × `compatible_with_tools` × 子集钳位 × `resolveForBackgroundSync`）。
-- [x] 本地 HTTP 桩（`GatewayReasoningEffortWireTest`）实测：请求体准确发送 `reasoning_effort`（`"none"`/`"low"`/`"medium"`/`"high"`），流式输出捕获 `delta.reasoning_content`，提取 `completion_tokens_details.reasoning_tokens`，后台同步 `SyncChatModelHandle` 对 `OPTIONAL` 模型默认发 `"none"`；`CharacterChatServiceMessageLatencyTest` 验证 `adi_character_message.reasoning_effort` 与 `adi_llm_call_record.{ai_model_id, reasoning_effort, reasoning_tokens}` 落库。
-- [ ] **待 `R5-A`（ArgusGate 仓）实测联调**：对各真实上游协议翻译（OpenAI/DeepSeek/DashScope/Anthropic/Gemini）逐项联调确认。
+### 8.3 思考强度（`none / low / medium / high`）端到端验收
+- [x] 后端单测全矩阵覆盖 `ReasoningPolicyResolverTest`（`NONE`/`OPTIONAL`/`ALWAYS_ON` × `none/low/medium/high` × `compatible_with_tools` × 子集钳位 × `resolveForBackgroundSync`）；`ModelCapabilitiesTest` 与 `AskReqValidatorTest` 锁定拒绝旧值 `"off"`。
+- [x] 本地 HTTP 桩（`GatewayReasoningEffortWireTest`）与隔离真实 ArgusGate 联调（Gate 3）双双实测：请求体准确发送 `reasoning_effort`（`"none"`/`"low"`/`"medium"`/`"high"`），流式输出捕获 `delta.reasoning_content`，提取 `completion_tokens_details.reasoning_tokens`，异构 failover 自动翻译为 DashScope `enable_thinking=true, thinking_budget=16384`，后台同步调用对 `OPTIONAL` 模型强制 `"none"` / `enable_thinking=false`；`adi_character_message.reasoning_effort` 与 `adi_llm_call_record.{ai_model_id, reasoning_effort, reasoning_tokens}` 落库核对无误。
 
 ### 8.4 多模态图片上传与语音清零验收
 - [x] `vision` 类型彻底归并至 `chat`，多模态聊天模型在 `user-web` 下拉框正常可见并展示识图/思考/联网/免费徽章；`ImageUtil` 已修复为魔数 MIME 识别 + `FileService.readFileBytes`（本地/OSS 统一字节读取）并经 `ImageUtilTest` 覆盖；前端支持 `png`/`jpeg`/`webp`/`gif`（含粘贴截图）并在切至非识图模型时自动提示清理。
 - [x] 语音功能前后端、库表、DML、`jave-all-deps`、`extendable-media-recorder*` 零残留；`/sys/config/public/info` 在无 `asr_setting`/`tts_setting` 时正常返回；角色编辑页假“深度思考”开关已移除。
 
 ### 8.5 自动化回归与构建验收
-- [x] `cd server && mvn -B -ntp clean verify` 全绿：**11/11 模块，`1129 / 1129` 通过**（Surefire `1124` + Failsafe `5`，0 failures / 0 errors / 0 skipped，含 5 套件 21 条零豁免 ArchUnit 边界测试与独立进程测试）。
+- [x] `cd server && mvn -B -ntp clean verify` 全绿：**11/11 模块，`1131 / 1131` 通过**（Surefire `1126` + Failsafe `5`，0 failures / 0 errors / 0 skipped，含 5 套件 21 条零豁免 ArchUnit 边界测试、独立进程测试及新增 `RemoteEmbeddingStartupConfigTest`）。
 - [x] 前端构建全绿：
   - `cd admin-web && pnpm build`（exit 0）
   - `cd user-web && pnpm type-check && pnpm build-only`（exit 0，`vue-tsc --noEmit` 0 错误 + `vite build` 成功）
-- [ ] **服务器数据迁移（`R5-G`）**：待 `R5-A` 联调完毕并经用户单独审批后执行，执行记录单独追加到本文档末尾。
+- [ ] **服务器数据迁移（`R5-G`）**：待 ArgusGate 固定提交号并经用户单独审批后执行，执行记录单独追加到本文档末尾。
 
 ---
 
@@ -569,6 +628,7 @@ flowchart LR
 | `R5-B` 语音全栈清理 | `refactor/r5-b-remove-voice` | `7ae2a43f`, `37651e0f`, `1798b45a` | `mvn -B -ntp clean verify`: `1132/1132`；`admin-web` & `user-web` build exit 0 |
 | `R5-C` 库表重构与网关收口 | `refactor/r5-c-gateway-schema` | `e16fcb04`, `ebfa595c`, `5eaa9975` | `mvn -B -ntp clean verify`: `1109/1109`（含 `R5SchemaMigrationEquivalenceIntegrationTest` 与 21 条 ArchUnit） |
 | `R5-D` + `R5-E` 思考强度与多模态修复 | `refactor/r5-d-e-reasoning-multimodal` | `77e6369e`, `d877eb8e` | `mvn -B -ntp clean verify`: `1129/1129`（新增 `ReasoningPolicyResolverTest`、`GatewayReasoningEffortWireTest`、`ImageUtilTest` 等 20 项用例） |
-| `R5-F` 前后端极简同步 | `refactor/r5-f-frontend-sync` | 见本分支提交 | `cd admin-web && pnpm build` (exit 0)；`cd user-web && pnpm type-check && pnpm build-only` (exit 0)；后端未改动，沿用 `d877eb8e` `1129/1129` 全绿 |
-| `R5-A` ArgusGate 仓 | 待实施（ArgusGate 独立仓） | — | 待执行 |
+| `R5-F` 前后端极简同步 | `refactor/r5-model-gateway-redesign` | PR #29 (`a1e6d95d`) | `cd admin-web && pnpm build` (exit 0)；`cd user-web && pnpm type-check && pnpm build-only` (exit 0)；后端沿用 `1129/1129` 全绿 |
+| `R5` 协议统一（`"off"->"none"`）、契约/运维缺口补齐与隔离实测联调 | `refactor/r5-model-gateway-redesign` | 工作区待提交（基于 `a1e6d95d`） | `cd docker && R5_DIR=... python3 -Bu ../scripts/r5/verify.py`: **7/7 Gate PASS**（`zhimesh-r5-df5df70e`，55s，捕获并修复 `BeanConfig.initEmbeddingModel` 与 `PgVectorEmbeddingStoreConfig` 两处远端 Embedding 启动缺陷）；`cd server && mvn -B -ntp clean verify`: **11/11 模块 `1131/1131` PASS**（Surefire `1126` + Failsafe `5`）；`admin-web` & `user-web` 构建 exit 0 |
+| `R5-A` ArgusGate 仓 | `feat/r5-a-llm-protocol-and-catalog` | 基线 `86c20df` + 工作区实测（待提交后回填 SHA） | 已用该工作区打包 `gateway-core-0.1.0-SNAPSHOT.jar` 通过 ZhiMesh 7 项全链路实测门禁 |
 | `R5-G` 生产库影子演练与割接 | 待审批 | — | 禁止在未授权前操作服务器生产库 |

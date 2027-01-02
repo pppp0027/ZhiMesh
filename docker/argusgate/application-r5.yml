@@ -1,0 +1,157 @@
+# ZhiMesh R5 专属 ArgusGate 统一模型路由配置模板（隔离联调 / 生产参考）
+# 说明：
+# 1. 所有上游 Provider 地址、API Key、Redis 密码与客户端 Key 哈希均由部署环境注入，严禁写入明文密钥。
+# 2. 需 ArgusGate 完成 R5-A（/v1/models 目录、reasoning_effort 翻译、多模态、embeddings/rerank/images）后加载。
+# 3. 若通过 Nacos / ArgusGate Config Center 动态发布，仅发布 routes 与 api-keys（schemaVersion: 1），
+#    argusgate.llm.providers 始终保留在启动配置与环境变量中。
+
+argusgate:
+  server:
+    large-request-budget: 128MB
+  redis:
+    enabled: true
+    host: ${ZHIMESH_ARGUSGATE_REDIS_HOST:redis}
+    password: ${ZHIMESH_REDIS_PASSWORD}
+    database: 1
+    failure-mode: FAIL_CLOSED
+  llm:
+    enabled: true
+    providers:
+      openai-primary:
+        dialect: OPENAI
+        base-url: ${ZHIMESH_LLM_OPENAI_BASE_URL}
+        api-key: ${ZHIMESH_LLM_OPENAI_API_KEY}
+        connect-timeout: 5s
+        first-byte-timeout: 30s
+        idle-timeout: 60s
+        max-duration: 10m
+        input-price-microunits-per-million: 150000
+        output-price-microunits-per-million: 600000
+        image-price-microunits-per-image: 40000
+        max-response-bytes: 16777216
+      dashscope-primary:
+        dialect: DASHSCOPE
+        base-url: ${ZHIMESH_LLM_DASHSCOPE_BASE_URL}
+        api-key: ${ZHIMESH_LLM_DASHSCOPE_API_KEY}
+        connect-timeout: 5s
+        first-byte-timeout: 30s
+        idle-timeout: 60s
+        max-duration: 10m
+        thinking-budgets:
+          low: 1024
+          medium: 4096
+          high: 16384
+        input-price-microunits-per-million: 100000
+        output-price-microunits-per-million: 400000
+        rerank-price-microunits-per-call: 1000
+  routes:
+    - route-id: zhimesh-llm-models
+      path-pattern: /v1/models
+      methods: [GET]
+      auth-policy: API_KEY
+      llm-catalog: true
+
+    - route-id: zhimesh-llm-chat
+      path-pattern: /v1/chat/completions
+      methods: [POST]
+      auth-policy: API_KEY
+      max-request-size-bytes: 23068672 # 22 MiB，覆盖多模态图片 Base64 载荷
+      llm:
+        models:
+          - name: gpt-5.4-mini
+            display-name: GPT-5.4 Mini
+            model-type: chat
+            primary: {provider: openai-primary, model: gpt-5.4-mini}
+            quota:
+              dimension: OWNER
+              window: DAILY
+              token-limit: ${ZHIMESH_LLM_CHAT_DAILY_LIMIT:10000000}
+              max-output-tokens: 16384
+            capabilities:
+              input-modalities: [text, image]
+              output-modalities: [text]
+              context-window: 272000
+              max-output-tokens: 16384
+              tool-calling: true
+              structured-output: [json_object, json_schema]
+              web-search: false
+              thinking:
+                mode: OPTIONAL
+                supported-efforts: [low, medium, high]
+                default-effort: none
+                compatible-with-tools: true
+            failover:
+              enabled: false
+              statuses: [408, 429, 500, 502, 503, 504]
+
+    - route-id: zhimesh-llm-embeddings
+      path-pattern: /v1/embeddings
+      methods: [POST]
+      auth-policy: API_KEY
+      llm:
+        models:
+          - name: text-embedding-3-small
+            display-name: Text Embedding 3 Small
+            model-type: embedding
+            primary: {provider: openai-primary, model: text-embedding-3-small}
+            quota:
+              dimension: OWNER
+              window: DAILY
+              token-limit: ${ZHIMESH_LLM_EMBEDDING_DAILY_LIMIT:50000000}
+            capabilities:
+              input-modalities: [text]
+              output-modalities: [text]
+              context-window: 8191
+            spec:
+              dimension: 1536
+
+    - route-id: zhimesh-llm-rerank
+      path-pattern: /v1/rerank
+      methods: [POST]
+      auth-policy: API_KEY
+      llm:
+        models:
+          - name: bge-reranker-v2-m3
+            display-name: BGE Reranker v2 M3
+            model-type: rerank
+            primary: {provider: dashscope-primary, model: gte-rerank-v2}
+            quota:
+              dimension: OWNER
+              window: DAILY
+              token-limit: ${ZHIMESH_LLM_RERANK_DAILY_LIMIT:5000000}
+            spec:
+              max-documents: 256
+
+    - route-id: zhimesh-llm-images
+      path-pattern: /v1/images/generations
+      methods: [POST]
+      auth-policy: API_KEY
+      llm:
+        models:
+          - name: gpt-image-1
+            display-name: GPT Image 1
+            model-type: image_gen
+            primary: {provider: openai-primary, model: gpt-image-1}
+            quota:
+              dimension: OWNER
+              window: DAILY
+              token-limit: ${ZHIMESH_LLM_IMAGE_DAILY_LIMIT:200}
+            capabilities:
+              input-modalities: [text]
+              output-modalities: [image]
+            spec:
+              sizes: ["1024x1024", "1024x1536", "1536x1024"]
+              qualities: ["low", "medium", "high"]
+              max-images: 4
+
+  api-keys:
+    - key-id: zhimesh-app
+      owner: zhimesh
+      key-hash: ${ZHIMESH_GATEWAY_KEY_SHA256}
+      status: ACTIVE
+      allowed-routes:
+        - zhimesh-llm-models
+        - zhimesh-llm-chat
+        - zhimesh-llm-embeddings
+        - zhimesh-llm-rerank
+        - zhimesh-llm-images
