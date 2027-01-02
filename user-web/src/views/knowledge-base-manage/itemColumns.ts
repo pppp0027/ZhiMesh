@@ -53,7 +53,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
       title: t('knowledgeBase.fulltextStatus'),
       key: 'fulltextStatus',
       doneLabel: t('knowledgeBase.statusFulltextIndexed'),
-      width: 104,
+      width: 132,
       getStatus: row => row.fulltextStatus || 'NONE',
       getTime: row => row.fulltextStatusChangeTime,
       canView: () => false,
@@ -109,9 +109,8 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
             h(
               NButton,
               {
-                tertiary: true,
+                quaternary: true,
                 size: 'tiny',
-                type: 'info',
                 onClick: () => changeItemShowModalFn(row),
               },
               { default: () => t('common.edit') },
@@ -119,7 +118,7 @@ export const createColumns = (showEmbeddingListFn: Function, showGraphFn: Functi
             h(
               NButton,
               {
-                tertiary: true,
+                quaternary: true,
                 size: 'tiny',
                 type: 'error',
                 onClick: () => deleteKbItemFn(row),
@@ -176,7 +175,7 @@ function createIndexStatusColumn(options: {
       if (status === 'FAIL' && options.retryHandler) {
         children.push(createInlineActionButton(t('common.retry'), () => options.retryHandler!(row)))
       }
-      const cell = h('div', { class: 'flex items-center gap-1' }, { default: () => children })
+      const cell = h('div', { class: 'flex items-center gap-2' }, { default: () => children })
       const time = options.getTime(row)
       if (!time)
         return cell

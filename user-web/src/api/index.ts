@@ -311,40 +311,6 @@ function modifyPassword<T>(oldPassword: string, newPassword: string) {
   })
 }
 
-function searchPrompts<T>(currentPage: number, pageSize: number, keyword?: string) {
-  const search = keyword === undefined ? '' : `keyword=${encodeURIComponent(keyword)}&`
-  return get<T>({
-    url: `/prompt/my/search?${search}currentPage=${currentPage}&pageSize=${pageSize}`,
-  })
-}
-
-function promptAutocomplete<T>(keyword: string) {
-  const search = keyword === undefined ? '' : `keyword=${encodeURIComponent(keyword)}`
-  return get<T>({
-    url: `/prompt/my/autocomplete?${search}`,
-  })
-}
-
-function promptsSave<T>(prompts: { act: string; prompt: string }[]) {
-  return post<T>({
-    url: '/prompt/save',
-    data: { prompts },
-  })
-}
-
-function promptDel<T>(id: number) {
-  return post<T>({
-    url: `/prompt/del/${id}`,
-  })
-}
-
-function promptEdit<T>(id: number, title: string, remark: string) {
-  return post<T>({
-    url: `/prompt/edit/${id}`,
-    data: { title, remark },
-  })
-}
-
 function fetchDraw<T = any>(uuid: string) {
   return get<T>({
     url: `/draw/detail/${uuid}`,
@@ -968,11 +934,6 @@ export default {
   conversationDelete,
   fetchConversationMessages,
   sseProcess,
-  searchPrompts,
-  promptsSave,
-  promptDel,
-  promptEdit,
-  promptAutocomplete,
   fileUpload,
   fileDel,
   fetchDraw,

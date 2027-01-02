@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import type { DropdownOption } from 'naive-ui'
 import { computed, reactive, ref, watch } from 'vue'
-import { NBreadcrumb, NBreadcrumbItem, NButton, NCollapse, NCollapseItem, NDropdown, NEmpty, NPagination, NSpin, NIcon, NInput, NInputNumber, NModal, NRadio, NRadioGroup, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
+import { NButton, NCollapse, NCollapseItem, NDropdown, NEmpty, NIcon, NInput, NInputNumber, NModal, NPagination, NRadio, NRadioGroup, NSelect, NSpin, NTag, NTooltip, useDialog, useMessage } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { QuestionCircle16Regular } from '@vicons/fluent'
 import { ApiKeyModal, SvgIcon } from '@/components/common'
@@ -358,26 +358,17 @@ watch(
 
 <template>
   <div class="kb-page">
-    <NBreadcrumb separator=">">
-      <NBreadcrumbItem href="/">
-        {{ t('common.home') }}
-      </NBreadcrumbItem>
-      <NBreadcrumbItem :href="`#/qa/${kbStore.activeKbUuid}`">
-        {{ t('menu.knowledgeBase') }}
-      </NBreadcrumbItem>
-      <NBreadcrumbItem :clickable="false">
-        {{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}
-      </NBreadcrumbItem>
-    </NBreadcrumb>
-
     <div class="kb-head">
       <div>
         <h1 class="kb-title">{{ ownerScope === 'team' ? t('team.myTeams') : t('knowledgeBase.myKnowledgeBase') }}</h1>
       </div>
       <div class="kb-head-actions">
         <div class="kb-search">
-          <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" />
-          <NButton @click="search(1)">{{ t('common.search') }}</NButton>
+          <NInput v-model:value="searchValue" :placeholder="t('common.search')" clearable @keyup="onKeyUpSearch" @clear="search(1)">
+            <template #prefix>
+              <SvgIcon icon="ri:search-line" class="kb-search-icon" />
+            </template>
+          </NInput>
         </div>
         <NButton type="primary" @click="changeShowModal()">
           <template #icon><SvgIcon icon="ri:add-line" /></template>
@@ -452,12 +443,12 @@ watch(
       <div class="flex flex-col space-y-2">
         <div :class="itemBoxClass">
           <div class="kb-field-label">{{ t('common.title') }}<span class="kb-required"> *</span></div>
-          <NInput v-model:value="tmpKb.title" maxlength="100" :placeholder="t('store.title')" show-count />
+          <NInput v-model:value="tmpKb.title" maxlength="100" :placeholder="t('common.title')" show-count />
         </div>
         <div :class="itemBoxClass">
           <div>{{ t('common.description') }}</div>
           <NInput
-            v-model:value="tmpKb.remark" type="textarea" :placeholder="t('store.description')" maxlength="500"
+            v-model:value="tmpKb.remark" type="textarea" :placeholder="t('common.description')" maxlength="500"
             show-count :autosize="{ minRows: 3, maxRows: 10 }"
           />
         </div>
@@ -660,10 +651,11 @@ watch(
 
 <style scoped>
 .kb-page { width: 100%; max-width: 1120px; height: 100%; margin: 0 auto; padding: 36px 40px 56px; overflow-y: auto; }
-.kb-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 18px; flex-wrap: wrap; }
+.kb-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px; flex-wrap: wrap; }
 .kb-title { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; color: var(--zhimesh-text); margin: 0; }
 .kb-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
-.kb-search { display: flex; align-items: center; gap: 8px; width: 260px; flex: none; }
+.kb-search { display: flex; align-items: center; width: 240px; flex: none; }
+.kb-search-icon { color: var(--zhimesh-text-3); font-size: 15px; }
 .kb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .kb-chips { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--zhimesh-border); border-radius: 10px; background: var(--zhimesh-surface-2); }
 .kb-chip { height: 30px; padding: 0 14px; border-radius: 7px; border: 0; background: transparent; color: var(--zhimesh-text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }

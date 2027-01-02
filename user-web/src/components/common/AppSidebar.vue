@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { MenuOption } from 'naive-ui'
 import { NMenu } from 'naive-ui'
-import { computed, h, inject, ref, watch } from 'vue'
+import { computed, h, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import SiderAccountBar from './SiderAccountBar.vue'
 import SvgIcon from './SvgIcon/index.vue'
@@ -32,14 +32,12 @@ const chatStore = useChatStore()
 const kbStore = useKbStore()
 const wfStore = useWfStore()
 
-const openPromptStore = inject<() => void>('openPromptStore', () => {})
-
 const defaultAction = computed(() => {
   const name = route.name as string
   if (name === 'KnowledgeBaseManage' || name === 'KnowledgeBaseManageDetail') {
     return {
       icon: 'ri:book-open-line',
-      label: t('menu.knowledgeBase'),
+      label: t('knowledgeBase.backToQa'),
       run: () => router.push({ name: 'QADetail', params: { kbUuid: kbStore.activeKbUuid } }),
     }
   }
@@ -183,12 +181,6 @@ const menuOptions = computed<MenuOption[]>(() => [
       </div>
       <div class="app-sidebar-footer-group">
         <slot name="footer" />
-        <div class="app-sidebar-utility">
-          <button type="button" class="app-sidebar-action-row" @click="openPromptStore">
-            <SvgIcon icon="ri:book-marked-line" />
-            <span>{{ t('store.siderButton') }}</span>
-          </button>
-        </div>
         <SiderAccountBar />
       </div>
     </template>
@@ -299,44 +291,6 @@ const menuOptions = computed<MenuOption[]>(() => [
   flex: none;
   display: flex;
   flex-direction: column;
-}
-
-.app-sidebar-utility {
-  padding: 4px 10px 6px;
-}
-
-.app-sidebar-action-row {
-  display: flex;
-  width: 100%;
-  height: 34px;
-  align-items: center;
-  gap: 9px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--zhimesh-text-2);
-  background: transparent;
-  font: inherit;
-  font-size: 13.5px;
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.app-sidebar-action-row:hover,
-.app-sidebar-action-row:focus-visible {
-  color: var(--zhimesh-text);
-  background: var(--zhimesh-surface-3);
-  outline: none;
-}
-
-.app-sidebar-action-row :deep(.iconify) {
-  font-size: 16px;
-  color: var(--zhimesh-text-3);
-}
-
-.app-sidebar-action-row:hover :deep(.iconify) {
-  color: var(--zhimesh-text-2);
 }
 
 .app-sidebar-menu :deep(.n-menu-item) {

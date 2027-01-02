@@ -246,14 +246,6 @@ declare namespace Chat {
 		records: Chat.Character[]
 	}
 
-	interface Prompt {
-		renderKey: string
-		renderValue: string
-		id: number
-		act: string
-		prompt: string
-	}
-
 	interface DrawState {
 		loadingUuid: string
 		loading: boolean

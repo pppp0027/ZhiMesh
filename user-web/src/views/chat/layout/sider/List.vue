@@ -388,7 +388,10 @@ onMounted(() => {
             role="button"
             tabindex="0"
             class="character-card"
-            :class="{ 'is-active': isActiveCharacter(character.uuid) }"
+            :class="{
+              'is-active': isActiveCharacter(character.uuid),
+              'has-active-child': conversationEnabled && isCharacterExpanded(character.uuid) && conversationsFor(character).some(item => isActiveConversation(item.uuid)),
+            }"
             @click="handleSelectCharacter(character)"
             @keydown.enter="handleSelectCharacter(character)"
             @keydown.space.prevent="handleSelectCharacter(character)"
@@ -565,6 +568,20 @@ onMounted(() => {
 .character-card.is-active {
   background: var(--zhimesh-surface);
   box-shadow: var(--zhimesh-shadow-light);
+}
+
+.character-card.is-active.has-active-child {
+  background: transparent;
+  box-shadow: none;
+  color: var(--zhimesh-text);
+}
+
+.character-card.is-active.has-active-child .character-title {
+  font-weight: 600;
+}
+
+.character-card.is-active.has-active-child:hover {
+  background: var(--zhimesh-surface-3);
 }
 
 .character-avatar {

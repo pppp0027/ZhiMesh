@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { NAutoComplete, NButton, NInput, useMessage } from 'naive-ui'
-import { storeToRefs } from 'pinia'
+import { NButton, NInput, useMessage } from 'naive-ui'
 import { v4 as uuidv4 } from 'uuid'
 import { useChat } from './hooks/useChat'
 import { appendToolStart, applySuspension, backfillToolCall, createChunkFlusher, parseMetaData } from './hooks/sseChatHandlers'
 import { SvgIcon } from '@/components/common'
-import { useAppStore, useAuthStore, useChatStore, usePromptStore } from '@/store'
+import { useAppStore, useAuthStore, useChatStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { emptyAudioPlayState, emptyChatMessage } from '@/utils/functions'
 import { CHAT_MESSAGE_CONTENT_TYPE, parseChatState } from '@/utils/constant'
@@ -38,9 +37,6 @@ const appStore = useAppStore()
 const chatStore = useChatStore()
 const authStore = useAuthStore()
 const ms = useMessage()
-const promptStore = usePromptStore()
-// 使用storeToRefs，保证store修改后，联想部分能够重新渲染
-const { promptList: promptTemplateList } = storeToRefs<any>(promptStore)
 const isChatting = ref<boolean>(false)
 const mobileToolsExpanded = ref(false)
 const chattingMsg = ref<Chat.ChatMessage>(emptyChatMessage())
@@ -49,38 +45,10 @@ const messages = computed(() => {
 })
 let controller = new AbortController()
 let arrowKeyIdx = -1
-let promptSearchTimer: ReturnType<typeof setTimeout> | undefined
-let promptSearchRequestId = 0
 let activeRequestId = 0
 
-async function searchRemote(keyword: string, requestId: number) {
-  try {
-    const resp = await api.searchPrompts<PageResponse>(1, 10, keyword)
-    if (requestId !== promptSearchRequestId)
-      return
-    promptTemplateList.value.splice(0, promptTemplateList.value.length)
-    if (resp.success && resp.data.records) {
-      resp.data.records.forEach((item: Chat.Prompt) => {
-        promptTemplateList.value.push({
-          label: item.act,
-          value: item.prompt,
-        })
-      })
-    }
-  } catch (error) {
-    if (requestId === promptSearchRequestId)
-      console.warn('prompt search failed', error)
-  }
-}
-function getShow(value: string) {
-  if (value.indexOf('/') === 0)
-    return true
-
-  return false
-}
-
 function handleUp(event: KeyboardEvent) {
-  if (event.key === 'ArrowUp' && prompt.value.indexOf('/') !== 0) {
+  if (event.key === 'ArrowUp') {
     event.preventDefault()
     const msgLength = messages.value.length
     if (msgLength === 0)
@@ -100,7 +68,7 @@ function handleUp(event: KeyboardEvent) {
 }
 
 function handleDown(event: KeyboardEvent) {
-  if (event.key === 'ArrowDown' && prompt.value.indexOf('/') !== 0) {
+  if (event.key === 'ArrowDown') {
     event.preventDefault()
     const msgLength = messages.value.length
     if (msgLength === 0)
@@ -438,33 +406,15 @@ watch(() => isChatting.value, () => {
   emit('isChatting', isChatting.value)
 })
 
-const searchOptions = computed(() => {
-  return promptTemplateList.value
-})
-
 watch(() => prompt.value, (value) => {
   arrowKeyIdx = -1
   if (value.trim() && mobileToolsExpanded.value)
     setMobileToolsExpanded(false)
-  if (promptSearchTimer)
-    clearTimeout(promptSearchTimer)
-  const requestId = ++promptSearchRequestId
-  if (!value.startsWith('/')) {
-    promptTemplateList.value.splice(0, promptTemplateList.value.length)
-    return
-  }
-  promptSearchTimer = setTimeout(() => {
-    promptSearchTimer = undefined
-    searchRemote(value.substring(1), requestId)
-  }, 180)
 })
 
 onUnmounted(() => {
   activeRequestId++
   controller.abort()
-  if (promptSearchTimer)
-    clearTimeout(promptSearchTimer)
-  promptSearchTimer = undefined
 })
 
 defineExpose({
@@ -476,16 +426,14 @@ defineExpose({
 
 <template>
   <div class="chat-composer">
-    <NAutoComplete v-model:value="prompt" class="composer-input" :options="searchOptions" :get-show="getShow">
-      <template #default="{ handleInput, handleBlur, handleFocus }">
-        <NInput
-          ref="inputRef" v-model:value="prompt" type="textarea"
-          :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
-          :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }" @input="handleInput" @focus="handleFocus"
-          @blur="handleBlur" @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter"
-        />
-      </template>
-    </NAutoComplete>
+    <div class="composer-input">
+      <NInput
+        ref="inputRef" v-model:value="prompt" type="textarea"
+        :placeholder="isMobile ? t('chat.placeholderMobile') : t('chat.placeholder')"
+        :autosize="{ minRows: 1, maxRows: isMobile ? 4 : 8 }"
+        @keyup.up="handleUp" @keyup.down="handleDown" @keypress="handleEnter"
+      />
+    </div>
     <div class="composer-bar">
       <slot name="toolbar" />
       <NButton
@@ -514,7 +462,7 @@ defineExpose({
 .chat-composer {
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 10px;
+  padding: 12px 14px 10px;
   border: 1px solid var(--zhimesh-border-strong);
   border-radius: var(--zhimesh-radius-lg);
   background: var(--zhimesh-surface);
@@ -532,9 +480,22 @@ defineExpose({
   min-width: 0;
 }
 
-.composer-input :deep(.n-input) {
+.composer-input :deep(.n-input),
+.composer-input :deep(.n-input.n-input--focus) {
+  --n-font-size: 14.5px;
+  --n-line-height-textarea: 1.65;
+  --n-padding-left: 4px;
+  --n-padding-right: 4px;
+  --n-padding-vertical: 4px;
+  --n-border: none;
+  --n-border-hover: none;
+  --n-border-focus: none;
+  --n-box-shadow-focus: none;
+  --n-color: transparent;
+  --n-color-focus: transparent;
+  --n-color-disabled: transparent;
   border-radius: 0 !important;
-  background: transparent;
+  background: transparent !important;
   box-shadow: none !important;
 }
 
@@ -544,32 +505,45 @@ defineExpose({
 }
 
 .composer-input :deep(.n-input-wrapper) {
-  padding: 0 !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
 }
 
-.composer-input :deep(.n-input__textarea-el) {
+.composer-input :deep(.n-input__textarea) {
+  min-height: 44px;
+}
+
+.composer-input :deep(.n-input__textarea-el),
+.composer-input :deep(.n-input__textarea-mirror),
+.composer-input :deep(.n-input__placeholder) {
   display: block;
   box-sizing: border-box;
-  min-height: 44px;
-  padding: 2px 2px 4px !important;
+  padding: 4px 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  font-family: inherit;
   font-size: 14.5px;
   line-height: 1.65;
+  letter-spacing: normal;
   text-indent: 0;
+}
+
+.composer-input :deep(.n-input__placeholder > span) {
+  display: block;
+  line-height: inherit;
 }
 
 .composer-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--zhimesh-border);
+  margin-top: 8px;
 }
 
 .composer-send {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
   border-radius: 9999px !important;
   color: var(--zhimesh-on-ink) !important;
@@ -582,10 +556,11 @@ defineExpose({
 .composer-send:hover:not(:disabled) {
   background: var(--zhimesh-ink-hover) !important;
   border-color: var(--zhimesh-ink-hover) !important;
+  transform: translateY(-0.5px);
 }
 
 .composer-send:disabled {
-  opacity: 0.35;
+  opacity: 0.32;
 }
 
 .composer-action-icon-enter-active,
@@ -605,7 +580,7 @@ defineExpose({
 }
 
 :global(.dark) .composer-input :deep(.n-input) {
-  background: transparent;
+  background: transparent !important;
 }
 
 @media (max-width: 767px) {
@@ -614,14 +589,23 @@ defineExpose({
     border-radius: 14px;
   }
 
-  .composer-input :deep(.n-input__textarea-el) {
+  .composer-input :deep(.n-input) {
+    --n-font-size: 16px;
+  }
+
+  .composer-input :deep(.n-input__textarea) {
     min-height: 38px;
+  }
+
+  .composer-input :deep(.n-input__textarea-el),
+  .composer-input :deep(.n-input__textarea-mirror),
+  .composer-input :deep(.n-input__placeholder) {
     font-size: 16px;
   }
 
   .composer-send {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
 
   .composer-send--expand {
