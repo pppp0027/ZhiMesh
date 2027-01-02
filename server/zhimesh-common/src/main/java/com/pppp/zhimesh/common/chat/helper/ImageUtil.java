@@ -4,15 +4,15 @@ import com.pppp.zhimesh.platform.util.SpringUtil;
 import com.pppp.zhimesh.platform.service.FileService;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.ImageContent;
-import jakarta.activation.MimetypesFileTypeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
@@ -87,38 +87,110 @@ public class ImageUtil {
     }
 
     /**
-     * 图片地址转ImageContent
-     * 如果是本地图片则转成base64，其他网站的图片使用url
-     *
-     * @param imageUrls
-     * @return
+     * Converts image UUIDs (stored on local disk or Aliyun OSS via {@link FileService})
+     * to base64 {@link ImageContent} with accurate MIME detection, while passing through
+     * remote HTTP(S) / data URIs directly.
      */
     public static List<Content> urlsToImageContent(List<String> imageUrls) {
         if (CollectionUtils.isEmpty(imageUrls)) {
             return new ArrayList<>();
         }
         List<Content> result = new ArrayList<>();
-        try {
-            for (String imageUrl : imageUrls) {
-                log.info("urlsToImageContent,imageUrl:{}", imageUrl);
-                if (!imageUrl.contains("http") && imageUrl.length() == 32) {
-                    String absolutePath = SpringUtil.getBean(FileService.class).getImagePath(imageUrl);
-                    File file = new File(absolutePath);
-                    MimetypesFileTypeMap mimetypesFileTypeMap = new MimetypesFileTypeMap();
-                    String mimeType = mimetypesFileTypeMap.getContentType(file);
-                    try (FileInputStream fileInputStream = new FileInputStream(file)) {
-                        byte[] fileBytes = new byte[(int) file.length()];
-                        fileInputStream.read(fileBytes);
-                        result.add(ImageContent.from(Base64.getEncoder().encodeToString(fileBytes), mimeType));
-                    }
-                } else {
-                    result.add(ImageContent.from(imageUrl));
-                }
+        for (String imageUrl : imageUrls) {
+            if (StringUtils.isBlank(imageUrl)) {
+                continue;
             }
-        } catch (IOException e) {
-            log.error("urlsToImageContent error", e);
+            String trimmed = imageUrl.strip();
+            log.info("urlsToImageContent,imageUrl:{}", trimmed);
+            if (isStoredImageUuid(trimmed)) {
+                try {
+                    Pair<byte[], String> fileData = SpringUtil.getBean(FileService.class).readFileBytes(trimmed);
+                    byte[] fileBytes = fileData.getLeft();
+                    if (fileBytes == null || fileBytes.length == 0) {
+                        log.warn("urlsToImageContent skipped empty image file, uuid:{}", trimmed);
+                        continue;
+                    }
+                    String mimeType = detectImageMimeType(fileBytes, fileData.getRight());
+                    result.add(ImageContent.from(Base64.getEncoder().encodeToString(fileBytes), mimeType));
+                } catch (Exception e) {
+                    log.error("urlsToImageContent failed for stored image uuid:{}", trimmed, e);
+                }
+            } else {
+                result.add(ImageContent.from(trimmed));
+            }
         }
         return result;
+    }
+
+    /**
+     * Detects image MIME type by inspecting file magic bytes first and falling back
+     * to file extension mapping (avoids {@code MimetypesFileTypeMap} returning
+     * {@code application/octet-stream} for PNG/WEBP/JPG).
+     */
+    public static String detectImageMimeType(byte[] bytes, String fileExt) {
+        if (bytes != null) {
+            if (bytes.length >= 8
+                    && (bytes[0] & 0xFF) == 0x89
+                    && bytes[1] == 0x50
+                    && bytes[2] == 0x4E
+                    && bytes[3] == 0x47
+                    && bytes[4] == 0x0D
+                    && bytes[5] == 0x0A
+                    && bytes[6] == 0x1A
+                    && bytes[7] == 0x0A) {
+                return "image/png";
+            }
+            if (bytes.length >= 3
+                    && (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8
+                    && (bytes[2] & 0xFF) == 0xFF) {
+                return "image/jpeg";
+            }
+            if (bytes.length >= 4
+                    && bytes[0] == 'G'
+                    && bytes[1] == 'I'
+                    && bytes[2] == 'F'
+                    && bytes[3] == '8') {
+                return "image/gif";
+            }
+            if (bytes.length >= 12
+                    && bytes[0] == 'R'
+                    && bytes[1] == 'I'
+                    && bytes[2] == 'F'
+                    && bytes[3] == 'F'
+                    && bytes[8] == 'W'
+                    && bytes[9] == 'E'
+                    && bytes[10] == 'B'
+                    && bytes[11] == 'P') {
+                return "image/webp";
+            }
+            if (bytes.length >= 2 && bytes[0] == 'B' && bytes[1] == 'M') {
+                return "image/bmp";
+            }
+        }
+        if (StringUtils.isNotBlank(fileExt)) {
+            String normalized = fileExt.strip().toLowerCase(Locale.ROOT);
+            if (normalized.startsWith(".")) {
+                normalized = normalized.substring(1);
+            }
+            return switch (normalized) {
+                case "png" -> "image/png";
+                case "jpg", "jpeg" -> "image/jpeg";
+                case "webp" -> "image/webp";
+                case "gif" -> "image/gif";
+                case "bmp" -> "image/bmp";
+                default -> "image/png";
+            };
+        }
+        return "image/png";
+    }
+
+    private static boolean isStoredImageUuid(String imageUrl) {
+        String lower = imageUrl.toLowerCase(Locale.ROOT);
+        return !lower.startsWith("http://")
+                && !lower.startsWith("https://")
+                && !lower.startsWith("data:")
+                && imageUrl.length() == 32;
     }
 
     public static void createThumbnail(String inputFile, String outputFile, int thumbWidth, int thumbHeight, int quality) throws IOException {

@@ -21,6 +21,7 @@ import java.nio.file.Paths;
 import java.util.List;
 
 import static com.pppp.zhimesh.kernel.constant.ZhiMeshConstant.POI_DOC_TYPES;
+import static com.pppp.zhimesh.kernel.enums.ErrorEnum.A_FILE_NOT_EXIST;
 import static com.pppp.zhimesh.kernel.enums.ErrorEnum.B_DELETE_FILE_ERROR;
 
 @Slf4j
@@ -89,6 +90,14 @@ public class AliyunOssFileOperator implements IFileOperator {
     @Override
     public String getFileUrl(ZhiMeshFile adiFile) {
         return aliyunOssFileHelper.getUrl(getObjectName(adiFile));
+    }
+
+    @Override
+    public byte[] readBytes(ZhiMeshFile adiFile) {
+        if (adiFile == null) {
+            throw new BaseException(A_FILE_NOT_EXIST);
+        }
+        return aliyunOssFileHelper.readObj(getObjectName(adiFile));
     }
 
     @Override

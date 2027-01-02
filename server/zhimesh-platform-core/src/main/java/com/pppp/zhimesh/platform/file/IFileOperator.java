@@ -31,5 +31,7 @@ public interface IFileOperator {
 
     String getFileUrl(ZhiMeshFile adiFile);
 
+    byte[] readBytes(ZhiMeshFile adiFile);
+
     Document loadDocument(ZhiMeshFile adiFile);
 }

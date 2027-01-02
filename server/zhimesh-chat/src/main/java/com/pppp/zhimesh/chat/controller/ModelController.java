@@ -1,6 +1,5 @@
 package com.pppp.zhimesh.chat.controller;
 
-import com.pppp.zhimesh.common.platform.helper.ImageModelContext;
 import com.pppp.zhimesh.common.platform.languagemodel.data.ImageModelInfo;
 import com.pppp.zhimesh.common.platform.languagemodel.data.LLMModelInfo;
 import com.pppp.zhimesh.common.platform.languagemodel.data.ModelInfo;
@@ -56,15 +55,11 @@ public class ModelController {
     @GetMapping(value = "/imageModels")
     public List<ImageModelInfo> imageModels() {
         Map<Long, ModelPlatform> enabledPlatforms = enabledPlatformMap();
-        return ImageModelContext.LLM_SERVICES.stream()
-                .filter(item -> Boolean.TRUE.equals(item.getAiModel().getIsEnable())
-                        && enabledPlatforms.containsKey(item.getAiModel().getPlatformId()))
-                .map(item -> {
-                    AiModel aiModel = item.getAiModel();
-                    ImageModelInfo modelInfo = new ImageModelInfo();
-                    populateBaseInfo(modelInfo, aiModel, enabledPlatforms.get(aiModel.getPlatformId()));
-                    return modelInfo;
-                }).toList();
+        return aiModelService.listEnabledByType(ZhiMeshConstant.ModelType.IMAGE_GEN).stream().map(aiModel -> {
+            ImageModelInfo modelInfo = new ImageModelInfo();
+            populateBaseInfo(modelInfo, aiModel, enabledPlatforms.get(aiModel.getPlatformId()));
+            return modelInfo;
+        }).toList();
     }
 
     @Operation(summary = "可用的重排模型列表 | Enabled Rerank Model List")
