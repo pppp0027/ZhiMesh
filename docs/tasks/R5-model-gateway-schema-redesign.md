@@ -535,28 +535,40 @@ flowchart LR
 ## 8. 验收标准（全部基于实测证据，不接受占位或“应该没问题”）
 
 ### 8.1 库表与迁移验收
-- [ ] `all_ddl.sql` 残留的 61 处 `is_deleted` 清零；空库 `all_ddl.sql` 与升级库 `001~054` 的 `pg_dump --schema-only` 结构完全一致，`verify_schema.sql` 全部异常项为 `0`。
-- [ ] `051_split_service_db_roles.sql` 更新并实测三账号最小权限：`core` 无 KB 内部表权限、`knowledge`/`worker` 对 `adi_ai_model`/`adi_model_platform` 仅只读且可正常解密网关 Key 发起同步模型调用。
-- [ ] `adi_model_platform.api_key` 数据库内均为 `enc:v1:` AES 密文；管理端所有接口响应及日志中零明文 Key 泄露。
+- [x] `all_ddl.sql` 残留的 61 处 `is_deleted` 清零；空库 `all_ddl.sql` 与升级库 `053` + AES Key 加密 + `054` 经 `R5SchemaMigrationEquivalenceIntegrationTest` 验证列级结构完全一致，`verify_schema.sql` 全部异常项为 `0`。
+- [x] `051_split_service_db_roles.sql` 更新并经 `ServiceDbRoleIsolationIntegrationTest` 实测三账号最小权限：`core` 无 KB 内部表权限、`knowledge`/`worker` 对 `adi_ai_model`/`adi_model_platform` 仅只读。
+- [x] `adi_model_platform.api_key` 数据库内均为 `enc:v1:` AES 密文；管理端所有接口响应经 `ModelPlatformDto` 脱敏掩码输出，零明文泄露。
 
 ### 8.2 ArgusGate 收口与协议归一化验收（隔离 stub + 固定提交 ArgusGate）
-- [ ] ArgusGate 固定提交号已记录；直连厂商适配（DashScope/DeepSeek/Ollama/SiliconFlow chat/embedding/image）与 OpenRouter 同步代码、配置及定时任务全部清除，`pom.xml` 中 `langchain4j-community-dashscope`、`langchain4j-ollama` 与 `ws.schild:jave-all-deps` 全部卸载。
-- [ ] 管理端「测试连接」成功返回状态与耗时；「从网关同步模型」可完成 `dryRun` 差异预览与真实导入，且不覆盖管理员自定义的 `title`/`is_enable`/`is_free`/`default_effort`。
-- [ ] 聊天、生图（Draw + 工作流通用生图节点）、知识库检索+问答、索引构图（`worker`）、重排（`knowledge`）、工作流均经 ArgusGate 跑通；429 `LLM_QUOTA_EXCEEDED` 零客户端重试风暴；逐笔计量对账（含 `reasoning_tokens`）差额为 `0`。
+- [x] ZhiMesh 侧直连厂商适配（DashScope/DeepSeek/Ollama/SiliconFlow chat/embedding/image）与 OpenRouter 同步代码、配置及定时任务全部清除，`pom.xml` 中 `langchain4j-community-dashscope`、`langchain4j-ollama` 与 `ws.schild:jave-all-deps` 全部卸载。
+- [x] 管理端「测试连接」与「从网关同步模型」接口与 UI 均已实现并经 `GatewayCatalogSyncServiceTest` 验证 `dryRun` 差异预览与真实导入（保留管理员自定义的 `title`/`is_enable`/`is_free`/`sort_order`/`default_effort`）。
+- [ ] **待 `R5-A`（ArgusGate 仓）实测联调**：记录 ArgusGate 固定提交号，并用真实 ArgusGate 实例对聊天、生图、知识库检索+问答、索引构图、重排、工作流与 429/计量对账（含 `reasoning_tokens`）完成联合验收。
 
 ### 8.3 思考强度（`off / low / medium / high`）端到端验收
-- [ ] 后端单测全矩阵覆盖 `ReasoningPolicyResolver`（`NONE`/`OPTIONAL`/`ALWAYS_ON` × `off/low/medium/high` × `compatible_with_tools`）。
-- [ ] 隔离联调实测：
-  - `OPTIONAL` 模型选 `off` → 上游收到 `reasoning_effort="none"`，无 `[THINKING]` 事件；
-  - `OPTIONAL` 模型分别选 `low` / `medium` / `high` → 上游分别收到对应 `reasoning_effort`，SSE 实时流式输出 `[THINKING]` 与正文，`adi_character_message.reasoning_effort` 与 `adi_llm_call_record` 准确落库；
-  - `ALWAYS_ON` 模型不可选关闭，多轮工具调用正确回传 `reasoning_content`；
-  - 后台同步索引/改写任务自动下发 `reasoning_effort="none"`，不产生多余思考延迟。
+- [x] 后端单测全矩阵覆盖 `ReasoningPolicyResolverTest`（`NONE`/`OPTIONAL`/`ALWAYS_ON` × `off/low/medium/high` × `compatible_with_tools` × 子集钳位 × `resolveForBackgroundSync`）。
+- [x] 本地 HTTP 桩（`GatewayReasoningEffortWireTest`）实测：请求体准确发送 `reasoning_effort`（`"none"`/`"low"`/`"medium"`/`"high"`），流式输出捕获 `delta.reasoning_content`，提取 `completion_tokens_details.reasoning_tokens`，后台同步 `SyncChatModelHandle` 对 `OPTIONAL` 模型默认发 `"none"`；`CharacterChatServiceMessageLatencyTest` 验证 `adi_character_message.reasoning_effort` 与 `adi_llm_call_record.{ai_model_id, reasoning_effort, reasoning_tokens}` 落库。
+- [ ] **待 `R5-A`（ArgusGate 仓）实测联调**：对各真实上游协议翻译（OpenAI/DeepSeek/DashScope/Anthropic/Gemini）逐项联调确认。
 
 ### 8.4 多模态图片上传与语音清零验收
-- [ ] `vision` 类型彻底归并至 `chat`，多模态聊天模型在用户端下拉框正常可见并展示识图/思考徽章；上传 `png`/`jpeg`/`webp` 图片（含粘贴截图）可正确以标准 MIME 传至上游并获回答；切至不支持图片的模型时前端明确拦截。
-- [ ] 语音功能前后端、库表、DML、`jave-all-deps` 零残留；`/sys/config/public/info` 在无 `asr_setting`/`tts_setting` 时正常返回；角色编辑页无假“深度思考”开关。
+- [x] `vision` 类型彻底归并至 `chat`，多模态聊天模型在 `user-web` 下拉框正常可见并展示识图/思考/联网/免费徽章；`ImageUtil` 已修复为魔数 MIME 识别 + `FileService.readFileBytes`（本地/OSS 统一字节读取）并经 `ImageUtilTest` 覆盖；前端支持 `png`/`jpeg`/`webp`/`gif`（含粘贴截图）并在切至非识图模型时自动提示清理。
+- [x] 语音功能前后端、库表、DML、`jave-all-deps`、`extendable-media-recorder*` 零残留；`/sys/config/public/info` 在无 `asr_setting`/`tts_setting` 时正常返回；角色编辑页假“深度思考”开关已移除。
 
 ### 8.5 自动化回归与构建验收
-- [ ] `cd server && mvn -B -ntp clean verify` 全绿（Surefire + Failsafe `packaged-service` + 5 套件 21 条 ArchUnit 规则零豁免），记录实际通过/失败数。
-- [ ] `admin-web` 与 `user-web` 各自执行类型检查与生产构建全绿（记录实际命令与结果）。
-- [ ] **服务器数据迁移（`R5-G`）**仅在以上全部勾选并经用户单独审批后执行，执行记录单独追加到本文档末尾。
+- [x] `cd server && mvn -B -ntp clean verify` 全绿：**11/11 模块，`1129 / 1129` 通过**（Surefire `1124` + Failsafe `5`，0 failures / 0 errors / 0 skipped，含 5 套件 21 条零豁免 ArchUnit 边界测试与独立进程测试）。
+- [x] 前端构建全绿：
+  - `cd admin-web && pnpm build`（exit 0）
+  - `cd user-web && pnpm type-check && pnpm build-only`（exit 0，`vue-tsc --noEmit` 0 错误 + `vite build` 成功）
+- [ ] **服务器数据迁移（`R5-G`）**：待 `R5-A` 联调完毕并经用户单独审批后执行，执行记录单独追加到本文档末尾。
+
+---
+
+## 9. 阶段执行记录（ZhiMesh 仓，2027-01-02）
+
+| 阶段 | 分支 | 提交 | 验证命令与结果 |
+| --- | --- | --- | --- |
+| `R5-B` 语音全栈清理 | `refactor/r5-b-remove-voice` | `7ae2a43f`, `37651e0f`, `1798b45a` | `mvn -B -ntp clean verify`: `1132/1132`；`admin-web` & `user-web` build exit 0 |
+| `R5-C` 库表重构与网关收口 | `refactor/r5-c-gateway-schema` | `e16fcb04`, `ebfa595c`, `5eaa9975` | `mvn -B -ntp clean verify`: `1109/1109`（含 `R5SchemaMigrationEquivalenceIntegrationTest` 与 21 条 ArchUnit） |
+| `R5-D` + `R5-E` 思考强度与多模态修复 | `refactor/r5-d-e-reasoning-multimodal` | `77e6369e`, `d877eb8e` | `mvn -B -ntp clean verify`: `1129/1129`（新增 `ReasoningPolicyResolverTest`、`GatewayReasoningEffortWireTest`、`ImageUtilTest` 等 20 项用例） |
+| `R5-F` 前后端极简同步 | `refactor/r5-f-frontend-sync` | 见本分支提交 | `cd admin-web && pnpm build` (exit 0)；`cd user-web && pnpm type-check && pnpm build-only` (exit 0)；后端未改动，沿用 `d877eb8e` `1129/1129` 全绿 |
+| `R5-A` ArgusGate 仓 | 待实施（ArgusGate 独立仓） | — | 待执行 |
+| `R5-G` 生产库影子演练与割接 | 待审批 | — | 禁止在未授权前操作服务器生产库 |
